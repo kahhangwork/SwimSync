@@ -36,19 +36,19 @@ try {
     `value=${runDay || "(empty)"}`
   );
 
-  const input = page.getByLabel("Send from day", { exact: true });
-  await input.fill("12");
+  const input = page.getByLabel("Days to pay", { exact: true });
+  await input.fill("21");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByTestId("save-bar").getByText("Saved", { exact: true }).waitFor();
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   const persisted = await page
-    .getByLabel("Send from day", { exact: true })
+    .getByLabel("Days to pay", { exact: true })
     .inputValue()
     .catch(() => "");
   check(
-    "run day persists across reload (written to tenants)",
-    persisted === "12",
+    "days to pay persists across reload (written to tenants)",
+    persisted === "21",
     `after reload=${persisted}`
   );
 

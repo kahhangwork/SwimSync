@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
+import { canPromiseDiscount } from "@/lib/referralPromise";
+import { fetchDiscountsOnSale, fetchReferralTerms } from "../dao/joinTenant.repo";
 import { joinTenantByCode } from "../dao/joinTenant.rpc";
 
 export function useJoinTenant() {
@@ -17,17 +19,19 @@ export function useJoinTenant() {
 
     setLoading(true);
     const { data, error } = await joinTenantByCode(entered);
-    setLoading(false);
 
     if (error) {
+      setLoading(false);
       showToast(error.message || "That code was not recognised.", "error");
       return;
     }
 
     const joined = Array.isArray(data) ? data[0] : data;
     const name = joined?.display_name ?? "your coach";
+    const discounted = joined?.referred === true && (await canPromiseDiscount(fetchReferralTerms(joined.tenant_id), fetchDiscountsOnSale(joined.tenant_id)));
+    setLoading(false);
     showToast(
-      joined?.referred
+      discounted
         ? `You've joined ${name}. Your first package is discounted!`
         : `You've joined ${name}.`,
       "success",

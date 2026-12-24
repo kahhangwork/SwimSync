@@ -310,6 +310,14 @@ describe("formatSgStamp", () => {
     );
   });
 
+  it("shows the Singapore time when asked for one, in every zone", () => {
+    const time: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+    inEveryZone(() => {
+      expect(formatSgStamp("2026-12-01T09:05:00+08:00", time)).toMatch(/^1 Dec, 9:05\sam$/i);
+      expect(formatSgStamp("2026-12-01T17:30:00Z", time)).toMatch(/^2 Dec, 1:30\sam$/i);
+    });
+  });
+
   it("accepts a bare YYYY-MM-DD and does not shift it", () => {
     inEveryZone(() => expect(formatSgStamp("2026-08-30")).toBe("Sun, 30 Aug"));
   });

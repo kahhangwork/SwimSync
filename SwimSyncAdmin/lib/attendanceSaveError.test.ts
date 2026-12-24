@@ -28,6 +28,12 @@ describe("attendanceSaveErrorMessage (admin copy)", () => {
     }
   });
 
+  it("tells an admin what to do, never to ask an admin", () => {
+    expect(attendanceSaveErrorMessage("CN001", undefined, "admin")).toMatch(/saved\. Void this lesson's credit note/);
+    expect(attendanceSaveErrorMessage("CN002", undefined, "admin")).toMatch(/saved\. Reverse that charge/);
+    for (const code of ATTENDANCE_GUARD_SQLSTATES) expect(attendanceSaveErrorMessage(code, undefined, "admin")).not.toMatch(/your admin/i);
+  });
+
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
     const msg = attendanceSaveErrorMessage("CN002");
     expect(msg).toMatch(/admin/i);

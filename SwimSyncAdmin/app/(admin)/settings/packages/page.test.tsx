@@ -173,7 +173,7 @@ it("closes the new package dialog when the role drops to view", async () => {
   const { rerender } = await open();
   await press("Add package");
   expect(screen.getByRole("option", { name: "Squad classes only" })).toBeTruthy();
-  expect(screen.getByText(/Inherits the tenant default \(10%/)).toBeTruthy();
+  expect(screen.getByText(/Uses your usual referral discount \(10%/)).toBeTruthy();
   for (const level of ["view", "edit"]) {
     access.perms.levels.packages = level;
     rerender(<PackagesForSalePage />);

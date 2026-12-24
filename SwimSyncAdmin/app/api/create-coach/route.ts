@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       {
         error:
           profile?.role === "platform_admin"
-            ? "A platform admin belongs to no business, so there is no tenant to add this coach to. Ask that business's own admin to add them."
+            ? "A platform admin belongs to no business, so there is no business to add this coach to. Ask that business's own admin to add them."
             : "Forbidden",
       },
       { status: 403 }

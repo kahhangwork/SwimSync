@@ -9,8 +9,7 @@ import type { InvoiceSettings } from "../types";
 const whole = (n: number | null, max: number): n is number => Number.isInteger(n) && n! >= 1 && n! <= max;
 const days = (n: number | null) => `${n} ${n === 1 ? "day" : "days"}`;
 
-function check({ invoice_run_day: runDay, invoice_payment_days: toPay }: InvoiceSettings): string | null {
-  if (!whole(runDay, 28)) return "Enter the billing day as a whole number from 1 to 28.";
+function check({ invoice_payment_days: toPay }: InvoiceSettings): string | null {
   if (!whole(toPay, 90)) return "Enter the days to pay as a whole number from 1 to 90.";
   return null;
 }
@@ -33,7 +32,7 @@ export const invoiceSettings: SettingsSpec<InvoiceSettings> = {
     paynow_uen: "PayNow UEN",
     paynow_mobile: "PayNow mobile",
   },
-  groups: [["auto_invoice_enabled"], ["invoice_run_day"], ["invoice_payment_days"], ["paynow_uen", "paynow_mobile"]],
+  groups: [["invoice_payment_days"], ["paynow_uen", "paynow_mobile"]],
   check,
   describe: (key, value) => describe[key](value),
   load: loadInvoiceSettings,
@@ -46,8 +45,6 @@ export const qrWarning = (mobile: string | null, uen: string | null) => (uen ? n
 
 export function invoiceExample(values: InvoiceSettings, today: string): string | null {
   if (check(values)) return null;
-  const { invoice_run_day: runDay, invoice_payment_days: toPay } = values;
-  const due = `An invoice created today is due by ${formatSgDate(addDays(today, toPay!), { day: "numeric", month: "short" })}.`;
-  if (!values.auto_invoice_enabled) return `Invoices go out when you press Generate Invoices on Monthly invoices. ${due}`;
-  return `Automatic billing never bills a month before day ${runDay} of the next one, and needs every lesson marked. Check Monthly invoices after that day. If the month is still open, press Generate Invoices there. ${due}`;
+  const due = `An invoice created today is due by ${formatSgDate(addDays(today, values.invoice_payment_days!), { day: "numeric", month: "short" })}.`;
+  return `Invoices are made when you press Generate invoices on Monthly invoices. ${due}`;
 }

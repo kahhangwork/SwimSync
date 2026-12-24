@@ -30,6 +30,13 @@ it("a waiting request draws initials beside the children and the parent", async 
   expect(drawing(container)).toBeNull();
 });
 
+it("the approve box says earlier lessons in an open month are invoiced too", async () => {
+  rpc.listClaims.mockResolvedValue({ data: [claim], error: null });
+  render(<ClaimsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+  expect(screen.getByText(/invoiced for later lessons, and for earlier ones in any month you haven't closed yet/)).toBeTruthy();
+});
+
 it("a decided request keeps its sentence and gains initials", async () => {
   rpc.listClaims.mockResolvedValue({ data: [{ ...claim, status: "approved" }], error: null });
   const { container } = render(<ClaimsPage />);

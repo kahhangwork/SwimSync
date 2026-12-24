@@ -220,8 +220,8 @@ function sql(q) {
     });
     await confirm.waitFor({ state: "visible", timeout: 5000 });
     check("the confirm dialog names Ben and the class", await confirm.isVisible());
-    check("it says Ben returns to Unassigned (his only class)",
-      /return to Unassigned/.test(await confirm.innerText()));
+    check("it says Ben moves to No class yet (his only class)",
+      /move to No class yet/.test(await confirm.innerText()));
     benRemoved = true;
     await confirm.getByRole("button", { name: "Remove", exact: true }).click();
     await confirm.waitFor({ state: "hidden", timeout: 8000 });

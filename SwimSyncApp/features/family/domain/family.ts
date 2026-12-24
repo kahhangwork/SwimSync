@@ -1,6 +1,7 @@
 import { summariseSkillProgress } from "@/lib/skillProgress";
 import { addDays } from "@/lib/scheduleWeek";
 import { formatSgd } from "@/lib/money";
+import { everyPackageDiscounted } from "@/lib/referralPromise";
 import type { Child, Family, School } from "../types";
 import type {
   ClaimRow, CreditRow, HolidayRow, InvoiceRow, MakeupRow, NoticeRow, PackageRow, ParentRow, PastRow, ProductRow,
@@ -49,12 +50,7 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
         p.referral_discount_type === null ||
         (p.referral_discount_type === r.tenants?.referral_discount_type && Number(p.referral_discount_value) === Number(r.tenants.referral_discount_value))
     );
-  const promised = (r: SchoolRow) => {
-    if (!r.tenants?.referral_enabled) return false;
-    const usual = r.tenants.referral_discount_type ? Number(r.tenants.referral_discount_value) : 0;
-    const own = products.filter((p) => p.tenant_id === r.tenant_id);
-    return own.length > 0 && own.every((p) => (p.referral_discount_type ? Number(p.referral_discount_value) : usual) > 0);
-  };
+  const promised = (r: SchoolRow) => everyPackageDiscounted(r.tenants, products.filter((p) => p.tenant_id === r.tenant_id));
   const kept = rows.filter((r) => r.is_active || (credit.get(r.tenant_id) ?? 0) > 0 || named.has(r.tenant_id));
   return kept.map((r) => ({
     id: r.tenant_id,

@@ -35,8 +35,9 @@ export function ApproveClaimModal(p: Props) {
           </p>
           <p className="text-body text-ink-muted">
             They will be able to see this child&apos;s attendance and billing
-            history, and future lessons will be invoiced to them. You can undo
-            this from the decided list, until the child has been invoiced.
+            history. They will be invoiced for later lessons, and for earlier
+            ones in any month you haven&apos;t closed yet. You can undo this from
+            the decided list, until the child has been invoiced.
           </p>
 
           <div className="rounded-card border border-border bg-ground p-3">

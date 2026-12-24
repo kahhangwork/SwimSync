@@ -32,7 +32,9 @@ beforeEach(() => {
   choices = vi.fn().mockImplementation(async (_, column) => {
     const options = column === "actor"
       ? [{ value: actor, label: "unknown user (16950000…)" }, { value: null, label: "system" }]
-      : [{ value: "title", label: "title" }];
+      : column === "what"
+        ? [{ value: "Changed lesson_session", label: "Changed lesson_session" }]
+        : [{ value: "title", label: "title" }];
     return { ...page, rows: options, total: options.length };
   });
 });
@@ -89,6 +91,23 @@ it("combines Type and SGT dates with actor and field filters and resets all crit
   ]));
   expect(screen.getByLabelText("Type")).toHaveProperty("value", "All");
   for (const label of ["From", "To", "Search history"]) expect(screen.getByLabelText(label)).toHaveProperty("value", "");
+});
+
+it("names lessons and families in plain words, and still asks for the stored types", async () => {
+  read.mockResolvedValue({ ...page, total: 1, scopeTotal: 1, rows: [{ ...rows[0], entity_type: "lesson_session" }] });
+  render(<HistoryPage />);
+  await screen.findByText("Revision 0");
+  expect(screen.getAllByRole("cell")[2].textContent).toBe("Changed Lesson");
+  expect(within(screen.getByLabelText("Type")).getAllByRole("option").map(o => o.textContent))
+    .toEqual(["All types", "Student", "Class", "Profile", "Business", "Family", "Lesson", "Coach"]);
+  change("Type", "ParentTenant");
+  await waitFor(() => expect(read.mock.lastCall?.[1].entityFilter).toBe("ParentTenant"));
+  await screen.findByText("Revision 0");
+  click("Filters");
+  change("Filter column", "what");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Changed Lesson" }));
+  click("Apply");
+  await waitFor(() => expect(read.mock.lastCall?.[0].filters).toEqual({ what: ["Changed lesson_session"] }));
 });
 
 it("hides stale results during a failed sort and retries the same criteria", async () => {
