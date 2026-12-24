@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(32);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.i(p_kind text, n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
@@ -148,7 +148,8 @@ ALTER TABLE student_settlements DISABLE TRIGGER trg_settlement_tenant;
 INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by, recorded_at)
 SELECT pg_temp.i('d0', 2), pg_temp.i('d5', 6), '2026-09-15', 'paid_outside', 50, pg_temp.i('d1', 1), max(reversed_at) + interval '1 minute' FROM package_applications;
 ALTER TABLE student_settlements ENABLE TRIGGER trg_settlement_tenant;
-SELECT is(pg_temp.back(6)->>'restored' || ' ' || (pg_temp.remaining(6) + pg_temp.remaining(7)), '1 40.00', 'nor does a settlement at the school Ned moved to stop it');
+SELECT is(pg_temp.back(6)->>'restored', '1', 'a settlement at the school Ned moved to');
+SELECT is(pg_temp.remaining(6) + pg_temp.remaining(7), 40.00, 'does not stop the package either');
 ROLLBACK TO settled;
 UPDATE student_settlements SET recorded_at = (SELECT max(reversed_at) + interval '1 minute' FROM package_applications) WHERE student_id = pg_temp.i('d5', 6);
 SELECT is(pg_temp.back(6), '{"restored":1,"unsaved":0,"invoiced":[]}', 'a settlement recorded after the void did count this lesson');
