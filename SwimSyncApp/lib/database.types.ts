@@ -204,6 +204,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"class_lengths": {
+                  Row: {
+                    "class_id": string,"created_at": string,"effective_from": string,"id": string,"minutes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_id": string,"created_at"?: string,"effective_from": string,"id"?: string,"minutes": number
+                  }
+                  Update: {
+                    "class_id"?: string,"created_at"?: string,"effective_from"?: string,"id"?: string,"minutes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "class_lengths_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"class_rate_overrides": {
                   Row: {
                     "class_id": string,"created_at": string,"effective_from": string,"flat_amount": number,"id": string
@@ -1289,6 +1309,26 @@ isOneToOne: false
       columns: ["written_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rain_pay_settings": {
+                  Row: {
+                    "created_at": string,"effective_from": string,"id": string,"pays_coach": boolean,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"effective_from": string,"id"?: string,"pays_coach": boolean,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"effective_from"?: string,"id"?: string,"pays_coach"?: boolean,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rain_pay_settings_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
       referencedColumns: ["id"]
     }
                   ]
@@ -2617,6 +2657,9 @@ isOneToOne: false
               "discount_type": string,"discount_value": number
             }[]
                            },
+"refuse_marked_guest":
+{ Args: { "p_class_id": string,"p_date": string,"p_student_id": string }; Returns: undefined
+                           },
 "regenerate_join_code":
 { Args: { "p_tenant_id": string }; Returns: string
                            },
@@ -2628,6 +2671,9 @@ isOneToOne: false
                            },
 "rename_student":
 { Args: { "p_new_name": string,"p_student_id": string }; Returns: undefined
+                           },
+"restore_day_holiday":
+{ Args: { "p_date": string,"p_tenant": string }; Returns: Json
                            },
 "restore_lesson":
 { Args: { "p_class_id": string,"p_date": string }; Returns: string
@@ -2676,6 +2722,9 @@ isOneToOne: false
 "set_class_coach":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_expected": string,"p_from": string }; Returns: string
                            },
+"set_class_length":
+{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_minutes": number }; Returns: string
+                           },
 "set_class_price":
 { Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_price": number }; Returns: string
                            },
@@ -2693,6 +2742,9 @@ isOneToOne: false
                            },
 "set_progress_schedule":
 { Args: { "p_every": number,"p_unit": string }; Returns: undefined
+                           },
+"set_rain_pay":
+{ Args: { "p_expected": boolean,"p_from": string,"p_pays": boolean,"p_tenant_id": string }; Returns: string
                            },
 "set_referral_code_disabled":
 { Args: { "p_disabled": boolean,"p_parent_tenant_id": string }; Returns: undefined
