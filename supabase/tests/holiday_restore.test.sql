@@ -203,7 +203,7 @@ SELECT mark_day_holiday(pg_temp.i('b0', 1), '2026-09-08');
 RESET ROLE;
 INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
 VALUES (pg_temp.i('b0', 1), pg_temp.i('b5', 2), '2026-09-08', 'paid_outside', 50, pg_temp.i('b1', 1));
-UPDATE student_settlements SET recorded_at = recorded_at + interval '1 hour' WHERE student_id = pg_temp.i('b5', 2);
+UPDATE student_settlements SET recorded_at = (SELECT max(reversed_at) + interval '1 hour' FROM package_applications) WHERE student_id = pg_temp.i('b5', 2);
 SET LOCAL ROLE authenticated;
 SELECT unmark_day_holiday(pg_temp.i('b0', 1), '2026-09-08');
 RESET ROLE;

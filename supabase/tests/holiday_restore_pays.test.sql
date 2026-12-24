@@ -143,7 +143,7 @@ SAVEPOINT settled;
 SELECT is(pg_temp.back(6), '{"restored":1,"unsaved":0,"invoiced":[]}', 'the settlement is older than the void');
 SELECT is(pg_temp.remaining(6) + pg_temp.remaining(7), 40.00, 'so the package pays again');
 ROLLBACK TO settled;
-UPDATE student_settlements SET recorded_at = recorded_at + interval '1 minute' WHERE student_id = pg_temp.i('d5', 6);
+UPDATE student_settlements SET recorded_at = (SELECT max(reversed_at) + interval '1 minute' FROM package_applications) WHERE student_id = pg_temp.i('d5', 6);
 SELECT is(pg_temp.back(6), '{"restored":1,"unsaved":0,"invoiced":[]}', 'a settlement recorded after the void did count this lesson');
 SELECT is(pg_temp.remaining(6) + pg_temp.remaining(7), 80.00, 'so the package is left alone');
 SELECT pg_temp.void(6);
