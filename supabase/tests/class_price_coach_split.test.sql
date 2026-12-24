@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(59);
+SELECT plan(63);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -115,6 +115,31 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(104), 40, '2026-12-19', 35) $$, 'P0001',
   'lessons up to 19 Dec 2026 are already on invoices at S$35.00, so a new price can only start from 20 Dec 2026 or later',
   'a make-up in another class is billed at the home class''s price, so it counts');
+RESET ROLE;
+SAVEPOINT joined;
+INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at) VALUES (pg_temp.u(301), pg_temp.u(102), true, '2026-12-19 23:00+08');
+UPDATE invoice_items SET amount = 50 WHERE lesson_session_id = pg_temp.u(404);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'P0001',
+  'lessons up to 19 Dec 2026 are already on invoices at S$50.00, so a new price can only start from 20 Dec 2026 or later',
+  'a make-up child who joined the visited class by that day was billed at its price, so it counts there');
+SELECT lives_ok($$ SELECT set_class_price(pg_temp.u(104), 40, '2026-12-19', 35) $$, 'and no longer at the home class');
+RESET ROLE;
+ROLLBACK TO joined;
+UPDATE invoice_items SET amount = 50 WHERE lesson_session_id = pg_temp.u(404);
+INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at) VALUES (pg_temp.u(301), pg_temp.u(102), true, '2026-12-20 00:30+08');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'joining the day after leaves the guest at the home price');
+RESET ROLE;
+ROLLBACK TO joined;
+UPDATE invoice_items SET amount = 50, attendance_status = 'trial_paid' WHERE lesson_session_id = pg_temp.u(404);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'P0001',
+  'lessons up to 19 Dec 2026 are already on invoices at S$50.00, so a new price can only start from 20 Dec 2026 or later',
+  'a paid trial is never billed at a home class''s price');
+RESET ROLE;
+ROLLBACK TO joined;
+SET LOCAL ROLE authenticated;
 SELECT is(set_class_price(pg_temp.u(103), 65, '2026-12-06', 60), '2026-12-07'::date, 'a lesson billed after the next price change does not lock the days before it');
 SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 60, '2026-12-21', 50) $$, 'P0001',
   'a price can start today or earlier, not in the future', 'tomorrow is refused');

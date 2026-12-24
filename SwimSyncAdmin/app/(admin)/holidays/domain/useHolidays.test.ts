@@ -11,7 +11,7 @@ function createDao() {
     fetchHolidayPage: vi.fn(),
     fetchHolidayChoices: vi.fn(),
     markDayHoliday: vi.fn(),
-    unmarkDayHoliday: vi.fn(),
+    restoreDayHoliday: vi.fn(),
     insertHoliday: vi.fn(),
     deleteHoliday: vi.fn(),
     upsertHolidays: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("../dao/holidays.repo", () => ({
   fetchHolidayPage: (...args: unknown[]) => dao.fetchHolidayPage(...args),
   fetchHolidayChoices: (...args: unknown[]) => dao.fetchHolidayChoices(...args),
   markDayHoliday: (...args: unknown[]) => dao.markDayHoliday(...args),
-  unmarkDayHoliday: (...args: unknown[]) => dao.unmarkDayHoliday(...args),
+  restoreDayHoliday: (...args: unknown[]) => dao.restoreDayHoliday(...args),
   insertHoliday: (...args: unknown[]) => dao.insertHoliday(...args),
   deleteHoliday: (...args: unknown[]) => dao.deleteHoliday(...args),
   upsertHolidays: (...args: unknown[]) => dao.upsertHolidays(...args),
@@ -91,9 +91,9 @@ it("reloads the same filtered page after void and restore using fresh attendance
   await act(async () => { await result.current.voidDay(holiday); });
   expect(dao.markDayHoliday).toHaveBeenCalledWith("business", holiday.holiday_date);
   await waitFor(() => expect(result.current.holidays).toEqual([voided]));
-  dao.unmarkDayHoliday.mockResolvedValue({ count: 2, error: null });
+  dao.restoreDayHoliday.mockResolvedValue({ day: { restored: 2, unsaved: 0, invoiced: [] }, error: null });
   await act(async () => { await result.current.unvoidDay(voided); });
-  expect(dao.unmarkDayHoliday).toHaveBeenCalledWith("business", holiday.holiday_date);
+  expect(dao.restoreDayHoliday).toHaveBeenCalledWith("business", holiday.holiday_date);
   await waitFor(() => expect(result.current.holidays).toEqual([holiday]));
   expect(dao.fetchHolidayPage.mock.calls.slice(1).map(([q]) => q.search)).toEqual(["Closure", "Closure", "Closure"]);
 });
@@ -102,11 +102,47 @@ it("removes the selected ID and reloads even when the last match disappears", as
   dao.myTenantId.mockResolvedValue("business");
   const { result } = await mounted();
   expect(result.current.holidays).toEqual([holiday]);
-  dao.deleteHoliday.mockResolvedValue(null);
+  dao.deleteHoliday.mockResolvedValue({ code: null, error: null });
   dao.fetchHolidayPage.mockResolvedValueOnce({ ...page, rows: [], total: 0, scopeTotal: 0 });
   await act(async () => { await result.current.removeHoliday(holiday); });
   expect(dao.deleteHoliday).toHaveBeenCalledWith(holiday.id);
   await waitFor(() => expect(result.current.holidays).toEqual([]));
   expect(result.current.loading).toBe(false);
   expect(result.current.loadFailed).toBe(false);
+});
+
+it.each([
+  ["HD001", "The lessons on 25 Dec 2026 are still voided. Press Restore first, then remove the holiday."],
+  ["42501", "Could not remove that holiday."],
+])("says why a holiday was not removed (%s)", async (code, shown) => {
+  dao.myTenantId.mockResolvedValue("business");
+  const { result } = await mounted();
+  dao.deleteHoliday.mockResolvedValue({
+    code, error: "The lessons on 25 Dec 2026 are still voided. Press Restore first, then remove the holiday.",
+  });
+  await act(async () => { await result.current.removeHoliday(holiday); });
+  expect(result.current.error).toBe(shown);
+});
+
+it("shows why Restore was refused, then clears it and counts the marks once it works", async () => {
+  dao.myTenantId.mockResolvedValue("business");
+  const { result } = await mounted();
+  const past = { ...holiday, holiday_date: "2020-01-01", void_count: 9 };
+  dao.restoreDayHoliday.mockResolvedValueOnce({ day: null, error: "Nothing was restored. An invoice has already used Ann's credit note." });
+  await act(async () => { await result.current.unvoidDay(past); });
+  expect(result.current.error).toBe("Nothing was restored. An invoice has already used Ann's credit note.");
+  expect(result.current.voidMsg).toBeNull();
+  dao.restoreDayHoliday.mockResolvedValueOnce({ day: { restored: 1, unsaved: 2, invoiced: [] }, error: null });
+  await act(async () => { await result.current.unvoidDay(past); });
+  expect(result.current.error).toBeNull();
+  expect(result.current.voidMsg).toBe(
+    "Brought back 1 mark on Wed 1 Jan 2020. 2 attendance records had no saved mark, so enter those marks again.");
+});
+
+it("does not ask for any marks when another tab already restored the day", async () => {
+  dao.myTenantId.mockResolvedValue("business");
+  const { result } = await mounted();
+  dao.restoreDayHoliday.mockResolvedValue({ day: { restored: 0, unsaved: 0, invoiced: [] }, error: null });
+  await act(async () => { await result.current.unvoidDay({ ...holiday, holiday_date: "2020-01-01", void_count: 3 }); });
+  expect(result.current.voidMsg).toBe("The lessons on Wed 1 Jan 2020 are already restored.");
 });

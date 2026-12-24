@@ -22,6 +22,7 @@ const FUNCTIONS = [
   "cancel_makeup_booking",
   "mark_day_holiday",
   "unmark_day_holiday",
+  "restore_day_holiday",
   "draw_previewed_lessons",
   "share_progress_update",
   "dont_share_progress_update",
