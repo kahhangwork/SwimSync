@@ -129,6 +129,8 @@ SELECT pg_temp.sid(n),pg_temp.sid(k),app_today()+days,pg_temp.sid(1),pg_temp.sid
   CASE WHEN n=66 THEN app_now() END,CASE WHEN n=66 THEN pg_temp.sid(10) END
 FROM (VALUES (63,41,-1),(64,40,0),(65,40,7),(66,40,7)) v(n,k,days);
 
+ANALYZE classes;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT ok(class_table(pg_temp.q()) @>

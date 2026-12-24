@@ -53,6 +53,7 @@ INSERT INTO students (id, tenant_id, full_name)
 SELECT pg_temp.sid(n), '16000000-0000-0000-0000-000000000001',
   'Lane ' || CASE n WHEN 5 THEN 4 WHEN 1001 THEN 1000 ELSE n END
 FROM generate_series(1004, 1, -1) AS s(n);
+ANALYZE students;
 
 INSERT INTO students (id, tenant_id, full_name, date_of_birth, gender) VALUES
   (pg_temp.sid(1101), '16000000-0000-0000-0000-000000000001', 'Age A', '2016-09-15', 'female'),

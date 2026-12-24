@@ -90,6 +90,7 @@ INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,act
 INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,action,new_value)
 SELECT pg_temp.sid(k),pg_temp.sid(2),pg_temp.sid(11),'Tenant',pg_temp.sid(2),app_now(),'bulk',jsonb_build_object('foreign',k)
 FROM generate_series(2001,1001,-1) k;
+ANALYZE audit_log;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT ok(history_table(pg_temp.q()) @> '{"scopeTotal":3,"total":3}', 'tenant scope');
