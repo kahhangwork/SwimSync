@@ -788,6 +788,17 @@ Do them in this order:
 - The full list, with line numbers, is in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 2. Its "Found by reading" part is not proven: break the code before changing or deleting a check there.
 - The billing freeze doesn't cover the drivers. Do the parent and coach app ones after the new app is live, because the redesign rewrites those screens.
 
+### Two gaps in the coach's Today browser test — **S** `[2026-12-24]`
+`verify-today-marks` presses All present, All absent and "Same for my later lessons", then reads what was saved. It can't see two things:
+1. **An open card that is out of date.** An admin marks a lesson while the coach has its card open, and the card should show the admin's marks after the coach's
+   next save. The test only opens the card afterwards.
+2. **The same marks sent twice.** It counts entries in the save history, not the saves themselves.
+
+**Why:** a coach looking at old marks could save over the admin's. The second is low risk, because the same marks saved twice end up the same.
+
+**Notes:** for the first, open the 9:00 lesson again after the page reload, check that both children are unmarked, and leave it open while the admin's mark goes in.
+Whether the app gets this right is not checked, so it may turn up a real bug. Raised by the outside review of `0ad29320`.
+
 ### Moving a skill up or down can half save — **S** `[2026-12-23]`
 On Levels, Move up and Move down save the two skills one after the other and never read the error.
 
