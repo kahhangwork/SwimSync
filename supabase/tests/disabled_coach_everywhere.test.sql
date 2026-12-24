@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(39);
+SELECT plan(36);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('60000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -109,14 +109,9 @@ SELECT is((SELECT string_agg(pr.full_name || ' ' || i.amount, ', ' ORDER BY pr.f
 UPDATE classes SET is_active = FALSE, deactivated_at = app_now() WHERE id = pg_temp.u(111);
 UPDATE coaches SET disabled_at = '2026-12-20 09:00+08' WHERE id = pg_temp.k(23);
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$ SELECT reactivate_class(pg_temp.u(111)) $$, 'P0001',
-  'its coach is disabled. Press More actions, then Edit, and change the coach. Then press Restore again', 'a retired class whose coach is disabled is not restored');
-SELECT throws_ok($$ UPDATE classes SET is_active = TRUE, deactivated_at = NULL WHERE id = pg_temp.u(111) $$, 'P0001',
-  'its coach is disabled. Press More actions, then Edit, and change the coach. Then press Restore again', 'nor by a direct update');
-SELECT lives_ok($$ UPDATE classes SET title = 'Still retired', is_active = FALSE WHERE id = pg_temp.u(111) $$, 'it can still be edited');
-SELECT lives_ok($$ SELECT set_class_coach(pg_temp.u(111), pg_temp.k(22), '2026-12-20', pg_temp.k(23), 'infinity') $$, 'its coach can be changed while it is retired');
-SELECT lives_ok($$ SELECT reactivate_class(pg_temp.u(111)) $$, 'and then it is restored');
-SELECT is((SELECT is_active FROM classes WHERE id = pg_temp.u(111)), TRUE, 'and running again');
+SELECT lives_ok($$ SELECT reactivate_class(pg_temp.u(111)) $$, 'a retired class is restored even when its coach is disabled, because an unmarked lesson in it can block billing');
+SELECT is((SELECT is_active FROM classes WHERE id = pg_temp.u(111)), TRUE, 'and it is running again');
+SELECT lives_ok($$ SELECT set_class_coach(pg_temp.u(111), pg_temp.k(22), '2026-12-20', pg_temp.k(23), 'infinity') $$, 'then its coach can be changed');
 
 SELECT assign_session_coach(pg_temp.u(101), '2026-12-05', pg_temp.k(24)) IS NOT NULL AS covers_5_dec;
 RESET ROLE;

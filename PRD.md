@@ -367,7 +367,8 @@ coach; one step hands every active class over (effective-dated **today**, so wag
 history stays with whoever taught it) and disables the coach — or nothing happens at
 all. A refusal anywhere aborts the whole action, including the money guards (a sealed
 billing month at or after the current one, or an already-paid payout for it), whose own
-messages are shown as-is.
+messages are shown as-is. Unpaid coach pay already calculated for the two coaches from this month on is cleared, and the dialog says to calculate it again
+*(2026-12-25)*. A coach who shadowed the class until today can take it over today.
 
 **Disabling is forward-looking; nothing already taught changes.** Past lessons, pay and
 payout generation are untouched; a retired class keeps naming its old coach as history.
@@ -963,7 +964,8 @@ admin wants to tidy away, and there is nothing left to strand.
 **Restoring is never refused.** A retired class that is holding up a billing month has to be
 reachable, so restore has no conditions attached — it is the way out. A class restored after
 sitting idle across a lesson date will then ask for that lesson to be marked; a lesson that
-did not run is recorded as *cancelled*, never skipped (§7.6).
+did not run is recorded as *cancelled*, never skipped (§7.6). If its coach has been disabled, the class still comes back and the page says to
+change the coach *(2026-12-25)*.
 
 **Nothing new can be put INTO a retired class** *(implemented 2026-08-10)*. A trial booking,
 a make-up booking and an admin-scheduled extra lesson are all refused with *"<class> is no
@@ -1307,7 +1309,8 @@ the admin recorded as covering it (§7.13).
   the lesson was opened, nothing is saved and the screen says for whom and what changed. A mark the coach tapped for that one child is kept; a mark
   made by *All present* changes. If the messages can't be checked, the coach app says so, and a second press saves.
 - **The database checks once more as it saves** *(2026-12-25)*. If a message arrived or was taken back, or someone else changed a mark, after the screen loaded, nothing is
-  saved and the screen names the child. The coach checks the marks and saves again.
+  saved and the screen names the child. The coach checks the marks and saves again. Every other child keeps the mark the screen showed: a lesson chosen as
+  rained out stays rained out for them.
 
 #### The marking window is a rule, not a convention *(implemented 2026-07-27)*
 

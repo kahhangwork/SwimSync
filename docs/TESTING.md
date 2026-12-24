@@ -2347,7 +2347,8 @@ All three in CI; every case was red on the code before its fix.
 
 ### 2026-12-25 — coach pay, family billing and prices (batches 3 to 5)
 
-- **Coach pay (pgTAP):** `coach_pay_start_dates` (length, rain, late marks, *Mark paid*, a late lesson that changes coach), `shadow_and_disabled_coaches`, `stale_screens`.
+- **Coach pay (pgTAP):** `coach_pay_start_dates` (length, rain, late marks, *Mark paid*, a late lesson that changes coach), `shadow_and_disabled_coaches`,
+  `disabled_coach_everywhere`, `paid_lesson_stays`, `stale_screens`.
 - **Family billing (pgTAP):** `holiday_restore`, `holiday_restore_pays`, `substitute_history`, `marked_guests`, `attendance_screen_saw`. **Deno:** `unclaimed.test.ts` (settled lessons, a
   child who changed school), `seal.test.ts` (*mark saved mid-run*), `rates.test.ts` (over 1,000 prices).
 - **Who sees what (pgTAP):** `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words

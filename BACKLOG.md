@@ -463,6 +463,9 @@ None was seen happening. Each was found by reading the code.
 4. **Restore and Generate at the same moment** can stop each other. One is refused and trying again works.
 5. **A child who moved school:** `package_candidates_for`, `package_month_funding` and `unbilled_sealed_lessons` don't check which school a settlement belongs to. The engine and Restore do.
 6. **An invoice line whose mark was deleted** during Generate is still written. No screen deletes a mark. Refusing it breaks 19 database test files that write lines without marks.
+7. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
+8. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
+   stop a disable, which works when tried again.
 
 **Why:** each could charge a family wrongly, or not at all.
 

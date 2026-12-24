@@ -321,55 +321,6 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.reactivate_class(p_class_id uuid)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-DECLARE
-  v_actor  UUID := auth.uid();
-  v_tenant UUID;
-  v_active BOOLEAN;
-  v_old    JSONB;
-BEGIN
-  IF v_actor IS NULL THEN
-    RAISE EXCEPTION 'not authenticated';
-  END IF;
-
-  SELECT c.tenant_id, c.is_active
-    INTO v_tenant, v_active
-    FROM classes c
-   WHERE c.id = p_class_id;
-
-  IF v_tenant IS NULL THEN
-    RAISE EXCEPTION 'class not found';
-  END IF;
-
-  IF NOT has_admin_area(v_tenant, 'operations', 'edit') THEN
-    RAISE EXCEPTION 'not permitted to reactivate this class';
-  END IF;
-
-  IF v_active THEN
-    RETURN;
-  END IF;
-
-  PERFORM 1 FROM coaches WHERE id = (SELECT c.coach_id FROM classes c WHERE c.id = p_class_id) FOR SHARE;
-
-  SELECT to_jsonb(c) INTO v_old FROM classes c WHERE c.id = p_class_id;
-
-  UPDATE classes
-     SET is_active      = TRUE,
-         deactivated_at = NULL,
-         updated_at     = NOW() -- clock: stamp
-   WHERE id = p_class_id;
-
-  INSERT INTO audit_log (actor_id, action, entity_type, entity_id,
-                         old_value, new_value)
-  VALUES (v_actor, 'class_reactivated', 'Class', p_class_id, v_old,
-          (SELECT to_jsonb(c) FROM classes c WHERE c.id = p_class_id));
-END $function$;
-
 CREATE OR REPLACE FUNCTION public.class_shadow_guard()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -447,27 +398,6 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION private.class_coach_is_active()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.coach_id IS NOT DISTINCT FROM OLD.coach_id AND (OLD.is_active OR NOT NEW.is_active) THEN
-    RETURN NEW;
-  END IF;
-  PERFORM 1 FROM coaches WHERE id = NEW.coach_id FOR SHARE;
-  IF private.coach_disabled_on(NEW.coach_id) IS NOT NULL THEN
-    IF TG_OP = 'UPDATE' AND NEW.coach_id IS NOT DISTINCT FROM OLD.coach_id THEN
-      RAISE EXCEPTION 'its coach is disabled. Press More actions, then Edit, and change the coach. Then press Restore again';
-    END IF;
-    RAISE EXCEPTION 'that coach''s account is disabled, so they cannot be given a class. Choose another coach';
-  END IF;
-  RETURN NEW;
-END;
-$function$;
-
 CREATE OR REPLACE FUNCTION private.keep_paid_lesson()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -502,7 +432,3 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
-
-DROP TRIGGER trg_class_coach_is_active ON public.classes;
-CREATE TRIGGER trg_class_coach_is_active BEFORE INSERT OR UPDATE OF coach_id, is_active ON public.classes
-  FOR EACH ROW EXECUTE FUNCTION private.class_coach_is_active();
