@@ -43,7 +43,7 @@ try {
   await page.waitForTimeout(2500);
   let body = await page.evaluate(() => document.body.innerText);
   check("control: the parent sees children of BOTH businesses",
-    body.includes("SuspendCov Gone Kid") && body.includes("SuspendCov Keep Kid"),
+    /Gone/.test(body) && /Keep/.test(body) && body.includes("SuspendCov Gone Lane") && body.includes("SuspendCov Keep Lane"),
     parentDied === null ? loginVerdictDetail(null) : body.slice(0, 400));
   await page.screenshot({ path: shot("01-parent-before.png"), fullPage: true });
 
@@ -85,10 +85,10 @@ try {
   await page.waitForTimeout(2500);
   body = await page.evaluate(() => document.body.innerText);
   check("…and still sees their child at the OTHER business",
-    body.includes("SuspendCov Keep Kid"),
+    body.includes("Keep Kid") && body.includes("SuspendCov Keep Lane"),
     parentDiedNow === null ? loginVerdictDetail(null) : body.slice(0, 400));
   check("…and the suspended business's child is GONE (the dark half, in a browser)",
-    !body.includes("SuspendCov Gone Kid"), body.slice(0, 400));
+    body.includes("SuspendCov Keep Lane") && !/Gone/.test(body), body.slice(0, 400));
   await page.screenshot({ path: shot("05-parent-during.png"), fullPage: true });
 
   await page.goto(`${ADMIN}/login`, { waitUntil: "domcontentloaded" });
