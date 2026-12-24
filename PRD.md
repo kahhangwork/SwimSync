@@ -602,7 +602,7 @@ proves DOB insufficient.)*
 - SwimSync web admin panel shall include a **No class yet** page (Students → *No class yet*; called
   *Unassigned Children* until 2026-12-22) — its tab carries an **amber count badge** of the
   active children with no class yet, and the Students section adds it to its own badge,
-  so a child with no class is visible from any page *(implemented 2026-08-22)*
+  so a child with no class is visible from any page *(implemented 2026-08-22)*. Every menu and tab badge counts again after a save that can change it, as well as on each page change, and keeps its last number if a count can't be read. Generate on Monthly invoices still updates the badges on the next page change *(2026-12-24)*
 - *(implemented)* The No class yet table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters, and the badge uses that same total *(2026-12-24)*. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
 - Once assigned, the child appears in the relevant coach's roster and under the parent's account with class details visible
 - A coach should only see children enrolled in that coach's own classes
@@ -2519,7 +2519,7 @@ cash paid always equals value granted — nothing to reconcile.
   add by hand or **import a data.gov.sg CSV**), and it still hides holiday dates from the
   parent's upcoming-lessons list. What changed is the mechanism: on the Holidays page the
   admin presses **Void lessons** for a date. Each row counts voided student attendance records.
-  Admins can search by holiday name or ISO date and combine date, holiday and attendance filters across all pages.
+  Admins can search by holiday name, ISO date or the day as the table shows it ("25 Dec", "Fri 25 Dec 2026", "Dec 2026") *(2026-12-24)* and combine date, holiday and attendance filters across all pages.
   **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
   The days a voided holiday adds are set on **Settings → Packages for sale** and need Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT

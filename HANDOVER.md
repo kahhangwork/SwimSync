@@ -387,8 +387,6 @@ which mutate shared seed state — are in the same section.
 1. **Look at the live apps signed in**, as a parent and as a coach. Nobody has yet. To go back: v1.2.18 is `16eea866`; DEPLOYMENT #188 says when the database must go back too.
 2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
 
-**Being built in another session:** four small admin and test fixes on `fix/small-admin-fixes` (`.claude/worktrees/small-fixes`). They have the user's yes to build, not to push or go live.
-
 ### Can be picked up now
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.

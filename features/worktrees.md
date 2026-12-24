@@ -34,5 +34,5 @@ Mailpit, one set of refs and one set of documents. The full sequence: `docs/WORK
    restore it in `trap … EXIT INT TERM`, and check the live body afterwards.
    A proof that disables a CLEANUP leaves its leak in the shared DB (§7.418): delete exactly the ids the failure names,
    then check `select count(*) from tenants where slug like 'test-%'` is 0.
-8. **A second local database must not have containers named `supabase_*`.** The reset script, the driver runner and three
-   drivers take the first `supabase_db_*` they find, so they can wipe or read a sibling's. Rename yours (`docker rename`).
+8. **A second local database needs its own container names.** The scripts and drivers ask for `supabase_db_SwimSync` in full, and
+   `check-tooling-traps.sh` refuses a lookup by part of a name. A second stack with that same name still collides.

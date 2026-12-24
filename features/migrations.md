@@ -33,3 +33,5 @@ Rollbacks live in `supabase/rollback/*_DOWN.sql` and are rehearsed before the pu
    error while every key stays required. `Rpc<'fn'>['Args']` alone reopens "a dropped key is a different call".
 4. **Before showing a stored column, find its writer (§7.37).** `tenants.kind` held only its DEFAULT, so a screen that
    read it was wrong for every private coach. If nothing writes the column, derive the fact or do not show it.
+5. **A new function that changes what a menu badge counts must be listed in `SwimSyncAdmin/lib/countChanges.ts`.** The badges
+   read again only after a save named there. Leave it out and the badge is stale until the page changes. No check sees it.

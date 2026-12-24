@@ -63,6 +63,10 @@ three times (UTC, Auckland, Los Angeles), the admin one on a runner per zone. Ea
 an SGT `timeZone`, Los Angeles one that lost its `timeZone: "UTC"`. `lib/testTimezone.drift.test.ts` (both apps)
 asserts the runtime zone is the pinned one.
 
+**React slowed down (2026-12-24).** `npm run test:slow` in `SwimSyncAdmin` runs the same suite with React's work 25 ms late
+(`lib/slowEffects.ts`), and CI runs it as its own job. A test that fails only there acts before the page has sent its request:
+wait for the request, not the text.
+
 **Starting the database in CI (2026-12-22).** Push CI starts it through `scripts/ci-supabase-start.sh`, which retries only a
 busy port, up to three attempts, and prints the sockets holding it. Any other start failure is red at once.
 **Testing a change to `ci.yml`:** open a draft pull request. CI runs there without a push to `main`. Do not press Merge on

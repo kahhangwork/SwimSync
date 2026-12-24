@@ -451,14 +451,6 @@ still show names only. Check each, and give a repeated name something to tell it
 
 **Why** — Choosing the wrong child books and bills the wrong family.
 
-### Holidays search doesn't match the date shown — **S** `[2026-12-23]`
-The Holidays table shows "Fri 25 Dec 2026", but its search reads the holiday's name and the stored date, `2026-12-25`. Searching "25 Dec" finds nothing.
-
-**Why:** an admin searches for what they can see. The holiday looks missing, and they could add it again.
-
-**Notes:** the date format changed in v1.2.12. The search runs in the database, so turn a typed "25 Dec" or "Fri 25 Dec 2026" into a date there.
-`dayMatches` in `lib/longDay.ts` holds the matching rule Trials and Make-ups use.
-
 ### Bulk database tests can stall CI
 
 **S** [2026-12-22]
@@ -534,10 +526,6 @@ promises a discount only when every package gives one.
 ### Automatic billing has a switch but nothing runs it — **S** `[2026-12-22]`
 "Send invoices automatically" does nothing in production, because no scheduled job calls the billing engine. The settings page now says to
 press Generate Invoices if a month is still open. **Decide first:** hide the switch and its day until a schedule exists, or keep them.
-
-### Menu and tab badges stay until you change page — **S** `[2026-12-22]`
-Approve the last parent request and the page says nothing is waiting while its tab still shows 1. The counts refresh on a page change only,
-as they did before the redesign, but the tab now sits beside the list. Refresh them after an action that changes a count.
 
 ### Admin list follow-ups
 
@@ -689,13 +677,6 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Local scripts use whichever test database they find first — **S** `[2026-12-23]`
-`scripts/db-reset.sh`, `run-all-drivers.sh`, `clock-unpin.sh` and three browser drivers take the first container named `supabase_db_*`.
-
-**Why:** with a second local database running, they can wipe or read the wrong one. On 2026-12-23 it spoiled part of another session's test run.
-
-**Notes:** match `supabase_db_SwimSync` exactly, and add a check that refuses the wildcard. Until then see `features/worktrees.md` #8.
-
 ### Test the last billing, email and invitation breaks nothing notices — **S** `[2026-12-23]`
 The six gaps the audit listed first are covered. Two are left:
 1. **The monthly run from end to end.** No test runs `generate-invoices/index.ts` with a real school, so recording the run after the emails, or never retrying an
@@ -729,16 +710,6 @@ The admin ones are fixed (2026-12-24). Left:
 
 **Notes:** for the first, open the 9:00 lesson again after the page reload, check that both children are unmarked, and leave it open while the admin's mark goes in.
 Whether the app gets this right is not checked, so it may turn up a real bug. Raised by the outside review of `0ad29320`.
-
-### Run the admin tests with the page slowed down — **S** `[2026-12-23]`
-A CI step that runs the admin tests a second time with React's effects delayed by 25 ms, and refuses any test that then fails.
-
-**Why:** a test that acts as soon as text appears can run ahead of the page's own request. It passes on a fast machine and fails at random in CI. One did
-on 2026-12-23, after the release was already live.
-
-**Notes:** a test setup file that delays `setImmediate` before React loads reproduced the CI error exactly. Delaying it inside the test file did nothing, because
-React keeps its own copy. Over the whole admin suite it turned only `useServerTable.test.ts` red (5 tests). That file uses fake timers, which probably freeze the delay too,
-so keep the real `setTimeout` in the setup file and check those five again. The run took about a minute.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
