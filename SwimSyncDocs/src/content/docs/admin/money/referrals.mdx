@@ -1,12 +1,12 @@
 ---
 title: Reward families who refer friends
-description: Give both families a discount on a package.
+description: Give both families a discount on a package or a monthly invoice.
 sidebar:
   order: 7
 ---
 import { Steps, Aside } from "@astrojs/starlight/components";
 
-The friend gets a discount on their first package. The family who referred them gets one on a later package. Monthly invoices don't get a discount.
+The friend gets a discount on their first package. The family who referred them gets one on a later package. You can also turn on a discount for monthly invoices.
 
 ## Turn it on
 
@@ -24,11 +24,36 @@ The friend gets a discount on their first package. The family who referred them 
 
 </Steps>
 
+## Discount monthly invoices too
+
+This is off until you turn it on. It has its own amount.
+
+<Steps>
+
+1. Open **Settings → Referral programme**.
+
+2. Under **Monthly invoices**, turn on **Discount monthly invoices**.
+
+3. Choose a **Monthly invoice discount type** and enter the **Monthly invoice discount**.
+
+4. Check the example at the top, then press **Save changes**.
+
+</Steps>
+
+- A friend gets one discount in total, on their first package or their first invoice, whichever comes first.
+- Friends who joined with a code before you turned this on, and haven't used their discount, get it on their next invoice.
+- Only lessons attended are discounted. Paid trials and missed lessons you charge for stay full price.
+- If the discount is more than the lessons cost, the family pays nothing for them. What is left over is lost.
+- If you later credit a lesson, the family gets back what they paid for it, not the full price.
+- A referring family with package lessons left gets their discount on their next package instead.
+
+You need Edit on Packages & referrals and on Billing.
+
 ## How it works
 
 - Each family has its own code in the parent app. The friend enters it when they join.
-- The referring family earns a reward as soon as you confirm payment for the friend's first package.
-- Rewards come off the next package by themselves, one per package.
+- The referring family earns a reward as soon as you confirm the friend's first payment for a package. With monthly invoices on, their first paid invoice counts too, unless it was S$0.
+- Rewards come off by themselves, one per package or invoice.
 - The referring family gets no reward if both families share a child, phone number or postal code.
 
 You can see every referral and reward in **Students → Referrals**.
