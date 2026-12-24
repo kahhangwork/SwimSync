@@ -2443,7 +2443,7 @@ isOneToOne: false
 { Args: { "p_claimed_at": string,"p_package_id": string }; Returns: string
                            },
 "mark_payout_paid":
-{ Args: { "p_payout_id": string }; Returns: undefined
+{ Args: { "p_expected"?: number,"p_payout_id": string }; Returns: undefined
                            },
 "mark_progress_seen":
 { Args: { "p_student_id": string,"p_update_ids": (string)[] }; Returns: undefined
@@ -2730,13 +2730,13 @@ isOneToOne: false
 { Args: { "p_session_ids": (string)[] }; Returns: string[]
                            },
 "set_class_coach":
-{ Args: { "p_class_id": string,"p_coach_id": string,"p_expected": string,"p_from": string }; Returns: string
+{ Args: { "p_class_id": string,"p_coach_id": string,"p_expected": string,"p_from": string,"p_until"?: string }; Returns: string
                            },
 "set_class_length":
-{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_minutes": number }; Returns: string
+{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_minutes": number,"p_until"?: string }; Returns: string
                            },
 "set_class_price":
-{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_price": number }; Returns: string
+{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_price": number,"p_until"?: string }; Returns: string
                            },
 "set_class_terms":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_correct_in_place"?: boolean,"p_day_of_week": Database["public"]['Enums']["day_of_week"],"p_effective_from"?: string,"p_end_time": string,"p_location_address"?: string,"p_location_id"?: string,"p_location_name": string,"p_price_per_lesson": number,"p_start_time": string,"p_title": string }; Returns: undefined
@@ -2754,7 +2754,7 @@ isOneToOne: false
 { Args: { "p_every": number,"p_unit": string }; Returns: undefined
                            },
 "set_rain_pay":
-{ Args: { "p_expected": boolean,"p_from": string,"p_pays": boolean,"p_tenant_id": string }; Returns: string
+{ Args: { "p_expected": boolean,"p_from": string,"p_pays": boolean,"p_tenant_id": string,"p_until"?: string }; Returns: string
                            },
 "set_referral_code_disabled":
 { Args: { "p_disabled": boolean,"p_parent_tenant_id": string }; Returns: undefined
