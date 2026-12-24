@@ -1,24 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ilikeContains, orIlike } from "./tableSearch";
-
-describe("ilikeContains — the injection-safe `.ilike(col, pattern)` argument", () => {
-  it("wraps a plain term for a case-insensitive substring match", () => {
-    expect(ilikeContains("anya")).toBe("%anya%");
-  });
-
-  it("trims surrounding whitespace so a stray space is not part of the match", () => {
-    expect(ilikeContains("  tan  ")).toBe("%tan%");
-  });
-
-  it("escapes the LIKE wildcards so a literal % or _ matches itself, not everything", () => {
-    expect(ilikeContains("50%")).toBe("%50\\%%");
-    expect(ilikeContains("a_b")).toBe("%a\\_b%");
-  });
-
-  it("escapes a backslash so it cannot start an escape sequence of its own", () => {
-    expect(ilikeContains("a\\b")).toBe("%a\\\\b%");
-  });
-});
+import { orIlike } from "./tableSearch";
 
 describe("orIlike — the `.or()` string for a field spanning several columns", () => {
   it("matches the term against every column, case-insensitively", () => {

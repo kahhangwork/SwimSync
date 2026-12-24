@@ -7,7 +7,7 @@ import {
   fetchPackages, fetchParent, fetchPastLessons, fetchProducts, fetchRewards, fetchSchools, fetchSessions,
   fetchSkillProgress, fetchTrials, PAST_LIMIT,
 } from "../dao/family.repo";
-import { fetchLiveBalances } from "../dao/family.rpc";
+import { fetchClassPrices, fetchLessonCoaches, fetchLiveBalances } from "../dao/family.rpc";
 import type { Family } from "../types";
 import { familyOf, studentsOf } from "./family";
 import { firstDay, lastDay } from "./lessons";
@@ -28,7 +28,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
   const parent = must(await fetchParent(session));
   const students = studentsOf(parent);
   const ids = students.map((s) => s.id);
-  const [schools, trials, makeups, notices, past, progress, claims, invoices, packages, balances, credits, rewards] =
+  const [schools, trials, makeups, notices, past, progress, claims, invoices, packages, balances, credits, rewards, prices] =
     await Promise.all([
       fetchSchools(parent.id),
       fetchTrials(ids, start),
@@ -42,6 +42,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       fetchLiveBalances(parent.id),
       fetchCreditNotes(parent.id),
       fetchRewards(parent.id),
+      fetchClassPrices(),
     ]);
   const schoolIds = [...new Set([...must(schools).filter((s) => s.is_active).map((s) => s.tenant_id), ...students.map((s) => s.tenant_id)])];
   const classIds = [
@@ -51,11 +52,12 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
     ]),
   ];
   const furthest = [end, ...[...must(trials), ...must(makeups)].map((b) => b.session_date)].sort().at(-1)!;
-  const [sessions, holidays, scales, products] = await Promise.all([
+  const [sessions, holidays, scales, products, coaches] = await Promise.all([
     fetchSessions(classIds, start, furthest),
     fetchHolidays(schoolIds, start, furthest),
     fetchGradeScales(schoolIds),
     fetchProducts(schoolIds),
+    fetchLessonCoaches(must(past).map((s) => s.id)),
   ]);
   return familyOf(
     {
@@ -67,6 +69,8 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       holidays: must(holidays),
       sessions: must(sessions),
       past: must(past),
+      coaches: coaches.error ? [] : coaches.data,
+      prices: must(prices),
       pastLimit: PAST_LIMIT,
       scales: must(scales),
       progress: must(progress),

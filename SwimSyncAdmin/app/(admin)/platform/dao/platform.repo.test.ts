@@ -91,6 +91,11 @@ describe("platform.repo query shapes", () => {
     ]);
   });
 
+  it("searchStudents looks for a star as a star", async () => {
+    await searchStudents("Star*fish");
+    expect(log.filter((c) => ["ilike", "or"].includes(c[0] as string))).toEqual([["or", 'full_name.imatch."Star\\\\*fish"']]);
+  });
+
   it("searchFamilyMemberships inner-joins BOTH parents and profiles so the name-or-email filter restricts the memberships", async () => {
     await searchFamilyMemberships("smith");
     const select = log.find((c) => c[0] === "select")![1] as string;
@@ -124,7 +129,7 @@ it("returns all 1001 matching students, memberships, children and move warnings 
   expect(children.data?.[0]).not.toHaveProperty("student_id");
   expect(classes.data?.map(r => r.id)).toEqual(ids);
   expect(staying.data?.map(r => r.students?.id)).toEqual(ids);
-  expect(log).toContainEqual(["ilike", "full_name", "%50\\%\\_%"]);
+  expect(log).toContainEqual(["or", 'full_name.ilike."*50\\\\%\\\\_*"']);
   expect(requests.every(q => q.exact && q.order.length > 0)).toBe(true);
   expect(requests.filter(q => q.from === 1000)).toHaveLength(10);
 });

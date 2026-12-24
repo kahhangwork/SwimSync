@@ -41,15 +41,15 @@ const rows = names.flatMap((n) => [n.name, n.near]).map((display_name, i) => ({
 try {
   const made = await fetch(rest, { method: "POST", headers, body: JSON.stringify(rows) });
   if (!made.ok) throw new Error(`or_value_probe: could not add the named rows → HTTP ${made.status} ${await made.text()}`);
-  for (const { term, name } of names) {
+  for (const { term, name } of names) for (const columns of [["display_name", "join_code"], ["display_name"]]) {
     const url = new URL(rest);
     url.searchParams.set("select", "display_name");
     url.searchParams.set("slug", `like.or-probe-${run}-*`);
-    url.searchParams.set("or", `(${orIlike(["display_name", "join_code"], term)})`);
+    url.searchParams.set("or", `(${orIlike(columns, term)})`);
     const res = await fetch(url, { headers });
     const found = res.ok ? (await res.json()).map((r: { display_name: string }) => r.display_name) : [`HTTP ${res.status} ${await res.text()}`];
     if (found.length !== 1 || found[0] !== name) {
-      fails.push(`searching ${JSON.stringify(term)} should find only ${JSON.stringify(name)}, found ${JSON.stringify(found)}`);
+      fails.push(`searching ${columns.join(" and ")} for ${JSON.stringify(term)} should find only ${JSON.stringify(name)}, found ${JSON.stringify(found)}`);
     }
   }
 } finally {

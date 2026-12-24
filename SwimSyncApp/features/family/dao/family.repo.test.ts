@@ -57,6 +57,14 @@ it("bookings and messages have a first day but no last day, so one far ahead is 
   }
 });
 
+it("a class's price and a past lesson's coach are never read from the class itself", () => {
+  for (const run of [() => repo.fetchParent({ id: "me" }), () => repo.fetchTrials(["a"], "x"), () => repo.fetchMakeups(["a"], "x")]) {
+    expect(columns(run)).toContain("day_of_week");
+    expect(columns(run)).not.toContain("price_per_lesson");
+  }
+  expect(columns(() => repo.fetchPastLessons(["a"], "x"))).not.toContain("coaches");
+});
+
 describe("the amount to pay is what the family owes", () => {
   it("a package reads amount_payable, never its full value", () => {
     const cols = columns(() => repo.fetchPackageForPay("k1"));

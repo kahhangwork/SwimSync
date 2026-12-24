@@ -87,6 +87,8 @@ jest.mock("./dao/family.repo", () => ({
 }));
 jest.mock("./dao/family.rpc", () => ({
   fetchLiveBalances: mockRead("fetchLiveBalances", () => mockDb.rows.balances),
+  fetchClassPrices: mockRead("fetchClassPrices", () => mockDb.rows.prices),
+  fetchLessonCoaches: mockRead("fetchLessonCoaches", () => mockDb.rows.coaches),
   fetchPackageUsage: mockRead("fetchPackageUsage", () => []),
   fetchReferrals: mockRead("fetchReferrals", () => []),
   claimInvoicePaid: mockRead("claimInvoicePaid", () => "now"),
@@ -157,7 +159,7 @@ describe("Home", () => {
 
   it("a class with no price yet sends the parent to the school, not S$0.00", async () => {
     const ben = mockDb.rows.parent.parent_students[1].students!;
-    ben.student_class_enrolments = [{ ...ben.student_class_enrolments[0], classes: { ...ben.student_class_enrolments[0].classes!, price_per_lesson: 0 } }];
+    mockDb.rows.prices = [{ class_id: ben.student_class_enrolments[0].classes!.id, price_per_lesson: 0 }];
     await open(Home);
     expect(screen.queryByText(/S\$0\.00/)).toBeNull();
     expect(screen.getByText("Ask the school for the price")).toBeTruthy();
@@ -178,7 +180,7 @@ describe("a read that fails is an error, never S$0.00 or an empty list", () => {
   const READS = [
     "fetchParent", "fetchSchools", "fetchTrials", "fetchMakeups", "fetchNotices", "fetchHolidays", "fetchSessions", "fetchPastLessons",
     "fetchGradeScales", "fetchSkillProgress", "fetchClaims", "fetchInvoices", "fetchPackages", "fetchProducts", "fetchCreditNotes",
-    "fetchLiveBalances",
+    "fetchLiveBalances", "fetchClassPrices",
   ];
   it.each(READS)("%s", async (read) => {
     mockDb.fail.add(read);
@@ -758,6 +760,23 @@ describe("Lessons", () => {
     mockDb.rows.parent.parent_students[0].students!.student_class_enrolments = [];
     await act(async () => mockFocus());
     expect(screen.getByText("No past lessons yet")).toBeTruthy();
+  });
+
+  it("a past lesson says who taught it; a name that can't be read blocks nothing and is not guessed", async () => {
+    mockDb.rows.coaches[7].coach_name = "Priya Nair";
+    mockParams.now = { seg: "past" };
+    await open(Lessons);
+    expect(sent("fetchLessonCoaches")).toEqual([[["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"]]]);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(screen.getByText("Coach Priya Nair")).toBeTruthy();
+    screen.unmount();
+    mockDb.fail.add("fetchLessonCoaches");
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(screen.getByText("Your coach")).toBeTruthy();
+    expect(screen.queryByText(/^Coach (Priya|Daniel)/)).toBeNull();
   });
 
   it("a past lesson says what it cost; a cost that can't be read is not a free lesson", async () => {

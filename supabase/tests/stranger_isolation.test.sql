@@ -86,7 +86,7 @@ BEGIN
               AND cl.relname NOT LIKE '\_\_%'
             ORDER BY cl.relname
   LOOP
-    IF has_table_privilege(format('public.%I', r.relname), 'SELECT') THEN
+    IF has_any_column_privilege(format('public.%I', r.relname), 'SELECT') THEN
       EXECUTE format('SELECT count(*) FROM public.%I', r.relname) INTO c;
     ELSE
       c := 0;

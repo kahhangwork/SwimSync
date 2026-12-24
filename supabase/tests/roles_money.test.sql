@@ -79,6 +79,7 @@ CREATE OR REPLACE FUNCTION pg_temp.terms(p_title TEXT, p_price NUMERIC) RETURNS 
     p_price, (SELECT coach_id FROM classes WHERE id = 'c0100000-0000-0000-0000-000000000001')) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.terms(TEXT, NUMERIC) TO authenticated;
 
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
@@ -128,7 +129,7 @@ SELECT lives_ok($$ INSERT INTO classes (coach_id, title, day_of_week, start_time
                     WHERE id = 'c0100000-0000-0000-0000-000000000001' $$,
   'OPS: can create an unpriced class');
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d4');
-SELECT is((SELECT title || ' ' || price_per_lesson FROM classes WHERE id = 'c0100000-0000-0000-0000-000000000001'), 'RM Class unseen price 30.00',
+SELECT is((SELECT c.title || ' ' || p.price_per_lesson FROM classes c JOIN admin_tables.class_prices() p ON p.class_id = c.id WHERE c.id = 'c0100000-0000-0000-0000-000000000001'), 'RM Class unseen price 30.00',
   'OPS: a save without a price keeps the class price');
 SELECT throws_ok($$ SELECT pg_temp.terms('RM Class unseen price', NULL) $$,
   'P0001', 'price per lesson must be zero or more', 'PRICE: a role that sets prices must send one');

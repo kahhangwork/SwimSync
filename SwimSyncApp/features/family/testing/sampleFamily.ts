@@ -8,11 +8,11 @@ const coach = { profiles: { full_name: "Daniel Lim" } };
 
 export const STROKE = {
   id: "stroke", title: "Stroke School", tenant_id: SCHOOL, day_of_week: "saturday" as const, start_time: "09:00:00", end_time: "09:45:00",
-  price_per_lesson: 45, colour: "sky", category_id: "group", is_active: true, locations: place, coaches: coach,
+  colour: "sky", category_id: "group", is_active: true, locations: place, coaches: coach,
 };
 export const FINS = {
   id: "fins", title: "Little Fins", tenant_id: SCHOOL, day_of_week: "thursday" as const, start_time: "17:00:00", end_time: "17:45:00",
-  price_per_lesson: 40, colour: "orange", category_id: "group", is_active: true, locations: place, coaches: coach,
+  colour: "orange", category_id: "group", is_active: true, locations: place, coaches: coach,
 };
 
 const skills = (level: string, labels: string[]) => labels.map((label, i) => ({ id: `${level}-${i + 1}`, label, sort_order: i + 1 }));
@@ -20,7 +20,7 @@ const enrolled = (cls: typeof STROKE | typeof FINS) => ({ is_active: true, enrol
 
 const past = (id: string, cls: typeof STROKE | typeof FINS, student: string, date: string, status: string) => ({
   id, class_id: cls.id, session_date: date, start_time: cls.start_time,
-  classes: { title: cls.title, colour: cls.colour, tenant_id: SCHOOL, coaches: coach },
+  classes: { title: cls.title, colour: cls.colour, tenant_id: SCHOOL },
   attendance: [{ student_id: student, status: status as never }],
 });
 
@@ -97,6 +97,8 @@ export function sampleFamily(): FamilyRows {
       past("p5", STROKE, "ava", "2026-12-05", "present"), past("p6", FINS, "ben", "2026-12-03", "absent"),
       past("p7", STROKE, "ava", "2026-11-28", "present"), past("p8", FINS, "ben", "2026-11-26", "present"),
     ],
+    coaches: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ lesson_session_id: `p${n}`, coach_name: "Daniel Lim" })),
+    prices: [{ class_id: "stroke", price_per_lesson: 45 }, { class_id: "fins", price_per_lesson: 40 }],
     pastLimit: 200,
     scales: [
       { id: "learning", tenant_id: SCHOOL, rank: 1, label: "Not yet" },

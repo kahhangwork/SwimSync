@@ -67,7 +67,7 @@ SELECT is(set_class_price(pg_temp.u(101), 30, '2026-12-05', 0), NULL,
   'a forgotten S$0 price is set although December pay is settled and the class changed coach');
 SELECT is(pg_temp.line(101), '01-01 0.00 11, 12-05 30.00 11, 12-10 30.00 12',
   'both coaches'' lessons take the price, and each keeps their own lessons');
-SELECT is((SELECT price_per_lesson FROM classes WHERE id = pg_temp.u(101)), 30.00, 'the class shows the new price');
+SELECT is((SELECT price_per_lesson FROM admin_tables.class_prices() WHERE class_id = pg_temp.u(101)), 30.00, 'the class shows the new price');
 SELECT is(set_class_price(pg_temp.u(101), 40, '2026-12-20', 30), NULL, 'a price rise from today');
 SELECT is(set_class_price(pg_temp.u(101), 35, '2026-12-05', 30), '2026-12-19'::date, 'fixing an earlier price stops the day before the next price change');
 SELECT is(pg_temp.line(101), '01-01 0.00 11, 12-05 35.00 11, 12-10 35.00 12, 12-20 40.00 12', 'the price set from 20 Dec stays');
