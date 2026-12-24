@@ -567,3 +567,33 @@ jobs:
             TEST_TZ="$tz" npm test
           done
         working-directory: ${{ matrix.app }}
+
+  guides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SwimSyncDocs/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+        working-directory: SwimSyncDocs
+
+      - name: The guide checker works
+        run: npm test
+        working-directory: SwimSyncDocs
+
+      - name: Every bold name is on a real screen and every link works
+        run: npm run check
+        working-directory: SwimSyncDocs
+
+      - name: The guide site builds
+        run: npm run build
+        working-directory: SwimSyncDocs

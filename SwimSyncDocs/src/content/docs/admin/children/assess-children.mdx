@@ -1,0 +1,53 @@
+---
+title: Assess children's skills
+description: Grade a class's skills and move children up a level.
+sidebar:
+  order: 7
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Each child is graded on the skills in their level. Set up [levels, skills and grades](/admin/set-up/levels/) first.
+
+<Steps>
+
+1. Open **Classes → Assessment**.
+
+2. Set **Assessing since** to the day this round began. Grades from that date count towards this round.
+
+3. Press a class.
+
+4. Next to **Paint**, press a grade. Then press each skill that gets that grade. The button at the end of a row gives it to all of that child's skills.
+
+5. Press **Done painting (Esc)** when you finish.
+
+</Steps>
+
+Grades save by themselves. Older grades are grey, with their date.
+
+With no grade chosen, pressing a skill moves it to the next grade.
+
+## Move a child up
+
+When every skill has the top grade this round, a button to move up appears beside the child. Press it once. It doesn't ask again.
+
+This changes their level, not their class. To change that, see [move a child to another class](/admin/children/change-class/).
+
+## "Needs a level"
+
+Children with no level can't be graded.
+
+<Steps>
+
+1. Open **Students → Students**.
+
+2. Choose a level in the child's **Level** column.
+
+</Steps>
+
+If the level has no skills yet, add them in **Settings → Levels and grades**.
+
+<Aside type="tip" title="Only one child?">
+Open the child in **Students**, press **Swimming**, then **Grade skills**.
+</Aside>
+
+You need Edit on Operations.

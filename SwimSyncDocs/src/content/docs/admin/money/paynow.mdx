@@ -1,0 +1,53 @@
+---
+title: Set up PayNow
+description: Add your PayNow details so parents can pay with a QR code.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Do this once, before you make your first invoices.
+
+<Steps>
+
+1. Open **Settings → Invoices and PayNow**.
+
+2. Under **Where parents pay**, type your **PayNow UEN**. No UEN? Fill in **Or PayNow mobile** instead.
+
+3. Check every number and letter.
+
+4. Press **Save changes**.
+
+</Steps>
+
+<Aside type="danger" title="A wrong number can send money to someone else">
+SwimSync can't check that the account is yours. Test the QR code before you ask parents to pay.
+</Aside>
+
+## Test it
+
+You need one unpaid invoice.
+
+<Steps>
+
+1. Open **Billing → Monthly invoices**.
+
+2. Beside an unpaid invoice, open **More actions** (three dots) and press **Copy link**.
+
+3. Open the link in a browser.
+
+4. Scan the QR code with your bank app.
+
+5. Check the account name, amount and reference. Then leave without paying.
+
+</Steps>
+
+## Good to know
+
+- The QR code fills in the amount and the invoice reference.
+- A UEN is better. The reference then shows on your bank statement. With a mobile number, that depends on the bank.
+- If you fill in both, SwimSync uses the UEN.
+- New details apply to every unpaid invoice, including ones you have already sent.
+- SwimSync doesn't hold the money. It goes straight to your account.
+
+You need Edit on Billing & payments.

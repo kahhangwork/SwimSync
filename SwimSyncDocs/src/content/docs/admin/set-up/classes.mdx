@@ -1,0 +1,67 @@
+---
+title: Add, edit or retire a class
+description: Put a weekly class on the schedule, change it, or take it off.
+sidebar:
+  order: 6
+---
+import { Steps } from "@astrojs/starlight/components";
+
+A class repeats every week on one day. You need a [location](/admin/set-up/locations/), a [class type](/admin/set-up/class-types/) and a [coach](/admin/set-up/add-a-coach/) first.
+
+## Add a class
+
+<Steps>
+
+1. Open **Classes → Classes** and press **New Class**.
+
+2. Fill in **Class Name**, **Coach** and **Day**.
+
+3. Choose a **Category**. This is the class type.
+
+4. Set the **Start Time**, **End Time**, **Location** and **Price per lesson (S$)**.
+
+5. Press **Create Class**.
+
+</Steps>
+
+**Max students** is optional. Left blank, it uses the limit from the class type. A full class takes no more children until you raise the limit.
+
+Next, [put children in the class](/admin/children/put-in-a-class/).
+
+## Edit a class
+
+<Steps>
+
+1. Press **More actions** on the class row, then **Edit**.
+
+2. Change what you need.
+
+3. Press **Save Changes**.
+
+</Steps>
+
+Price and coach have their own **Change** buttons. See [change a price or coach](/admin/set-up/price-or-coach-change/). A new time is refused if it puts a child in two classes at once.
+
+The day is fixed once the class has a lesson on record. For a new day, add a new class and [move the children](/admin/children/change-class/).
+
+## Retire a class
+
+Do this when a class stops running for good. Its past lessons are still billed.
+
+<Steps>
+
+1. Press **More actions** on the class row, then **Retire**.
+
+2. Press **Retire class**.
+
+</Steps>
+
+It is refused while:
+
+- a child is still in the class
+- a trial or make-up child is booked for today or later
+- a lesson still needs to be [marked](/admin/lessons/mark-lessons/)
+
+To bring a class back, tick **Show retired classes** and press **Restore**. Classes can't be deleted.
+
+You need Edit on Operations. Setting the price needs Edit on Pricing. Without it, the class starts at S$0 and its lessons can't be invoiced until someone sets a price.

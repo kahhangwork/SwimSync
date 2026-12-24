@@ -1,0 +1,59 @@
+---
+title: Pay your coaches
+description: Set each coach's rate, work out the month's pay and mark it paid.
+sidebar:
+  order: 8
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+SwimSync works out coach pay from marked lessons. You send the money yourself.
+
+## Set a coach's rate
+
+<Steps>
+
+1. Open **Team → Coaches**.
+
+2. Open **More actions** (three dots) beside the coach. Press **Set a rate** or **Change rate**.
+
+3. Enter the amount, the minutes it covers and the **From** date.
+
+4. Check them, then press **Save**. You can't edit or delete a saved rate here.
+
+</Steps>
+
+A new rate applies to lessons from its date. Earlier lessons keep the old rate. If a coach shadows a class, also save a **Shadow rate**.
+
+## Pay for a month
+
+<Aside type="caution" title="Wait until the month is finished">
+Mark every lesson first. If you mark a lesson after pressing **Mark paid**, or change it to **Present**, SwimSync doesn't add it to the coach's pay. You need to pay that lesson yourself.
+</Aside>
+
+<Steps>
+
+1. Open **Team → Monthly pay**.
+
+2. Choose the **Month**. It opens on the current month, so change it.
+
+3. Press **Calculate payroll**.
+
+4. Press a coach's name to check the lessons.
+
+5. Send the money, then press **Mark paid**. You can't undo this.
+
+</Steps>
+
+While pay is a **Draft**, you can fix marks or rates and calculate again. If a lesson you already paid for should have paid less, the difference comes off a later month's pay.
+
+## Which lessons pay
+
+- A lesson pays if at least one child came, including on a free trial.
+- It pays nothing if every child was absent or the coach cancelled.
+- For rain, choose in **Settings → Coach pay rules**.
+- [A substitute](/admin/lessons/substitutes/) gets their own rate. The coach they replaced gets nothing for that lesson.
+- Shorter lessons pay a share of the rate. At S$30.00 for 60 minutes, a 45-minute lesson pays S$22.50.
+
+If a shadow coach has no shadow rate, pay isn't worked out for anyone. Save the rate, then calculate again.
+
+You need Edit on Wages. To open Coaches, you also need View on Operations.

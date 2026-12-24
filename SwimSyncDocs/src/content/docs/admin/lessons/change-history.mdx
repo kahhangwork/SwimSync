@@ -1,0 +1,38 @@
+---
+title: See who changed what
+description: Look up changes to children, classes and attendance.
+sidebar:
+  order: 8
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+<Steps>
+
+1. Open **Reports → Change history**.
+
+2. Choose a type in **All types**, or leave it to see everything.
+
+3. Set **From** and **To** to narrow the dates.
+
+4. Read across: **When**, **Who**, **What** and **Change**.
+
+</Steps>
+
+In **Change**, the old value is crossed out and the new value comes after the arrow. Where it says **system**, no person is recorded for the change.
+
+## What the types mean
+
+| Type | What it covers |
+|---|---|
+| **Student** | A child's details, classes, trials and make-ups |
+| **Class** | A class's price or coach, or a class retired or restored |
+| **lesson_session** | Attendance saved, or a lesson cancelled or restored |
+| **ParentTenant** | A parent's details corrected, or a family set inactive or active |
+
+<Aside type="note" title="It doesn't show everything">
+Some changes made by the system, or by admins who have been removed, may be missing. A gap doesn't prove that nothing happened.
+</Aside>
+
+A saved lesson shows the class, the date and the number of children, not each child's mark. To see the marks, open **Reports → Attendance**.
+
+You need View on Operations.

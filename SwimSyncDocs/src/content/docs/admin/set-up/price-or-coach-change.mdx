@@ -1,0 +1,47 @@
+---
+title: Change a class's price or coach
+description: Set a new price or coach from the day it should start.
+sidebar:
+  order: 7
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Use this when a price goes up, a class gets a new coach, or either one was wrong. For one lesson only, [book a substitute](/admin/lessons/substitutes/).
+
+<Steps>
+
+1. Open **Classes → Classes**.
+
+2. Press **More actions** on the class row, then **Edit**.
+
+3. Press **Change** beside **Price** or **Coach**.
+
+4. Enter the new price or choose the new coach.
+
+5. Check **Starting from**. It can be today or earlier, not a future date.
+
+6. Press the save button in that box. **Save Changes** is only for the other fields.
+
+</Steps>
+
+For a change that starts later, come back on that day.
+
+<Aside type="caution" title="Check the date before you save">
+The change covers every lesson from that day on. If another change is already saved for a later date, yours stops there. The form tells you which.
+</Aside>
+
+## What happens next
+
+- Lessons before the date keep the old price or coach.
+- Invoices you already made don't change.
+- After a coach change, if you already worked out pay for those lessons and it isn't marked as paid, [calculate it again](/admin/money/coach-pay/).
+
+## If it is refused
+
+The message says what is in the way. If it gives a date, use that date or a later one.
+
+- Price: invoices are closed for that month, or those lessons are already on an invoice. To give money back for them, use a [credit note](/admin/money/credit-notes/).
+- Coach: coach pay is already marked as paid for that month or a later one.
+- Coach: the new coach is shadowing this class, or their account is disabled.
+
+You need Edit on Pricing to change a price, and Edit on Operations to change a coach.

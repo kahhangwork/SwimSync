@@ -1,0 +1,59 @@
+---
+title: Mark or correct a lesson
+description: Record who came, and know what each mark does to the family's bill.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Coaches usually mark lessons in their app. Do it here when one is missed or wrong.
+
+<Steps>
+
+1. Open **Schedule → Lessons to mark** and press **Need marking**.
+
+2. Press **Mark** beside the lesson.
+
+3. Choose a mark for each child, or use **Set all to…**.
+
+4. For **Cancelled**, choose **Rain** or **Coach**. For **Trial**, choose **Paid** or **Free**.
+
+5. Press **Save attendance**.
+
+</Steps>
+
+To correct an older lesson, find it in the [calendar](/admin/lessons/calendar/) and open it.
+
+## What each mark does
+
+| Mark | What the family pays |
+|---|---|
+| **Present** | One lesson. A package that covers it is used first. If none does, it goes on the monthly invoice |
+| **Absent** | Nothing. No package lesson is used |
+| **Cancelled** (rain or coach) | Nothing. No package lesson is used |
+| **Trial** and **Paid** | The trial price. If you haven't set one, the class's normal price |
+| **Trial** and **Free** | Nothing |
+| **Holiday** | Nothing. A package with an end date may get extra days |
+
+<Aside type="caution" title="For a trial child, use Trial">
+**Present** charges a trial child the class's normal price.
+</Aside>
+
+Every lesson in a month needs a mark before you can [send that month's invoices](/admin/money/monthly-invoices/).
+
+## Changing a mark later
+
+- From **Present** to a free mark: a package lesson goes back. If the lesson was invoiced, SwimSync makes a [credit note](/admin/money/credit-notes/).
+- From a free mark to **Present**: it is charged. If that month is already billed and no package covers it, the lesson isn't added to the invoice. It is listed on **Billing → Monthly invoices** for you to settle.
+
+## A parent told you their child can't come
+
+Open the lesson and press **Parent informed** beside the child. **Absent** is filled in, but you still need to save the lesson on the day.
+
+## If SwimSync won't save
+
+- **That lesson is closed**: it is too old for a new mark. You can always mark back to the first day of last month.
+- It asks you to mark an earlier lesson first: the package is running out, and the earlier lesson has first claim.
+- It says the credit is already used: [void the credit note](/admin/money/credit-notes/), then mark again.
+
+You need Edit on Operations.

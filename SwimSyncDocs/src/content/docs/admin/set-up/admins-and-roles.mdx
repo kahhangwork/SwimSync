@@ -1,0 +1,64 @@
+---
+title: Add an admin and choose their role
+description: Invite someone to help run the school, and control what they can see.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Give each person their own sign-in instead of sharing yours.
+
+<Steps>
+
+1. Open **Settings → Admins and roles** and press **Invite admin**.
+
+2. Fill in **Full Name** and **Email**.
+
+3. Choose a **Role**.
+
+4. If they also teach, tick the box to create a coach account too.
+
+5. Press **Send invite**.
+
+</Steps>
+
+They get an email to set a password. The link works once and lasts 24 hours. To send another, press **Resend invite** on their row.
+
+If SwimSync says the email could not be sent, copy the link it shows and send it to them yourself.
+
+## Which role to choose
+
+| Role | What they can do |
+|---|---|
+| Front desk | Children, classes, lessons and coaches. Sees class prices. |
+| Operations assistant | The same without class prices, plus the business profile |
+| Co-admin (as before) | Everything except accounting and managing admins |
+| Full admin | Everything |
+
+These are the starting roles. Your school may have changed them. To move someone, choose another role on their row. It saves straight away.
+
+## Make your own role
+
+Only the business owner can do this.
+
+<Steps>
+
+1. Press **New role** and type a **Name**.
+
+2. For each area, choose **None**, **View** or **Edit**.
+
+3. Press **Save role**.
+
+</Steps>
+
+**None** hides the area. A role with any access needs at least **View** on **Operations**. Editing a role changes it for everyone who has it.
+
+## When an admin leaves
+
+Press **More actions** on their row, then **Deactivate**. Their admin access ends at once, without a second question. **Reactivate** brings it back. If they also coach, they keep their coach access.
+
+<Aside type="caution" title="Delete can't be undone">
+**Delete** is refused for an admin who has any history, so **Deactivate** is usually the right choice. For an admin who also coaches, it removes only the admin role.
+</Aside>
+
+You need Edit on Admins & roles. You can only give a role that is no stronger than your own. Nobody can deactivate or delete the owner.

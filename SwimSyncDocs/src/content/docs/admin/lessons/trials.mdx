@@ -1,0 +1,53 @@
+---
+title: Book a trial
+description: Book one lesson for a new child, mark it, then put them in a class.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+A trial is one lesson for a child who isn't in a class.
+
+<Steps>
+
+1. Open **Students → Trials** and press **Book a trial**.
+
+2. Choose the **Class**, then the **Lesson**.
+
+3. Choose a child already in SwimSync. For a new child, type their name, choose the **Gender** and type the parent's phone number.
+
+4. Press **Book the trial**.
+
+</Steps>
+
+The coach sees the child on that lesson only.
+
+You can't book a trial if the class is full, the child is already in a class, or the family has a package with lessons left.
+
+## After the lesson
+
+<Steps>
+
+1. [Mark the lesson](/admin/lessons/mark-lessons/). If they came, choose **Trial**, then **Paid** or **Free**.
+
+2. If they are joining, [put them in a class](/admin/children/put-in-a-class/). From the day after the trial, they are in **Students → No class yet**.
+
+3. If they aren't joining, [set them inactive](/admin/children/child-or-family-leaves/).
+
+</Steps>
+
+<Aside type="caution" title="An unmarked trial holds up billing">
+If the child didn't come, mark them **Absent**, or cancel the booking.
+</Aside>
+
+A past trial with no mark shows at the top of **Trials**. **Convert to enrolled** there puts the child in the class they tried, but the trial still needs a mark.
+
+## Cancel a trial
+
+On **Trials**, press the three dots beside the child, then **Cancel**. It is cancelled at once.
+
+## What a paid trial costs
+
+Each class type can have its own trial price. Without one, a paid trial costs the class's normal price. See [class types](/admin/set-up/class-types/).
+
+You need Edit on Operations.

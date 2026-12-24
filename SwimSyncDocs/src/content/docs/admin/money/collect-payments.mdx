@@ -1,0 +1,57 @@
+---
+title: Collect payments
+description: Remind parents by WhatsApp, then mark invoices paid when the money arrives.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Do this after you [make the monthly invoices](/admin/money/monthly-invoices/). Parents pay your PayNow account directly, so SwimSync can't see the money arrive.
+
+## Remind parents
+
+<Steps>
+
+1. Open **Billing → Monthly invoices**.
+
+2. Press **WhatsApp reminders**. It lists unpaid invoices, overdue ones first.
+
+3. Press **Open next chat**. WhatsApp opens with the message and payment link ready.
+
+4. Press Send in WhatsApp. SwimSync doesn't send it for you.
+
+5. Come back and open the next chat. Press **Done** when you finish.
+
+</Steps>
+
+## Mark an invoice paid
+
+<Aside type="caution" title="Check your bank first">
+The invoice is marked paid as soon as you press the button. You can't undo it on this page.
+</Aside>
+
+<Steps>
+
+1. Find the payment in your bank account. Match the amount and the invoice reference.
+
+2. In the invoice list, press **Claimed** to see parents who say they have paid.
+
+3. Press **Confirm payment**. For other invoices, press **Mark paid**.
+
+</Steps>
+
+On an overdue invoice, **Mark paid** may be in the **More actions** menu (three dots).
+
+If the money isn't there, press **Not received**, then **Yes, not received**. The invoice goes back to unpaid and the parent can see why.
+
+## Give a family more time
+
+Open **More actions** beside the invoice and press **Change due date**. You can only move it later, by up to a year. The family isn't messaged.
+
+For new invoices, change **Days to pay** in **Settings → Invoices and PayNow**. Invoices you have already made keep their dates.
+
+## See what each family owes
+
+Open **Billing → Overview**. It shows what each family owes, what is overdue and any credit waiting.
+
+You need Edit on Billing & payments.

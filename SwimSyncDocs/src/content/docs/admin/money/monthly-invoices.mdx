@@ -1,0 +1,56 @@
+---
+title: Make the monthly invoices
+description: Bill a month once it has ended and every lesson is marked.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+Do this at the start of each month, for the month before. SwimSync doesn't make invoices by itself. They are made when you press the button.
+
+<Aside type="caution" title="Check the marks first">
+Each family gets one invoice a month for all their children. You can't add a lesson to it later.
+</Aside>
+
+<Steps>
+
+1. Open **Billing → Monthly invoices**. The card at the top names the month.
+
+2. Under **Mark every lesson**, check that no lessons are left. If some are, [mark them](/admin/lessons/mark-lessons/).
+
+3. Press the button that starts with **Generate invoices for**.
+
+4. Read the box, then press **Yes, generate**.
+
+5. Read the result on the card. Then check a few invoices in the list below.
+
+</Steps>
+
+When everything is billed, the month closes by itself.
+
+## If no invoices are made
+
+You can't skip these checks. Fix the cause, then generate again.
+
+- A lesson isn't marked. Mark it. If it didn't run, mark it as cancelled.
+- A class is priced S$0. Type the price in the box and save it. It counts from the date shown.
+- An earlier month isn't billed. Bill that month first. Press **Bill an earlier month** to pick it.
+
+## If a child has no parent account
+
+Other families still get their invoices, but the month stays open. Press the button that starts with **Unclaimed** beside the month.
+
+- Best: invite the parent. Once they join, generate again.
+- **Paid outside SwimSync**: type the amount you received.
+- **Write off**: you won't collect the money.
+
+You can't undo the last two on this page. Generate again to close the month.
+
+## Good to know
+
+- Invoice emails are off for now. [Remind parents by WhatsApp](/admin/money/collect-payments/).
+- Don't rely on **Send invoices automatically** in Settings. It doesn't run yet.
+- Lessons paid by a package aren't on the invoice. If a package paid for all of them, the family gets no invoice.
+- Generating again skips families who already have an invoice for that month.
+
+You need Edit on Billing & payments. To set a price, you also need Edit on Pricing.

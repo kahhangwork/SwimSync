@@ -1,0 +1,71 @@
+# Writing a SwimSync guide
+
+Readers are swim school admins, coaches and parents in Singapore. Many are busy and not technical. Some have ADHD.
+
+## Where facts come from
+
+1. Read the screen's code first: its page, `ui/` and `domain/` files. That is what the reader sees.
+2. Use `PRD.md` for rules the code doesn't make obvious. Search it, don't read it all. If it disagrees with the code, the code wins.
+3. Can't confirm something? Leave it out.
+
+Never write about: progress updates or a Students tab in the coach app (not built yet), the Platform page, or anything that `BACKLOG.md` says is unbuilt. Never include a real person's name, a price list, or how the system is protected inside.
+
+## How to write
+
+- One guide answers one question. The title is the task: "Cancel a lesson".
+- Start with the steps. Reasons and rules come after.
+- Short sentences, plain words, British spelling. Say "you". No jargon: not "tenant", "session", "sync", "RPC", "enrolment".
+- One action per step. Five steps or so. Split a longer job into two headings.
+- Money is `S$30.00`. Dates are `5 Dec 2026`.
+- No filler, no "simply", no "please note", no marketing. Don't use em dashes.
+- Warn before anything that can't be undone or that changes money.
+- 100 to 300 words is normal. Shorter is better.
+
+## Bold means "on the screen"
+
+Bold only the exact words shown on a screen: button, menu, tab, field or status names. Copy them letter for letter.
+Write a menu path as `**Billing → Monthly invoices**`. Never use bold to stress a word.
+If a button's words change with the data ("Set price from 7 Nov"), describe it without bold.
+
+`npm run check` refuses a bold name that no screen shows, and a link to a guide that doesn't exist.
+
+## Shape
+
+```mdx
+---
+title: Cancel a lesson
+description: One short sentence. It shows under the title in search results.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+One sentence: when to do this.
+
+<Steps>
+
+1. Open **Schedule → Calendar**.
+
+2. Press the lesson.
+
+</Steps>
+
+## What happens next
+
+<Aside type="caution" title="Before you do this">
+Only for a real risk.
+</Aside>
+```
+
+`Aside` types: `note`, `tip`, `caution`, `danger`. At most two in a guide. Import only what you use.
+Link to other guides like `[mark lessons](/admin/lessons/mark-lessons/)`.
+If a guide needs a certain role, say so in one line near the end: "You need Edit on Billing & payments."
+
+## The guides
+
+- `/parent/`: get-started, add-a-child, lessons, cant-make-it, pay, packages, invite-a-friend, your-account
+- `/coach/`: get-started, mark-attendance, your-week, your-pay
+- `/admin/set-up/`: first-steps, business-profile, admins-and-roles, add-a-coach, coach-leaves, classes, price-or-coach-change, class-types, locations, levels
+- `/admin/children/`: families-join, add-a-child, parent-requests, put-in-a-class, change-class, child-or-family-leaves, assess-children, child-record
+- `/admin/lessons/`: calendar, mark-lessons, cancel-a-lesson, holidays, trials, make-ups, substitutes, change-history
+- `/admin/money/`: monthly-invoices, collect-payments, paynow, credit-notes, sell-packages, package-changes, referrals, coach-pay, accounting

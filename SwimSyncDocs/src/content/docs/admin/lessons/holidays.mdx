@@ -1,0 +1,53 @@
+---
+title: Public holidays
+description: Add a holiday and stop its lessons from being charged.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+There are two parts. Adding the holiday puts it on your list. **Void lessons** is what stops the charge.
+
+## Add the holiday
+
+<Steps>
+
+1. Open **Schedule → Holidays** and press **Add holiday**.
+
+2. Pick the **Date**, type the **Name** and press **Add holiday**.
+
+</Steps>
+
+To add a whole year, download the Singapore public holidays file from the data.gov.sg link on that page. Then press **Import CSV**.
+
+## Call off that day's lessons
+
+<Aside type="caution" title="This happens as soon as you press it">
+**Void lessons** covers every class that usually runs on that weekday. It replaces any marks already saved for the day. A lesson that was already invoiced gets a [credit note](/admin/money/credit-notes/).
+</Aside>
+
+<Steps>
+
+1. Find the holiday in the list.
+
+2. Press **Void lessons**.
+
+</Steps>
+
+Nobody is charged and there is nothing left to mark. Packages that cover the lesson can get extra days. The number is beside **A cancelled holiday adds** in **Settings → Packages for sale**.
+
+An extra lesson on that date isn't included if its class usually runs on another weekday. Mark that one yourself.
+
+## Some classes still run
+
+Don't press **Void lessons**. On or after the day, open each lesson that didn't run. In **Set all to…**, choose **Public holiday**, press **Save attendance** and confirm.
+
+## You voided the wrong day
+
+Press **Restore**. Do this before you bill the month.
+
+The lessons need marks again. **Restore** doesn't bring back marks that were there before. It also leaves any credit notes that **Void lessons** made, so [void those yourself](/admin/money/credit-notes/).
+
+**Remove** only takes the holiday off your list. It doesn't undo **Void lessons**, so press **Restore** first.
+
+You need Edit on Operations.
