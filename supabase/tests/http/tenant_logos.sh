@@ -4,7 +4,7 @@ set -euo pipefail
 ENV="$(supabase status -o env 2>/dev/null)"
 val() { printf '%s\n' "$ENV" | grep "^$1=" | cut -d'"' -f2; }
 API="$(val API_URL)"; ANON="$(val ANON_KEY)"; SRK="$(val SERVICE_ROLE_KEY)"
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 [ -n "$API" ] && [ -n "$ANON" ] && [ -n "$SRK" ] && [ -n "$DB_CONTAINER" ] \
   || { echo "tenant_logos: no running local stack"; exit 1; }
 sql() { docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$1"; }

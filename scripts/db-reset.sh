@@ -12,8 +12,8 @@ API_URL="$(supabase status -o env 2>/dev/null | grep '^API_URL=' | cut -d'"' -f2
 
 supabase db reset
 
-KONG="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_kong_' || true)"
-[[ -n "$KONG" ]] || { echo "✗ no running supabase_kong_* container after the reset" >&2; exit 1; }
+KONG="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_kong_SwimSync' || true)"
+[[ -n "$KONG" ]] || { echo "✗ no running supabase_kong_SwimSync container after the reset" >&2; exit 1; }
 docker restart "$KONG" > /dev/null
 
 code=000

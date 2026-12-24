@@ -77,9 +77,9 @@ while (($#)); do
   esac
 done
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 if [[ -z "$DB_CONTAINER" ]]; then
-  echo "✗ no running supabase_db_* container — start the stack with \`supabase start\`" >&2
+  echo "✗ no running supabase_db_SwimSync container — start the stack with \`supabase start\`" >&2
   exit 1
 fi
 

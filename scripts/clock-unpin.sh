@@ -26,7 +26,7 @@ The runner calls both; check-fixture-roundtrip.sh, generate-invoices/test.sh and
 app_clock_locks.sh call --check before they start.
 
 LOCAL ONLY, BY CONSTRUCTION: it reaches Postgres only through `docker exec` on
-the local supabase_db_* container and refuses an API_URL that is not
+the local supabase_db_SwimSync container and refuses an API_URL that is not
 http://127.0.0.1:* / http://localhost:*. It never reads SUPABASE_DB_URL and never
 talks to a linked project. No other tool may write a database-level swimsync.now
 (check-driver-clock.sh rule R3; this file may only RESET it).
@@ -51,9 +51,9 @@ if [[ ! $API_URL =~ ^http://(127\.0\.0\.1|localhost):[0-9]+/?$ ]]; then
   echo "✗ clock-unpin: API_URL=$API_URL is not a local stack — refusing" >&2
   exit 2
 fi
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 if [[ -z $DB_CONTAINER ]]; then
-  echo "✗ clock-unpin: no running supabase_db_* container — \`supabase start\` first" >&2
+  echo "✗ clock-unpin: no running supabase_db_SwimSync container — \`supabase start\` first" >&2
   exit 2
 fi
 

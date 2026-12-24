@@ -5,7 +5,7 @@ CLOCK_STATE="${CLOCK_STATE:-$ROOT/.claude/skills/run-ui-playwright/drivers/clock
 UNPIN="${UNPIN:-$ROOT/scripts/clock-unpin.sh}"
 PIN="2026-10-01T07:59:00Z"
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 [[ -n $DB_CONTAINER ]] || { echo "✗ script_sql_real: no running local stack" >&2; exit 1; }
 "$ROOT/scripts/clock-unpin.sh" --check || exit 2
 

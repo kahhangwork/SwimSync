@@ -99,8 +99,8 @@ else
   done
 fi
 
-DB="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
-[[ -n "$DB" ]] || { echo "✗ no running supabase_db_* container — supabase start first" >&2; exit 1; }
+DB="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
+[[ -n "$DB" ]] || { echo "✗ no running supabase_db_SwimSync container — supabase start first" >&2; exit 1; }
 q() { docker exec -i "$DB" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
 
 FLOOR="$(q -c "SELECT (date_trunc('month', DATE '$DATE') - INTERVAL '1 month')::date" 2>/dev/null)" \

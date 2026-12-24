@@ -3,8 +3,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$ROOT"
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
-[[ -n "$DB_CONTAINER" ]] || { echo "✗ app_rpc_grants: no running supabase_db_ container" >&2; exit 2; }
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
+[[ -n "$DB_CONTAINER" ]] || { echo "✗ app_rpc_grants: no running supabase_db_SwimSync container" >&2; exit 2; }
 
 calls="$(git grep -hoE 'rpc\([[:space:]]*"[a-z_0-9]+"' -- 'SwimSyncApp/**/*.ts' 'SwimSyncApp/**/*.tsx' 'SwimSyncAdmin/**/*.ts' 'SwimSyncAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' || true)"
 multi="$(git grep -hA1 -E 'rpc\($' -- 'SwimSyncApp/**/*.ts' 'SwimSyncApp/**/*.tsx' 'SwimSyncAdmin/**/*.ts' 'SwimSyncAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' | grep -oE '^[[:space:]]*"[a-z_0-9]+"' || true)"

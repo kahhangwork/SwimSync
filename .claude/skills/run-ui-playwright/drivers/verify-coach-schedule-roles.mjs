@@ -14,8 +14,8 @@ for (const u of [ADMIN, EXPO]) {
 const EXPECTED_CHECKS = 28;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
-  .split("\n").find((n) => n.startsWith("supabase_db_"));
-if (!DB) throw new Error("no running supabase_db_* container — `supabase start` first");
+  .split("\n").find((n) => n === "supabase_db_SwimSync");
+if (!DB) throw new Error("no running supabase_db_SwimSync container — `supabase start` first");
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();

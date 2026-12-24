@@ -64,5 +64,12 @@ hits="$(git grep -nE '^[^#]*awk[^|#]*length\(' -- '*.sh' ':!scripts/check-toolin
 [[ -z "$hits" ]] || fail "awk length() counts BYTES on macOS — use perl -CSD -nle 'print length' (§7.283):
 $hits"
 
+hits="$(git grep -nE 'supabase_(db|kong|rest|auth|storage|realtime|edge_runtime|studio)([^a-z]|$)' \
+    -- '*.sh' '*.mjs' '*.ts' '*.yml' ':!scripts/check-tooling-traps.sh' ':!scripts/test-check-tooling-traps.sh' \
+  | sed -E 's/supabase_[a-z_]+_SwimSync([^A-Za-z0-9_]|$)//g; s/(^|[^^])supabase_[a-z_]+_\$/\1/g; s/supabase_(auth|storage|realtime)_admin//g' \
+  | grep -E 'supabase_(db|kong|rest|auth|storage|realtime|edge_runtime|studio)([^a-z]|$)' || true)"
+[[ -z "$hits" ]] || fail "a local container is looked up by part of its name — with two stacks running that can wipe or read the wrong one; name it in full, supabase_db_SwimSync:
+$hits"
+
 if ((fails)); then exit 1; fi
-echo "✓ tooling traps: esm.sh, browser CORS, auth redirects, read-only prod query, gh full sha, CLI target, awk length"
+echo "✓ tooling traps: esm.sh, browser CORS, auth redirects, read-only prod query, gh full sha, CLI target, awk length, local container names"

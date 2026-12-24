@@ -193,10 +193,10 @@ fixture_for() {
   esac
 }
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
-KONG_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_kong_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
+KONG_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_kong_SwimSync' || true)"
 if [[ -z "$DB_CONTAINER" || -z "$KONG_CONTAINER" ]]; then
-  echo "✗ no running supabase_db_*/supabase_kong_* container — \`supabase start\` first" >&2
+  echo "✗ no running supabase_db_SwimSync/supabase_kong_SwimSync container — \`supabase start\` first" >&2
   exit 1
 fi
 
@@ -275,8 +275,8 @@ fi
 
 PIN=""
 if [[ -n "$NOW_IN" ]]; then
-  REST_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_rest_' || true)"
-  [[ -n "$REST_CONTAINER" ]] || { echo "✗ no running supabase_rest_* container — \`supabase start\` first" >&2; exit 1; }
+  REST_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_rest_SwimSync' || true)"
+  [[ -n "$REST_CONTAINER" ]] || { echo "✗ no running supabase_rest_SwimSync container — \`supabase start\` first" >&2; exit 1; }
   [[ -n "${SERVICE_ROLE_KEY:-}" ]] || { echo "✗ no SERVICE_ROLE_KEY from \`supabase status\` — the pin proof needs it" >&2; exit 1; }
 
   PIN="$(printf '%s\n' "SELECT CASE

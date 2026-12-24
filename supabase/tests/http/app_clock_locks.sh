@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)"
+DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 [ -n "$DB_CONTAINER" ] || { echo "app_clock_locks: no running local stack"; exit 1; }
 "$(cd "$(dirname "$0")/../../.." && pwd)/scripts/clock-unpin.sh" --check || exit 2
 
