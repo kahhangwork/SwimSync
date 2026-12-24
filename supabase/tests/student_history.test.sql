@@ -146,7 +146,7 @@ SELECT is((SELECT count(*)::int FROM student_grade_history WHERE source <> 'merg
 SELECT is(pg_temp.grades_of(7), 'Skill 1: none to Developing, Skill 1: none to Mastered, Skill 2: none to Competent, Skill 1: Mastered to Developing',
   'the kept child holds both sets, and the history comes back to the grade they really have');
 SELECT is((SELECT source FROM student_grade_history WHERE student_id = pg_temp.kid(7) ORDER BY id DESC LIMIT 1), 'merge', 'that last row is marked as the merge''s');
-SELECT is(pg_temp.levels_of(7), 'changed none to Renamed, changed none to Dolphin, merge Dolphin to Renamed',
+SELECT is(pg_temp.levels_of(7), 'changed none to Renamed, duplicate none to Dolphin, merge Dolphin to Renamed',
   'a merge row brings the history back to the level the kept child is on');
 SELECT is((SELECT level_id FROM students WHERE id = pg_temp.kid(7)), pg_temp.lvl(1), 'and that is their real level');
 

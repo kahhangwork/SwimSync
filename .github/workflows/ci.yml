@@ -360,6 +360,9 @@ jobs:
       - name: Child history stays right when a level is deleted or a child merged at the same moment (two sessions)
         run: supabase/tests/http/student_history_race.sh
 
+      - name: Progress updates — a parent's login reaches only the shared words, and double taps save once
+        run: supabase/tests/http/progress_privacy.sh
+
       - name: Absence notices and Not received — a save at the same moment is refused, not lost
         run: supabase/tests/http/notice_payment_race.sh
 

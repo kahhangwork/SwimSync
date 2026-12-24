@@ -156,6 +156,14 @@ Aim: live by the evening of 30 December, or it waits until December is billed.
 ## Not in this plan
 Push notifications (listed in `BACKLOG.md`), AI rewriting, photos or video, email, coach grading, and Wave 19's export.
 
+## Accepted in Release 2's database part, 24 December
+- **First round:** late children fill the start of the period at the coach's normal weekly rate. Everyone else keeps the date they had.
+- **Saved dates win** until the next update or a new class. So correcting a start date, or deleting an update written before the setting was saved, doesn't move the due date.
+- **A coach who once covered a class** can read shared updates of its children, as they already can the child's record. Drafts stay with the class's own coach.
+- **Reordering levels** can change an old "Moved up to" into "Moved to".
+- **Taken back, reworded and shared again** while a parent's phone is still sending "seen": Home may not mention it. The page is right.
+- **Joining two records** shows the parent the kept record's grades and level only. The other's stay in the history table.
+
 ## Gate before each commit joins
 **These four first. An unticked box stops it.**
 - [ ] A parent can't reach the coach's original words, an unshared or taken-back update, the old school's history or another family's child, by any route.

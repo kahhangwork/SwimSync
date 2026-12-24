@@ -1176,6 +1176,122 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"progress_spread_dates": {
+                  Row: {
+                    "due_on": string,"set_at": string,"student_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "due_on": string,"set_at": string,"student_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "due_on"?: string,"set_at"?: string,"student_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "progress_spread_dates_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: true
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_spread_dates_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"progress_update_versions": {
+                  Row: {
+                    "changed_at": string,"changed_by": string | null,"status": string,"update_id": string,"version": number,"words": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at": string,"changed_by"?: string | null,"status": string,"update_id": string,"version": number,"words": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string | null,"status"?: string,"update_id"?: string,"version"?: number,"words"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "progress_update_versions_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_update_versions_update_id_fkey"
+      columns: ["update_id"]
+isOneToOne: false
+      referencedRelation: "progress_updates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"progress_update_views": {
+                  Row: {
+                    "parent_id": string,"seen_at": string,"update_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "parent_id": string,"seen_at": string,"update_id": string
+                  }
+                  Update: {
+                    "parent_id"?: string,"seen_at"?: string,"update_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "progress_update_views_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "parents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_update_views_update_id_fkey"
+      columns: ["update_id"]
+isOneToOne: false
+      referencedRelation: "progress_updates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"progress_updates": {
+                  Row: {
+                    "coach_id": string | null,"coach_name": string,"id": string,"original_words": string,"shared_words": string | null,"status": string,"student_id": string,"tenant_id": string,"version": number,"written_at": string,"written_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coach_id"?: string | null,"coach_name": string,"id": string,"original_words": string,"shared_words"?: string | null,"status": string,"student_id": string,"tenant_id": string,"version"?: number,"written_at": string,"written_by"?: string | null
+                  }
+                  Update: {
+                    "coach_id"?: string | null,"coach_name"?: string,"id"?: string,"original_words"?: string,"shared_words"?: string | null,"status"?: string,"student_id"?: string,"tenant_id"?: string,"version"?: number,"written_at"?: string,"written_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "progress_updates_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "coaches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_updates_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_updates_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_updates_written_by_fkey"
+      columns: ["written_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"referral_rewards": {
                   Row: {
                     "earned_at": string,"expires_at": string | null,"grant_reason": string | null,"granted_by": string | null,"id": string,"kind": string,"parent_id": string,"referral_id": string | null,"reserved_package_id": string | null,"status": string,"tenant_id": string,"used_at": string | null,"used_package_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
@@ -1788,14 +1904,14 @@ isOneToOne: false
                   ]
                 },"tenants": {
                   Row: {
-                    "auto_invoice_enabled": boolean,"contact_phone": string | null,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
+                    "auto_invoice_enabled": boolean,"contact_phone": string | null,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"progress_update_every": number | null,"progress_update_unit": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Update: {
-                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Relationships: [
                     {
@@ -1998,6 +2114,9 @@ isOneToOne: false
 "change_invoice_due_date":
 { Args: { "p_invoice_id": string,"p_new_date": string,"p_reason"?: string }; Returns: string
                            },
+"change_my_progress_update":
+{ Args: { "p_update_id": string,"p_version": number,"p_words": string }; Returns: number
+                           },
 "claim_credit_note_email":
 { Args: { "p_credit_note_id": string,"p_manual"?: boolean }; Returns: {
               "claimed_at": string,"issued_at": string,"prior_state": string
@@ -2068,6 +2187,14 @@ isOneToOne: false
 "coach_owns_session":
 { Args: { "p_session_id": string }; Returns: boolean
                            },
+"coach_progress_due_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"coach_progress_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_write": boolean,"classes": Json,"date_of_birth": string,"days_late": number,"due_on": string,"full_name": string,"last_update_on": string,"level_label": string,"needs_review": boolean,"student_id": string
+            }[]
+                           },
 "coach_rate_on":
 { Args: { "p_coach_id": string,"p_date": string,"p_role": Database["public"]['Enums']["coach_rate_role"] }; Returns: {
               "amount": number,"unit_minutes": number
@@ -2135,6 +2262,9 @@ isOneToOne: false
 "decline_student_claim":
 { Args: { "p_claim_id": string }; Returns: undefined
                            },
+"delete_my_progress_update":
+{ Args: { "p_update_id": string,"p_version": number }; Returns: undefined
+                           },
 "delete_role":
 { Args: { "p_role_id": string }; Returns: undefined
                            },
@@ -2144,11 +2274,17 @@ isOneToOne: false
 "dismiss_student_claim":
 { Args: { "p_claim_id": string }; Returns: undefined
                            },
+"dont_share_progress_update":
+{ Args: { "p_update_id": string,"p_version": number }; Returns: number
+                           },
 "draw_package_backlog":
 { Args: { "p_package": string }; Returns: number
                            },
 "draw_previewed_lessons":
 { Args: { "p_after": string,"p_fingerprint": string,"p_package": string,"p_through": string }; Returns: number
+                           },
+"edit_shared_progress_update":
+{ Args: { "p_update_id": string,"p_version": number,"p_words": string }; Returns: number
                            },
 "email_delivery_state":
 { Args: { "p_claimed_at": string,"p_sent_at": string }; Returns: string
@@ -2269,6 +2405,9 @@ isOneToOne: false
 "mark_payout_paid":
 { Args: { "p_payout_id": string }; Returns: undefined
                            },
+"mark_progress_seen":
+{ Args: { "p_student_id": string,"p_update_ids": (string)[] }; Returns: undefined
+                           },
 "markable_floor":
 { Args: { "p_tenant_id": string }; Returns: string
                            },
@@ -2283,6 +2422,11 @@ isOneToOne: false
 "my_admin_permissions":
 { Args: { "p_tenant": string }; Returns: {
               "area": Database["public"]['Enums']["admin_area"],"level": Database["public"]['Enums']["admin_level"]
+            }[]
+                           },
+"my_new_progress":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "new_updates": number,"student_id": string
             }[]
                            },
 "my_referrals":
@@ -2413,6 +2557,29 @@ isOneToOne: false
               "ref_column": unknown,"ref_table": unknown
             }[]
                            },
+"progress_overdue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "coach_id": string,"coach_name": string,"days_late": number,"due_on": string,"last_update_on": string,"student_id": string,"student_name": string
+            }[]
+                           },
+"progress_review_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"progress_review_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "coach_name": string,"student_id": string,"student_name": string,"update_id": string,"update_version": number,"words": string,"written_at": string
+            }[]
+                           },
+"progress_settings":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "coaches": Json,"update_every": number,"update_unit": string
+            }[]
+                           },
+"progress_update_history":
+{ Args: { "p_update_id": string }; Returns: {
+              "changed_at": string,"changed_by_name": string,"update_status": string,"update_version": number,"words": string
+            }[]
+                           },
 "provision_tenant":
 { Args: { "p_display_name": string }; Returns: {
               "join_code": string,"slug": string,"tenant_id": string
@@ -2524,6 +2691,9 @@ isOneToOne: false
 "set_parent_tenant_active":
 { Args: { "p_active": boolean,"p_parent_id": string,"p_student_ids"?: (string)[],"p_tenant_id": string }; Returns: undefined
                            },
+"set_progress_schedule":
+{ Args: { "p_every": number,"p_unit": string }; Returns: undefined
+                           },
 "set_referral_code_disabled":
 { Args: { "p_disabled": boolean,"p_parent_tenant_id": string }; Returns: undefined
                            },
@@ -2547,6 +2717,9 @@ isOneToOne: false
                            },
 "sg_date_label":
 { Args: { "p_date": string,"p_format": string }; Returns: string
+                           },
+"share_progress_update":
+{ Args: { "p_update_id": string,"p_version": number,"p_words": string }; Returns: number
                            },
 "student_columns":
 { Args: { "p_hidden"?: (string)[],"p_tenant": string }; Returns: (string)[]
@@ -2572,11 +2745,19 @@ isOneToOne: false
 "student_table_page":
 { Args: { "p_query": Json }; Returns: Json
                            },
+"student_timeline":
+{ Args: { "p_student_id": string }; Returns: {
+              "can_change": boolean,"coach_name": string,"entry_key": string,"from_level": string,"grade_changes": Json,"happened_on": string,"is_mine": boolean,"kind": string,"level_move": string,"original_words": string,"to_level": string,"update_id": string,"update_status": string,"update_version": number,"words": string
+            }[]
+                           },
 "suggest_package_start":
 { Args: { "p_parent_id": string,"p_product_id": string,"p_student_id"?: string }; Returns: string
                            },
 "suspend_tenant":
 { Args: { "p_tenant_id": string }; Returns: undefined
+                           },
+"take_back_progress_update":
+{ Args: { "p_update_id": string,"p_version": number }; Returns: number
                            },
 "tenant_admin_has_member":
 { Args: { "p_parent_id": string }; Returns: boolean
@@ -2633,6 +2814,11 @@ isOneToOne: false
                            },
 "write_off_parent_balance":
 { Args: { "p_parent_id": string,"p_reason": string,"p_tenant_id": string }; Returns: number
+                           },
+"write_progress_update":
+{ Args: { "p_save_key": string,"p_student_id": string,"p_words": string }; Returns: {
+              "update_id": string,"update_status": string,"update_version": number
+            }[]
                            }
           }
           Enums: {
