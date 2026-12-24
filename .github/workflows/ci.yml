@@ -518,8 +518,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The admin suite runs three times, once per zone, and each pass takes 1.5-4
-        # minutes, so each has its own runner. The app suite takes seconds: one runner.
+        # The admin suite runs once per zone and once with React slowed down, and each
+        # pass takes 1.5-4 minutes, so each has its own runner. The app suite takes seconds: one runner.
         # Auckland is ahead of UTC, Los Angeles behind (§7.315).
         include:
           - app: SwimSyncAdmin
@@ -529,10 +529,13 @@ jobs:
             zones: Pacific/Auckland
           - app: SwimSyncAdmin
             zones: America/Los_Angeles
+          - app: SwimSyncAdmin
+            zones: UTC
+            slow: true
           - app: SwimSyncApp
             zones: UTC Pacific/Auckland America/Los_Angeles
             typecheck: true
-    name: frontend-tests (${{ matrix.app }}, ${{ matrix.zones }})
+    name: frontend-tests (${{ matrix.app }}, ${{ matrix.zones }}${{ matrix.slow && ', slowed down' || '' }})
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -556,6 +559,7 @@ jobs:
       - name: Component / unit tests in each zone
         env:
           ZONES: ${{ matrix.zones }}
+          SLOW_EFFECTS: ${{ matrix.slow && '1' || '' }}
         run: |
           [[ -n "$ZONES" ]] || { echo "::error::no zones — the matrix is broken"; exit 2; }
           for tz in $ZONES; do

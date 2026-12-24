@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    setupFiles: process.env.SLOW_EFFECTS ? ["./lib/slowEffects.ts"] : [],
   },
   resolve: {
     alias: {
