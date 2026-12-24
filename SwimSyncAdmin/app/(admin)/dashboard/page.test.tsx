@@ -7,7 +7,9 @@ const h = vi.hoisted(() => ({
   calendar: vi.fn(),
   money: vi.fn(),
   unpaid: vi.fn(),
+  progress: vi.fn(),
   steps: { current: {} as Record<string, unknown> },
+  claims: { current: { count: 0, error: null } as object },
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
 vi.mock("@/lib/lessonDates", async (load) => ({ ...(await load<object>()), todayInSg: () => "2026-12-22" }));
@@ -18,12 +20,13 @@ vi.mock("./dao/dashboard.repo", () => {
     loadCalendarData: (...args: unknown[]) => h.calendar(...args),
     fetchUnmarkedLessonCount: async () => 0,
     loadUnpaidFor: (...args: unknown[]) => h.unpaid(...args),
-    countPendingClaims: none, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none, loadClaimedPackages: none,
+    countPendingClaims: async () => h.claims.current, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none, loadClaimedPackages: none,
     loadBillingMonthsInput: async () => [{ data: { invoice_run_day: 1 }, error: null }, ...Array(3).fill({ data: [], error: null })],
   };
 });
 vi.mock("./dao/dashboard.rpc", () => ({
   lastMonthCollected: (...args: unknown[]) => h.money(...args),
+  progressReviewCount: () => h.progress(),
   packageMonthFunding: async () => ({ data: [], error: null }),
   studentPackageCoverage: async () => ({ data: [], error: null }),
 }));
@@ -64,6 +67,8 @@ const READY = {
 beforeEach(() => {
   signIn({ billing: "view", pricing: "view", packages: "view" });
   h.calendar = vi.fn().mockResolvedValue(day([]));
+  h.claims.current = { count: 0, error: null };
+  h.progress = vi.fn().mockResolvedValue({ data: 0, error: null });
   h.money = vi.fn().mockResolvedValue({ data: [{ billing_month: "2026-11", collected: 8190, billed: 9860 }], error: null });
   h.unpaid = vi.fn().mockResolvedValue({ data: [
     { parent_id: "a", net_amount: 1000 }, { parent_id: "a", net_amount: 270.1 }, { parent_id: "b", net_amount: 399.9 }, { parent_id: "c", net_amount: 0 },
@@ -184,4 +189,28 @@ it("no longer holds the join code or the six numbers", async () => {
   await settled();
   expect(screen.queryByText(/join code/i)).toBeNull();
   expect(screen.queryByText(/Active students/)).toBeNull();
+});
+
+const parentRequest = { count: 1, error: null };
+const todoTitles = () => screen.queryAllByTestId(/^todo-(?!card)/).map((row) => row.querySelector("p")!.textContent);
+
+it("ends the to-do list with the progress updates to check", async () => {
+  h.claims.current = parentRequest;
+  h.progress.mockResolvedValue({ data: 2, error: null });
+  render(<DashboardPage />);
+  await settled();
+  expect(todoTitles()).toEqual(["Billing needs you", "Parent request", "Progress updates to check"]);
+  expect(screen.getByRole("link", { name: "Review: Progress updates to check" }).getAttribute("href")).toBe("/progress");
+});
+
+it.each([
+  ["answers with an error", () => h.progress.mockResolvedValue({ data: null, error: { message: "x" } })],
+  ["throws", () => h.progress.mockRejectedValue(new Error("offline"))],
+])("when the progress count %s, every other line still shows and the card says what is missing", async (_how, breakIt) => {
+  h.claims.current = parentRequest;
+  breakIt();
+  render(<DashboardPage />);
+  await settled();
+  expect(todoTitles()).toEqual(["Billing needs you", "Parent request"]);
+  expect(within(screen.getByTestId("todo-card")).getByRole("alert").textContent).toBe("Could not check: progress updates. Reload to try again.");
 });

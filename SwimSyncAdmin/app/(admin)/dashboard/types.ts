@@ -3,7 +3,7 @@ import type { Tone } from "@/components/ui/Tag";
 
 export type Waiting = { count: number; names: string[] } | null;
 
-export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages";
+export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages" | "progress";
 
 export type Todo = {
   key: TodoKey;

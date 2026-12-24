@@ -16,6 +16,7 @@ const RULES: readonly Rule[] = [
   { key: "claims", area: "operations", tone: "info", one: "Parent request", many: "Parent requests", detail: "Is this the child already on your list?", action: "Review", href: "/claims" },
   { key: "unassigned", area: "operations", tone: "warning", one: "Child with no class", many: "Children with no class", detail: "", action: "Assign", href: "/unassigned" },
   { key: "packages", area: "packages", tone: "warning", one: "Package running low", many: "Packages running low", detail: "Few lessons left, or expiring soon", action: "Offer renewal", href: "/packages" },
+  { key: "progress", area: "operations", tone: "info", one: "Progress update to check", many: "Progress updates to check", detail: "Parents see nothing until you share", action: "Review", href: "/progress" },
 ];
 
 const CHECKED: Record<TodoKey, string> = {
@@ -27,6 +28,7 @@ const CHECKED: Record<TodoKey, string> = {
   claims: "parent requests",
   unassigned: "children with no class",
   packages: "packages",
+  progress: "progress updates",
 };
 
 export function nameList({ count, names }: NonNullable<Waiting>): string {

@@ -8,7 +8,7 @@ import {
   loadOverdue,
   loadUnassigned,
 } from "../dao/dashboard.repo";
-import { studentPackageCoverage } from "../dao/dashboard.rpc";
+import { progressReviewCount, studentPackageCoverage } from "../dao/dashboard.rpc";
 import type { Todo, Waiting } from "../types";
 import { buildTodos, countLowPackages } from "./todos";
 import { loadBillingAlert } from "./billingAlert";
@@ -18,6 +18,15 @@ type Counted = { count: number | null; error: unknown };
 
 const waitingOf = ({ count, error }: Counted, names: (string | null | undefined)[] = []): Waiting =>
   error || count === null ? null : { count, names: names.map((n) => n ?? "Unnamed family") };
+
+async function progressToCheck(): Promise<Waiting> {
+  try {
+    const { data, error } = await progressReviewCount();
+    return error || data === null ? null : { count: data, names: [] };
+  } catch {
+    return null;
+  }
+}
 
 export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
   const [state, setState] = useState<{ todos: Todo[]; unchecked: string[] } | null>(null);
@@ -29,7 +38,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
     const packages = allowed("packages");
 
     void (async () => {
-      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert] = await Promise.all([
+      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert, progress] = await Promise.all([
         fetchUnmarkedLessonCount(tenantId),
         countPendingClaims(),
         loadUnassigned(),
@@ -38,6 +47,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
         packages ? loadClaimedPackages() : null,
         packages ? studentPackageCoverage() : null,
         billing ? loadBillingAlert(tenantId) : { summary: null, failed: false },
+        progressToCheck(),
       ]);
       if (stale) return;
       setState(
@@ -56,6 +66,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
               coverage === null || coverage.error
                 ? null
                 : { count: countLowPackages(coverageByStudent(coverage.data).values()), names: [] },
+            progress,
           },
         })
       );

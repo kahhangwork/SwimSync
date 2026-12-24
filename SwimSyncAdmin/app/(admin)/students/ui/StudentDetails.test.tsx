@@ -81,3 +81,13 @@ it("shows a class's colour beside its title in Enrolments, and none for a class 
   expect(row.querySelector(".bg-rose-500")).toBeTruthy();
   expect(screen.getByText(/Class unavailable/).querySelector("[aria-hidden]")).toBeNull();
 });
+
+it("a progress timeline that fails hides nothing else on the Swimming tab", async () => {
+  load.mockResolvedValue({ child: { student_class_enrolments: [] }, grades: [{ id: "g1", skill: "Glide", grade: "Mastered" }] });
+  render(show("s5", false));
+  fireEvent.click(screen.getByRole("button", { name: "Swimming" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not load progress.");
+  expect(screen.getByText("Glide · Mastered")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Grade skills" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "+ Add class" })).toBeTruthy();
+});
