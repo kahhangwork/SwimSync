@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(38);
+SELECT plan(39);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('60000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -90,6 +90,9 @@ SELECT is((SELECT string_agg(p.full_name, ', ' ORDER BY p.full_name) FROM coach_
   'Coach 23, Coach 24', 'the drafts of the old and new coach are cleared, and the others stay');
 SELECT throws_ok($$ SELECT mark_payout_paid((SELECT id FROM before WHERE coach_id = pg_temp.k(21))) $$, 'P0001', 'payout not found', 'so the old amount cannot be marked paid');
 RESET ROLE;
+SELECT throws_ok($$ SELECT set_class_terms(id, title, day_of_week, start_time, end_time, NULL, price_per_lesson, pg_temp.k(22), '2026-12-10', FALSE, NULL, location_id)
+    FROM classes WHERE id = pg_temp.u(101) $$, 'P0001',
+  'that coach shadows this class on or after 10 Dec 2026. End their shadowing before that date first', 'nor can their first day as main coach move back into days they shadowed');
 INSERT INTO lesson_sessions (id, class_id, session_date, off_schedule_reason) VALUES (pg_temp.u(421), pg_temp.u(102), '2026-12-20', 'extra');
 INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES (pg_temp.u(421), pg_temp.u(301), 'present', pg_temp.u(11));
 INSERT INTO session_coaches (tenant_id, lesson_session_id, coach_id) VALUES (pg_temp.u(1), pg_temp.u(421), pg_temp.k(23));

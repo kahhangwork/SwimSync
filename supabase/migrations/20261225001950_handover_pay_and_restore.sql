@@ -217,6 +217,7 @@ BEGIN
     RETURN;
   END IF;
 
+  LOCK TABLE coach_payouts IN SHARE ROW EXCLUSIVE MODE;
   v_month := to_char(v_from, 'YYYY-MM');
 
   IF EXISTS (
@@ -271,7 +272,7 @@ BEGIN
     END IF;
   END IF;
 
-  IF p_coach_id::text IS DISTINCT FROM v_old->>'coach_id'
+  IF p_coach_id IS DISTINCT FROM v_cur.paid_coach_id
      AND EXISTS (SELECT 1 FROM class_shadow_coaches s
                   WHERE s.class_id = p_class_id AND s.coach_id = p_coach_id
                     AND s.effective_to >= COALESCE(v_row_from, v_from)
