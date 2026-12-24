@@ -293,9 +293,15 @@ BEGIN
       SELECT s.full_name, pa.id IS NOT NULL AS had_package,
              EXISTS (SELECT 1 FROM billing_periods bp
                       WHERE bp.tenant_id = p_tenant AND bp.billing_month = to_char(p_date, 'YYYY-MM'))
-             OR (EXISTS (SELECT 1 FROM student_settlements ss
-                          WHERE ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date)
-                 AND NOT EXISTS (SELECT 1 FROM parent_students ps WHERE ps.student_id = a.student_id)) AS never_billed
+             OR EXISTS (SELECT 1 FROM student_settlements ss
+                         WHERE ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date)
+             OR (EXISTS (SELECT 1 FROM parent_students ps WHERE ps.student_id = a.student_id)
+                 AND NOT EXISTS (
+                   SELECT 1 FROM parent_students ps
+                    WHERE ps.student_id = a.student_id
+                      AND NOT EXISTS (SELECT 1 FROM invoices i
+                                       WHERE i.tenant_id = p_tenant AND i.parent_id = ps.parent_id
+                                         AND i.billing_month = to_char(p_date, 'YYYY-MM')))) AS never_billed
         FROM unnest(v_back, v_apps) b(mark, app)
         JOIN attendance a ON a.id = b.mark
         JOIN students s ON s.id = a.student_id

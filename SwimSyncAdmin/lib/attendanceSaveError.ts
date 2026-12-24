@@ -1,6 +1,6 @@
 const WINDOW_GUARD_MESSAGE = /^That lesson \([^)]+\) /;
 
-export const ATTENDANCE_GUARD_SQLSTATES = ["CN001", "CN002", "PK001", "TR001"] as const;
+export const ATTENDANCE_GUARD_SQLSTATES = ["CN001", "CN002", "PK001", "TR001", "TR003"] as const;
 
 export type Reader = "coach" | "admin";
 
@@ -29,6 +29,12 @@ export function attendanceSaveErrorMessage(
     return (
       dbMessage ||
       "A lesson already on an invoice can't change between Present and a paid trial. None of your changes were saved — mark that child Absent to credit it in full, then collect the right price separately."
+    );
+  }
+  if (code === "TR003") {
+    return (
+      dbMessage ||
+      "A trial or make-up in this lesson was cancelled. None of your changes were saved — open the lesson again to see who is still on the list, then mark it."
     );
   }
   if (code === "P0001" && dbMessage && WINDOW_GUARD_MESSAGE.test(dbMessage)) {

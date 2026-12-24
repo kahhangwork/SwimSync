@@ -13,6 +13,7 @@ import {
   getInvoice,
   checkInvariants,
   withBadLineItem,
+  withMarkSavedMidRun,
   withPriceSavedMidRun,
   svc,
 } from "./helpers.ts";
@@ -283,3 +284,35 @@ Deno.test("price saved mid-run: the family is not billed at the old price, and t
     await s.teardown();
   }
 });
+
+for (const [status, lines] of [["absent", ["2027-09-11:present"]], ["trial_paid", ["2027-09-04:trial_paid", "2027-09-11:present"]]] as const) {
+  Deno.test(`mark saved mid-run (${status}): the family is not billed for the old mark, and the next run uses the new one`, async () => {
+    const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
+    try {
+      const a = await s.addSession("2027-09-04"); await s.mark(a, "present");
+      const b = await s.addSession("2027-09-11"); await s.mark(b, "present");
+      await s.completeMonth("2027-09");
+      const opts = { tenant_id: s.tenantId, mode: "manual" as const, billing_month: "2027-09", now: s.now };
+
+      const raced = await generateInvoices(withMarkSavedMidRun(s.db, a, status), opts);
+      assertEquals(raced.invoices_created, 0);
+      assertEquals(raced.sealed, false);
+      assertEquals(raced.status, "invoice_write_failed");
+      assertEquals(
+        raced.message,
+        "An attendance mark changed while the invoices were being made, so 1 family was not billed. Press Generate again."
+      );
+      assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null);
+
+      const retried = await generateInvoices(s.db, opts);
+      assertEquals(retried.sealed, true);
+      const inv = await getInvoice(s.db, s.parentId, "2027-09");
+      assertEquals(inv!.gross, 30 * lines.length);
+      const { data } = await s.db
+        .from("invoice_items").select("session_date, attendance_status").eq("invoice_id", inv!.id).order("session_date").throwOnError();
+      assertEquals(data!.map((i) => `${i.session_date}:${i.attendance_status}`), [...lines]);
+    } finally {
+      await s.teardown();
+    }
+  });
+}

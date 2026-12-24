@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(27);
+SELECT plan(30);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.i(p_kind text, n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
@@ -158,6 +158,31 @@ SELECT pg_temp.sell(8, 7);
 SELECT throws_ok($$ SELECT pg_temp.back(4) $$, 'PK001',
   'Mark 1 Sept first — the package has 1 lesson left. (Oli · HP Class) Nothing was saved.',
   'a package bought since still pays the oldest unmarked lesson first, and the refusal says which');
+
+SELECT pg_temp.settle(2, app_now() - interval '30 days');
+SAVEPOINT open_month;
+DELETE FROM billing_periods WHERE tenant_id = pg_temp.i('d0', 1);
+UPDATE parent_packages SET value_remaining = 0 WHERE id IN (pg_temp.i('d8', 2), pg_temp.i('d8', 3));
+SELECT pg_temp.void(5);
+UPDATE parent_packages SET value_remaining = 0 WHERE id = pg_temp.i('d8', 2);
+SELECT throws_ok($$ SELECT pg_temp.back(5) $$, 'HD003',
+  'Nothing was restored. No package or later invoice would charge for this day: Jon. Mark that day''s lessons by hand, and collect for the children named here yourself.',
+  'in an open month, billing skips a settled child with a parent too, so the day is refused');
+ROLLBACK TO open_month;
+
+UPDATE student_settlements SET reversed_at = recorded_at, reversed_by = pg_temp.i('d1', 1) WHERE student_id = pg_temp.i('d5', 2);
+SELECT pg_temp.void(5);
+UPDATE parent_packages SET value_remaining = 0 WHERE id = pg_temp.i('d8', 2);
+INSERT INTO invoices (tenant_id, parent_id, billing_month, gross_amount, net_amount, status)
+VALUES (pg_temp.i('d0', 1), pg_temp.parent(2), '2026-08', 10, 10, 'outstanding');
+SAVEPOINT other_month;
+SELECT is(pg_temp.back(5), '{"restored":1,"unsaved":0,"invoiced":["Jon"]}', 'an invoice for another month does not matter');
+ROLLBACK TO other_month;
+INSERT INTO invoices (tenant_id, parent_id, billing_month, gross_amount, net_amount, status)
+VALUES (pg_temp.i('d0', 1), pg_temp.parent(2), '2026-09', 10, 10, 'paid');
+SELECT throws_ok($$ SELECT pg_temp.back(5) $$, 'HD003',
+  'Nothing was restored. No package or later invoice would charge for this day: Jon. Mark that day''s lessons by hand, and collect for the children named here yourself.',
+  'a family already invoiced for an open month gets no second invoice, so the day is refused');
 
 SELECT * FROM finish();
 ROLLBACK;
