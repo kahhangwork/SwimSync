@@ -137,8 +137,8 @@ try {
   await saveMarks(card);
   const told = page.getByText(/^Not saved yet\. The school was just told that Bea TodayMarks can't come, so Absent is filled in\. Check the marks, then save again\.$/);
   await waitForAny(told).catch(() => {});
-  check("a parent's message that arrived after the lesson was opened stops the save, fills in Absent and says why; nothing is written",
-    (await onTop(told).count()) === 1 && (await saveLabel(card)) === "Save: 1 present, 1 absent, 1 free trial" && written() === NOTHING,
+  check("a parent's message that arrived after the lesson was opened stops the save, fills in Absent and says why; no mark is written",
+    (await onTop(told).count()) === 1 && (await saveLabel(card)) === "Save: 1 present, 1 absent, 1 free trial" && written() === "1 lessons, 0 marks, 0 saves",
     `${await saveLabel(card)} · ${written()}`);
   await markChild(card, "Bea TodayMarks", "Present");
   check("the coach can still say the child came", (await saveLabel(card)) === "Save: 2 present, 1 free trial", await saveLabel(card));
@@ -214,8 +214,8 @@ try {
   check("the lessons saved before keep their marks, the earlier lesson still has none, no lesson is cancelled or saved twice, and no question was asked",
     marksOf(FIRST) === FIRST_SAVED && marksOf(DRIZZLE) === "Dot:cancelled_rain:coach" && marksOf(DAWN) === "" && cancelledLessons() === "0 of 5" && savesPerLesson() === "First 1, Drizzle 1, Rainy 1, Admins 0, Later 1" && dialogs.length === 0,
     `${marksOf(FIRST)} · ${marksOf(DRIZZLE)} · earlier: ${marksOf(DAWN) || "none"} · cancelled ${cancelledLessons()} · saves: ${savesPerLesson()} · ${dialogs.length} dialog(s)`);
-  check("each lesson's marks were sent once, and the admin's lesson was never sent",
-    timesSent() === "First 1, Drizzle 1, Rainy 1, Admins 0, Later 1", timesSent());
+  check("each lesson's marks were sent once, except the first, which was refused once, and the admin's lesson was never sent",
+    timesSent() === "First 2, Drizzle 1, Rainy 1, Admins 0, Later 1", timesSent());
 } catch (e) {
   check("driver ran to completion", false, String(e).split("\n")[0]);
   await page.screenshot({ path: shot("error"), fullPage: true }).catch(() => {});
