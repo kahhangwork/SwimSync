@@ -102,6 +102,7 @@ export type Bill = {
   id: string;
   schoolId: string;
   state: BillState;
+  claimedAt: string | null;
   amount: number;
   title: string;
   what: string;

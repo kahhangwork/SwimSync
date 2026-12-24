@@ -28,10 +28,10 @@ export function useBuy(parentId: string, reload: () => Promise<boolean>) {
     return data.id;
   }
 
-  async function cancel(packageId: string, saidPaid: boolean): Promise<boolean> {
+  async function cancel(packageId: string, claimedAt: string | null): Promise<boolean> {
     if (saving) return false;
     setSaving(true);
-    const { data, error } = await cancelPackageRequest(packageId, saidPaid);
+    const { data, error } = await cancelPackageRequest(packageId, claimedAt);
     await reload();
     setSaving(false);
     const done = !error && (data ?? []).length > 0;

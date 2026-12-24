@@ -183,13 +183,13 @@ export const insertPackageRequest = (parentId: string, productId: string, studen
     .select("id")
     .single();
 
-export function cancelPackageRequest(packageId: string, saidPaid: boolean) {
+export function cancelPackageRequest(packageId: string, claimedAt: string | null) {
   const waiting = supabase
     .from("parent_packages")
     .update({ status: "cancelled" })
     .eq("id", packageId)
     .eq("status", "pending");
-  return (saidPaid ? waiting : waiting.is("paid_claimed_at", null)).select("id");
+  return (claimedAt ? waiting.eq("paid_claimed_at", claimedAt) : waiting.is("paid_claimed_at", null)).select("id");
 }
 
 export const fetchSignupJoinCode = (session: Session) =>

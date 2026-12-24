@@ -480,7 +480,7 @@ describe("Payments", () => {
     expect(sent("cancelPackageRequest")).toEqual([]);
     press("Yes, cancel it");
     await settle();
-    expect(sent("cancelPackageRequest")).toEqual([["new-pack", false]]);
+    expect(sent("cancelPackageRequest")).toEqual([["new-pack", null]]);
     expect(toast()).toEqual(["This package has changed, so it was not cancelled."]);
   });
 
@@ -507,6 +507,10 @@ describe("Payments", () => {
     expect(screen.getByText(/You said this is paid\. Cancel it only if you have not sent the money\./)).toBeTruthy();
     press("Keep it");
     expect(sent("cancelPackageRequest")).toEqual([]);
+    press("Cancel this package");
+    press("Yes, cancel it");
+    await settle();
+    expect(sent("cancelPackageRequest")).toEqual([["new-pack", "2026-12-23T09:00:00+08:00"]]);
   });
 
   it("the credit is the school's balance, with the reason", async () => {
