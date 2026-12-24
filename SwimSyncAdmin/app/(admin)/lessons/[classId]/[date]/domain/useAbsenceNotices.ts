@@ -14,7 +14,7 @@ const UNREACHABLE = "Could not reach the server. Reload to see whether this was 
 export function useAbsenceNotices(input: {
   classId: string;
   date: string;
-  ld: Pick<LessonDetail, "notices" | "refreshNotices" | "roster">;
+  ld: Pick<LessonDetail, "notices" | "refreshNotices" | "roster" | "table">;
   setSaveMsg: Dispatch<SetStateAction<SaveMsg>>;
 }) {
   const { classId, date, ld, setSaveMsg } = input;
@@ -35,13 +35,11 @@ export function useAbsenceNotices(input: {
     }
     const current = await ld.refreshNotices();
     setNoticeBusy(false);
-    if (failure) setSaveMsg({ kind: "error", text: failure });
+    const others = !current ? [] : ld.roster.filter((r) => (failure || r.studentId !== row.studentId) && r.prev === null && current.has(r.studentId) && !ld.notices.has(r.studentId));
+    const also = others.length > 0 ? ` The school was also just told that ${others.map((r) => ld.table.labels.get(r.studentId) ?? r.name).join(", ")} can’t come, so Absent is filled in.` : "";
+    if (failure) setSaveMsg({ kind: "error", text: failure + also });
     else if (!current) setSaveMsg({ kind: "error", text: "Saved, but this page could not update. Reload it." });
-    else {
-      const others = ld.roster.filter((r) => r.studentId !== row.studentId && r.prev === null && current.has(r.studentId) && !ld.notices.has(r.studentId));
-      const also = others.length > 0 ? ` The school was also just told that ${others.map((r) => r.name).join(", ")} can’t come, so Absent is filled in.` : "";
-      setSaveMsg({ kind: "ok", text: saved + also });
-    }
+    else setSaveMsg({ kind: "ok", text: saved + also });
   }
 
   function recordNotice(row: RosterRow) {

@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./domain/useLessonDetail", () => ({
   useLessonDetail: () => {
     useState(() => ++counter.mounts);
-    return { loading: true, loadError: null, cls: null, cancelled: null, notALesson: false, reload: () => {} };
+    return { loading: true, loadError: null, cls: null, cancelled: null, notALesson: false, table: { labels: new Map() }, reload: () => {} };
   },
 }));
 vi.mock("./domain/useAttendanceSave", () => ({ useAttendanceSave: () => ({ saving: false, setSaveMsg: () => {} }) }));
