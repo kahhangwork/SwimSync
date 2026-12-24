@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, dumpText, todaySg, ADMIN, EXPO, settles, untilText, waitForAny, saveMarks } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, dumpText, todaySg, ADMIN, EXPO, settles, waitForAny, markChild, saveMarks } from "./lib.mjs";
 import { meterIn } from "./meter.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -201,10 +201,14 @@ try {
   await coach.screenshot({ path: shot("coach-rose-lastweek.png"), fullPage: true });
   check("coach app shows the admin-marked roster", /Calkid Bravo/.test(t) && /Calkid Charlie/.test(t));
   check("coach app shows the admin's holiday mark on Alpha", /holiday/i.test(t), t.match(/.{0,40}holiday.{0,40}/i)?.[0] ?? "(no 'holiday' text)");
+  const markIn = (name) => sql(`SELECT a.status FROM attendance a JOIN lesson_sessions ls ON ls.id=a.lesson_session_id JOIN students s ON s.id=a.student_id WHERE ls.class_id='${ROSE}' AND ls.session_date='${lastWeek}' AND s.full_name='${name}'`);
+  const changed = markIn("Calkid Bravo") === "present" ? "Absent" : "Present";
+  await markChild(coach, "Calkid Bravo", changed);
   await saveMarks(coach);
-  await untilText(coach, ["Attendance saved", "Please mark attendance"], { visible: true });
+  const coachSaved = await waitForAny(coach.getByText("Attendance saved.", { exact: true })).then(() => true, () => false);
   const afterCoach = sql(`SELECT a.status FROM attendance a JOIN lesson_sessions ls ON ls.id=a.lesson_session_id WHERE ls.class_id='${ROSE}' AND ls.session_date='${lastWeek}' AND a.student_id='${ALPHA}'`);
-  check("DB: the coach's save left the admin's holiday row untouched (RISK 7)", afterCoach === "holiday", afterCoach);
+  check("DB: the coach's save went through and left the admin's holiday row untouched (RISK 7)", coachSaved && markIn("Calkid Bravo") === changed.toLowerCase() && afterCoach === "holiday",
+    `saved: ${coachSaved}, Bravo ${markIn("Calkid Bravo")}, Alpha ${afterCoach}`);
   await cctx.close();
 } finally {
   try {
