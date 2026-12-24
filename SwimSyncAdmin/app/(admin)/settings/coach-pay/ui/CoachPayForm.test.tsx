@@ -58,7 +58,7 @@ it("rain pay changes from the day picked, over the value it had that day", async
   }
   fireEvent.change(screen.getByLabelText("Starting from"), { target: { value: "2026-12-05" } });
   await act(async () => { fireEvent.click(save); });
-  expect(rain.setRainPay.mock.calls).toEqual([[{ p_tenant_id: "t1", p_pays: false, p_from: "2026-12-05", p_expected: true }]]);
+  expect(rain.setRainPay.mock.calls).toEqual([[{ p_tenant_id: "t1", p_pays: false, p_from: "2026-12-05", p_expected: true, p_until: "infinity" }]]);
   expect(screen.getAllByRole("status").map((s) => s.textContent)).toContain(
     "Saved: No from 5 Dec 2026. If coach pay was already calculated for these lessons, calculate it again.");
   expect(screen.getByTestId("settings-example").textContent).toMatch(/cancelled by rain pays the coach nothing/);

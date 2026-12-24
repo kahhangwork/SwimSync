@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ClassRow } from "../types";
 import { ClassFormModal } from "./ClassFormModal";
@@ -182,4 +182,15 @@ it("shows the length in force today, and the coming one with its date", () => {
 it("says so when a coming change could not be checked", () => {
   show({ editing: cls }, { length: change({ unchecked: true }) });
   expect(screen.getByText(/Could not check for a coming change/)).toBeTruthy();
+});
+
+it("leaves out disabled coaches, on a new class and on a coach change", () => {
+  const list = [...coaches, { id: "k3", full_name: "Cat", disabled: true }] as Props["coaches"];
+  const names = (label: string) => [...screen.getByLabelText<HTMLSelectElement>(label).options].map((o) => o.text);
+  show({}, { coaches: list });
+  expect([...screen.getAllByRole<HTMLSelectElement>("combobox")[0].options].map((o) => o.text)).toEqual(["— Choose a coach —", "Ann", "Ben"]);
+  cleanup();
+  show({ editing: { ...cls, coach_id: "k3", coach_name: "Cat" } }, { coaches: list, coach: change({ isOpen: true, was: { from: "2000-01-01", value: "k3" } }) });
+  expect(names("New coach")).toEqual(["Choose a coach…", "Ann", "Ben"]);
+  expect(screen.getAllByText(/Cat/).length).toBeGreaterThan(0);
 });

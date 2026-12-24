@@ -99,22 +99,25 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  IF v_minutes <> (SELECT l.minutes FROM class_lengths l WHERE l.class_id = NEW.id ORDER BY l.effective_from DESC LIMIT 1) THEN
+    LOCK TABLE coach_payouts IN SHARE ROW EXCLUSIVE MODE;
+    v_paid := private.last_paid_coach_month(NEW.tenant_id);
+    v_from := GREATEST(app_today(), ((v_paid || '-01')::date + interval '1 month')::date);
+    DELETE FROM class_lengths WHERE class_id = NEW.id AND effective_from > v_from;
+    PERFORM private.record_class_length(NEW.id, v_minutes, v_from, NULL);
+  END IF;
+
   IF NEW.start_time IS DISTINCT FROM OLD.start_time THEN
+    IF private.minutes_between('00:00', NEW.start_time) + GREATEST(
+         private.class_length_on(NEW.id, app_today()),
+         (SELECT max(l.minutes) FROM class_lengths l WHERE l.class_id = NEW.id AND l.effective_from > app_today())) >= 1440 THEN
+      RAISE EXCEPTION 'a class must end before midnight';
+    END IF;
     UPDATE lesson_sessions
        SET start_time = NEW.start_time,
            end_time   = NEW.start_time + make_interval(mins => private.class_length_on(NEW.id, session_date))
      WHERE class_id = NEW.id AND session_date >= app_today();
   END IF;
-
-  IF v_minutes = (SELECT l.minutes FROM class_lengths l WHERE l.class_id = NEW.id ORDER BY l.effective_from DESC LIMIT 1) THEN
-    RETURN NULL;
-  END IF;
-
-  LOCK TABLE coach_payouts IN SHARE ROW EXCLUSIVE MODE;
-  v_paid := private.last_paid_coach_month(NEW.tenant_id);
-  v_from := GREATEST(app_today(), ((v_paid || '-01')::date + interval '1 month')::date);
-  DELETE FROM class_lengths WHERE class_id = NEW.id AND effective_from > v_from;
-  PERFORM private.record_class_length(NEW.id, v_minutes, v_from, NULL);
   RETURN NULL;
 END;
 $function$;

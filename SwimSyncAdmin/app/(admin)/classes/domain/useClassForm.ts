@@ -117,7 +117,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
       return;
     }
     if (editing && !endTime) {
-      setSaveError("The class must end by midnight.");
+      setSaveError("The class must end before midnight.");
       return;
     }
     setSaving(true);

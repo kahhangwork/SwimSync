@@ -33,6 +33,7 @@ export type SetClassCoachArgs = {
   p_coach_id: string;
   p_from: string;
   p_expected: string;
+  p_until: string;
 };
 export function setClassCoach(args: SetClassCoachArgs) {
   return supabase.rpc("set_class_coach", args);
@@ -43,6 +44,7 @@ export type SetClassLengthArgs = {
   p_minutes: number;
   p_from: string;
   p_expected: number;
+  p_until: string;
 };
 export function setClassLength(args: SetClassLengthArgs) {
   return supabase.rpc("set_class_length", args);

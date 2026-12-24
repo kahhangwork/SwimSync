@@ -71,7 +71,7 @@ describe("useClassForm", () => {
     act(() => result.current.openEdit(cls));
     act(() => result.current.setStartTime("23:30"));
     await act(() => result.current.handleSubmit());
-    expect(result.current.saveError).toBe("The class must end by midnight.");
+    expect(result.current.saveError).toBe("The class must end before midnight.");
     expect(repo.updateClassDetails).not.toHaveBeenCalled();
   });
 

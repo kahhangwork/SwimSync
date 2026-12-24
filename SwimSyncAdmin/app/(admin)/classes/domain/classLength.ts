@@ -9,7 +9,7 @@ export const minutesBetween = (start: string, end: string) => clock(end) - clock
 
 export function endAfter(start: string, minutes: number): string | null {
   const end = clock(start) + minutes;
-  if (!Number.isInteger(end) || end < 0 || end > DAY) return null;
+  if (!Number.isInteger(end) || end < 0 || end >= DAY) return null;
   return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
 }
 

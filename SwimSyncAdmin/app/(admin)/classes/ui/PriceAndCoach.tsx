@@ -57,7 +57,7 @@ export function PriceAndCoach({ editing, coaches, price, coach, length, changesL
             <label htmlFor="class-new-coach" className={LABEL}>New coach</label>
             <select id="class-new-coach" value={coach?.typed ?? ""} disabled={coach?.saving} onChange={(e) => coach?.setTyped(e.target.value)} className={FIELD}>
               <option value="">Choose a coach…</option>
-              {coaches.map((c) => <option key={c.id} value={c.id}>{labels.get(c.id)}</option>)}
+              {coaches.filter((c) => !c.disabled).map((c) => <option key={c.id} value={c.id}>{labels.get(c.id)}</option>)}
             </select>
           </div>
         </TermChange>

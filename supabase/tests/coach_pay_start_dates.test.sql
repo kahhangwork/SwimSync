@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(74);
+SELECT plan(78);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('c9000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -170,6 +170,12 @@ SELECT pg_temp.as_user(12);
 SELECT lives_ok($$ UPDATE classes SET end_time = '09:40' WHERE id = pg_temp.u(101) $$, 'an old tab still saves the length');
 SELECT is(pg_temp.lengths(101), '2000-01-01 60, 2026-12-12 30, 2026-12-20 50, 2027-01-01 40', 'which starts after the settled month too');
 SELECT is(pg_temp.times(403) || ' ' || pg_temp.times(405), '09:00-09:50 09:00-09:40', 'so a December lesson keeps its times and a January one takes the new');
+SELECT throws_ok($$ UPDATE classes SET start_time = '23:15', end_time = '23:55' WHERE id = pg_temp.u(101) $$, 'P0001', 'a class must end before midnight',
+  'a start that suits January''s 40 minutes but takes December''s 50 past midnight is refused');
+SELECT is(pg_temp.times(403) || ' ' || pg_temp.times(405), '09:00-09:50 09:00-09:40', 'and no lesson moves');
+SELECT lives_ok($$ UPDATE classes SET start_time = '23:05', end_time = '23:45' WHERE id = pg_temp.u(101) $$, 'one that fits both is allowed');
+SELECT is(pg_temp.times(403) || ' ' || pg_temp.times(405), '23:05-23:55 23:05-23:45', 'and each lesson keeps its own length');
+UPDATE classes SET start_time = '09:00', end_time = '09:40' WHERE id = pg_temp.u(101);
 SELECT lives_ok($$ UPDATE classes SET end_time = '09:50' WHERE id = pg_temp.u(101) $$, 'and changes its mind');
 SELECT is(pg_temp.lengths(101), '2000-01-01 60, 2026-12-12 30, 2026-12-20 50, 2027-01-01 50', 'back to the length December has');
 

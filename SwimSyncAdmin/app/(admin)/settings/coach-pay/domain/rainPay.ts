@@ -6,6 +6,6 @@ export const RAIN_PAY: TermSource<boolean> = {
     const { data, error } = await loadRainPay(tenantId);
     return { data: data && data.map((r) => ({ from: r.effective_from, value: r.pays_coach })), error };
   },
-  save: (tenantId, value, from, expected) =>
-    setRainPay({ p_tenant_id: tenantId, p_pays: value, p_from: from, p_expected: expected }),
+  save: (tenantId, value, from, expected, until) =>
+    setRainPay({ p_tenant_id: tenantId, p_pays: value, p_from: from, p_expected: expected, p_until: until }),
 };
