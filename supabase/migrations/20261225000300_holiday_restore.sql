@@ -248,7 +248,7 @@ BEGIN
             OR (NOT EXISTS (SELECT 1 FROM invoice_items ii
                              WHERE ii.lesson_session_id = a.lesson_session_id AND ii.student_id = a.student_id)
                 AND NOT EXISTS (SELECT 1 FROM student_settlements ss
-                                 WHERE ss.student_id = a.student_id AND ss.reversed_at IS NULL
+                                 WHERE ss.tenant_id = p_tenant AND ss.student_id = a.student_id AND ss.reversed_at IS NULL
                                    AND ss.settled_through >= p_date AND ss.recorded_at > pa.reversed_at)))
      ORDER BY pa.parent_package_id, a.lesson_session_id, a.student_id
   LOOP
@@ -294,7 +294,7 @@ BEGIN
              EXISTS (SELECT 1 FROM billing_periods bp
                       WHERE bp.tenant_id = p_tenant AND bp.billing_month = to_char(p_date, 'YYYY-MM'))
              OR EXISTS (SELECT 1 FROM student_settlements ss
-                         WHERE ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date)
+                         WHERE ss.tenant_id = p_tenant AND ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date)
              OR (EXISTS (SELECT 1 FROM parent_students ps WHERE ps.student_id = a.student_id)
                  AND NOT EXISTS (
                    SELECT 1 FROM parent_students ps
@@ -313,7 +313,7 @@ BEGIN
                           WHERE live.lesson_session_id = a.lesson_session_id AND live.student_id = a.student_id
                             AND live.reversed_at IS NULL)
          AND NOT EXISTS (SELECT 1 FROM student_settlements ss
-                          WHERE ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date
+                          WHERE ss.tenant_id = p_tenant AND ss.student_id = a.student_id AND ss.reversed_at IS NULL AND ss.settled_through >= p_date
                             AND (pa.id IS NULL OR ss.recorded_at > pa.reversed_at))
     ) x;
   v_unpaid := v_unpaid || v_dead;
