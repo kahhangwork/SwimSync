@@ -1,9 +1,14 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginExpo, tap, onTop, untilText, visibleText, waitForAny, sheetText, closeSheet, gotoAuthed, parentLoaded, EXPO } from "./lib.mjs";
+import { launch, loginExpo, tap, onTop, untilText, visibleText, waitForAny, sheetText, closeSheet, gotoAuthed, parentLoaded, sql, EXPO } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
+sql(`INSERT INTO parent_tenants (parent_id, tenant_id)
+  SELECT DISTINCT ps.parent_id, s.tenant_id FROM parent_students ps JOIN students s ON s.id = ps.student_id
+    JOIN parents p ON p.id = ps.parent_id JOIN auth.users u ON u.id = p.profile_id
+   WHERE u.email = 'parent@swimsync.test' ON CONFLICT DO NOTHING`);
+
 const { browser } = await launch();
 const ctx = await browser.newContext({
   viewport: { width: 420, height: 900 },
@@ -68,6 +73,10 @@ const [lastMarked] = await past.evaluateAll((rows) => rows.map((r) => r.getAttri
 await tap(page.getByTestId(lastMarked), "the last lesson");
 const sheet = await sheetText(page, "Attendance");
 check("a past lesson says how it was marked, and by whom", /\nAttendance\n+(Present|Absent|Rained out|Cancelled|Holiday)\n/.test(sheet) && /\nClass coach\n+Coach /.test(sheet), sheet.replace(/\n/g, " | "));
+await untilText(page, "Not on an invoice", { visible: true });
+const priced = await sheetText(page, "Cost");
+check("…and its cost: attended, last month, on no invoice",
+  /\nAttendance\n+Present\n/.test(priced) && /\nCost\n+Not on an invoice\n/.test(priced), priced.replace(/\n/g, " | "));
 await closeSheet(page);
 await browser.close();
 const failed = results.filter((r) => !r).length;

@@ -4,10 +4,11 @@ const WELCOME_URL = "https://swimsync.sg/welcome";
 export function buildReferralShareText(
   businessName: string,
   code: string,
+  discount: boolean,
 ): string {
   return (
     `Join me at ${businessName} on SwimSync! Use my referral code ${code} ` +
-    `when you sign up and we both get a discount on our swim packages. ` +
+    `when you sign up${discount ? " and we both get a discount on our swim packages" : ""}. ` +
     WELCOME_URL
   );
 }

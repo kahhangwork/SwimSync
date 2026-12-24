@@ -49,6 +49,12 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
         p.referral_discount_type === null ||
         (p.referral_discount_type === r.tenants?.referral_discount_type && Number(p.referral_discount_value) === Number(r.tenants.referral_discount_value))
     );
+  const promised = (r: SchoolRow) => {
+    if (!r.tenants?.referral_enabled) return false;
+    const usual = r.tenants.referral_discount_type ? Number(r.tenants.referral_discount_value) : 0;
+    const own = products.filter((p) => p.tenant_id === r.tenant_id);
+    return own.length > 0 && own.every((p) => (p.referral_discount_type ? Number(p.referral_discount_value) : usual) > 0);
+  };
   const kept = rows.filter((r) => r.is_active || (credit.get(r.tenant_id) ?? 0) > 0);
   return kept.map((r) => ({
     id: r.tenant_id,
@@ -57,11 +63,12 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
     phone: r.tenants?.contact_phone ?? null,
     credit: credit.get(r.tenant_id) ?? 0,
     referral:
-      r.is_active && r.referral_code && !r.referral_code_disabled_at && r.tenants?.referral_enabled
+      r.is_active && r.referral_code && !r.referral_code_disabled_at
         ? {
             code: r.referral_code,
-            off: everyPackage(r) ? offOf(r.tenants.referral_discount_type, r.tenants.referral_discount_value) : null,
-            rewards: !rewards ? null : rewards.filter((w) => w.tenant_id === r.tenant_id && (!w.expires_at || Date.parse(w.expires_at) > now)).length,
+            discount: promised(r),
+            off: r.tenants && promised(r) && everyPackage(r) ? offOf(r.tenants.referral_discount_type, r.tenants.referral_discount_value) : null,
+            rewards: !r.tenants?.referral_enabled ? 0 : !rewards ? null : rewards.filter((w) => w.tenant_id === r.tenant_id && (!w.expires_at || Date.parse(w.expires_at) > now)).length,
           }
         : null,
   }));

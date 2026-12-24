@@ -19,7 +19,7 @@ export function InviteSheet({ school, onClose }: { school: School; onClose: () =
         <Text className="text-app-sub text-ink-secondary">Your code</Text>
         <Text selectable className="text-app-title font-semibold text-ink">{referral.code}</Text>
       </Card>
-      <Press icon="chat" label="Share on WhatsApp" onPress={() => share(school.name, referral.code)} />
+      <Press icon="chat" label="Share on WhatsApp" onPress={() => share(school.name, referral)} />
       <Press look="plain" label="Copy the code" className="mt-2.5" onPress={() => copy(referral.code)} />
       {referral.rewards === null ? <Text className="mt-3.5 text-app-sub text-ink-secondary">Your rewards could not be loaded.</Text> : null}
       {referral.rewards ? (

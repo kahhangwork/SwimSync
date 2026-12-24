@@ -469,6 +469,8 @@ export async function visibleText(page) {
   }, VISIBLE_FN);
 }
 
+export const showsLine = async (page, line) => (await onTop(page.getByText(line, { exact: true })).count()) === 1;
+
 export async function unmarkedOnMarking(scope) {
   return scope.locator('[data-testid^="child-row-"]').evaluateAll((rows, visibleSrc) => {
     const visible = eval(visibleSrc);
@@ -576,8 +578,15 @@ export async function parentLoaded(page) {
 }
 
 export async function openParent(page, tab) {
-  await tap(onTop(page.locator(`a[href^="${PARENT_TABS[tab]}"]`)), `${tab} tab`);
-  await settles(page, (path) => location.pathname === path, PARENT_TABS[tab]);
+  const press = () => tap(onTop(page.locator(`a[href^="${PARENT_TABS[tab]}"]`)), `${tab} tab`);
+  const there = (path) => location.pathname === path;
+  await press();
+  await settles(page, there, PARENT_TABS[tab], 4000);
+  await sleep(700);
+  if (!(await page.evaluate(there, PARENT_TABS[tab]))) {
+    await press();
+    await settles(page, there, PARENT_TABS[tab]);
+  }
   await parentLoaded(page);
   return visibleText(page);
 }

@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles, onTop, openParent, openChildPage, sheetText, inSheet, closeSheet } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles, onTop, openParent, openChildPage, sheetText, inSheet, closeSheet, showsLine } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -45,7 +45,7 @@ try {
   check("home: Ben shows a price — his sister's package is not his", /S\$30\.00 a lesson/.test(ben) && !/lessons left/.test(ben), ben);
   t = await openChildPage(page, "Ava");
   check("Ava's page: the package is hers, not shared by all the children",
-    /4 of 5 lessons left/.test(t) && !/Shared by all your children/.test(t), t.slice(0, 600));
+    (await showsLine(page, "4 of 5 lessons left")) && !/Shared by all your children/.test(t), t.slice(0, 600));
 
   t = `\n${await openParent(page, "Payments")}\n`;
   check("the held card says whose it is: 'Ava only'", /\nAva only\n/.test(t), t.slice(0, 600));

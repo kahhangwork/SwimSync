@@ -143,6 +143,27 @@ describe("lessons coming up", () => {
     expect(next((r) => { r.balances[0].live_lessons_remaining = 1; r.trials[0].classes!.start_time = "11:00:00"; })).toBe("package");
   });
 
+  it("a school with referrals off still shows the code, and promises nothing", () => {
+    const f = build((r) => {
+      r.schools[0].tenants = { ...r.schools[0].tenants!, referral_enabled: false };
+      r.rewards = [{ tenant_id: SCHOOL, expires_at: null }];
+    });
+    expect(f.schools[0].referral).toEqual({ code: "REF-ER4BU", discount: false, off: null, rewards: 0 });
+  });
+
+  it("a discount is promised only when every package on sale gives one", () => {
+    const promises = (own: number | null, product: number | null) =>
+      build((r) => {
+        r.schools[0].tenants = { ...r.schools[0].tenants!, referral_discount_type: own === null ? null : "amount", referral_discount_value: own };
+        for (const p of r.products) Object.assign(p, { referral_discount_type: product === null ? null : "amount", referral_discount_value: product });
+      }).schools[0].referral?.discount;
+    expect([promises(null, null), promises(20, 0), promises(20, null), promises(null, 5)]).toEqual([false, false, true, true]);
+    const mixed = build((r) => Object.assign(r.products[1], { referral_discount_type: "amount", referral_discount_value: 0 })).schools[0].referral;
+    expect([mixed?.discount, mixed?.off]).toEqual([false, null]);
+    const none = build((r) => { r.products = []; }).schools[0].referral;
+    expect([none?.discount, none?.off]).toEqual([false, null]);
+  });
+
   it("a reward that has expired is not promised", () => {
     const rewards = (expires_at: string | null) => build((r) => { r.rewards = [{ tenant_id: SCHOOL, expires_at }]; }).schools[0].referral?.rewards;
     expect(rewards(null)).toBe(1);
@@ -347,4 +368,9 @@ describe("short names", () => {
     const f = build((r) => { r.parent.parent_students[1].students!.full_name = "Ava bin Tan"; });
     expect(f.children.map((c) => c.name)).toEqual(["Ava bin Tan", "Ava Tan"]);
   });
+});
+
+it("a brother or sister with one name never turns a child's own name into a surname", () => {
+  expect(callName("Ethan Tan", ["Claim Parent", "Ethan"])).toBe("Ethan Tan");
+  expect(callName("Ethan Tan", ["Mei Tan", "Ethan"])).toBe("Ethan");
 });

@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, openParent, sheetText } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, openParent, sheetText, showsLine } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -69,8 +69,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginExpo(page, "cop-parent@swimsync.test");
   const t = await openParent(page, "Payments");
-  const cards = await page.evaluate(() => document.body.innerText);
-  check("parent card: 5 of 10 lessons left", /\b5 of 10 lessons/.test(cards), t.slice(0, 700));
+  check("parent card: 5 of 10 lessons left", await showsLine(page, "5 of 10 lessons"), t.slice(0, 700));
   await tap(page.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used");
   const used = await sheetText(page, /10 lessons for S\$300\.00/);
   check("parent card: no 'carried over' label (D4)", !/carried|brought in/i.test(t) && !/carried|brought in/i.test(used), used);

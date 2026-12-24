@@ -143,11 +143,11 @@ check(
 );
 
 await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
-await waitForAny(page.locator('[data-testid^="child-card-"]').filter({ hasText: "Ethan" }));
+await waitForAny(page.getByText("Ethan added", { exact: true }));
 text = await page.evaluate(() => document.body.innerText);
 check(
   "the claimed child now appears in the parent's app, under the name the PARENT typed",
-  /Ethan/.test(text) && !/Wei Ming/.test(text),
+  /\nEthan added\n/.test(text) && !/Wei Ming/.test(text),
   "same student_id throughout — nothing was transferred, the row was renamed in place"
 );
 check(

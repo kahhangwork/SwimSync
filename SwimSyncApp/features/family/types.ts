@@ -7,7 +7,7 @@ export type School = {
   active: boolean;
   phone: string | null;
   credit: number;
-  referral: { code: string; off: string | null; rewards: number | null } | null;
+  referral: { code: string; discount: boolean; off: string | null; rewards: number | null } | null;
 };
 
 export type ClassInfo = {

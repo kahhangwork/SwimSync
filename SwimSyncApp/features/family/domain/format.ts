@@ -55,7 +55,7 @@ const words = (name: string) => name.trim().split(/\s+/);
 
 export function callName(fullName: string, family: readonly string[]): string {
   const own = words(fullName);
-  const shared = (word: string) => family.some((n) => words(n).some((w) => w.toLowerCase() === word.toLowerCase()));
+  const shared = (word: string) => family.some((n) => words(n).length > 1 && words(n).some((w) => w.toLowerCase() === word.toLowerCase()));
   const link = own.findIndex((w) => LINK_WORD.test(w));
   if (link > 0) return own.slice(0, link).join(" ");
   if (own.length < 2 || link === 0) return own.join(" ");

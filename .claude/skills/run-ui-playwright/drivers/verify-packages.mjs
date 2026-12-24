@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, untilText, settles, waitForAny, onTop, openParent, openChildPage, parentLoaded, visibleText, sheetText, inSheet, closeSheet } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, untilText, settles, waitForAny, onTop, openParent, openChildPage, parentLoaded, visibleText, sheetText, inSheet, closeSheet, showsLine } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -23,12 +23,12 @@ try {
     "home: PIA (Private-only) shows her price — the package cannot pay for her class", pia);
 
   text = await openChildPage(page, "Pablo");
-  check(/9 of 10 lessons left/.test(text) && /Shared by all your children/.test(text),
+  check((await showsLine(page, "9 of 10 lessons left")) && /Shared by all your children/.test(text),
     "child page: names the package's lessons AND that it is family-shared", text.slice(0, 600));
 
   text = await openParent(page, "Payments");
   check(/\nLessons left\n/.test(text) && /\nShared\n/.test(text), "the held package renders", text.slice(0, 600));
-  check(/\n9 of 10 lessons\n/.test(text),
+  check(await showsLine(page, "9 of 10 lessons"),
     "the card shows the LIVE count (9) — the un-invoiced lesson is subtracted", text.slice(0, 400));
   await tap(page.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used");
   const used = await sheetText(page, /PKG-\d{4}-\d{4,}/);
