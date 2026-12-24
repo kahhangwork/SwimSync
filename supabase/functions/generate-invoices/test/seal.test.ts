@@ -38,6 +38,7 @@ Deno.test("seal: a MANUAL run that finishes the month seals it; cron then no-ops
     const { data: period } = await s.db
       .from("billing_periods")
       .select("billing_month")
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2027-07")
       .maybeSingle();
     assert(period, "a completed manual run should seal the month");
@@ -51,7 +52,6 @@ Deno.test("seal: a MANUAL run that finishes the month seals it; cron then no-ops
     assertEquals(cron.status, "already_complete");
     assertEquals(cron.invoices_created, undefined);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-07");
     await s.teardown();
   }
 });
@@ -82,11 +82,11 @@ Deno.test("seal: a forced run on an INCOMPLETE month bills nothing and seals not
     const { data: period } = await s.db
       .from("billing_periods")
       .select("billing_month")
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2027-08")
       .maybeSingle();
     assertEquals(period, null);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-08");
     await s.teardown();
   }
 });
@@ -127,7 +127,6 @@ Deno.test("seal: a month nobody marked is BLOCKED, and never sealed", async () =
     assertEquals(after.invoices_created, 1);
     assertEquals(after.sealed, true);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-11");
     await s.teardown();
   }
 });
@@ -161,7 +160,6 @@ Deno.test("seal: a month with genuinely NOTHING DUE reports nothing_to_bill and 
       .maybeSingle();
     assertEquals(period, null, "a month that reckoned with nothing must not seal");
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-03");
     await s.teardown();
   }
 });
@@ -183,7 +181,6 @@ Deno.test("seal: a fully-marked month with NO billable lesson still seals", asyn
     assertEquals(res.invoices_created, 0);
     assertEquals(res.sealed, true, "a complete month with no billable lesson is still finished");
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-12");
     await s.teardown();
   }
 });
@@ -217,10 +214,10 @@ Deno.test("seal: sealing twice is a no-op, not a duplicate-key error", async () 
     const { count } = await s.db
       .from("billing_periods")
       .select("billing_month", { count: "exact", head: true })
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2027-09");
     assertEquals(count, 1);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-09");
     await s.teardown();
   }
 });

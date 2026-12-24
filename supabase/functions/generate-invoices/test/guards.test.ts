@@ -82,6 +82,7 @@ Deno.test("run day: auto run before the configured day generates nothing", async
     const { data: sealed } = await s.db
       .from("billing_periods")
       .select("billing_month")
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2027-03")
       .maybeSingle();
     assertEquals(sealed, null);
@@ -106,7 +107,6 @@ Deno.test("run day: auto run on the configured day generates normally", async ()
     assertEquals(res.invoices_created, 1);
     assertEquals((await getInvoice(s.db, s.parentId, "2027-04"))!.gross, 30);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2027-04");
     await s.teardown();
   }
 });
@@ -261,7 +261,6 @@ Deno.test("an IN-PROGRESS month is refused outright, and nothing is sealed", asy
       .maybeSingle();
     assertEquals(period, null, "an in-progress month must never be sealed");
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2026-01");
     await s.teardown();
   }
 });
@@ -326,7 +325,6 @@ Deno.test("guard: THE BOUNDARY — July is refused at 23:59 SGT on 31 Jul, allow
     assertEquals(after.invoices_created, 1, "00:00 SGT on 1 Aug must bill July");
     assertEquals((await getInvoice(s.db, s.parentId, "2026-07", s.tenantId))!.gross, 30);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2026-07");
     await s.teardown();
   }
 });
@@ -343,7 +341,6 @@ Deno.test("guard: the year rollover — December is billable at 00:00 SGT on 1 J
     });
     assertEquals(res.invoices_created, 1);
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2026-12");
     await s.teardown();
   }
 });

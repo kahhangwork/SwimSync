@@ -2,7 +2,6 @@ import React, { useCallback } from "react";
 import { ScrollView, SafeAreaView, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useFocusEffect } from "expo-router";
 import { useRosterData } from "@/features/roster/domain/useRosterData";
-import { useRemoveStudent } from "@/features/roster/domain/useRemoveStudent";
 import { useOpenLevel } from "@/features/roster/domain/useOpenLevel";
 import { RosterHeader } from "@/features/roster/ui/RosterHeader";
 import { MarkTargetPanel } from "@/features/roster/ui/MarkTargetPanel";
@@ -26,7 +25,6 @@ export default function ClassRosterScreen() {
     todayDate,
     loadData,
   } = useRosterData(id);
-  const { removingId, handleRemove } = useRemoveStudent(id, loadData);
   const { openLevelFor, setOpenLevelFor } = useOpenLevel();
 
   useFocusEffect(
@@ -52,7 +50,7 @@ export default function ClassRosterScreen() {
       >
         <MarkTargetPanel id={id} markTarget={markTarget} todayDate={todayDate} windowStart={windowStart} students={students} />
         <UpcomingGuests upcomingTrials={upcomingTrials} upcomingMakeups={upcomingMakeups} upcomingExtras={upcomingExtras} />
-        <StudentList id={id} students={students} duplicateNames={duplicateNames} removingId={removingId} handleRemove={handleRemove} openLevelFor={openLevelFor} setOpenLevelFor={setOpenLevelFor} />
+        <StudentList id={id} students={students} duplicateNames={duplicateNames} openLevelFor={openLevelFor} setOpenLevelFor={setOpenLevelFor} />
         <PastSessions id={id} sessions={sessions} nothingToMark={!markTarget} />
       </ScrollView>
     </SafeAreaView>

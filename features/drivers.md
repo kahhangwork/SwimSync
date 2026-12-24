@@ -47,10 +47,9 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    control by `[tabindex="0"]` or by `getByRole` stops finding it once the role is added. Before giving an existing
    control the role, grep the drivers for those locators near it, not only for its `testID`. The `disabled` half is
    checked by `SwimSyncApp/lib/rnWebScreens.drift.test.ts`.
-8. **On the coach Schedule, NEEDS MARKING repeats DONE's text (§7.267).** Press a DONE-section card through
-   `pressAfterDone()` (`verify-cancel-lesson.mjs`): it keeps matches after the "DONE" heading in document order and
-   presses only when exactly one remains. `check-driver-locators.sh` refuses `.last()`/`.nth()` and `pressByText(…, N≠0)`, but
-   a `pressByText` on its first match is invisible to it.
+8. **The coach's Today and Week show one lesson in more than one place (§7.267).** Find it by its id, never by its class name:
+   `openCard()`, `openWeekDay()`, `markChild()` and `saveMarks()` in `lib.mjs` scope to `lesson-card-`, `lesson-row-` or `done-row-<class>-<date>`.
+   `check-driver-locators.sh` refuses `.last()`/`.nth()` and `pressByText(…, N≠0)`, but a `pressByText` on its first match is invisible to it.
 9. **To fake a slow cold hydrate, never rewrite or `setTimeout`-wrap the Expo bundle (§7.273).** Metro registers a
    bogus `./login` entry and dies with `UnableToResolveError`, so every later driver fails; restart Expo after any
    such proof. `page.route` delaying the bundle is absorbed by `domcontentloaded`. Slow the `_rsc` request for admin

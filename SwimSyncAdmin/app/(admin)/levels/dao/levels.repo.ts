@@ -126,7 +126,22 @@ export function deleteSkill(skill: Skill) {
     .eq("id", skill.id);
 }
 
-export function setSkillSortOrder(id: string, sort_order: number) {
-  return supabase.from("tenant_level_skills")
-    .update({ sort_order }).eq("id", id);
+const MOVED_MEANWHILE = { error: { message: "A skill was moved or removed meanwhile" } };
+
+export async function saveSkillOrder(skills: Skill[]) {
+  const { data: saved, error: readError } = await supabase.from("tenant_level_skills")
+    .select("id, sort_order").in("id", skills.map(skill => skill.id));
+  if (readError) return { error: readError };
+  if (!skills.every(skill => saved.some(row => row.id === skill.id && row.sort_order === skill.sort_order))) {
+    return MOVED_MEANWHILE;
+  }
+  for (const [index, skill] of skills.entries()) {
+    if (skill.sort_order === index + 1) continue;
+    const { data, error } = await supabase.from("tenant_level_skills")
+      .update({ sort_order: index + 1 })
+      .eq("id", skill.id).eq("sort_order", skill.sort_order).select("id");
+    if (error) return { error };
+    if (data.length !== 1) return MOVED_MEANWHILE;
+  }
+  return { error: null };
 }

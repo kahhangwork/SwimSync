@@ -5,7 +5,7 @@ import {
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
 import { computeMarkableFloor, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
-import { newScenario, type Scenario } from "./helpers.ts";
+import { newScenario, svcSeeingOnly, type Scenario } from "./helpers.ts";
 
 const CLOCK = new Date("2027-04-08T02:00:00Z");
 const M1 = "2027-01";
@@ -228,7 +228,7 @@ Deno.test("isolation: a blocked tenant does not stop a clean tenant in one cron 
     await seedBillable(blocked, M3);
     await seedBillable(clean, M3);
 
-    const res = await generateInvoices(blocked.db, { mode: "auto", now: CLOCK });
+    const res = await generateInvoices(svcSeeingOnly([blocked.tenantId, clean.tenantId]), { mode: "auto", now: CLOCK });
     const byTenant = new Map(
       (res.per_tenant ?? []).map((r) => [r.tenant_id, r])
     );

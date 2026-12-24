@@ -1,7 +1,7 @@
 // clock: own-literal
 
 import os from "node:os";
-import { launch, loginExpo, tap, dumpText, pressClassButton, settles } from "./lib.mjs";
+import { launch, loginExpo, dumpText, onTop, sgLabel, tap, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AT_0730_SGT_SATURDAY = new Date("2026-07-17T23:30:00Z");
@@ -12,6 +12,8 @@ function check(label, cond, detail = "") {
   console.log(`${cond ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 }
 
+const SG_DAY = sgLabel("2026-07-18", { weekday: "long", day: "numeric", month: "short" }).replace(",", "");
+const SG_SHORT = sgLabel("2026-07-18").replace(",", "");
 const { browser } = await launch();
 
 try {
@@ -31,10 +33,10 @@ try {
   const text = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/tz-saturday-0730.png`, fullPage: true });
 
-  const header = /\w+day, \d+ \w+ \d{4}/.exec(text)?.[0] ?? "(no date header found)";
+  const header = /\w+day \d+ \w+/.exec(text)?.[0] ?? "(no date header found)";
   check(
-    "the header reads Saturday 18 July 2026 — the SG date, not the UTC one",
-    /Saturday, 18 July 2026/.test(text),
+    "the header reads that Saturday — the SG date, not the UTC one",
+    `\n${text}`.includes(`\n${SG_DAY}\n`),
     header
   );
   check(
@@ -49,24 +51,28 @@ try {
   );
   check(
     "TODAY actually names a lesson count, so the section is populated",
-    /Today ·/.test(text) && /\d+ lesson/.test(text),
-    (text.match(/Today ·[^\n]*/) ?? ["(no Today heading)"])[0]
+    /day \d+ \w+\n\d+ lessons?(\n|,)/.test(text),
+    (text.match(/\d+ lessons?[^\n]*/) ?? ["(no count)"])[0]
   );
 
-  await pressClassButton(page, "Saturday Beginners");
-  await settles(page, () => /date=\d{4}-\d{2}-\d{2}/.test(location.href));
-  const url = page.url();
+  const ids = await onTop(page.locator('[data-testid^="lesson-card-"], [data-testid^="lesson-row-"]').filter({ hasText: "Saturday Beginners" }))
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+  const classId = ids[0]?.replace(/^lesson-(card|row)-/, "").slice(0, -11) ?? "(none)";
+  const isos = ids.map((id) => id.slice(-10));
+  await tap(onTop(page.getByTestId(`lesson-row-${classId}-${isos[0]}`)), "Saturday Beginners");
+  const lesson = page.getByRole("dialog");
+  await waitForAny(lesson);
   await page.screenshot({ path: `${SHOT}/tz-saturday-attendance.png`, fullPage: true });
 
   check(
     "attendance targets Saturday 2026-07-18",
-    /date=2026-07-18/.test(url),
-    url
+    isos.includes("2026-07-18") && (await lesson.innerText()).includes(SG_SHORT),
+    isos.join(", ")
   );
   check(
     "attendance does NOT target Friday 2026-07-17 (the UTC date)",
-    !/date=2026-07-17/.test(url),
-    url
+    isos.length > 0 && !isos.includes("2026-07-17"),
+    isos.join(", ")
   );
 } catch (e) {
   check(

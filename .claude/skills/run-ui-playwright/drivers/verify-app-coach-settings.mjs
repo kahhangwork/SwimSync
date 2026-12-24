@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, expectDialog, waitForAny, onTop } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, expectDialog, waitForAny, onTop, tap } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-coach-settings-${n}.png`;
@@ -48,7 +48,9 @@ const { browser, page } = await launch();
 try {
   await loginExpo(page, "coach@swimsync.test");
 
-  await pressByText(page, "Settings");
+  await pressByText(page, "Me");
+  await waitForAny(page.getByText("PayNow", { exact: true }), { timeout: 20000 });
+  await pressByText(page, "PayNow");
   await waitForAny(page.getByText("Fallback QR image — advanced"), { timeout: 20000 });
   await pressByText(page, "Fallback QR image — advanced");
   await waitForAny(page.getByText("Upload QR Code"), { timeout: 20000 });
@@ -71,8 +73,9 @@ try {
   check("A: the uploaded image renders", (await onTop(page.locator(`img[src*="/paynow-qr/${MARCUS}/"]`)).count()) > 0);
   await page.screenshot({ path: shot("A-upload") });
 
+  await tap(page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }), "close PayNow");
   expectDialog(page, "accept");
-  await pressByText(page, "Sign Out");
+  await pressByText(page, "Sign out");
   check("B: coach Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByPlaceholder("you@email.com").waitFor({ timeout: 45000 }).catch(() => {});

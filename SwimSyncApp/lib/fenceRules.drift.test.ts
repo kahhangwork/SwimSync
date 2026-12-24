@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { dirname, join, resolve, sep } from "path";
-import { ROW_LIMIT } from "../features/schedule/constants";
+import { ROW_LIMIT } from "../features/mark-attendance/constants";
 
 const APP = join(__dirname, "..");
 const SOURCE_ROOTS = ["app", "features", "components", "lib", "store"];

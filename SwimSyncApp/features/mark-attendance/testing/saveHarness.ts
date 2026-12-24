@@ -1,5 +1,6 @@
 import type * as Repo from "../dao/markAttendance.repo";
 import type * as Rpc from "../dao/markAttendance.rpc";
+import type * as Children from "../dao/children.repo";
 import type { AttState, StudentRow } from "../types";
 
 export type Call = { fn: string; args: unknown[] };
@@ -17,6 +18,7 @@ const repoDefaults: { [K in keyof typeof Repo]: Impl } = {
   loadAttendance: ok([]),
   loadTrialBookings: ok([]),
   loadMakeupBookings: ok([]),
+  loadNotices: ok([]),
   loadCoachRecord: ok({ id: "coach-1" }),
   loadSessionId: ok(null),
   createSession: ok({ id: "sess-new" }),
@@ -34,6 +36,15 @@ const rpcDefaults: { [K in keyof typeof Rpc]: Impl } = {
   notifyCreditNotes: async () => undefined,
 };
 
+const childrenDefaults: { [K in keyof typeof Children]: Impl } = {
+  fetchChildDetails: ok([]),
+  fetchChild: ok(null),
+  fetchChildClasses: ok([]),
+  fetchLastMarks: ok([]),
+  fetchGradeScale: ok([]),
+  fetchSkillProgress: ok([]),
+};
+
 const overrides: Record<string, Impl> = {};
 
 function recorded<D extends Record<string, Impl>>(defaults: D): { [K in keyof D]: jest.Mock } {
@@ -49,9 +60,10 @@ function recorded<D extends Record<string, Impl>>(defaults: D): { [K in keyof D]
 
 export const repoMock = recorded(repoDefaults);
 export const rpcMock = recorded(rpcDefaults);
+export const childrenMock = recorded(childrenDefaults);
 
 export function when(
-  name: keyof typeof Repo | keyof typeof Rpc,
+  name: keyof typeof Repo | keyof typeof Rpc | keyof typeof Children,
   impl: Impl
 ): void {
   overrides[name] = impl;
@@ -87,7 +99,7 @@ export function resetHarness(): void {
   calls.length = 0;
   confirms.length = 0;
   for (const k of Object.keys(overrides)) delete overrides[k];
-  for (const m of [...Object.values(repoMock), ...Object.values(rpcMock)]) m.mockClear();
+  for (const m of [...Object.values(repoMock), ...Object.values(rpcMock), ...Object.values(childrenMock)]) m.mockClear();
   showToast.mockClear();
   leaveScreen.mockClear();
 }
@@ -102,11 +114,14 @@ const WRITES = [
   "leaveScreen",
 ];
 
+export const writesIn = (log: readonly Call[] = calls) =>
+  log.map((c) => c.fn).filter((fn) => WRITES.includes(fn));
+
 export function expectNoWrites(log: readonly Call[] = calls): void {
   if (!log.some((c) => c.fn === "showToast")) {
     throw new Error("expectNoWrites: no toast in the log — the guard was never reached");
   }
-  expect(log.map((c) => c.fn).filter((fn) => WRITES.includes(fn))).toEqual([]);
+  expect(writesIn(log)).toEqual([]);
 }
 
 export function expectIdNeverSent(id: string, log: readonly Call[] = calls): void {

@@ -88,6 +88,17 @@ Deno.test("serializer: survives the PostgREST array-embed shape", () => {
   assertEquals(p.business_name, "Swim A");
 });
 
+Deno.test("serializer: both PayNow numbers reach the page, each in its own field", () => {
+  const paynow = (tenant: Record<string, unknown>) => {
+    const p = serializePublicPackage({ ...ROW, tenants: tenant });
+    return [p.paynow_uen, p.paynow_mobile];
+  };
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: "91234567" }), ["201912345K", "91234567"]);
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: null }), ["201912345K", null]);
+  assertEquals(paynow({ paynow_uen: null, paynow_mobile: "91234567" }), [null, "91234567"]);
+  assertEquals(paynow({}), [null, null]);
+});
+
 
 async function offerFixture(startDate = "2026-09-01") {
   const s = await newScenario();

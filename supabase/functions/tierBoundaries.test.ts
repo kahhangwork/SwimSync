@@ -2,11 +2,13 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 const ROOT = new URL(".", import.meta.url).pathname.replace(/\/$/, "");
-const SCOPE = ["generate-invoices", "package-emails", "credit-note-emails"];
+const SCOPE = ["generate-invoices", "package-emails", "credit-note-emails", "public-invoice", "public-package"];
 const FACADES: Record<string, string[]> = {
   "generate-invoices": ["./core.ts", "./runLog.ts", "./clock.ts"],
   "package-emails": [],
   "credit-note-emails": [],
+  "public-invoice": ["./core.ts"],
+  "public-package": ["./core.ts"],
 };
 
 type Entry = { file: string; snippet: string; count: number; why: string };
@@ -14,6 +16,8 @@ type Entry = { file: string; snippet: string; count: number; why: string };
 const ALLOWED_DATA_ACCESS: Entry[] = [
   { file: "generate-invoices/clock.ts", snippet: "let res = await client.rpc(\"app_now\");", count: 1, why: "STAYS — clock.ts is not moved (plan §5); dbNow takes its client as an argument" },
   { file: "generate-invoices/clock.ts", snippet: "res = await client.rpc(\"app_now\");", count: 1, why: "STAYS — clock.ts is not moved (plan §5); dbNow takes its client as an argument" },
+  { file: "public-invoice/core.ts", snippet: ".from(\"invoices\")", count: 4, why: "STAYS — one small file with no tiers; new queries go in a dao/" },
+  { file: "public-package/core.ts", snippet: ".from(\"parent_packages\")", count: 4, why: "STAYS — one small file with no tiers; new queries go in a dao/" },
 ];
 
 const ALLOWED_INDEX_IMPORTS: Entry[] = [
@@ -139,6 +143,10 @@ Deno.test("fence: every SCOPE folder exists and has source", () => {
     const n = walk(`${ROOT}/${fn}`).length;
     if (n === 0) throw new Error(`${fn}: no source files found — the scan would pass vacuously`);
   }
+  const functions = [...Deno.readDirSync(ROOT)]
+    .filter((e) => e.isDirectory && [...Deno.readDirSync(`${ROOT}/${e.name}`)].some((f) => f.name === "index.ts"))
+    .map((e) => e.name);
+  assertEquals(functions.sort(), SCOPE.toSorted(), "a function is missing from SCOPE, so no fence reads it");
 });
 
 Deno.test("fence 1: domain/ never touches the network", () => {

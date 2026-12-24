@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, waitForAny } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, waitForAny, openClasses } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -78,7 +78,7 @@ try {
   const mob = await launch({ mobile: true, headless: true });
   try {
     await loginExpo(mob.page, "coach@swimsync.test");
-    await tap(mob.page.getByText("Classes", { exact: true }), "Classes");
+    await openClasses(mob.page);
     await mob.page.waitForTimeout(2000);
     await tap(mob.page.getByTestId("coach-class-card").filter({ has: mob.page.getByText("Saturday Beginners", { exact: true }) }).getByText("View Roster & Sessions", { exact: true }), "View Roster");
     await mob.page.waitForTimeout(3000);

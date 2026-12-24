@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { PackageUsageList } from "./PackageUsageList";
 import type { PackageUsage, UsageState } from "../domain/usePackageUsage";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: PackageUsageList test reached the real supabase client");
 });

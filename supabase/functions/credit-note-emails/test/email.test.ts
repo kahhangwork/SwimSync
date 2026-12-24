@@ -216,6 +216,30 @@ Deno.test("sends the Idempotency-Key header when given one", async () => {
   }
 });
 
+Deno.test("the email goes to the parent, from the school, with its own subject and body", async () => {
+  const original = globalThis.fetch;
+  let body: unknown;
+  globalThis.fetch = (_url: string | URL | Request, init?: RequestInit) => {
+    body = JSON.parse(init?.body as string);
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  };
+  try {
+    const r = await sendCreditNoteEmail({
+      apiKey: "re_test", to: "p@example.com", subject: "S$30.00 credited", html: "<p>h</p>",
+      fromName: "Coastal Swim School",
+    });
+    assertEquals(r.outcome, "ok");
+    assertEquals(body, {
+      from: "Coastal Swim School <noreply@swimsync.sg>",
+      to: ["p@example.com"],
+      subject: "S$30.00 credited",
+      html: "<p>h</p>",
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 Deno.test("a 409 invalid_idempotent_request reports sent (settles SENT)", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = () =>
