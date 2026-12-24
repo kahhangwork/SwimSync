@@ -2464,6 +2464,16 @@ isOneToOne: false
               "area": Database["public"]['Enums']["admin_area"],"level": Database["public"]['Enums']["admin_level"]
             }[]
                            },
+"my_class_prices":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "class_id": string,"price_per_lesson": number
+            }[]
+                           },
+"my_lesson_coaches":
+{ Args: { "p_session_ids": (string)[] }; Returns: {
+              "coach_name": string,"lesson_session_id": string
+            }[]
+                           },
 "my_new_progress":
 { Args: Record<PropertyKey, never>; Returns: {
               "new_updates": number,"student_id": string
