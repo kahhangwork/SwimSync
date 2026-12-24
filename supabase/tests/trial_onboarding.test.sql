@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(38);
+SELECT plan(39);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE td AS
@@ -273,10 +273,28 @@ SELECT throws_ok(
   $$ INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
      VALUES ('66666666-0000-0000-0000-000000000001', '66000000-0000-0000-0000-00000000b0b1',
              '2026-08-01','paid_outside',30,'66000000-0000-0000-0000-0000000000a1') $$,
-  '23514', 'that child is not at this school', 'an admin cannot settle lessons of a child at another school');
+  '23514', 'that child has never been at this school', 'an admin cannot settle lessons of a child at another school');
 SELECT throws_ok(
   $$ UPDATE student_settlements SET student_id = '66000000-0000-0000-0000-00000000b0b1'
       WHERE tenant_id = '66666666-0000-0000-0000-000000000001' $$,
-  '23514', 'that child is not at this school', 'nor point an existing settlement at one');
+  '23514', 'that child has never been at this school', 'nor point an existing settlement at one');
+
+RESET ROLE;
+ALTER TABLE students DISABLE TRIGGER USER;
+UPDATE students SET tenant_id = '66666666-0000-0000-0000-000000000002' WHERE full_name = 'Trial Kid';
+INSERT INTO lesson_sessions (id, class_id, session_date, status)
+SELECT '66000000-0000-0000-0000-00000000e0e1', c.id, '2026-09-05', 'completed' FROM classes c
+ WHERE c.tenant_id = '66666666-0000-0000-0000-000000000001' LIMIT 1;
+ALTER TABLE attendance DISABLE TRIGGER USER;
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
+SELECT '66000000-0000-0000-0000-00000000e0e1', id, 'present', '66000000-0000-0000-0000-0000000000a1' FROM students WHERE full_name = 'Trial Kid';
+ALTER TABLE attendance ENABLE TRIGGER USER;
+ALTER TABLE students ENABLE TRIGGER USER;
+SET ROLE authenticated;
+SELECT lives_ok(
+  $$ INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
+     SELECT '66666666-0000-0000-0000-000000000001', a.student_id, '2026-08-15', 'paid_outside', 30, '66000000-0000-0000-0000-0000000000a1'
+       FROM (SELECT '66666666-0000-0000-0000-000000000001'::uuid) x, LATERAL (SELECT student_id FROM student_settlements WHERE tenant_id = x.uuid LIMIT 1) a $$,
+  'a school can still settle the lessons it taught a child who has moved to another school');
 
 ROLLBACK;

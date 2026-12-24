@@ -87,9 +87,6 @@ export const fetchAttendance = (sessionIds: string[]) =>
     .select("lesson_session_id, student_id")
     .in("lesson_session_id", sessionIds);
 
-export const fetchStudentTenant = (studentId: string) =>
-  supabase.from("students").select("tenant_id").eq("id", studentId).single();
-
 export const insertSettlement = (payload: TablesInsert<"student_settlements">) =>
   supabase.from("student_settlements").insert(payload);
 

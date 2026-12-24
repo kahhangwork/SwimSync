@@ -45,7 +45,7 @@ function InvoicesInner() {
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
   const { canChangeDue, canMarkNotReceived, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
-  const unclaimed = useUnclaimed();
+  const unclaimed = useUnclaimed(tenantId);
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
   const months = useBillingMonths();
