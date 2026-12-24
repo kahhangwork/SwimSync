@@ -16,6 +16,7 @@ SELECT is(
                          AND (p.cmd = x.cmd OR p.cmd = 'ALL')
                          AND ('authenticated' = ANY(p.roles) OR 'public' = ANY(p.roles)))
           AND NOT has_table_privilege('authenticated', c.oid, x.cmd)
+          AND NOT (c.relname = 'classes' AND x.cmd IN ('SELECT', 'UPDATE') AND has_any_column_privilege('authenticated', c.oid, x.cmd))
      ) q),
   '',
   'every command a policy permits is backed by a grant to authenticated');
@@ -91,9 +92,10 @@ SELECT is(
         JOIN pg_class c ON c.oid = a.attrelid
         JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'public' AND a.attacl IS NOT NULL
-         AND (a.attacl::text LIKE '%authenticated=%' OR a.attacl::text LIKE '%anon=%')), '')),
+         AND EXISTS (SELECT 1 FROM aclexplode(a.attacl) g
+                      WHERE g.grantee IN (0, 'anon'::regrole) OR (g.grantee = 'authenticated'::regrole AND c.relname <> 'classes'))), '')),
   '',
-  'no view, partition, foreign table or column-level grant escapes the invariant');
+  'no view, partition, foreign table or column-level grant escapes the invariant (classes, for signed-in logins: class_price_access.test.sql)');
 
 SELECT * FROM finish();
 ROLLBACK;

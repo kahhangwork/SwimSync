@@ -986,7 +986,8 @@ helper functions. Non-admin arms (coach, parent, `current_tenant_id()` reference
 `has_admin_area` / `can_assign_role` / `can_restore_admin` with the caller's JWT. Areas are money XOR operations
 (the four ops areas merged into `operations` because they read each other's tables); a role with any access
 holds operations ≥ view. **Standing prohibitions:** no column-level grant or view to work around a policy
-(§7.292); nobody but the owner acts on the owner (§7.288/§7.293); a co-admin gives only a role within their own.
+(§7.292), except `classes`, where every column but `price_per_lesson` is granted
+(`class_price_access.test.sql`); nobody but the owner acts on the owner (§7.288/§7.293); a co-admin gives only a role within their own.
 Plan + enforcement map: `docs/plans/archive/ROLES_PERMISSIONS_PLAN.md`, `ROLES_ENFORCEMENT_MAP.md`.
 
 ### 6ac. Package money on Accounting is CASH-basis; refunds are written only by RPC (2026-09-27)
