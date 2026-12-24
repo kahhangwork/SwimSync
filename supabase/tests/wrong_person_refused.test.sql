@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(177);
+SELECT plan(178);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -124,7 +124,7 @@ SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000
 SELECT throws_ok(format('SELECT %s(%s)', fn, args), NULL, refusal, 'a coach is refused: ' || fn) FROM wp_calls;
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 SELECT throws_ok(format('SELECT %s(%s)', fn, args), NULL, refusal, 'the class''s own coach is refused: ' || fn) FROM wp_calls
- WHERE fn NOT IN ('close_student_enrolment', 'set_students_active');
+ WHERE fn <> 'set_students_active';
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
 SELECT throws_ok(format('SELECT %s(%s)', fn, args), NULL, refusal, 'a parent is refused: ' || fn) FROM wp_calls;
 

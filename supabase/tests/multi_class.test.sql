@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(18);
+SELECT plan(20);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 
@@ -171,10 +171,33 @@ SELECT throws_ok($$
 $$, 'P0001', NULL,
    '⚠ a coach who teaches the child CANNOT close their enrolment in another coach''s class');
 
+SELECT throws_ok($$
+  SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', FALSE,
+                                 'ef000000-0000-0000-0000-000000000003')
+$$, 'P0001', 'not permitted to change this student''s enrolment',
+   'a coach CANNOT close an enrolment in their own class either');
+
+RESET ROLE;
+INSERT INTO coaches (profile_id, tenant_id)
+VALUES ('ed000000-0000-0000-0000-000000000001','ea000000-0000-0000-0000-00000000000a');
+INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
+                     location_id, price_per_lesson, category_id, is_active)
+SELECT 'ef000000-0000-0000-0000-000000000004', co.id, 'MC Owner Fri', 'friday',
+       '10:00','11:00',(SELECT l.id FROM locations l WHERE l.tenant_id = co.tenant_id AND lower(trim(l.name)) = 'default location'), 40.00, 'ec000000-0000-0000-0000-000000000001', TRUE
+FROM coaches co WHERE co.profile_id = 'ed000000-0000-0000-0000-000000000001';
+INSERT INTO student_class_enrolments (student_id, class_id)
+VALUES ('e5000000-0000-0000-0000-000000000001','ef000000-0000-0000-0000-000000000004');
+
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"ed000000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT lives_ok($$
+  SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', FALSE,
+                                 'ef000000-0000-0000-0000-000000000004')
+$$, 'a private coach who runs the school still can, in the class they teach');
 SELECT lives_ok($$
   SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', FALSE,
                                  'ef000000-0000-0000-0000-000000000003')
-$$, 'a coach CAN close an enrolment in their own class');
+$$, 'an admin CAN close an enrolment in a coach''s class');
 
 SELECT throws_ok($$
   SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', FALSE, NULL)
