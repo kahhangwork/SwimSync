@@ -19,7 +19,7 @@ ALTER POLICY audit_log_select ON public.audit_log USING (
            OR has_admin_area(tenant_id, 'billing', 'view')
            OR has_admin_area(tenant_id, 'packages', 'view'))
       AND (action <> 'rain_pay_changed' OR has_admin_area(tenant_id, 'wages', 'view'))
-      AND (action <> 'credit_note_voided' OR has_admin_area(tenant_id, 'billing', 'view'))
+      AND (action <> ALL (ARRAY['credit_note_voided', 'parent_debit_written_off']) OR has_admin_area(tenant_id, 'billing', 'view'))
       AND (NOT admin_tables.holds_class_price(old_value, new_value)
            OR has_admin_area(tenant_id, 'pricing', 'view'))));
 

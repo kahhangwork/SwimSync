@@ -85,7 +85,8 @@ UPDATE profiles SET admin_role_id = pg_temp.sid(91) WHERE id = pg_temp.sid(22);
 INSERT INTO parent_tenant_balances (parent_id, tenant_id, credit_balance)
 SELECT id, pg_temp.sid(1), 40 FROM parents WHERE profile_id = pg_temp.sid(20);
 INSERT INTO audit_log (tenant_id, actor_id, action, entity_type, entity_id, new_value, created_at)
-VALUES (pg_temp.sid(1), pg_temp.sid(10), 'credit_note_voided', 'credit_note', pg_temp.sid(95), '{"amount":40}', app_now());
+VALUES (pg_temp.sid(1), pg_temp.sid(10), 'credit_note_voided', 'credit_note', pg_temp.sid(95), '{"amount":40}', app_now()),
+  (pg_temp.sid(1), pg_temp.sid(10), 'parent_debit_written_off', 'ParentTenant', pg_temp.sid(96), '{"debit_balance":40}', app_now());
 
 SELECT is((SELECT string_agg(a.attname, ', ' ORDER BY a.attnum) FROM pg_attribute a
             WHERE a.attrelid = 'public.classes'::regclass AND a.attnum > 0 AND NOT a.attisdropped
@@ -139,14 +140,14 @@ SELECT pg_temp.sees(p) FROM people p;
 CREATE FUNCTION pg_temp.credit(n integer) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.as_user(n);
   SELECT pg_temp.tried('SELECT count(*) FROM parent_tenant_balances WHERE tenant_id = pg_temp.sid(1)') || ' '
-    || pg_temp.tried('SELECT count(*) FROM audit_log WHERE action = ''credit_note_voided''') || ' '
+    || pg_temp.tried('SELECT count(*) FROM audit_log WHERE action IN (''credit_note_voided'', ''parent_debit_written_off'')') || ' '
     || pg_temp.tried('SELECT history_table(''{"search":"credit_note_voided","searchField":"all","filters":{},"sort":{"key":"created_at","dir":"desc"},"offset":0,"limit":100}'')->>''total''')
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.credit(integer) TO authenticated;
-SELECT is(pg_temp.credit(n), sees, who || ': a family''s credit, a voided credit note, and that note in Change history')
-FROM (VALUES (10, 'the owner', '1 1 1'), (22, 'a role that sees bills', '1 1 1'), (18, 'Front desk', '0 0 0'), (17, 'an assistant', '0 0 0'),
+SELECT is(pg_temp.credit(n), sees, who || ': a family''s credit, a voided credit note and a written-off charge, and that note in Change history')
+FROM (VALUES (10, 'the owner', '1 2 1'), (22, 'a role that sees bills', '1 2 1'), (18, 'Front desk', '0 0 0'), (17, 'an assistant', '0 0 0'),
   (19, 'a role that sets prices', '0 0 0'), (12, 'the coach', '0 0 refused'), (20, 'the parent', '1 0 refused'), (21, 'another parent', '0 0 refused'),
-  (11, 'another school''s owner', '0 0 0'), (16, 'the platform admin', '1 1 refused')) v(n, who, sees);
+  (11, 'another school''s owner', '0 0 0'), (16, 'the platform admin', '1 2 refused')) v(n, who, sees);
 
 RESET ROLE;
 UPDATE parent_tenant_balances SET credit_balance = 0, debit_balance = 40 WHERE tenant_id = pg_temp.sid(1);

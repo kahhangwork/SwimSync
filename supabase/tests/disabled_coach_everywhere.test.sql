@@ -46,7 +46,9 @@ SELECT throws_ok($$ INSERT INTO classes (id, coach_id, title, day_of_week, start
 SELECT lives_ok($$ INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
   SELECT pg_temp.u(111), pg_temp.k(23), 'New 111', 'monday', '08:00', '09:00', location_id, 40, category_id FROM classes WHERE id = pg_temp.u(101) $$, 'an active coach''s class is created');
 SELECT throws_ok($$ UPDATE classes SET coach_id = pg_temp.k(24) WHERE id = pg_temp.u(111) $$, 'P0001', 'that coach''s account is disabled, so they cannot be given a class. Choose another coach', 'a class cannot be moved to them directly');
+RESET ROLE;
 SELECT throws_ok($$ SELECT pg_temp.hand_over(111, 24) $$, 'P0001', 'that coach''s account is disabled, so they cannot be given a class. Choose another coach', 'nor from an old tab');
+SET LOCAL ROLE authenticated;
 RESET ROLE;
 UPDATE coaches SET disabled_at = '2026-12-18 09:00+08' WHERE id = pg_temp.k(23);
 SET LOCAL ROLE authenticated;
@@ -78,9 +80,11 @@ SELECT throws_ok($$ SELECT disable_coach(pg_temp.k(21), pg_temp.k(22)) $$, 'P000
   'that coach is currently shadowing this class — end their shadow assignment first, then hand the class over. Their past shadow pay is kept either way.', 'a replacement who still shadows is refused');
 SELECT end_class_shadow(pg_temp.u(n), pg_temp.k(22)) FROM unnest(ARRAY[101, 102]) n;
 SELECT is(pg_temp.shadowing(101, 22), '2026-12-01 to 2026-12-20', 'their shadowing ends today');
+RESET ROLE;
 SELECT throws_ok($$ SELECT set_class_terms(id, title, day_of_week, start_time, end_time, NULL, price_per_lesson, pg_temp.k(22), '2026-12-19', FALSE, NULL, location_id)
     FROM classes WHERE id = pg_temp.u(101) $$, 'P0001',
   'that coach shadows this class on or after 19 Dec 2026. End their shadowing before that date first', 'an old tab cannot make them main coach from a day they only shadowed');
+SET LOCAL ROLE authenticated;
 SELECT is((SELECT count(*)::int FROM generate_coach_payouts(pg_temp.u(1), '2026-12') WHERE status = 'draft'), 4, 'December pay is a draft for all four');
 CREATE TEMP TABLE before AS SELECT id, coach_id FROM coach_payouts WHERE period_month = '2026-12';
 SELECT lives_ok($$ SELECT disable_coach(pg_temp.k(21), pg_temp.k(22)) $$, 'but the guide''s steps work on one day');
