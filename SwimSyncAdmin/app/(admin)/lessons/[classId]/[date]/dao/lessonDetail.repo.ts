@@ -74,8 +74,9 @@ function homeClasses(studentIds: string[]) {
 
 async function studentPicker() {
   const students = await readTableRows((from, to) => supabase.from("students")
-    .select("id, full_name, is_active", { count: "exact" }).order("full_name").order("id").range(from, to), row => {
-    if (typeof row.full_name !== "string" || typeof row.is_active !== "boolean") incomplete();
+    .select("id, full_name, date_of_birth, is_active", { count: "exact" }).order("full_name").order("id").range(from, to), row => {
+    if (typeof row.full_name !== "string" || typeof row.is_active !== "boolean" ||
+      (row.date_of_birth !== null && typeof row.date_of_birth !== "string")) incomplete();
     return checkedId(row.id);
   });
   type Home = Pick<Awaited<ReturnType<typeof homeClasses>>[number], "is_active" | "classes">;
@@ -127,7 +128,7 @@ export function loadLessonReads(classId: string, date: string) {
       .maybeSingle(),
     supabase.from("lesson_sessions").select("id, cancelled_at, cancellation_reason").eq("class_id", classId).eq("session_date", date).maybeSingle(),
     readList(() => readTableRows((from, to) => supabase.from("coaches")
-      .select("id, profiles(full_name)", { count: "exact" }).order("id").range(from, to), row => {
+      .select("id, profiles(full_name, email)", { count: "exact" }).order("id").range(from, to), row => {
       if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
       return checkedId(row.id);
     })),

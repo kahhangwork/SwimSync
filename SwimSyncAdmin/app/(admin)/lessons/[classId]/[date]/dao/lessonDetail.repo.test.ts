@@ -124,7 +124,7 @@ it("never substitutes an empty roster for a failed later trial page", async () =
 
 it("loads the full student picker and checks each student's class embeds", async () => {
   let broken = true;
-  const kids = Array.from({ length: 1001 }, (_, n) => ({ id: id(n + 20), full_name: "Test", is_active: true }));
+  const kids = Array.from({ length: 1001 }, (_, n) => ({ id: id(n + 20), full_name: "Test", date_of_birth: n ? null : "2019-02-03", is_active: true }));
   read = r => {
     if (r.table === "students") return { data: kids.slice(r.from, r.to + 1), count: kids.length };
     if (r.table === "student_class_enrolments" && (r.filters.student_id as string[])?.includes(id(1020))) {
@@ -143,6 +143,7 @@ it("loads the full student picker and checks each student's class embeds", async
   const complete = await loadStudentPicker();
   expect(complete.error).toBeNull();
   expect(complete.data?.map(kid => kid.id)).toEqual(kids.map(kid => kid.id));
+  expect(complete.data?.[0].date_of_birth).toBe("2019-02-03");
   expect(complete.data?.[1000].student_class_enrolments).toEqual([
     { is_active: true, classes: { id: classId, category_id: id(6), title: "Test class", day_of_week: "monday", start_time: "07:00" } },
   ]);
@@ -182,4 +183,9 @@ it("looks for marks on this lesson among the given children only", async () => {
   read = () => ({ data: [{ student_id: id(4) }], count: 1 });
   expect((await loadMarkedAmong(classId, day, [id(4), id(5)])).data).toEqual([{ student_id: id(4) }]);
   expect(requests[0]).toMatchObject({ table: "attendance", filters: { "lesson_sessions.class_id": classId, "lesson_sessions.session_date": day, student_id: [id(4), id(5)] } });
+});
+
+it.each([undefined, 5])("refuses a student list with birthday %j", async date_of_birth => {
+  read = r => r.table === "students" ? { data: [{ id: id(20), full_name: "Test", is_active: true, date_of_birth }], count: 1 } : empty;
+  expect(await loadStudentPicker()).toMatchObject({ data: null, error: { message: expect.stringContaining("Incomplete") } });
 });

@@ -2,6 +2,7 @@
 
 
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { childLabels, type LabelledChild } from "@/lib/childLabels";
 import { classChoices } from "@/lib/classChoices";
 import { filterEligibleKids } from "@/lib/makeupSearch";
 import { bookMakeup, bookTrial, cancelMakeupBooking, cancelTrialBooking } from "../dao/lessonDetail.rpc";
@@ -18,7 +19,7 @@ export function useGuestBooking(input: {
   date: string;
   cls: ClassInfo | null;
   kids: EligibleKid[];
-  trialKids: { id: string; full_name: string }[];
+  trialKids: LabelledChild[];
   reload: () => void;
   setSaveMsg: Dispatch<SetStateAction<SaveMsg>>;
 }) {
@@ -43,6 +44,8 @@ export function useGuestBooking(input: {
       bookQuery
     );
   }, [kids, cls, bookQuery]);
+
+  const kidLabels = useMemo(() => childLabels([...kids, ...trialKids]), [kids, trialKids]);
 
   async function runBooking(
     send: () => PromiseLike<{ error: { message: string } | null }>,
@@ -124,6 +127,7 @@ export function useGuestBooking(input: {
     bookKidRow,
     choices,
     makeupCandidates,
+    kidLabels,
     requestBook,
     cancelBooking,
   };

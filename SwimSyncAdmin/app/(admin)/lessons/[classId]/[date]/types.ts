@@ -30,11 +30,12 @@ export type AbsenceNotice = { id: string; received_at: string };
 export type Notices = ReadonlyMap<string, AbsenceNotice>;
 export type Marks = Record<string, DbStatus | null>;
 
-export type CoachOpt = { id: string; name: string };
+export type CoachOpt = { id: string; name: string; email?: string | null };
 
 export type EligibleKid = {
   id: string;
   full_name: string;
+  date_of_birth: string | null;
   home_classes: Pick<ClassInfo, "id" | "title" | "category_id" | "day_of_week" | "start_time">[];
   home_class_titles: string[];
 };

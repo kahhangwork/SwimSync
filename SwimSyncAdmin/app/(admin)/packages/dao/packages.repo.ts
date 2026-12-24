@@ -44,7 +44,7 @@ export const loadParentOptions = () =>
     .order("joined_at");
 
 export const loadChildren = () =>
-  supabase.from("parent_students").select("parent_id, students(id, full_name, is_active)");
+  supabase.from("parent_students").select("parent_id, students(id, full_name, date_of_birth, is_active)");
 
 
 export const insertCategory = (row: { name: string; tenant_id: string }) =>

@@ -139,6 +139,13 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
     { id: "k2", full_name: "Shadow Sam", shadowRateFrom },
   ];
 
+  it("tells two coaches with one name apart in the shadow list", () => {
+    const twins = [["k2", "s1@x.test"], ["k3", "s2@x.test"]].map(([id, email]) => ({ id, full_name: "Sam", email, shadowRateFrom: null }));
+    drawer({ coaches: twins as never });
+    expect(screen.getAllByRole<HTMLOptionElement>("option").filter((o) => /^k/.test(o.value)).map((o) => o.textContent))
+      .toEqual(["Sam · s1@x.test", "Sam · s2@x.test"]);
+  });
+
   it("a coach with no shadow rate at all is warned about", () => {
     drawer({ coaches: coach(null) as never, shadowPick: "k2", shadowFrom: "2026-02-01" });
     expect(screen.getByRole("status").textContent).toContain("This coach has no shadow rate yet.");

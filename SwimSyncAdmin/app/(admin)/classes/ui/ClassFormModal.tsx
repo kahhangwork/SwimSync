@@ -2,6 +2,7 @@ import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { CLASS_COLOURS } from "@/lib/classColours";
+import { coachLabels } from "@/lib/personLabels";
 import { Field } from "./Field";
 import { DAYS } from "../constants";
 import { capitalize } from "../domain/classRows";
@@ -60,6 +61,8 @@ export function ClassFormModal({
   const unsaved = !!coach?.isOpen || !!price?.isOpen;
   const close = () => setShowModal(false);
 
+  const labels = coachLabels(coaches);
+
   return (
     <Modal
       title={editing ? "Edit Class" : "Create New Class"}
@@ -90,7 +93,7 @@ export function ClassFormModal({
             <option value="">— Choose a coach —</option>
             {coaches.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.full_name}
+                {labels.get(c.id)}
               </option>
             ))}
           </select>

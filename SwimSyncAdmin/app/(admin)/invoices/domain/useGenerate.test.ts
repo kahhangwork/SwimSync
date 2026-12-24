@@ -92,9 +92,9 @@ describe("useGenerate: a class still priced S$0", () => {
   const TADPOLES = { class_id: "c1", class_title: "Tadpoles", day_of_week: "saturday", start_time: "09:00:00", first_session_date: "2026-11-07", lessons: 3 };
 
   it("opens the price popup instead of an error, and still reloads the month's runs", async () => {
-    engineReplies({ status: "class_without_price", invoices_created: 0, sealed: false, unpriced: [TADPOLES], message: "Tadpoles…" });
+    engineReplies({ status: "class_without_price", invoices_created: 0, sealed: false, unpriced: [TADPOLES], unclaimed_students: [KID], message: "Tadpoles…" });
     const r = await generate();
-    expect(setUnpriced.mock.calls).toEqual([[[TADPOLES]]]);
+    expect(setUnpriced.mock.calls).toEqual([[[TADPOLES], [KID]]]);
     expect(r.genResult).toBeNull();
     expect(afterGenerate).not.toHaveBeenCalled();
     expect(afterAnyRun).toHaveBeenCalledTimes(1);

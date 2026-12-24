@@ -387,3 +387,17 @@ it("keeps an Absent the admin chose when the message is undone", async () => {
   await act(async () => click("Undo parent informed: Ava"));
   expect(pressed("Ava")).toEqual(["Absent"]);
 });
+
+it("shows a birthday beside children who share a name, in both booking lists", async () => {
+  const lane = { id: "lane", title: "Lane", category_id: "group", start_time: "07:00", day_of_week: "monday" };
+  const kai = (id: string, date_of_birth: string, classes: object[]) =>
+    ({ id, full_name: "Kai", date_of_birth, is_active: true, student_class_enrolments: classes.map(c => ({ is_active: true, classes: c })) });
+  picker.mockResolvedValue(ok([kai("a", "2019-02-03", [lane]), kai("b", "2020-11-30", [])]));
+  render(<LessonPage />);
+  await screen.findByTestId("roster-row");
+  click(/Book a make-up/);
+  expect(await screen.findByRole("option", { name: "Kai · born 3 Feb 2019 — Lane" })).toBeTruthy();
+  click("Cancel");
+  click(/Book a trial/);
+  expect(await screen.findByRole("option", { name: "Kai · born 30 Nov 2020" })).toBeTruthy();
+});

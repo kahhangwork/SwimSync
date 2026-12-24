@@ -21,3 +21,14 @@ it("disables only identical classes and says why", () => {
   expect(options.map(o => [o.value, o.disabled])).toEqual([["c1", true], ["c2", true], ["c3", false]]);
   expect(screen.getByRole("alert").textContent).toMatch(/identical/);
 });
+
+it("tells two coaches with one name apart", () => {
+  render(<AssignModal
+    assignModal={{ id: "s1", full_name: "Kai", parent_name: "Priya", coverage: null }} onClose={vi.fn()}
+    coaches={[{ id: "k1", full_name: "Ana", email: "a1@x.test" }, { id: "k2", full_name: "Ana", email: "a2@x.test" }, { id: "k3", full_name: "Bo", email: "b@x.test" }]}
+    classOptions={[]} selectedCoachId="" selectCoach={vi.fn()} selectedClassId="" setSelectedClassId={vi.fn()}
+    start={{} as StartsOnState} assigning={false} assignError={null} handleAssign={vi.fn()}
+  />);
+  expect(screen.getAllByRole<HTMLOptionElement>("option").filter(o => /^k/.test(o.value)).map(o => o.textContent))
+    .toEqual(["Ana · a1@x.test", "Ana · a2@x.test", "Bo"]);
+});

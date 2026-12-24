@@ -1,6 +1,6 @@
 "use client";
 
-import { priceFrom } from "@/lib/classPrice";
+import { priceFrom, priceProblem } from "@/lib/classPrice";
 import { formatSgDate } from "@/lib/lessonDates";
 import { capitalizeDay, formatTime } from "@/lib/utils";
 import { Button } from "@/components/Button";
@@ -17,7 +17,7 @@ export function UnpricedClassesModal({
   canSetPrice: boolean;
   onSave: (c: UnpricedClass) => void;
 }) {
-  const { unpriced, prices, setPrices, saving, saveError, close } = fix;
+  const { unpriced, uncounted, prices, setPrices, saving, saveError, close } = fix;
   return (
     <Modal title="Cannot generate invoices" open={unpriced.length > 0} onClose={close}>
       <div className="space-y-4">
@@ -27,7 +27,9 @@ export function UnpricedClassesModal({
         </p>
 
         <ul className="space-y-3">
-          {unpriced.map((c) => (
+          {unpriced.map((c) => {
+            const problem = priceProblem(prices[c.class_id] ?? "");
+            return (
             <li key={c.class_id} className="rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2.5">
               <p className="text-body font-semibold text-ink">{c.class_title}</p>
               {c.day_of_week && c.start_time && (
@@ -49,6 +51,8 @@ export function UnpricedClassesModal({
                       disabled={saving !== null}
                       inputMode="decimal"
                       placeholder="0.00"
+                      aria-invalid={!!problem}
+                      aria-describedby={problem ? `price-problem-${c.class_id}` : undefined}
                       aria-label={`Price per lesson for ${c.class_title}`}
                       className="w-20 rounded-control border border-border-strong bg-surface px-2 py-1.5 text-label"
                     />
@@ -60,11 +64,20 @@ export function UnpricedClassesModal({
                   >
                     {saving === c.class_id ? "Saving…" : `Set price from ${formatSgDate(c.first_session_date)}`}
                   </Button>
+                  {problem && <p id={`price-problem-${c.class_id}`} className="w-full text-label text-status-danger-text">{problem}</p>}
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
+
+        {uncounted.length > 0 && (
+          <p className="text-label text-ink-secondary">
+            This check leaves out children with no parent account:{" "}
+            {uncounted.map((u) => `${u.student_name ?? "Unnamed child"} (${u.lessons} lesson${u.lessons === 1 ? "" : "s"} from ${formatSgDate(u.earliest_session_date)})`).join(", ")}. Check their classes have a price too.
+          </p>
+        )}
 
         {saveError && (
           <p role="alert" className="rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">

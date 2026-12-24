@@ -15,6 +15,7 @@ export function toCoaches(data: CoachSelectRow[]): Coach[] {
   return (data ?? []).map((c) => ({
     id: c.id,
     full_name: c.profiles?.full_name ?? "Unknown",
+    email: c.profiles?.email,
   }));
 }
 

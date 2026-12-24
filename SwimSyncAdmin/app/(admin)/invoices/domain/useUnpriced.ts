@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { priceFrom } from "@/lib/classPrice";
 import { formatSgDate } from "@/lib/lessonDates";
-import type { UnpricedClass } from "../types";
+import type { UnclaimedStudent, UnpricedClass } from "../types";
 import * as rpc from "../dao/invoices.rpc";
 
 export function useUnpriced() {
   const [unpriced, setRows] = useState<UnpricedClass[]>([]);
+  const [uncounted, setUncounted] = useState<UnclaimedStudent[]>([]);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  function setUnpriced(rows: UnpricedClass[]) {
+  function setUnpriced(rows: UnpricedClass[], noParent: UnclaimedStudent[] = []) {
     setRows(rows);
+    setUncounted(noParent);
     setPrices({});
     setSaveError(null);
   }
@@ -43,6 +45,7 @@ export function useUnpriced() {
 
   return {
     unpriced,
+    uncounted,
     setUnpriced,
     prices,
     setPrices,

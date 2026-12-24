@@ -1,5 +1,6 @@
 
 import { Modal } from "@/components/Modal";
+import { personLabels } from "@/lib/personLabels";
 import type { TenantAdminOption } from "../types";
 
 export function OwnerModal({
@@ -23,6 +24,7 @@ export function OwnerModal({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const labels = personLabels(ownerAdmins.map((a) => ({ id: a.profile_id, name: a.full_name || a.email, email: a.email })));
   return (
         <Modal
           title={`Change owner — ${ownerModal?.tenantName ?? ""}`}
@@ -61,7 +63,7 @@ export function OwnerModal({
                   value={a.profile_id}
                   disabled={a.is_owner || a.is_disabled}
                 >
-                  {a.full_name || a.email}
+                  {labels.get(a.profile_id)}
                   {a.is_owner ? " — current owner" : ""}
                   {a.is_disabled ? " — deactivated" : ""}
                 </option>

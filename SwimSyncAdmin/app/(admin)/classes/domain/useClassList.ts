@@ -84,6 +84,7 @@ export function useClassList() {
       (data ?? []).map((c) => ({
         id: c.id,
         full_name: c.profiles?.full_name ?? "Unknown",
+        email: c.profiles?.email,
         shadowRateFrom: shadowRates ? earliestShadowRate.get(c.id) ?? null : undefined,
         shadowRateUnread: seesPay && !shadowRates,
       }))

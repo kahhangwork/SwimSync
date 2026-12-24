@@ -1,4 +1,5 @@
-import { priceFrom } from "@/lib/classPrice";
+import { priceFrom, priceProblem } from "@/lib/classPrice";
+import { coachLabels } from "@/lib/personLabels";
 import type { useTermChange } from "../domain/useTermChange";
 import type { ClassRow, Coach } from "../types";
 import { TermChange } from "./TermChange";
@@ -18,7 +19,9 @@ export function PriceAndCoach({ editing, coaches, price, coach, seesPrice, locke
   seesPrice: boolean;
   locked: boolean;
 }) {
-  const nameOf = (id: string) => coaches.find((c) => c.id === id)?.full_name ?? "another coach";
+  const labels = coachLabels(coaches);
+  const nameOf = (id: string) => labels.get(id) ?? "another coach";
+  const problem = priceProblem(price?.typed ?? "");
 
   return (
     <fieldset disabled={locked} className="min-w-0 border-t border-divider pt-3">
@@ -32,7 +35,9 @@ export function PriceAndCoach({ editing, coaches, price, coach, seesPrice, locke
             <div>
               <label htmlFor="class-new-price" className={LABEL}>New price (S$)</label>
               <input id="class-new-price" inputMode="decimal" placeholder="40" value={price?.typed ?? ""} disabled={price?.saving}
+                aria-invalid={!!problem} aria-describedby={problem ? "class-new-price-problem" : undefined}
                 onChange={(e) => price?.setTyped(e.target.value)} className={FIELD} />
+              {problem && <p id="class-new-price-problem" className="mt-1 text-label text-status-danger-text">{problem}</p>}
             </div>
           </TermChange>
         )}
@@ -45,7 +50,7 @@ export function PriceAndCoach({ editing, coaches, price, coach, seesPrice, locke
             <label htmlFor="class-new-coach" className={LABEL}>New coach</label>
             <select id="class-new-coach" value={coach?.typed ?? ""} disabled={coach?.saving} onChange={(e) => coach?.setTyped(e.target.value)} className={FIELD}>
               <option value="">Choose a coach…</option>
-              {coaches.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
+              {coaches.map((c) => <option key={c.id} value={c.id}>{labels.get(c.id)}</option>)}
             </select>
           </div>
         </TermChange>

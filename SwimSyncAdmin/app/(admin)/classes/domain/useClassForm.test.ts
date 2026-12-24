@@ -64,7 +64,7 @@ describe("useClassForm", () => {
 
   it.each([
     [true, "", "Please fill in all fields.", null],
-    [true, "0", "Enter a price above S$0, in dollars and cents.", null],
+    [true, "0", "Enter a price above S$0, in dollars and cents, such as 30.50.", null],
     [true, "32.5", null, 32.5],
     [false, "", null, 0],
   ])("a new class: sets prices %s, price typed %j", async (setsPrice, typed, error, price) => {

@@ -1,5 +1,6 @@
 
 import { toSgDate } from "@/lib/lessonDates";
+import type { LabelledChild } from "@/lib/childLabels";
 import { expectedStudentsOn, studentsEnrolledOn, type EnrolmentSpan } from "@/lib/attendanceCompleteness";
 import type { DbStatus, RosterKind } from "./lessonMarking";
 import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
@@ -24,7 +25,7 @@ export function classInfoFrom(c: ClassReadRow): ClassInfo {
 
 export function coachListFrom(rows: CoachReadRow[]): CoachOpt[] {
   return rows
-    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach" }))
+    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach", email: x.profiles?.email }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -87,13 +88,13 @@ export function eligibleKidsFrom(kidRows: KidReadRow[]): EligibleKid[] {
         .filter((e) => e.is_active && e.classes)
         .map((e) => e.classes!);
       if (enrolled.length === 0) return null;
-      return { id: k.id, full_name: k.full_name, home_classes: enrolled, home_class_titles: enrolled.map((e) => e.title) };
+      return { id: k.id, full_name: k.full_name, date_of_birth: k.date_of_birth, home_classes: enrolled, home_class_titles: enrolled.map((e) => e.title) };
     })
     .filter(Boolean) as EligibleKid[];
 }
 
-export function trialKidsFrom(kidRows: KidReadRow[]): { id: string; full_name: string }[] {
+export function trialKidsFrom(kidRows: KidReadRow[]): LabelledChild[] {
   return kidRows
     .filter((k) => k.is_active && !(k.student_class_enrolments ?? []).some((e) => e.is_active))
-    .map((k) => ({ id: k.id, full_name: k.full_name }));
+    .map((k) => ({ id: k.id, full_name: k.full_name, date_of_birth: k.date_of_birth }));
 }

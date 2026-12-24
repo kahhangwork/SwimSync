@@ -107,10 +107,10 @@ describe("classInfoFrom", () => {
 
 describe("coachListFrom", () => {
   it("names each coach from their profile ('Unknown coach' when missing), sorted by name", () => {
-    expect(coachListFrom([{ id: "k2", profiles: { full_name: "Zoe" } }, { id: "k1", profiles: null }, { id: "k3", profiles: { full_name: "Ann" } }])).toEqual([
-      { id: "k3", name: "Ann" },
+    expect(coachListFrom([{ id: "k2", profiles: { full_name: "Zoe", email: "z@x.test" } }, { id: "k1", profiles: null }, { id: "k3", profiles: { full_name: "Ann", email: "a@x.test" } }])).toEqual([
+      { id: "k3", name: "Ann", email: "a@x.test" },
       { id: "k1", name: "Unknown coach" },
-      { id: "k2", name: "Zoe" },
+      { id: "k2", name: "Zoe", email: "z@x.test" },
     ]);
   });
 });
@@ -118,11 +118,11 @@ describe("coachListFrom", () => {
 describe("eligibleKidsFrom / trialKidsFrom — two filters that look alike (RISK 4)", () => {
   const cls = (id: string, title: string, category_id = "cat") => ({ id, title, category_id, day_of_week: "monday" as const, start_time: "07:00" });
   const kids = [
-    { id: "a", full_name: "Active two homes", is_active: true, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }, { is_active: true, classes: cls("c2", "Lily") }] },
-    { id: "b", full_name: "Inactive kid", is_active: false, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }] },
-    { id: "c", full_name: "Only ended enrolments", is_active: true, student_class_enrolments: [{ is_active: false, classes: cls("c1", "Rose") }] },
-    { id: "d", full_name: "No enrolments", is_active: true, student_class_enrolments: null as any },
-    { id: "e", full_name: "Hidden class", is_active: true, student_class_enrolments: [{ is_active: true, classes: null }] },
+    { id: "a", full_name: "Active two homes", date_of_birth: "2019-02-03", is_active: true, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }, { is_active: true, classes: cls("c2", "Lily") }] },
+    { id: "b", full_name: "Inactive kid", date_of_birth: null, is_active: false, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }] },
+    { id: "c", full_name: "Only ended enrolments", date_of_birth: "2020-11-30", is_active: true, student_class_enrolments: [{ is_active: false, classes: cls("c1", "Rose") }] },
+    { id: "d", full_name: "No enrolments", date_of_birth: null, is_active: true, student_class_enrolments: null as any },
+    { id: "e", full_name: "Hidden class", date_of_birth: null, is_active: true, student_class_enrolments: [{ is_active: true, classes: null }] },
   ];
 
   it("eligible: active, with ≥1 active enrolment whose class join is present; home titles in order", () => {
@@ -130,6 +130,7 @@ describe("eligibleKidsFrom / trialKidsFrom — two filters that look alike (RISK
       {
         id: "a",
         full_name: "Active two homes",
+        date_of_birth: "2019-02-03",
         home_classes: [cls("c1", "Rose"), cls("c2", "Lily")],
         home_class_titles: ["Rose", "Lily"],
       },
@@ -138,8 +139,8 @@ describe("eligibleKidsFrom / trialKidsFrom — two filters that look alike (RISK
 
   it("trial: active with NO active enrolment — a hidden-class enrolment still disqualifies (the join is not consulted)", () => {
     expect(trialKidsFrom(kids)).toEqual([
-      { id: "c", full_name: "Only ended enrolments" },
-      { id: "d", full_name: "No enrolments" },
+      { id: "c", full_name: "Only ended enrolments", date_of_birth: "2020-11-30" },
+      { id: "d", full_name: "No enrolments", date_of_birth: null },
     ]);
   });
 });

@@ -1,22 +1,11 @@
 import { formatSgDate } from "@/lib/lessonDates";
+import { nameKey, repeated } from "@/lib/personLabels";
 
 export type LabelledChild = { id: string; full_name: string; date_of_birth: string | null };
 
-const nameKey = (child: LabelledChild) => child.full_name.trim().replace(/\s+/g, " ").toLowerCase();
-
-function repeated(children: LabelledChild[], key: (child: LabelledChild) => string) {
-  const ids = new Map<string, Set<string>>();
-  for (const child of children) {
-    const set = ids.get(key(child)) ?? new Set<string>();
-    set.add(child.id);
-    ids.set(key(child), set);
-  }
-  return (child: LabelledChild) => (ids.get(key(child))?.size ?? 0) > 1;
-}
-
 export function childLabels(children: LabelledChild[]): Map<string, string> {
-  const sameName = repeated(children, nameKey);
-  const sameBirthday = repeated(children, (c) => `${nameKey(c)}\n${c.date_of_birth ?? ""}`);
+  const sameName = repeated(children, (c) => nameKey(c.full_name));
+  const sameBirthday = repeated(children, (c) => `${nameKey(c.full_name)}\n${c.date_of_birth ?? ""}`);
   return new Map(
     children.map((c) => {
       if (!sameName(c)) return [c.id, c.full_name];

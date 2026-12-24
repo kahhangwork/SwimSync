@@ -38,6 +38,12 @@ describe("OwnerModal", () => {
     expect(option(/^Cora$/).disabled).toBe(false);
   });
 
+  it("tells two admins with one name apart by email", () => {
+    setup([admin("a", { full_name: "Cora" }), admin("b", { full_name: "Cora", is_disabled: true })]);
+    expect(option(/^Cora · a@x\.test$/).disabled).toBe(false);
+    expect(option(/^Cora · b@x\.test — deactivated$/).disabled).toBe(true);
+  });
+
   it("no co-admins says so instead of an empty picker", () => {
     setup([]);
     expect(screen.getByText(/No admin accounts to choose from/)).toBeTruthy();

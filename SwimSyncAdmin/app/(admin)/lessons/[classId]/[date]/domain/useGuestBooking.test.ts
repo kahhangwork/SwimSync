@@ -27,13 +27,13 @@ const cls: ClassInfo = {
   capacity: 10, is_active: true, deactivated_at: null,
 };
 const home = { id: "home", title: "Lane", category_id: "group", day_of_week: "monday" as const, start_time: "07:00" };
-const kid: EligibleKid = { id: "kid", full_name: "Test child", home_classes: [home], home_class_titles: ["Lane"] };
+const kid: EligibleKid = { id: "kid", full_name: "Test child", date_of_birth: "2019-02-03", home_classes: [home], home_class_titles: ["Lane"] };
 
 function selected(kind: "trial" | "makeup", initial = kid) {
   const input = {
     classId: cls.id, cls, date: "2026-09-14",
     kids: kind === "trial" ? [] : [initial],
-    trialKids: kind === "trial" ? [{ id: kid.id, full_name: kid.full_name }] : [],
+    trialKids: kind === "trial" ? [{ id: kid.id, full_name: kid.full_name, date_of_birth: kid.date_of_birth }] : [],
     reload: vi.fn(), setSaveMsg: vi.fn(),
   };
   const hook = renderHook(useGuestBooking, { initialProps: input });
@@ -155,4 +155,13 @@ it("blocks a selected home if the class labels become indistinguishable", async 
   await act(async () => { await result.current.requestBook(); });
   expect(makeup).not.toHaveBeenCalled();
   expect(result.current.choices).toBeNull();
+});
+
+it.each(["trial", "makeup"] as const)("tells a %s child from a namesake in the other list", (kind) => {
+  const { result, rerender, input } = selected(kind);
+  expect(result.current.kidLabels.get("kid")).toBe("Test child");
+  const twin = { ...kid, id: "twin", date_of_birth: "2020-11-30" };
+  rerender({ ...input, kids: kind === "trial" ? [twin] : input.kids, trialKids: kind === "trial" ? input.trialKids : [twin] });
+  expect([result.current.kidLabels.get("kid"), result.current.kidLabels.get("twin")])
+    .toEqual(["Test child · born 3 Feb 2019", "Test child · born 30 Nov 2020"]);
 });

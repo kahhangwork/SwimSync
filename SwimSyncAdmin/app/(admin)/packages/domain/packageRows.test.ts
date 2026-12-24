@@ -2,6 +2,7 @@ import { lessonsLeft } from "../constants";
 import { describe, expect, it } from "vitest";
 import {
   mapCategories,
+  childOptionsByParent,
   mapParents,
   activeProducts,
   refundState,
@@ -46,6 +47,21 @@ describe("mapParents", () => {
       { parents: null },
     ] as any);
     expect(out).toEqual([{ id: "p1", name: "Mum" }]);
+  });
+  it("tells two families with one name apart by email", () => {
+    const parent = (id: string, full_name: string | null, email: string) => ({ parents: { id, profiles: { full_name, email } } });
+    expect(mapParents([parent("p1", "Mei Lin", "m1@x.test"), parent("p2", "Mei Lin", "m2@x.test"), parent("p3", null, "z@x.test")] as any).map((p) => p.name))
+      .toEqual(["Mei Lin · m1@x.test", "Mei Lin · m2@x.test", "z@x.test"]);
+  });
+});
+
+describe("childOptionsByParent", () => {
+  const row = (parent_id: string, id: string, date_of_birth: string | null, is_active = true) =>
+    ({ parent_id, students: { id, full_name: "Ethan Tan", date_of_birth, is_active } });
+  it("adds a birthday only when one family has two active children with the same name", () => {
+    const out = childOptionsByParent([row("p1", "a", "2020-11-30"), row("p1", "b", "2019-02-03"), row("p2", "c", null), row("p2", "d", null, false)] as any);
+    expect(out.get("p1")).toEqual([{ id: "b", name: "Ethan Tan · born 3 Feb 2019" }, { id: "a", name: "Ethan Tan · born 30 Nov 2020" }]);
+    expect(out.get("p2")).toEqual([{ id: "c", name: "Ethan Tan" }]);
   });
 });
 
