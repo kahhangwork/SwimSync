@@ -248,17 +248,18 @@ export function useLevels() {
   }
 
   async function moveSkill(level: Level, index: number, delta: number) {
-    const a = level.skills[index];
-    const b = level.skills[index + delta];
-    if (!a || !b) return;
+    const skills = [...level.skills];
+    const [skill] = skills.splice(index, 1);
+    if (!skill || !level.skills[index + delta]) return;
+    skills.splice(index + delta, 0, skill);
 
     const submitted = { ...editor, skillError: null };
     setEditor(submitted);
     setSkillBusy(true);
-    const { error: err } = await repo.swapSkillOrder(level.id, a, b);
+    const { error: err } = await repo.saveSkillOrder(skills);
     setSkillBusy(false);
     if (err) {
-      const message = `Could not move "${a.label}". Please try again.`;
+      const message = `Could not finish moving "${skill.label}". Check the order below before you move it again.`;
       setEditor(current => current.expanded === submitted.expanded ? { ...current, skillError: message } : current);
     }
     list.reload();
