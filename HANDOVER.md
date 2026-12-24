@@ -348,7 +348,7 @@ inside a file read at the start of every session.
 **v1.3.1 is live** ([Deployment #189](docs/DEPLOYMENT.md)). Menu and tab badges count again after a save that can change them (PRD §5.2), and Holidays search takes a day as the table shows it (PRD §7.16).
 CI runs the admin tests a second time with React slowed down, and local scripts name their database container in full (`docs/TESTING.md`, `features/worktrees.md` #8). App tests now get 20 seconds each,
 because the first test in a file compiles its screen and went over 5 on GitHub.
-**Not checked:** no signed-in page was opened on the live site.
+**Checked by the user on 24 December:** signed in to the live admin panel, and everything works.
 
 ## 8.254 (2026-12-24) — The new parent and coach apps are live
 

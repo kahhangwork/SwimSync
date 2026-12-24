@@ -1581,7 +1581,8 @@ created, and the lesson could never be billed again.
 
 If a run would bill a lesson at a class price of S$0, it makes **no invoices** and closes nothing. There is **no override**. Generate lists each class with its day,
 time, coach, number of lessons and first lesson. Someone with Edit on both Billing and Pricing can type the price there. It starts from that first lesson, and
-they press Generate again. Anyone else is told who to ask. A free trial, a trial at its own rate, a lesson paid by a package and a family already
+they press Generate again. Anyone else is told who to ask. *(implemented 2026-12-24)* A price that can't be used, such as 30.555, says what to
+type, here and on the class form. The message also names children with no parent account, whose lessons the counts leave out. A free trial, a trial at its own rate, a lesson paid by a package and a family already
 invoiced for the month don't stop it. If an automatic run stops for this, nobody is emailed (`BACKLOG.md`).
 
 #### An invoice keeps the name it was issued with *(implemented 2026-07-19)*
