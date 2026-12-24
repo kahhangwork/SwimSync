@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(27);
+SELECT plan(38);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('60000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -78,13 +78,21 @@ SELECT throws_ok($$ SELECT disable_coach(pg_temp.k(21), pg_temp.k(22)) $$, 'P000
   'that coach is currently shadowing this class — end their shadow assignment first, then hand the class over. Their past shadow pay is kept either way.', 'a replacement who still shadows is refused');
 SELECT end_class_shadow(pg_temp.u(n), pg_temp.k(22)) FROM unnest(ARRAY[101, 102]) n;
 SELECT is(pg_temp.shadowing(101, 22), '2026-12-01 to 2026-12-20', 'their shadowing ends today');
-SELECT throws_ok($$ SELECT pg_temp.hand_over(101, 22) $$, 'P0001',
-  'that coach shadows this class on or after 20 Dec 2026. End their shadowing before that date first', 'an old tab cannot make them main coach on the same day');
+SELECT throws_ok($$ SELECT set_class_terms(id, title, day_of_week, start_time, end_time, NULL, price_per_lesson, pg_temp.k(22), '2026-12-19', FALSE, NULL, location_id)
+    FROM classes WHERE id = pg_temp.u(101) $$, 'P0001',
+  'that coach shadows this class on or after 19 Dec 2026. End their shadowing before that date first', 'an old tab cannot make them main coach from a day they only shadowed');
+SELECT is((SELECT count(*)::int FROM generate_coach_payouts(pg_temp.u(1), '2026-12') WHERE status = 'draft'), 4, 'December pay is a draft for all four');
+CREATE TEMP TABLE before AS SELECT id, coach_id FROM coach_payouts WHERE period_month = '2026-12';
 SELECT lives_ok($$ SELECT disable_coach(pg_temp.k(21), pg_temp.k(22)) $$, 'but the guide''s steps work on one day');
 SELECT is((SELECT string_agg(DISTINCT coach_id::text, ',') FROM classes WHERE id IN (pg_temp.u(101), pg_temp.u(102))), pg_temp.k(22)::text, 'the replacement has the classes');
-SELECT is(pg_temp.shadowing(101, 22), '2026-12-01 to 2026-12-19', 'and shadowed only until yesterday');
-SELECT is(pg_temp.shadowing(102, 22), NULL, 'shadowing that began today is gone');
+SELECT is(pg_temp.shadowing(101, 22) || ', ' || pg_temp.shadowing(102, 22), '2026-12-01 to 2026-12-20, 2026-12-20 to 2026-12-20', 'and today''s shadowing stays on record');
+SELECT is((SELECT string_agg(p.full_name, ', ' ORDER BY p.full_name) FROM coach_payouts cp JOIN coaches k ON k.id = cp.coach_id JOIN profiles p ON p.id = k.profile_id WHERE cp.period_month = '2026-12'),
+  'Coach 23, Coach 24', 'the drafts of the old and new coach are cleared, and the others stay');
+SELECT throws_ok($$ SELECT mark_payout_paid((SELECT id FROM before WHERE coach_id = pg_temp.k(21))) $$, 'P0001', 'payout not found', 'so the old amount cannot be marked paid');
 RESET ROLE;
+INSERT INTO lesson_sessions (id, class_id, session_date, off_schedule_reason) VALUES (pg_temp.u(421), pg_temp.u(102), '2026-12-20', 'extra');
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES (pg_temp.u(421), pg_temp.u(301), 'present', pg_temp.u(11));
+INSERT INTO session_coaches (tenant_id, lesson_session_id, coach_id) VALUES (pg_temp.u(1), pg_temp.u(421), pg_temp.k(23));
 INSERT INTO lesson_sessions (id, class_id, session_date, off_schedule_reason) VALUES (pg_temp.u(420), pg_temp.u(101), '2026-12-20', 'extra');
 INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES (pg_temp.u(420), pg_temp.u(301), 'present', pg_temp.u(11));
 SET LOCAL ROLE authenticated;
@@ -92,6 +100,26 @@ SELECT is((SELECT count(*)::int FROM generate_coach_payouts(pg_temp.u(1), '2026-
 RESET ROLE;
 SELECT is((SELECT string_agg((p.coach_id = pg_temp.k(22))::text || ' ' || i.amount, ', ') FROM coach_payout_items i JOIN coach_payouts p ON p.id = i.payout_id WHERE i.lesson_session_id = pg_temp.u(420)),
   'true 60.00', 'today pays the replacement once, as main coach');
+SELECT is((SELECT string_agg(pr.full_name || ' ' || i.amount, ', ' ORDER BY pr.full_name) FROM coach_payout_items i JOIN coach_payouts p ON p.id = i.payout_id JOIN coaches k ON k.id = p.coach_id JOIN profiles pr ON pr.id = k.profile_id
+            WHERE i.lesson_session_id = pg_temp.u(421)), 'Coach 22 20.00, Coach 23 60.00', 'and their shadow pay when a substitute teaches today');
+
+UPDATE classes SET is_active = FALSE, deactivated_at = app_now() WHERE id = pg_temp.u(111);
+UPDATE coaches SET disabled_at = '2026-12-20 09:00+08' WHERE id = pg_temp.k(23);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT reactivate_class(pg_temp.u(111)) $$, 'P0001',
+  'its coach is disabled. Press More actions, then Edit, and change the coach. Then press Restore again', 'a retired class whose coach is disabled is not restored');
+SELECT throws_ok($$ UPDATE classes SET is_active = TRUE, deactivated_at = NULL WHERE id = pg_temp.u(111) $$, 'P0001',
+  'its coach is disabled. Press More actions, then Edit, and change the coach. Then press Restore again', 'nor by a direct update');
+SELECT lives_ok($$ UPDATE classes SET title = 'Still retired', is_active = FALSE WHERE id = pg_temp.u(111) $$, 'it can still be edited');
+SELECT lives_ok($$ SELECT set_class_coach(pg_temp.u(111), pg_temp.k(22), '2026-12-20', pg_temp.k(23), 'infinity') $$, 'its coach can be changed while it is retired');
+SELECT lives_ok($$ SELECT reactivate_class(pg_temp.u(111)) $$, 'and then it is restored');
+SELECT is((SELECT is_active FROM classes WHERE id = pg_temp.u(111)), TRUE, 'and running again');
+
+SELECT assign_session_coach(pg_temp.u(101), '2026-12-05', pg_temp.k(24)) IS NOT NULL AS covers_5_dec;
+RESET ROLE;
+SELECT throws_ok($$ UPDATE lesson_sessions SET session_date = '2026-12-12' WHERE id = pg_temp.u(403) $$, 'P0001',
+  'that coach''s account was disabled on 08 Dec 2026, so they cannot cover a lesson after that day', 'a lesson cannot move past the day its substitute was disabled');
+SELECT lives_ok($$ UPDATE lesson_sessions SET session_date = '2026-12-08' WHERE id = pg_temp.u(403) $$, 'but can move up to that day');
 
 SELECT * FROM finish();
 ROLLBACK;

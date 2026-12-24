@@ -50,6 +50,9 @@ export function DisableCoachModal(p: Props) {
               . Choose a replacement — the handover and the disable happen in
               one step, or not at all.
             </p>
+            <p className="text-body text-ink-secondary mb-2">
+              If coach pay was already calculated for this month, calculate it again afterwards.
+            </p>
             <select
               aria-label="Replacement coach"
               disabled={p.actionBusy || p.replacementLoading || !!p.replacementError}

@@ -260,3 +260,21 @@ it.each([["2026-12-05", false], [date, true]])("a coach disabled on %s is offere
   expect(!!screen.queryByRole("option", { name: "Sam" })).toBe(offered);
   expect(screen.getAllByText("Sam").some((el) => el.tagName !== "OPTION")).toBe(true);
 });
+
+it("says so when no coach is left to pick, with nothing to save", () => {
+  render(
+    <SubstitutesTable
+      coaches={mapCoaches([
+        { id: "k1", disabled_at: null, profiles: { full_name: "Lead" } },
+        { id: "k2", disabled_at: "2026-12-01T08:00:00+00:00", profiles: { full_name: "Sam" } },
+      ])}
+      lessons={[lesson(date)]}
+      loading={false} loadError={null} busy={false} picking={{ date }} pickedCoach=""
+      setPickedCoach={vi.fn()} setPicking={vi.fn()} openPicker={vi.fn()} handleAssign={vi.fn()} handleRemove={vi.fn()}
+    />
+  );
+  expect(screen.getByText("No other coach can cover this lesson.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+});
