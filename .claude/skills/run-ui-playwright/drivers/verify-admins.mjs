@@ -88,6 +88,7 @@ body = await page.evaluate(() => document.body.innerText);
 check("resend re-issues the link", body.includes("could not be sent"));
 
 await (await rowAction(await row("adminpure@swimsync.test"), "Deactivate")).click();
+await page.getByRole("button", { name: "Yes, deactivate", exact: true }).click();
 await rowShowsDeactivated("adminpure@swimsync.test", true);
 check("deactivated pure admin's row says so",
   (await (await row("adminpure@swimsync.test")).innerText()).includes("deactivated"));
@@ -121,6 +122,7 @@ await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
 await (await rowAction(await row("admincoach@swimsync.test"), "Deactivate")).click();
+await page.getByRole("button", { name: "Yes, deactivate", exact: true }).click();
 await rowShowsDeactivated("admincoach@swimsync.test", true);
 
 check("a deactivated COACH-admin can still log in (never banned — coaching survives)",

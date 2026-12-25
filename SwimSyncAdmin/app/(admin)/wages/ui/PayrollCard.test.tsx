@@ -60,6 +60,12 @@ it("orders before paging and targets the payout ID after narrowing by a correcti
   click("Coach 50");
   expect(actions.setExpanded.mock.calls).toEqual([["p-50"]]);
   click("Mark paid");
+  expect(screen.getByText(/You sent/).textContent).toBe("You sent Coach 50 S$100.00 for Sept 2026.");
+  click("Not yet");
+  expect(actions.handleMarkPaid).not.toHaveBeenCalled();
+  click("Mark paid");
+  click("Yes, it's paid");
+  expect(screen.queryByText(/You sent/)).toBeNull();
   expect(actions.handleMarkPaid.mock.calls).toEqual([["p-50"]]);
   search("Paid");
   expect(screen.getByText("Frozen")).toBeTruthy();

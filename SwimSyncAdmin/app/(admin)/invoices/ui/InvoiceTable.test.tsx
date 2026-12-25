@@ -131,7 +131,7 @@ describe("InvoiceTable", () => {
     expect(within(p).queryAllByRole("button")).toEqual([]);
   });
 
-  it("Mark paid acts on THAT row, once", () => {
+  it("Mark paid asks first, naming that row's parent and amount, and saves only on yes", () => {
     const props = setup({
       visible: [
         inv({ id: "inv-1", parent_name: "Alice Tan" }),
@@ -139,7 +139,16 @@ describe("InvoiceTable", () => {
         inv({ id: "inv-3", parent_name: "Dana Lim" }),
       ],
     });
-    fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: /Mark paid/ }));
+    const markSecond = () => fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: "Mark paid" }));
+    markSecond();
+    const ask = screen.getByRole("heading", { name: "Confirm payment received?" }).closest(".max-w-md")!;
+    expect(ask.textContent).toContain("Chen Wei paid S$85.00 for Sept 2026 (INV-2026-0001).");
+    fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
+    expect(screen.queryByRole("heading", { name: "Confirm payment received?" })).toBeNull();
+    expect(props.onMarkPaid).not.toHaveBeenCalled();
+    markSecond();
+    fireEvent.click(screen.getByRole("button", { name: "Payment received" }));
+    expect(screen.queryByRole("heading", { name: "Confirm payment received?" })).toBeNull();
     expect(props.onMarkPaid).toHaveBeenCalledTimes(1);
     expect(props.onMarkPaid).toHaveBeenCalledWith("inv-2");
   });
@@ -288,11 +297,13 @@ describe("InvoiceTable", () => {
     const main = bodyRows().map((r) => within(cells(r)[9]).queryAllByRole("button")[0]?.textContent ?? cells(r)[9].textContent);
     expect(main).toEqual(["Send reminder", "Confirm payment", "Mark paid", "Mark paid", "—"]);
     fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: "Confirm payment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Payment received" }));
     expect(props.onMarkPaid).toHaveBeenLastCalledWith("b");
     fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "Send reminder" }));
     expect(props.onWhatsApp).toHaveBeenLastCalledWith(rows[0]);
     fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "More actions" }));
     fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "Mark paid" }));
+    fireEvent.click(screen.getByRole("button", { name: "Payment received" }));
     expect(props.onMarkPaid).toHaveBeenLastCalledWith("a");
     expect(props.onWhatsApp).toHaveBeenCalledTimes(1);
   });

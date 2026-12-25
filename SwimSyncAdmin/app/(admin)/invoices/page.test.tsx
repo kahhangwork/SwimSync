@@ -227,8 +227,10 @@ it("still holds everything an admin needs to bill a month and collect it", async
   await press(button("Done"));
 
   await press(rowOf("Parent 2").getByRole("button", { name: "Mark paid" }));
+  await press(button("Payment received"));
   expect(rowOf("Parent 1").getByText("Claimed")).toBeTruthy();
   await press(rowOf("Parent 1").getByRole("button", { name: "Confirm payment" }));
+  await press(button("Payment received"));
   expect(h.rpc.confirmInvoicePaid.mock.calls).toEqual([["inv-2"], ["inv-1"]]);
 
   h.fetchInvoicePage.mockRejectedValueOnce(new Error("offline"));

@@ -90,7 +90,7 @@ describe("invoice server results", () => {
     expect(pages.fetchInvoicePage).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { status: tags } }));
   });
 
-  it("loads the entire reminder queue on demand for the child search alone", async () => {
+  it("loads the entire reminder queue on demand for the child search alone, without parents who say they paid", async () => {
     const start = pages.fetchInvoicePage.mock.calls.length;
     const { result } = await mountedList();
     act(() => {
@@ -108,12 +108,21 @@ describe("invoice server results", () => {
     await act(async () => result.current.openQueue());
     for (const offset of [0, 1000]) {
       expect(pages.fetchInvoicePage).toHaveBeenCalledWith(expect.objectContaining({
-        search: "Ben", searchField: "student", filters: { status: tags }, offset, limit: 1000,
+        search: "Ben", searchField: "student", filters: { status: ["Outstanding", "Overdue"] }, offset, limit: 1000,
       }));
     }
     expect(result.current.queueOpen).toBe(true);
     expect(result.current.queueRows.map(row => row.id)).toEqual(open.map(row => row.id));
     expect(result.current.queueRows[1000].student_name_list).toEqual(["Ben", "Bea"]);
+  });
+
+  it("opens an empty queue when every parent who owes says they paid", async () => {
+    const { result } = await mountedList();
+    pages.fetchInvoicePage.mockResolvedValueOnce(page([]));
+    await act(async () => result.current.openQueue());
+    expect(result.current.queueError).toBeNull();
+    expect(result.current.queueOpen).toBe(true);
+    expect(result.current.queueRows).toEqual([]);
   });
 
   it("discards the first thousand reminders when the second batch fails", async () => {

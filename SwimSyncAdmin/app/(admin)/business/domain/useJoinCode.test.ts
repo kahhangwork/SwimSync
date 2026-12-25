@@ -77,6 +77,22 @@ describe("useJoinCode", () => {
     expect(h.result.current).toMatchObject({ code: "SWIM-NEW1", error: null });
   });
 
+  it("asks before replacing the code, and keeps it on no", async () => {
+    rpc.regenerateJoinCode.mockResolvedValue({ data: "SWIM-NEW1", error: null });
+    const h = await loaded();
+    render(createElement(JoinCodeCard, h.result.current));
+    const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+    await press("Generate a new code");
+    expect(screen.getByText(/stops working at once, and/).textContent).toBe("SWIM-OLD1 stops working at once, and you can’t get it back.");
+    await press("Keep this code");
+    expect(rpc.regenerateJoinCode).not.toHaveBeenCalled();
+    await press("Generate a new code");
+    await press("Replace the code");
+    expect(screen.queryByText(/stops working at once, and/)).toBeNull();
+    expect(rpc.regenerateJoinCode.mock.calls).toEqual([["t1"]]);
+    expect(h.result.current.code).toBe("SWIM-NEW1");
+  });
+
   it("says when the code could not be loaded", async () => {
     repo.loadJoinCode.mockResolvedValue({ data: null, error: { message: "offline" } });
     const h = renderHook(() => useJoinCode());

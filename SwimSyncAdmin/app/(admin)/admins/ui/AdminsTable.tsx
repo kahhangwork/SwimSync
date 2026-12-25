@@ -1,5 +1,5 @@
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
@@ -10,6 +10,7 @@ import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { ShieldCheck } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import type { AdminRow, RoleOption } from "../types";
 import { STATUS_TONE } from "../constants";
 
@@ -55,6 +56,8 @@ export function AdminsTable(p: Props) {
   }, [p.admins, roleNames]);
   const table = useLocalTable(p.admins, columns, identity, { key: "fullName", dir: "asc" });
   const { visible, sort } = table;
+  const [askingId, setAskingId] = useState<string | null>(null);
+  const leaving = p.admins.find(admin => admin.id === askingId && admin.status !== "deactivated");
 
   return (
     <>
@@ -168,9 +171,7 @@ export function AdminsTable(p: Props) {
                         {admin.status !== "deactivated" && (
                           <RowMenuItem
                             disabled={p.busyRow === admin.id}
-                            onClick={() =>
-                              p.rowAction(admin, "/api/deactivate-admin")
-                            }
+                            onClick={() => setAskingId(admin.id)}
                           >
                             Deactivate
                           </RowMenuItem>
@@ -192,6 +193,20 @@ export function AdminsTable(p: Props) {
         </Tbody>
       </Table>
       {!p.loading && <TablePager {...table.pager} />}
+      <ConfirmModal
+        open={leaving !== undefined}
+        title={`Deactivate ${leaving?.fullName || "this admin"}?`}
+        no="Go back"
+        yes="Yes, deactivate"
+        onNo={() => setAskingId(null)}
+        onYes={() => {
+          setAskingId(null);
+          if (leaving) p.rowAction(leaving, "/api/deactivate-admin");
+        }}
+      >
+        <p><strong className="text-ink">{leaving?.email}</strong> loses admin access at once.{leaving?.isCoach && " They can still use the coach app."}</p>
+        <p>You can bring it back with Reactivate.</p>
+      </ConfirmModal>
     </>
   );
 }

@@ -71,6 +71,8 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     check("payout starts as a Draft", (await statusIs("Draft")) && !(await statusIs("Paid")), await payoutRow.innerText());
 
     await payoutRow.getByRole("button", { name: "Mark paid" }).click();
+    await untilText(page, "You sent Coach Marcus S$40.00 for Jun 2026.");
+    await page.getByRole("button", { name: "Yes, it's paid", exact: true }).click();
     await untilText(page, "Frozen");
     check("marked paid and frozen",
       (await statusIs("Paid")) && !(await statusIs("Draft")) && /Frozen/.test(await payoutRow.innerText()),

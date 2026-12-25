@@ -112,3 +112,22 @@ it("finds a phone without formatting and searches the displayed status", () => {
   search("+12025550123");
   expect(visible()).toEqual(["mail-current"]);
 });
+
+it("asks before deactivating, naming the person, and leaves them alone on no", () => {
+  const plain = row("plain");
+  const { rowAction } = table([invited, plain]);
+  const ask = (a: AdminRow) => {
+    fireEvent.click(forAdmin(a).getByRole("button", { name: "More actions" }));
+    click("Deactivate");
+  };
+  ask(plain);
+  expect(screen.getByRole("heading", { name: "Deactivate Desk plain?" })).toBeTruthy();
+  expect(screen.queryByText(/They can still use the coach app/)).toBeNull();
+  click("Go back");
+  expect(rowAction).not.toHaveBeenCalled();
+  ask(invited);
+  expect(screen.getByText(/loses admin access at once/).textContent).toBe("mail-a loses admin access at once. They can still use the coach app.");
+  click("Yes, deactivate");
+  expect(screen.queryByText(/loses admin access at once/)).toBeNull();
+  expect(rowAction.mock.calls).toEqual([[invited, "/api/deactivate-admin"]]);
+});

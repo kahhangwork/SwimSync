@@ -38,3 +38,10 @@ describe("ReminderQueue copy: a reminded row is a chat opened, never a message s
     expect(document.body.textContent ?? "").not.toMatch(/\bsent\b/i);
   });
 });
+
+it("says who isn't listed, and what to do when that is everyone", () => {
+  const { rerender } = render(<ReminderQueue open onClose={() => {}} rows={[row()]} onOpenChat={() => {}} />);
+  expect(document.body.textContent).toContain("Parents who say they have paid aren’t listed.");
+  rerender(<ReminderQueue open onClose={() => {}} rows={[]} onOpenChat={() => {}} />);
+  expect(document.body.textContent).toContain("Everyone who owes you says they have paid. Check your bank, then press Confirm payment.");
+});
