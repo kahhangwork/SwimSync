@@ -67,7 +67,8 @@ BEGIN
 END $$ LANGUAGE plpgsql;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated;
 
-SELECT is((SELECT count(*)::int FROM app_settings WHERE key = 'coach_question_from'), 0, 'it arrives switched off');
+SELECT is((SELECT value #>> '{}' FROM app_settings WHERE key = 'coach_question_from'), '2027-01-01', 'coaches are asked about lessons from 1 January 2027');
+DELETE FROM app_settings WHERE key = 'coach_question_from';
 SELECT is(pg_temp.pays(), '401 402 404', 'switched off, rain and absences pay as they always did');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(21);
