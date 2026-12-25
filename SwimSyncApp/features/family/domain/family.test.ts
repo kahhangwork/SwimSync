@@ -421,6 +421,15 @@ describe("money", () => {
     expect([sold(true), sold(true, false), sold(false, true), sold()]).toEqual([["ten", "five"], ["ten", "five"], ["five"], ["five"]]);
   });
 
+  it("a rule that can't be read leaves packages with no end date out, and promises nothing about them", () => {
+    const f = build((r) => {
+      Object.assign(r.products[0], { no_expiry: true });
+      r.terms = null;
+    });
+    expect([f.products.map((p) => p.id), f.schools[0].missHours, f.schools[0].lastMissHours, f.schools[0].referral?.discount]).toEqual([["five"], "unread", "unread", false]);
+    expect(build((r) => { r.terms = null; }).schools[0].referral?.discount).toBe(true);
+  });
+
   it("the invite promises an amount only when every package gives it", () => {
     expect(build().schools[0].referral?.off).toBe("S$20.00 off a package");
     expect(build((r) => { r.products[1].referral_discount_type = "amount"; r.products[1].referral_discount_value = 0; }).schools[0].referral?.off).toBeNull();

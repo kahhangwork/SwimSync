@@ -1,6 +1,7 @@
 import { renderHook, act } from "@testing-library/react-native";
 import { useSignupJoinCode } from "./useSignupJoinCode";
 
+const mockUndated = { now: false };
 const mockClear = jest.fn(async (_id: string) => ({ error: null }));
 const mockJoin = jest.fn();
 const mockTerms = jest.fn();
@@ -8,7 +9,8 @@ jest.mock("../dao/family.repo", () => ({
   fetchSignupJoinCode: async () => ({ data: { id: "parent-1", signup_join_code: "SWIM-4821" } }),
   clearSignupJoinCode: (id: string) => mockClear(id),
   fetchReferralTerms: (id: string) => mockTerms(id),
-  fetchProducts: async (ids: string[]) => ({ data: ids.map(() => ({ lesson_count: 10, rate_per_lesson: 35, referral_discount_type: null, referral_discount_value: null })), error: null }),
+  fetchChargeTerms: async () => ({ data: [{ enabled: false }], error: null }),
+  fetchProducts: async (ids: string[]) => ({ data: ids.map(() => ({ no_expiry: mockUndated.now, lesson_count: 10, rate_per_lesson: 35, referral_discount_type: null, referral_discount_value: null })), error: null }),
 }));
 jest.mock("../dao/family.rpc", () => ({ joinTenantByCode: (code: string) => mockJoin(code) }));
 jest.mock("@/lib/supabase", () => {
@@ -70,4 +72,12 @@ it.each([
   expect(mockTerms).toHaveBeenCalledWith("t1");
   expect(showToast.mock.calls).toEqual([[said, "success"]]);
   expect(loadData).toHaveBeenCalledTimes(1);
+});
+
+it("promises no package discount when the only package isn't on sale", async () => {
+  mockUndated.now = true;
+  mockTerms.mockResolvedValue({ data: terms, error: null });
+  const { showToast } = await run({ data: [{ tenant_id: "t1", display_name: "Marcus", referred: true }], error: null });
+  expect(showToast).toHaveBeenCalledWith("Joined Marcus.", "success");
+  mockUndated.now = false;
 });

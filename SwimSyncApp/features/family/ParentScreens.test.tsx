@@ -1075,7 +1075,7 @@ describe("a school that charges for a miss without notice", () => {
     enrolled.classes = { ...enrolled.classes!, day_of_week: "wednesday", start_time: "09:30:00", end_time: "10:30:00" };
     mockDb.rows.notices = [{ ...told, session_date: "2026-12-23" }];
     charging(cost("2026-12-23", { ...PASSED, told_in_time: false }));
-    if (off) mockDb.rows.terms.unshift({ tenant_id: SCHOOL, enabled: false, notice_hours: 4 });
+    if (off) mockDb.rows.terms!.unshift({ tenant_id: SCHOOL, enabled: false, notice_hours: 4 });
     await open(Lessons);
     fireEvent.press(screen.getByTestId("next-ava:stroke:2026-12-23"));
     await settle();
@@ -1101,9 +1101,48 @@ describe("a school that charges for a miss without notice", () => {
     await open(Payments);
     expect(screen.getByText("Free if you tell the school 4 hours before")).toBeTruthy();
     screen.unmount();
-    mockDb.rows.terms.reverse();
+    mockDb.rows.terms!.reverse();
     await open(Payments);
     expect(screen.queryByText(/Free if you tell/)).toBeNull();
+  });
+
+  it("a rule that can't be read keeps every page open and never says a miss is free", async () => {
+    charging(cost("2026-12-26"));
+    mockDb.fail.add("fetchChargeTerms");
+    await open(Payments);
+    expect(screen.getByText("Ben, 4 lessons in November")).toBeTruthy();
+    expect(screen.getByText("Could not be loaded")).toBeTruthy();
+    screen.unmount();
+    mockDb.fail.add("fetchMissCosts");
+    await openSheet();
+    expect(screen.getByText(/The rule for missed lessons could not be loaded\./)).toBeTruthy();
+    expect(screen.queryByText(/free to miss|aren't charged/i)).toBeNull();
+  });
+
+  it("an answer that leaves a lesson out is not taken as free", async () => {
+    charging(cost("2026-12-26", { cost: "free", deadline: null, notice_hours: null }));
+    mockDb.fail.add("fetchChargeTerms");
+    await openSheet();
+    expect(screen.getAllByText("The cost could not be loaded")).toHaveLength(4);
+    expect(screen.queryByText(/aren't charged/)).toBeNull();
+  });
+
+  it("without the rule, the notice asked for is long enough for every lesson", async () => {
+    charging(cost("2026-12-26"), cost("2027-01-02", { notice_hours: 24 }), cost("2027-01-09"), cost("2027-01-16"));
+    mockDb.fail.add("fetchChargeTerms");
+    await openSheet();
+    expect(screen.getByText(/Tell the school at least 24 hours before a lesson, or you pay for it\./)).toBeTruthy();
+  });
+
+  it.each([["on", cost("2026-12-26"), /^Free if you tell the school by/], ["off", cost("2026-12-26", { cost: "free", deadline: null, notice_hours: null }), /^No charge/]])("a lesson still shows what a miss costs when only the rule can't be read, charging %s", async (_now, row, said) => {
+    charging(row);
+    mockDb.fail.add("fetchChargeTerms");
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("next-ava:stroke:2026-12-26"));
+    await settle();
+    expect(screen.queryByText(/could not be loaded/i)).toBeNull();
+    if (_now === "on") expect(screen.getByText(said)).toBeTruthy();
+    else expect(screen.queryByText("If missed")).toBeNull();
   });
 
   it("a charged miss is counted and named on the invoice", async () => {

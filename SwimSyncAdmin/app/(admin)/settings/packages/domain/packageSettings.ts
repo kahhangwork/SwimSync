@@ -17,16 +17,16 @@ function check(v: PackageSettings): string | null {
 
 const nameOf = (product: Product) => product.is_active ? product.name : `${product.name} (retired)`;
 
-export function defaultChoices(products: Product[], current: string | null): { id: string; name: string }[] {
+export function defaultChoices(products: Product[], current: string | null, charging: boolean | null): { id: string; name: string }[] {
   const choices = products
-    .filter((p) => p.id === current || (p.is_active && p.category_id === null))
-    .map((p) => ({ id: p.id, name: nameOf(p) }));
+    .filter((p) => p.id === current || (p.is_active && p.category_id === null && !(p.no_expiry && charging === false)))
+    .map((p) => ({ id: p.id, name: p.is_active && p.no_expiry && charging === false ? `${p.name} (not on sale)` : nameOf(p) }));
   return current === null || choices.some((c) => c.id === current)
     ? choices
     : [{ id: current, name: "Current package" }, ...choices];
 }
 
-export function packageSettings(products: Product[]): SettingsSpec<PackageSettings> {
+export function packageSettings(products: Product[], charging: boolean | null): SettingsSpec<PackageSettings> {
   const describe: { [K in keyof PackageSettings]: (value: PackageSettings[K]) => string } = {
     default_package_product_id: (id) => {
       if (id === null) return "None";
@@ -53,6 +53,16 @@ export function packageSettings(products: Product[]): SettingsSpec<PackageSettin
       ["holiday_extension_days"],
     ],
     check,
+    checkChange: (values, saved) => {
+      const id = values.default_package_product_id;
+      if (id === null || id === saved.default_package_product_id) return null;
+      const chosen = products.find((p) => p.id === id);
+      if (!chosen) return "The package list hasn't loaded, so the default package can't be checked. Reload the page and save again.";
+      if (charging === false && chosen.no_expiry) {
+        return `${chosen.name} isn't on sale, because you don't charge for missed lessons. Choose another default package.`;
+      }
+      return null;
+    },
     describe: (key, value) => describe[key](value),
     load: loadPackageSettings,
     save: savePackageSettings,

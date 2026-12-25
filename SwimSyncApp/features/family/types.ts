@@ -7,8 +7,8 @@ export type School = {
   active: boolean;
   phone: string | null;
   credit: number;
-  missHours: number | null;
-  lastMissHours: number | null;
+  missHours: number | "unread" | null;
+  lastMissHours: number | "unread" | null;
   referral: { code: string; discount: boolean; onInvoices: boolean; off: string | null; rewards: number | null } | null;
 };
 

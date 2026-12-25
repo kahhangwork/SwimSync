@@ -80,7 +80,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       packages: must(packages),
       balances: must(balances),
       products: must(products),
-      terms: must(terms),
+      terms: terms.error ? null : terms.data,
       credits: must(credits),
       rewards: rewards.error ? null : rewards.data,
     },

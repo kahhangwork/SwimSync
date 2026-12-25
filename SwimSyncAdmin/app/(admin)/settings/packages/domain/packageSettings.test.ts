@@ -20,7 +20,7 @@ const product = (id: string, over: Partial<Product> = {}): Product => ({
 const products = [
   product("any"), product("squad", { category_id: "c1", category_name: "Squad" }), product("old", { is_active: false }),
 ];
-const spec = packageSettings(products);
+const spec = packageSettings(products, true);
 const columns = "default_package_product_id, low_package_lessons, package_expiry_warning_days, holiday_extension_days";
 const now: PackageSettings = {
   default_package_product_id: null, low_package_lessons: 2, package_expiry_warning_days: 14, holiday_extension_days: 7,
@@ -45,9 +45,16 @@ it.each<[keyof PackageSettings, number | null, RegExp]>([
 });
 
 it("offers active packages for all classes, and still names a retired current one", () => {
-  expect(defaultChoices(products, null)).toEqual([{ id: "any", name: "Pack any" }]);
-  expect(defaultChoices(products, "old").map((c) => c.name)).toEqual(["Pack any", "Pack old (retired)"]);
-  expect(defaultChoices([], "any")).toEqual([{ id: "any", name: "Current package" }]);
+  expect(defaultChoices(products, null, true)).toEqual([{ id: "any", name: "Pack any" }]);
+  expect(defaultChoices(products, "old", true).map((c) => c.name)).toEqual(["Pack any", "Pack old (retired)"]);
+  expect(defaultChoices([], "any", true)).toEqual([{ id: "any", name: "Current package" }]);
+});
+
+it("leaves out packages with no end date only when missed lessons aren't charged", () => {
+  const list = [product("any"), product("open", { no_expiry: true })];
+  const names = (current: string | null, charging: boolean | null) => defaultChoices(list, current, charging).map((c) => c.name);
+  expect([names(null, true), names(null, null), names(null, false), names("open", false)])
+    .toEqual([["Pack any", "Pack open"], ["Pack any", "Pack open"], ["Pack any"], ["Pack any", "Pack open (not on sale)"]]);
 });
 
 it.each<[Partial<PackageSettings>, string]>([
@@ -80,4 +87,15 @@ it("saves exactly the patch it is given, only over the value it saw", async () =
   await spec.save("t1", { default_package_product_id: "any" }, { default_package_product_id: null });
   expect(calls).toEqual([["from", "tenants"], ["update", { default_package_product_id: "any" }], ["eq", "id", "t1"],
     ["is", "default_package_product_id", null], ["select", columns], ["single"]]);
+});
+
+it.each([
+  ["refuses a new choice that isn't on sale", [product("open", { name: "Open", no_expiry: true })], false, null, "Open isn't on sale, because you don't charge for missed lessons. Choose another default package."],
+  ["keeps one that was already saved", [product("open", { no_expiry: true })], false, "open", null],
+  ["allows it while the school charges", [product("open", { no_expiry: true })], true, null, null],
+  ["refuses a restored choice while the list isn't loaded", [], false, null, "The package list hasn't loaded, so the default package can't be checked. Reload the page and save again."],
+  ["keeps the saved one while the list isn't loaded", [], false, "open", null],
+])("%s", (_name, list, charging, saved, refusal) => {
+  const { checkChange } = packageSettings(list, charging);
+  expect(checkChange?.({ ...now, default_package_product_id: "open" }, { ...now, default_package_product_id: saved })).toBe(refusal);
 });

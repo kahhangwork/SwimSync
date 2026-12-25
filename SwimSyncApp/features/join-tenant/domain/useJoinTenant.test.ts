@@ -9,11 +9,12 @@ jest.mock("../dao/joinTenant.rpc", () => ({ joinTenantByCode: (code: string) => 
 jest.mock("../dao/joinTenant.repo", () => ({
   fetchReferralTerms: (id: string) => mockTerms(id),
   fetchDiscountsOnSale: async () => mockOnSale.now,
+  fetchChargeTerms: async (id: string) => ({ data: id === "t1" ? [{ enabled: false }] : [], error: null }),
 }));
 jest.mock("expo-router", () => ({ router: { back: () => mockBack() } }));
 
 const mockOnSale: { now: unknown } = { now: null };
-const usual = { lesson_count: 10, rate_per_lesson: 35, referral_discount_type: null, referral_discount_value: null };
+const usual = { no_expiry: false, lesson_count: 10, rate_per_lesson: 35, referral_discount_type: null, referral_discount_value: null };
 const terms = { referral_enabled: true, referral_discount_type: "amount", referral_discount_value: 20 };
 
 async function join(referred: boolean) {
@@ -29,6 +30,7 @@ beforeEach(() => jest.clearAllMocks());
 
 it.each([
   ["every package gives one", [usual], { data: terms, error: null }, "You've joined Marcus. Your first package is discounted!"],
+  ["its only package isn't on sale", [{ ...usual, no_expiry: true }], { data: terms, error: null }, "You've joined Marcus."],
   ["referrals are off", [usual], { data: { ...terms, referral_enabled: false }, error: null }, "You've joined Marcus."],
   ["one package gives none", [usual, { ...usual, referral_discount_type: "amount", referral_discount_value: 0 }], { data: terms, error: null }, "You've joined Marcus."],
   ["the discount rounds to nothing", [{ ...usual, lesson_count: 1 }], { data: { ...terms, referral_discount_type: "percent", referral_discount_value: 0.01 }, error: null }, "You've joined Marcus."],

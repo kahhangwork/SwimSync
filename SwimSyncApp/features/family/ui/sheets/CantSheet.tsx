@@ -101,7 +101,7 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
           {back.length > 0 ? (
             <Text className="mt-1.5 text-app-row text-ink">Coming after all: {listOf(back.map(nameOf))}</Text>
           ) : null}
-          {backAtRisk.length > 0 ? <Text className="mt-1.5 text-app-row text-ink">{takeBackText(child.name)}</Text> : null}
+          {backAtRisk.length > 0 ? <Text className="mt-1.5 text-app-row text-ink">{takeBackText(child.name, misses.hours!)}</Text> : null}
           {late.map((l) => (
             <Text key={l.key} className="mt-1.5 text-app-row text-ink">{nameOf(l)}. {missText(misses.of(l)!, Date.now())}</Text>
           ))}

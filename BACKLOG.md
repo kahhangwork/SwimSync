@@ -202,6 +202,17 @@ work: real complexity, no requester yet.
 
 ## Billing and payments
 
+### Finish the package lesson rule before any school charges for missed lessons — **M** `[2026-12-25]`
+When a school removes a charge or corrects a mark, a miss that was already decided can change its answer or its package when it should not, or stay the same when it should change.
+
+**Why:** charging is live and switched off, but any admin who can edit Billing and Packages can switch it on in Settings. Keep it off everywhere until this ships.
+
+**Rule, settled 2026-12-25:** a decided miss keeps its answer and its package. It is decided again only when an earlier lesson takes the package lesson it was using, or when a corrected mark frees a lesson it was
+already using at the miss's latest answer. An undo, a message, a void, a restore, Holiday, a moved child or package and a new class type are not corrections.
+
+**State:** three versions were built and each failed review. The latest is on the local branch `db/returned-lessons-rule` with 221 tests. Two faults are left: after a class changes type, correcting a Present mark can
+switch a miss between free and billed, and with two packages a miss can use the wrong one of the two while the lesson count stays right. Consider a simpler design first: the function is nearly twice as long as the live one.
+
 ### Switch on the coach question — **S** `[2026-12-25]`
 Ask coaches "Were you there for this lesson?" when no child came or it rained. It is built and switched off (PRD §7.13).
 

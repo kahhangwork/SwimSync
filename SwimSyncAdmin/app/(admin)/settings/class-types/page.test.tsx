@@ -52,6 +52,8 @@ const { db, access } = vi.hoisted(() => {
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/supabase", () => ({ supabase: { from: db.from } }));
+const terms = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/chargeTerms.repo", () => ({ readChargeTerms: terms }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => access }));
 
 import ClassTypesPage from "./page";
@@ -63,6 +65,7 @@ const pack = (id: string, name: string, category_id: string | null, is_active = 
 });
 
 beforeEach(() => {
+  terms.mockResolvedValue({ data: { enabled: false }, error: null });
   sessionStorage.clear();
   db.tables = {
     class_categories: [type("grp", "Group", { default_capacity: 6, default_product_id: "ten", classes: [{ id: "a" }, { id: "b" }] }), type("sqd", "Squad")],
@@ -309,4 +312,32 @@ it("points to the first class type when there are none", async () => {
   await open();
   expect(screen.getByText("No class types yet")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add class type" })).toBeTruthy();
+});
+
+it.each([
+  ["off", { data: { enabled: false }, error: null }, false],
+  ["never set", { data: null, error: null }, false],
+  ["on", { data: { enabled: true }, error: null }, true],
+  ["unreadable", { data: null, error: { message: "down" } }, true],
+])("offers a package with no end date unless missed lessons aren't charged: %s", async (_state, reply, offered) => {
+  terms.mockResolvedValue(reply);
+  db.tables.package_products.push({ ...pack("open", "Open 5", null), no_expiry: true });
+  db.tables.class_categories[1] = type("sqd", "Squad", { default_product_id: "open" });
+  await open();
+  const names = (label: string) => [...field(label).querySelectorAll("option")].map((o) => o.textContent);
+  expect(names("Package to offer for Group").includes("Open 5")).toBe(offered);
+  expect(names("Package to offer for Squad").includes(offered ? "Open 5" : "Open 5 (not on sale)")).toBe(true);
+  expect(screen.queryAllByText(/Couldn.t check whether you charge for missed lessons/)).toHaveLength(_state === "unreadable" ? 1 : 0);
+});
+
+it.each([[false, "ten"], [true, "open"]])("a package chosen earlier can't be saved once it is off sale (charging %s)", async (enabled, kept) => {
+  terms.mockResolvedValue({ data: { enabled }, error: null });
+  db.tables.package_products.push({ ...pack("open", "Open 5", null), no_expiry: true });
+  sessionStorage.setItem("swimsync-settings:u1:t1:class-types", JSON.stringify({
+    "grp.product": { base: { "grp.product": "ten" }, mine: { "grp.product": "open" } },
+  }));
+  await open();
+  await press("Save changes");
+  expect(db.tables.class_categories[0].default_product_id).toBe(kept);
+  expect(screen.queryAllByText(/Open 5 isn.t on sale, because/)).toHaveLength(enabled ? 0 : 1);
 });

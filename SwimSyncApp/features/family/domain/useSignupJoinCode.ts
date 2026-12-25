@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { discountedFirst } from "@/lib/referralPromise";
-import { fetchProducts, fetchReferralTerms, fetchSignupJoinCode, clearSignupJoinCode } from "../dao/family.repo";
+import { fetchChargeTerms, fetchProducts, fetchReferralTerms, fetchSignupJoinCode, clearSignupJoinCode } from "../dao/family.repo";
 import { joinTenantByCode } from "../dao/family.rpc";
 
 const CODE_REFUSED = "P0001";
@@ -36,7 +36,7 @@ export function useSignupJoinCode(
       if (cancelled) return;
       const joined = Array.isArray(data) ? data[0] : data;
       const name = joined?.display_name ?? "your coach";
-      const discounted = joined?.referred === true ? await discountedFirst(fetchReferralTerms(joined.tenant_id), fetchProducts([joined.tenant_id])) : null;
+      const discounted = joined?.referred === true ? await discountedFirst(fetchReferralTerms(joined.tenant_id), fetchProducts([joined.tenant_id]), fetchChargeTerms([joined.tenant_id])) : null;
       if (cancelled) return;
       showToast(
         discounted

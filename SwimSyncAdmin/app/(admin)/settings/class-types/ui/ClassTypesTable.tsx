@@ -7,6 +7,7 @@ import type { Cell, ClassType, ClassTypeValues, PackageOption } from "../types";
 export function ClassTypesTable({
   types,
   packages,
+  charging,
   values,
   set,
   canEditKey,
@@ -14,6 +15,7 @@ export function ClassTypesTable({
 }: {
   types: ClassType[];
   packages: PackageOption[] | null;
+  charging: boolean | null;
   values: ClassTypeValues;
   set: (key: string, value: Cell) => void;
   canEditKey: (key: string) => boolean;
@@ -74,7 +76,7 @@ export function ClassTypesTable({
                   onChange={(e) => set(product, e.target.value || null)}
                 >
                   <option value="">None</option>
-                  {packageChoices(packages, t.id, chosen).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  {packageChoices(packages, t.id, chosen, charging).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </Td>
               <Td className="tabular-nums">{t.class_count}</Td>

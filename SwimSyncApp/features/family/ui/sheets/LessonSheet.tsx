@@ -50,7 +50,7 @@ export function LessonSheet({ family, lesson: l, sheets, absence }: { family: Fa
       ) : null}
       {away && open && misses.hours !== null && miss?.cost !== "free" ? (
         <View className="mt-3.5">
-          <NoteBox tone="warning" title={`Is ${l.child} coming after all?`} detail={takeBackText(l.child)} />
+          <NoteBox tone="warning" title={`Is ${l.child} coming after all?`} detail={takeBackText(l.child, misses.hours)} />
         </View>
       ) : null}
       {absence.problems.map((text) => (

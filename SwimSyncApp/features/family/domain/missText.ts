@@ -20,8 +20,10 @@ export function missText(m: Miss, now: number): string {
   return isLate(m, now) ? `Too late to miss for free. ${pays(m)}` : `Free if you tell the school by ${momentText(m.deadline!)}`;
 }
 
-export const missPriceText = (hours: number) => `Free if you tell the school ${plural(hours, "hour")} before`;
+type Hours = number | "unread";
 
-export const missRuleText = (hours: number) => `Tell the school at least ${plural(hours, "hour")} before a lesson, or you pay for it.`;
+export const missPriceText = (hours: Hours) => hours === "unread" ? "Could not be loaded" : `Free if you tell the school ${plural(hours, "hour")} before`;
 
-export const takeBackText = (child: string) => `If ${child} then misses it, you pay for it.`;
+export const missRuleText = (hours: Hours) => hours === "unread" ? "The rule for missed lessons could not be loaded." : `Tell the school at least ${plural(hours, "hour")} before a lesson, or you pay for it.`;
+
+export const takeBackText = (child: string, hours: Hours) => `If ${child} then misses it, you ${hours === "unread" ? "may have to pay" : "pay"} for it.`;

@@ -42,6 +42,7 @@ export function classTypeSettings(
   types: ClassType[],
   packages: PackageOption[] | null,
   userId: string | null,
+  charging: boolean | null,
 ): SettingsSpec<ClassTypeValues> {
   const fieldOf = (key: string) => key.split(".")[1];
 
@@ -75,6 +76,15 @@ export function classTypeSettings(
       [`${t.id}.price`, `Trial price for ${t.name}`],
     ])),
     groups: types.flatMap((t) => [[`${t.id}.capacity`], ...(packages ? [[`${t.id}.product`]] : []), [`${t.id}.price`]]),
+    checkChange: (values, saved) => {
+      for (const { id, name } of types) {
+        const chosen = packages?.find((p) => p.id === values[`${id}.product`]);
+        if (charging === false && chosen?.no_expiry && chosen.id !== saved[`${id}.product`]) {
+          return `${chosen.name} isn't on sale, because you don't charge for missed lessons. Choose another package for ${name}.`;
+        }
+      }
+      return null;
+    },
     check: (values) => {
       for (const { id, name } of types) {
         const [capacity, price, now] = ["capacity", "price", "now"].map((field) => values[`${id}.${field}`] ?? null);
@@ -94,11 +104,11 @@ export function classTypeSettings(
   };
 }
 
-export function packageChoices(packages: PackageOption[] | null, typeId: string, chosen: Cell): { id: string; label: string }[] {
+export function packageChoices(packages: PackageOption[] | null, typeId: string, chosen: Cell, charging: boolean | null): { id: string; label: string }[] {
   const offered = (packages ?? [])
-    .filter((p) => p.is_active && (p.category_id === typeId || p.category_id === null))
+    .filter((p) => p.is_active && (p.category_id === typeId || p.category_id === null) && !(p.no_expiry && charging === false))
     .map((p) => ({ id: p.id, label: p.name }));
   if (chosen === null || offered.some((p) => p.id === chosen)) return offered;
   const kept = packages?.find((p) => p.id === chosen);
-  return [{ id: String(chosen), label: kept ? `${kept.name} (no longer sold)` : "Could not load" }, ...offered];
+  return [{ id: String(chosen), label: kept ? `${kept.name} (${kept.is_active ? "not on sale" : "no longer sold"})` : "Could not load" }, ...offered];
 }

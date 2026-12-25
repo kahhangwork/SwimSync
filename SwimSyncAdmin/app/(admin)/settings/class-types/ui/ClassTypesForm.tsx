@@ -6,7 +6,7 @@ import type { ClassType } from "../types";
 import { ClassTypesTable } from "./ClassTypesTable";
 
 export function ClassTypesForm({ types, c }: { types: ClassType[]; c: ClassTypesState }) {
-  const form = useSettingsForm(classTypeSettings(types, c.packages, c.userId));
+  const form = useSettingsForm(classTypeSettings(types, c.packages, c.userId, c.charging));
   return (
     <>
       {!c.packages && (
@@ -15,10 +15,17 @@ export function ClassTypesForm({ types, c }: { types: ClassType[]; c: ClassTypes
           <button type="button" className="font-semibold text-primary" onClick={c.retry}>Retry</button>
         </p>
       )}
+      {c.charging === null && c.packages?.some((p) => p.is_active && p.no_expiry) && (
+        <p role="alert" className="mb-4 text-body text-status-danger-text">
+          Couldn&apos;t check whether you charge for missed lessons. If you don&apos;t, packages with no end date aren&apos;t on sale.{" "}
+          <button type="button" className="font-semibold text-primary" onClick={c.retry}>Retry</button>
+        </p>
+      )}
       <SettingsForm wide form={form} usedIn={{ href: "/classes", label: "Classes" }} notes={<PriceNotes />}>
         <ClassTypesTable
           types={types}
           packages={c.packages}
+          charging={c.charging}
           values={form.values ?? {}}
           set={form.set}
           canEditKey={form.canEditKey}

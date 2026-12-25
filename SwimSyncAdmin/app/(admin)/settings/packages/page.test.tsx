@@ -214,5 +214,36 @@ it.each([
   terms.mockResolvedValue(reply);
   products.loadAllProducts.mockResolvedValue([product("any", { no_expiry: true })]);
   await open();
-  expect(screen.queryAllByText(/aren.t on sale/)).toHaveLength(notes);
+  expect(screen.queryAllByText(/aren.t on sale, because/)).toHaveLength(notes);
+});
+
+it.each([
+  ["and a package has no end date", { no_expiry: true }, 1],
+  ["and every package has one", {}, 0],
+])("says when the charging setting can't be read %s", async (_name, over, notes) => {
+  terms.mockResolvedValue({ data: null, error: { message: "offline" } });
+  products.loadAllProducts.mockResolvedValue([product("open", over)]);
+  await open();
+  expect(screen.queryAllByText(/Couldn.t check whether you charge for missed lessons/)).toHaveLength(notes);
+});
+
+it.each([[false, "any"], [null, "open"], [true, "open"]])("a default chosen earlier can't be saved once it is off sale (charging %s)", async (charging, kept) => {
+  terms.mockResolvedValue(charging === null ? { data: null, error: { message: "offline" } } : { data: { enabled: charging }, error: null });
+  products.loadAllProducts.mockResolvedValue([product("any"), product("open", { no_expiry: true })]);
+  sessionStorage.setItem("swimsync-settings:u1:t1:packages", JSON.stringify({
+    default_package_product_id: { base: { default_package_product_id: "any" }, mine: { default_package_product_id: "open" } },
+  }));
+  await open();
+  await press("Save changes");
+  expect(db.default_package_product_id).toBe(kept);
+  expect(screen.queryAllByText(/Pack open isn.t on sale, because/)).toHaveLength(kept === "any" ? 1 : 0);
+});
+
+it("a saved default that is off sale doesn't stop the other settings from saving", async () => {
+  terms.mockResolvedValue({ data: { enabled: false }, error: null });
+  products.loadAllProducts.mockResolvedValue([product("any", { no_expiry: true })]);
+  await open();
+  type(HOLIDAY, "9");
+  await press("Save changes");
+  expect(db.holiday_extension_days).toBe(9);
 });

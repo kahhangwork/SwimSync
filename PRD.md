@@ -1313,6 +1313,7 @@ the admin recorded as covering it (§7.13).
 - The shortest notice in force between the change and the lesson applies, and charging must be on from the deadline until the lesson starts.
 - The lesson page shows the result and why. An admin can record a message with the time it arrived, or undo a charge with a reason only staff see. Undo needs Billing edit for a billed
   lesson and Packages edit for a package lesson.
+- If the parent app can't read the school's rule, the page still opens. It says the rule could not be loaded and never calls a miss free.
 - The parent app says what each lesson costs to miss before the parent decides, and warns when it is late or when a message is taken back.
 - After 2 misses in a row without notice, Home and Students name the child. Nothing else changes for the family.
 

@@ -16,6 +16,7 @@ export type SettingsSpec<V> = {
   labels: { [K in keyof V]: string };
   groups: readonly (readonly (keyof V & string)[])[];
   check: (values: V) => string | null;
+  checkChange?: (values: V, saved: V) => string | null;
   describe: <K extends keyof V & string>(key: K, value: V[K]) => string;
   load: (tenantId: string) => PromiseLike<{ data: V | null; error: Failure }>;
   save: (tenantId: string, patch: Partial<V>, seen: Partial<V>) => PromiseLike<{ data: V | null; error: Failure; status?: number }>;
@@ -130,7 +131,7 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
     if (!owner || !saved || !canEdit || busy.current) return false;
     const wanted = Object.assign({}, saved, ...Object.values(from).map((e) => e.mine)) as V;
     const half = spec.groups.flat().find((k) => Number.isNaN(wanted[k]));
-    const refusal = spec.check(wanted) ?? (half ? `${spec.labels[half]} is not a number yet.` : null);
+    const refusal = spec.check(wanted) ?? spec.checkChange?.(wanted, saved) ?? (half ? `${spec.labels[half]} is not a number yet.` : null);
     if (refusal) {
       setProblem(refusal);
       return false;

@@ -10,6 +10,14 @@ export const fetchReferralTerms = (tenantId: string) =>
 export const fetchDiscountsOnSale = (tenantId: string) =>
   supabase
     .from("package_products")
-    .select("lesson_count, rate_per_lesson, referral_discount_type, referral_discount_value")
+    .select("lesson_count, rate_per_lesson, no_expiry, referral_discount_type, referral_discount_value")
     .eq("tenant_id", tenantId)
     .eq("is_active", true);
+
+export const fetchChargeTerms = (tenantId: string) =>
+  supabase
+    .from("absence_charge_terms")
+    .select("enabled")
+    .eq("tenant_id", tenantId)
+    .order("id", { ascending: false })
+    .limit(1);

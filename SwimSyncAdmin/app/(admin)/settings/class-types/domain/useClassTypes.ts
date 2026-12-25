@@ -3,6 +3,7 @@ import { usePermissions } from "@/components/PermissionsProvider";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { distinctNames } from "@/lib/packageNames";
+import { readChargeTerms } from "@/lib/chargeTerms.repo";
 import { can } from "@/lib/permissions";
 import * as repo from "../dao/classTypes.repo";
 import type { ClassType, PackageOption } from "../types";
@@ -12,6 +13,7 @@ export function useClassTypes() {
   const seesPrices = can(perms, "packages", "view");
   const [types, setTypes] = useState<ClassType[] | null>(null);
   const [packages, setPackages] = useState<PackageOption[] | null>(null);
+  const [charging, setCharging] = useState<boolean | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
   const [adding, setAdding] = useState(false);
@@ -22,10 +24,15 @@ export function useClassTypes() {
 
   const load = useGuardedLoad(async (isStale) => {
     if (!tenantId) return;
-    const [list, offers] = await Promise.all([repo.loadClassTypes(tenantId), repo.loadPackages(tenantId, seesPrices)]);
+    const [list, offers, terms] = await Promise.all([
+      repo.loadClassTypes(tenantId),
+      repo.loadPackages(tenantId, seesPrices),
+      Promise.resolve(readChargeTerms(tenantId)).catch(() => null),
+    ]);
     if (isStale()) return;
     setTypes(list.data);
     setPackages(offers.data && distinctNames(offers.data));
+    setCharging(terms && !terms.error ? terms.data?.enabled === true : null);
     setStatus(list.data ? "ready" : "failed");
   });
 
@@ -76,7 +83,7 @@ export function useClassTypes() {
   }
 
   return {
-    types, packages, status, userId,
+    types, packages, charging, status, userId,
     canEdit: can(perms, "operations", "edit"),
     adding, name, setName, removing, busy, error,
     openAdd: () => setAdding(true),

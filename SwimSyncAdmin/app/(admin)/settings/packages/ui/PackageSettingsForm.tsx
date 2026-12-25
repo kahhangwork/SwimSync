@@ -6,13 +6,14 @@ import { distinctNames } from "@/lib/packageNames";
 import type { Product } from "@/app/(admin)/packages/types";
 import { defaultChoices, packageExample, packageSettings } from "../domain/packageSettings";
 
-export function PackageSettingsForm({ products: sold, productsReady, refreshVersion }: {
+export function PackageSettingsForm({ products: sold, productsReady, charging, refreshVersion }: {
   products: Product[];
   productsReady: boolean;
+  charging: boolean | null;
   refreshVersion: number;
 }) {
   const products = distinctNames(sold);
-  const form = useSettingsForm(packageSettings(products));
+  const form = useSettingsForm(packageSettings(products, charging));
   const { saving, problem, retry } = form;
   const read = useRef(refreshVersion);
   const duringSave = useRef(false);
@@ -45,7 +46,7 @@ export function PackageSettingsForm({ products: sold, productsReady, refreshVers
               className={FIELD}
             >
               <option value="">None</option>
-              {defaultChoices(products, v?.default_package_product_id ?? null).map((p) => (
+              {defaultChoices(products, v?.default_package_product_id ?? null, charging).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>

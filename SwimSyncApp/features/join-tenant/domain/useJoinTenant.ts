@@ -2,7 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
 import { discountedFirst } from "@/lib/referralPromise";
-import { fetchDiscountsOnSale, fetchReferralTerms } from "../dao/joinTenant.repo";
+import { fetchChargeTerms, fetchDiscountsOnSale, fetchReferralTerms } from "../dao/joinTenant.repo";
 import { joinTenantByCode } from "../dao/joinTenant.rpc";
 
 export function useJoinTenant() {
@@ -28,7 +28,7 @@ export function useJoinTenant() {
 
     const joined = Array.isArray(data) ? data[0] : data;
     const name = joined?.display_name ?? "your coach";
-    const discounted = joined?.referred === true ? await discountedFirst(fetchReferralTerms(joined.tenant_id), fetchDiscountsOnSale(joined.tenant_id)) : null;
+    const discounted = joined?.referred === true ? await discountedFirst(fetchReferralTerms(joined.tenant_id), fetchDiscountsOnSale(joined.tenant_id), fetchChargeTerms(joined.tenant_id)) : null;
     setLoading(false);
     showToast(
       discounted

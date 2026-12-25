@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 import { classTypeSettings, packageChoices } from "./classTypeSettings";
 
 const group = { id: "grp", name: "Group", default_capacity: 6, default_product_id: null, class_count: 1 };
-const spec = classTypeSettings([group], [{ id: "ten", name: "10 lessons", category_id: null, is_active: true, lesson_count: 10, validity_weeks: 12, no_expiry: false }], "u1");
+const spec = classTypeSettings([group], [{ id: "ten", name: "10 lessons", category_id: null, is_active: true, lesson_count: 10, validity_weeks: 12, no_expiry: false }], "u1", true);
 const values = { "grp.capacity": 6, "grp.product": null, "grp.price": 25, "grp.now": 25 };
 
 it.each([
@@ -33,5 +33,16 @@ it("describes each value in plain words", () => {
 });
 
 it("never calls a package None when packages could not be read", () => {
-  expect(packageChoices(null, "grp", "ten")).toEqual([{ id: "ten", label: "Could not load" }]);
+  expect(packageChoices(null, "grp", "ten", true)).toEqual([{ id: "ten", label: "Could not load" }]);
+});
+
+it.each([
+  ["refuses a new choice that isn't on sale", false, null, "Open isn't on sale, because you don't charge for missed lessons. Choose another package for Group."],
+  ["keeps one that was already saved", false, "open", null],
+  ["refuses nothing while the rule can't be read", null, null, null],
+  ["allows it while the school charges", true, null, null],
+])("%s", (_name, charging, saved, refusal) => {
+  const open = { id: "open", name: "Open", category_id: null, is_active: true, lesson_count: 10, validity_weeks: 12, no_expiry: true };
+  const { checkChange } = classTypeSettings([group], [open], "u1", charging);
+  expect(checkChange?.({ ...values, "grp.product": "open" }, { ...values, "grp.product": saved })).toBe(refusal);
 });
