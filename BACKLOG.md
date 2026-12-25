@@ -514,7 +514,8 @@ A parent asks to delete their account in the app or on a web page, and it finish
 **Why:** Apple requires it inside the app ([rule 5.1.1](https://developer.apple.com/app-store/review/guidelines/)), and Google also requires a web page for it. Today a parent has no way to ask.
 
 **Notes:** decided with the user on 2026-12-25. Step 9 of the store plan has every rule and check.
-- Bills, credits, payments, packages and the attendance behind them stay, with names. Everything else is erased.
+- Bills, credits, payments and packages stay, with names. So do attendance marks. Everything else is erased.
+- **Keep every attendance mark** (user, 2026-12-25). A test on a copy of the database showed that erasing the ones no bill used makes past lessons look unmarked (`class_unmarked_lesson_pairs`), which stops billing, and changes a coach's pay (`session_pays_coach`). A child who was never billed becomes "Former student".
 - A request waits until nothing is owed, but finishes within 125 days. The parent sees the exact date first, and can cancel while it waits.
 - It ends the child's classes that day and tells the school. Unused lessons or credit don't stop it.
 - **Parts:** the button and screens, the saved request, one database rule for "nothing is owed", a daily timer (the project has none), the erasing, the school's notice, the emails, the web page and a parent guide.
