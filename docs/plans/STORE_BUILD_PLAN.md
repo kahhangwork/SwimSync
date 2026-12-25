@@ -42,6 +42,10 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
    - ⚠ RISK 6, never: add a package unless it is needed. `package-lock.json` is frozen from 1 January.
    - Found while building: `name` also sets the live website's tab title. `web.name` stays "SwimSync" until step 8. `lib/darkMode.drift.test.ts` needs `userInterfaceStyle` to stay "light".
    - Found while building: `supabase/config.toml` is frozen and shared, so the new addresses are written here for step 10: `swimchapter://reset-password` and `swimchapter:///reset-password`. Expo's `createURL("/reset-password")` gives the one with three slashes in a store build, and today's `swimsync://` entries have two. The phone app's password reset opens the website until both are on the live list. Parent invitations always open the website, because `invite-parent/route.ts` sends its address.
+   - Built: `SwimSyncApp/eas.json`. Profile `preview` makes an Android file for step 11's phone checks. Profile `production` makes the store files. Expo keeps the build number and adds 1 each time. Only committed code is built.
+   - Left for step 11, because it needs the user signed in to Expo: run `eas init` from `SwimSyncApp/`, commit the project ID it adds, then set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in Expo's `production` environment. Both profiles read that one, so both use the live database.
+   - ⚠ RISK 7, pass/fail: before the first build, `eas env:list --environment production` shows the live address, not `127.0.0.1`. A build without it can't sign anyone in.
+   - Found while building: the phone app's Account page would say "Build local", because `EXPO_PUBLIC_BUILD_ID` is set only for the website. Decide in step 11.
 7. Write the privacy policy and publish it at a permanent address, linked from the app. **[ONLY YOU]** Approve the wording and choose the contact email.
    - ⚠ RISK 4, step: say what is kept, why, and for how long. Include the wait for unpaid bills, the 125-day limit, and emails held by the email company.
    - ⚠ RISK 4, step: read it again against step 9 as built, before releasing.
