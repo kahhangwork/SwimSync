@@ -1960,6 +1960,9 @@ that hiding it would cause). The same screen gained an **Open admin panel** link
 does not see it at all, because the panel's own door refuses them (a disabled link would
 still advertise a tool they cannot use).
 
+On phones the QR is drawn in the app, with the amount and reference filled in. **Save QR** puts it in the phone's photos and **Copy PayNow ID** copies it
+*(built 2026-12-25, not released)*. A child's birthday is chosen in the phone's own date picker, with no future dates *(the same)*.
+
 ### 7.11 Parent Portal *(rebuilt 2026-12-24, v1.3.0)*
 
 Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *Can't make it* open as popups over the page; the old addresses still open them.
@@ -1974,7 +1977,7 @@ Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *C
   with a warning about the money.
 - **Contact the school** appears only when the school has set its **contact number** (Settings → Business profile, Profile edit).
 - A child is shown by a short name when the surname is clear, and names are kept apart when two would look the same.
-- A past or covered lesson names the **class's coach**: a parent's account can't read who covered it (`BACKLOG.md`).
+- A past lesson names the **coach who taught it**, a substitute included *(2026-12-25)*. A coming lesson names the class's coach.
 - A school the family has left sells them nothing and is not under *Contact the school*. Its credit and history stay.
 
 ### 7.12 Web Admin Panel
