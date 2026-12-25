@@ -9,7 +9,8 @@ BACKLOG and PRD already hold the main text (7e78e0a4). This is what they do not 
 1. **PRD.md §7.10** says the phone QR and the birthday picker are "built 2026-12-25, not released". The code went live with
    v1.4.5. Parents still see neither until there is a store build, because the website keeps its own QR and date box.
 2. **PRD.md or the release notes:** a school name with an accent or non-Latin letters used to give the PayNow QR a wrong checksum,
-   on the live web too. The name in the QR is now cut to plain letters, or "NA" if none are left. On 2026-12-25 none of the
+   on the live web too. The name in the QR now keeps only plain letters, digits
+   and punctuation, or is "NA" if nothing is left. On 2026-12-25 none of the
    3 schools on prod had such a name.
 3. **docs/ARCHITECTURE.md §10**, new files:
    - `SwimSyncApp/lib/qrPicture.ts`: draws the QR as a PNG without a canvas, for phones. The web keeps `toDataURL`.
