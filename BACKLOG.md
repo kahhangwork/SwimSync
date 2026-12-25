@@ -59,15 +59,19 @@ Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
+#### By 28 December, before December is billed
+
+*Fix which lesson pays for a missed lesson* (**M**), built and in its last tests. The user moved it here on 2026-12-25. It goes live only when they say yes. If it isn't live before the 31 December full run starts, it goes first in the list below.
+Every school must keep missed lesson charges off until it is live. The next item reads the same saved decision, so this comes first.
+
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-1. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
-2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
-3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-4. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
-   emails are written once. Deleting an account needs a migration, so it waits for item 1. The full policy describes deleting an account, so it follows it.
+1. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
+2. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+3. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
+   emails are written once. Deleting an account needs a migration, so it waits for the missed lesson fix. The full policy describes deleting an account, so it follows it.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -210,7 +214,7 @@ hardly anyone uses the app yet (2026-12-25). Best fixed before the first school 
 of the family's lessons, in date order, in months that aren't closed. So the bill is the same whatever order lessons are marked in. A package lesson freed by a corrected mark is used again by itself, by the next lesson in
 order. This replaces the rule settled earlier the same day.
 
-**Left:** the second review, then the engine and browser tests with its migration on the local database. Release only after December is billed: the plan on that branch has the checklist. It has one migration, `20261226000900`,
+**Left:** its last tests, the proof that a school with the setting off gets the same bills, and the browser tests. Release by 28 December, only when the user says yes: the plan on that branch has the checklist. It has one migration, `20261226000900`,
 so no other migration may take that number.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
