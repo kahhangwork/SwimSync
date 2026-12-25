@@ -2373,3 +2373,27 @@ All three in CI; every case was red on the code before its fix.
   while it runs and puts it back.
 - **Browser:** `verify-package-no-expiry` covers packages with no end date. No driver opens Settings → Missed lessons.
 - **Which lesson pays for a miss** was rewritten right after ([plan](plans/LESSON_ORDER_PLAN.md)). `absence_charging` tests the new rule. `docs/plans/lesson-order/compare.py` plays random histories and compares the database with a second version of the rule. CI doesn't run that one.
+
+### Three months of family billing · local pilot
+
+Run `supabase/tests/http/missed_lesson_billing.sh --pilot` against the local stack.
+This runs the usual five billing tests and adds six fictional families. Without the flag the CI suite stays the same.
+Use `FAMILY_SEED=118 supabase/tests/http/missed_lesson_billing.sh --pilot` to change the weeks.
+Seed 27 is the default. Seed 118 puts a miss after the last lesson of the extended package was used.
+
+The [family calendars](../supabase/tests/http/family_billing.ts) run from September through November 2026.
+They cover monthly billing, a dated package, an open package, siblings sharing, one child taking two classes
+and a child joining mid-month at a school with missed lesson charges off.
+The test changes the clock for each lesson in its own database transaction and gives the invoice engine the start of the next month.
+It checks the reason for each miss and package use as marks change, then reconciles invoice lines, package balances,
+credit notes and the amount due each month. A package lesson costs S$25 and a monthly lesson costs S$30.
+
+**How to add a scenario.** Start from an ordinary week. Pick an event a school actually sees, especially a parent
+asking for a waiver or a coach correcting attendance. Shuffle the dates within the month while keeping the actions in order.
+Allow up to two exceptions affecting the same decision, such as a waiver followed by a correction to Present.
+Separate events in other weeks are fine. The event counts give these cases regular coverage and do not estimate customer behaviour.
+Keep rare combinations in the separate stress tests. Before changing billing logic for one, check how a school could reach it,
+what it costs the family and how the school can correct it.
+
+For a failure check, omit the post-invoice waiver and the on-time notice insert in a temporary copy.
+Seed 27 should report S$0 credit instead of S$30 for the monthly family and a package deduction for a miss with notice.
