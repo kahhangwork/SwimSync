@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-25 — **v1.5.0 is live, and no code waits for a release.** New parents accept the privacy policy before they sign up, and families already here see one note on Home. Missed lesson charges
-and referral discounts on monthly invoices are live but switched off for every school. One piece is being built on its own branch (§9). Next: the full run on 31 Dec, then bill December from 1 Jan._
+_Last updated: 2026-12-26 — **v1.5.1 is live, and no code waits for a release.** In a school that charges for missed lessons, a package now pays for lessons in date order. Every school still has that setting off, and referral
+discounts on monthly invoices too. New parents accept the privacy policy before they sign up. Next: the full run on 31 Dec, then bill December from 1 Jan._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -346,20 +346,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.263 (2026-12-26) — A package pays for lessons in date order
+
+**v1.5.1 is live** ([Deployment #204](docs/DEPLOYMENT.md)). The rule is in PRD §7.6, and why it is built this way is in the [plan](docs/plans/LESSON_ORDER_PLAN.md). It acts only in a school that charges for missed lessons, or once did. None has.
+**Released before December is billed, on the user's word** of 2026-12-25, which replaced waiting until after it. A full test month gave the same bills with the setting off.
+**Two new tests** (TESTING): a browser test for "Were you there?", and a phone test that a coach stays signed in.
+**Not checked on the live site:** a signed-in admin marking a lesson after the release.
+
 ## 8.262 (2026-12-25) — The privacy policy, and the phone app's setup
 
 **v1.5.0 is live** ([Deployment #203](docs/DEPLOYMENT.md)). What a parent sees is in PRD §5.1. The user approved the screens and every word of the policy.
 **The phone app has its setup** (name, App ID, photo permission and build file) on `main`. No store build was made and nothing was sent to a store. What is left is in BACKLOG, *Native store builds*.
 **By hand for now:** the policy promises to delete an account on request within 125 days. The checklist and its script are kept outside this project, in the user's own folder. They passed on a copy of the database and have never run on the live one.
 **Not checked on the live site:** an existing family's note on Home, and a real invite. Both passed in the browser tests.
-
-## 8.261 (2026-12-25) — Admin buttons ask first, and the user's three decisions
-
-**v1.4.9 is live** ([Deployment #202](docs/DEPLOYMENT.md)). Paid invoices, coach pay, deactivating an admin and a new join code ask first (PRD §7.21, §7.13). A settlement covers only its own lessons (PRD §7.17).
-Package money in the change history needs Billing or Packages. The coach question starts on 1 January 2027 for every school.
-**Built before December is billed, on the user's word.** They were first planned for after it.
-**Private facts have a home:** the repository is public, so where SwimSync is weakest is kept in Claude's private memory, not here. Pushing a branch publishes every commit under it.
-**Not checked:** nobody has opened the new windows signed in on the live site.
 
 ## 9. Next steps (pick with the user)
 
@@ -373,7 +372,7 @@ Package money in the change history needs Billing or Packages. The coach questio
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.5.0 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
+**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.5.1 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -386,24 +385,22 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **By 28 December:** release the missed lesson fix, only when the user says yes to it (below).
-2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-3. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
-4. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
+1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+2. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
+3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
-Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. One branch is in progress, and it may not join `main` before the user says so:
-- `db/lesson-order`, local only: the missed lesson fix, in its last tests. The user wants it live by 28 December.
+Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. No branch is in progress.
 
-The small item is *Compare bills before and after a release in one command*.
+The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.
 
 ### Missed lesson charges · live, switched off
 
-⚠ **Keep Settings → Missed lessons off in every school** until *Fix which lesson pays for a missed lesson* (BACKLOG) is live. Any admin with Billing and Packages edit can switch it on. Check:
-`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix is built on the local branch `db/lesson-order`. On 2026-12-25 the user moved its release to **by 28 December**, before December is billed, and only after they say yes. First show that a school with the setting off gets the same bills. If it isn't live before the 31 December run starts, it waits until December is billed. Follow *Before release* in the plan on that branch.
+⚠ **Keep Settings → Missed lessons off in every school** until the user has gone through *Before you switch it on* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md). Its first box, the date order fix, is live as v1.5.1. Any admin with Billing and Packages edit can switch it on. Check:
+`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-26.
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
-**Local branches to keep, not on GitHub:** `db/lesson-order` (that fix) and `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
+**Local branch to keep, not on GitHub:** `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
 ### Admin redesign · all five releases are live
 
@@ -418,7 +415,7 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Count from `f3f242dc` (v1.5.0): its privacy migration and family screens are on billing paths. The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
+1. Count from `2492a291` (v1.5.1): its migration replaces the function that runs on every mark. The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
@@ -441,7 +438,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 285 migrations through `20261226000880` verified on 2026-12-25. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 286 migrations through `20261226000900` verified on 2026-12-26. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

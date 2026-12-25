@@ -123,9 +123,9 @@ Tests:
 `never_charged.py [histories] [seed]` is for schools that never charged. It plays the same random marks, packages, voided days and invoices on today's version and on this one, and compares every answer and every table. Add `halfway` to run the undo file in the middle of each history.
 
 ## Before release
-- [ ] The user says yes, by 28 Dec 2026. From 1 Jan 2027 nothing that touches billing can be pushed, until the user deletes `scripts/billing-freeze.txt`.
-- [ ] No school ever had charging on in production, and the six replaced functions and two dropped ones there match the local ones. True on 25 Dec 2026, 23:08. Look again on the day.
-- [ ] Database tests, billing engine tests twice, admin and app tests all pass.
+- [x] The user says yes, by 28 Dec 2026. Yes on 26 Dec 2026, live as v1.5.1 the same night. From 1 Jan 2027 nothing that touches billing can be pushed, until the user deletes `scripts/billing-freeze.txt`.
+- [x] No school ever had charging on in production, and the six replaced functions and two dropped ones there match the local ones. True on 25 Dec 2026, 23:08, and again on the day.
+- [x] Database tests, billing engine tests twice, admin and app tests all pass.
 - [x] The comparison gives 0 differences, 0 wrong forecasts, with a new seed.
 - [x] `compare.py speed` prints no SLOWER.
 - [x] The undo file is rehearsed.

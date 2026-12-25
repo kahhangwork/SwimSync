@@ -79,7 +79,7 @@ Check what shipped before starting. What stays here: step 1, saying whether a no
 - Add the new settings page to `lib/adminNav.ts` and to the files the billing freeze covers.
 
 ## Before you switch it on
-- [ ] *Fix which lesson pays for a missed lesson* in [BACKLOG](../../BACKLOG.md) is live.
+- [x] *Fix which lesson pays for a missed lesson* is live, as v1.5.1 on 2026-12-26 ([plan](LESSON_ORDER_PLAN.md)).
 - [ ] With the setting off, invoices, balances and coach pay are identical to before.
 - [ ] Notice just before, exactly at and just after the deadline gives free, free and charged.
 - [ ] Every free case in step 5 is tested, and each test fails without the change.
