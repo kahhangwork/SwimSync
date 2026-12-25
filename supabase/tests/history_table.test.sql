@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(68);
+SELECT plan(74);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -68,19 +68,23 @@ SELECT pg_temp.make_user(16, 'Platform Only', 'platform_admin');
 SELECT pg_temp.as_user(10);
 SELECT create_role(label, jsonb_build_object(
   'operations', ops, 'packages', packages, 'profile', 'none', 'admins', 'none',
-  'pricing', 'none', 'billing', 'none', 'wages', wages, 'accounting', 'none'
+  'pricing', 'none', 'billing', billing, 'wages', wages, 'accounting', 'none'
 ))
 FROM (VALUES
-  ('History None', 'none', 'none', 'none'),
-  ('History View', 'view', 'none', 'none'),
-  ('History Edit', 'edit', 'none', 'none'),
-  ('History Pay', 'view', 'none', 'view')
-) AS r(label, ops, packages, wages);
+  ('History None', 'none', 'none', 'none', 'none'),
+  ('History View', 'view', 'none', 'none', 'none'),
+  ('History Edit', 'edit', 'none', 'none', 'none'),
+  ('History Pay', 'view', 'none', 'view', 'none'),
+  ('History Packages', 'view', 'view', 'none', 'none'),
+  ('History Billing', 'view', 'none', 'none', 'view')
+) AS r(label, ops, packages, wages, billing);
 
 SELECT pg_temp.make_user(17, 'None A', 'tenant_admin', 1, 'History None');
 SELECT pg_temp.make_user(18, 'View A', 'tenant_admin', 1, 'History View');
 SELECT pg_temp.make_user(19, 'Edit A', 'tenant_admin', 1, 'History Edit');
 SELECT pg_temp.make_user(20, 'Pay A', 'tenant_admin', 1, 'History Pay');
+SELECT pg_temp.make_user(21, 'Packages A', 'tenant_admin', 1, 'History Packages');
+SELECT pg_temp.make_user(22, 'Billing A', 'tenant_admin', 1, 'History Billing');
 
 SELECT set_config('request.jwt.claims', '{}', true);
 
@@ -205,6 +209,22 @@ SELECT pg_temp.as_user(10);
 SELECT is(pg_temp.rain(),'1 t t 1 10','and so does the owner');
 SELECT pg_temp.as_user(18);
 SELECT is(pg_temp.rain(),'0 f f 0 9','a role without Wages does not, on the page, in its filters or counts, or directly');
+RESET ROLE;
+INSERT INTO audit_log (id,tenant_id,actor_id,action,entity_type,entity_id,old_value,new_value,created_at) VALUES
+ (pg_temp.sid(3031),pg_temp.sid(1),pg_temp.sid(10),'package_refund','parent_package',pg_temp.sid(3030),NULL,'{"amount":311.11}',app_now()),
+ (pg_temp.sid(3032),pg_temp.sid(1),pg_temp.sid(10),'package_refund_reversed','parent_package',pg_temp.sid(3030),'{"amount":311.11}',NULL,app_now()),
+ (pg_temp.sid(3033),pg_temp.sid(1),pg_temp.sid(10),'package_carried_over','parent_package',pg_temp.sid(3030),NULL,'{"rate_per_lesson":311.11}',app_now()),
+ (pg_temp.sid(3034),pg_temp.sid(1),pg_temp.sid(10),'package_child_reassigned','parent_package',pg_temp.sid(3030),'{"student_id":1}','{"student_id":2}',app_now());
+CREATE FUNCTION pg_temp.money(n integer) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.as_user(n);
+  SELECT concat_ws(' ',history_table(pg_temp.q('{"search":"311.11"}'))->>'total',(history_table(pg_temp.q())::text ~ '311'),
+    (history_table(pg_temp.q(),'change')::text ~ 'rate_per_lesson|amount'),(SELECT count(*) FROM audit_log WHERE entity_id=pg_temp.sid(3030)))
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.money(integer) TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.money(n),want,who||': package refunds and prices in the history')
+FROM (VALUES (10,'Owner','3 t t 4'),(21,'Packages View','3 t t 4'),(22,'Billing View','3 t t 4'),
+  (18,'Operations View','0 f f 1'),(19,'Operations Edit','0 f f 1'),(20,'Wages View','0 f f 1')) v(n,who,want);
 SELECT pg_temp.as_user(12);
 SELECT pg_temp.denied('Coach');
 SELECT pg_temp.as_user(13);

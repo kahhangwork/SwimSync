@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(19);
+SELECT plan(28);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE f AS
@@ -231,6 +231,56 @@ SELECT is(
 SELECT is(
   (SELECT count(*) FROM unbilled_sealed_lessons('84777777-0000-0000-0000-000000000001'))::int,
   3, 'the report is back to three lines after the reversal');
+
+RESET ROLE;
+CREATE FUNCTION pg_temp.settle(p_through date) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
+  VALUES ('84777777-0000-0000-0000-000000000001','84500000-0000-0000-0000-000000000002', p_through, 'written_off', NULL, '84100000-0000-0000-0000-0000000000a1')
+$$;
+CREATE FUNCTION pg_temp.mark(p_session text, p_status attendance_status) RETURNS void LANGUAGE sql AS $$
+  UPDATE attendance SET status = p_status
+   WHERE student_id = '84500000-0000-0000-0000-000000000002' AND lesson_session_id = ('84400000-0000-0000-0000-0000000000' || p_session)::uuid
+$$;
+CREATE FUNCTION pg_temp.listed() RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce(string_agg(concat_ws(' ', billing_month, lessons, earliest_session_date, latest_session_date), ', ' ORDER BY billing_month), 'none')
+    FROM unbilled_sealed_lessons('84777777-0000-0000-0000-000000000001') WHERE student_id = '84500000-0000-0000-0000-000000000002'
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.settle(date), pg_temp.listed() TO authenticated;
+SET LOCAL ROLE authenticated;
+
+SELECT pg_temp.settle('2026-08-15');
+SELECT is(pg_temp.listed(), 'none', 'an admin settles both lessons');
+RESET ROLE;
+SELECT pg_temp.mark('0a', 'present');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'an EARLIER lesson marked Present after the settlement is listed for the admin to decide');
+RESET ROLE;
+SELECT pg_temp.mark('0b', 'absent');
+SELECT pg_temp.mark('0b', 'present');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'a settled lesson marked again stays settled');
+SELECT pg_temp.settle('2026-08-01');
+SELECT is(pg_temp.listed(), 'none', 'settling the listed lesson clears it');
+
+RESET ROLE;
+INSERT INTO lesson_sessions (id, class_id, session_date, start_time, end_time) VALUES
+  ('84400000-0000-0000-0000-000000000010','84777777-1111-0000-0000-000000000001','2026-07-25','10:00','11:00'),
+  ('84400000-0000-0000-0000-000000000011','84777777-1111-0000-0000-000000000001','2026-06-27','10:00','11:00');
+INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued) VALUES ('2026-07','84777777-0000-0000-0000-000000000001',0);
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
+  ('84400000-0000-0000-0000-000000000010','84500000-0000-0000-0000-000000000002','present','84100000-0000-0000-0000-0000000000c1'),
+  ('84400000-0000-0000-0000-000000000011','84500000-0000-0000-0000-000000000002','present','84100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-07 1 2026-07-25 2026-07-25', 'a lesson added to an earlier billed month is listed too');
+SELECT pg_temp.settle('2026-08-15');
+SELECT is(pg_temp.listed(), '2026-07 1 2026-07-25 2026-07-25', 'settling August does not clear July''s line without a word');
+RESET ROLE;
+INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued) VALUES ('2026-06','84777777-0000-0000-0000-000000000001',0);
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-07 1 2026-07-25 2026-07-25', 'a lesson in a month still open when it was settled stays settled once that month is billed');
+SELECT pg_temp.settle('2026-07-25');
+SELECT is(pg_temp.listed(), 'none', 'and July is settled by its own line');
+SELECT throws_ok('SELECT * FROM private.settlement_lessons', '42501', NULL, 'nobody reads or changes which lessons a settlement covers');
 
 SELECT * FROM finish();
 ROLLBACK;
