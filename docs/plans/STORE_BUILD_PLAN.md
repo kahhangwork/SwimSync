@@ -7,7 +7,7 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
 **Timing:** account deletion and the rename touch frozen billing files. They can't go live from 1 January until December is billed and you delete `scripts/billing-freeze.txt`. Building and local testing can happen before that.
 
 ## Decided with you
-- Keep invoices, credits, payments, packages and the attendance behind them, with names. Erase everything else.
+- Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
 - No account is deleted while money is owed, apart from the time limit below. The app saves the request and finishes it once nothing is owed.
 - The request ends the child's classes that day and tells the school.
 - Unused package lessons or credit don't stop the deletion. The app states only the facts: "Mia has 4 package lessons left. You have S$20.00 in credit. Please contact your school or coach about these." It never mentions refunds. The school gets the same numbers and decides.
@@ -49,6 +49,7 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
 7. Write the privacy policy and publish it at a permanent address, linked from the app. **[ONLY YOU]** Approve the wording and choose the contact email.
    - ⚠ RISK 4, step: say what is kept, why, and for how long. Include the wait for unpaid bills, the 125-day limit, and emails held by the email company.
    - ⚠ RISK 4, step: read it again against step 9 as built, before releasing.
+   - Drafted, not published. The draft is kept privately, not in this public project. What is left is in the BACKLOG, under *Show the privacy policy*.
 8. Plan the rename separately, then change the name in the app, admin site, guides and emails. Old web addresses keep working.
    - ⚠ RISK 7, step: that plan covers the allowed addresses in `public-invoice` and `public-package`. A git push doesn't deploy those.
    - ⚠ RISK 7, pass/fail: before the first store upload, the built app shows "SwimSync" nowhere except the address `swimsync.sg`.
