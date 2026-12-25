@@ -59,20 +59,15 @@ Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### Waiting for your decision
-
-Each needs an answer before any code: *Amounts some admins can still see*, *Admin buttons that act without asking* and the first point of *Rare billing cases left after batches 3 to 5*.
-
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-1. *Switch on the coach question* (**S**), once the user picks the date.
-2. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
-3. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
-4. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-5. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), the full version in *Show the privacy policy, and accept it to sign up* (**M**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
-   emails are written once. Deleting an account needs a migration, so it waits for item 2. The full policy describes deleting an account, so it follows it. The short policy and the accept step can go sooner.
+1. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
+2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
+3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+4. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), the full version in *Show the privacy policy, and accept it to sign up* (**M**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
+   emails are written once. Deleting an account needs a migration, so it waits for item 1. The full policy describes deleting an account, so it follows it. The short policy and the accept step can go sooner.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -217,14 +212,6 @@ order. This replaces the rule settled earlier the same day.
 
 **Left:** the second review, then the engine and browser tests with its migration on the local database. Release only after December is billed: the plan on that branch has the checklist. It has one migration, `20261226000900`,
 so no other migration may take that number.
-
-### Switch on the coach question — **S** `[2026-12-25]`
-Ask coaches "Were you there for this lesson?" when no child came or it rained. It is built and switched off (PRD §7.13).
-
-**To do:** the user picks one start date for all schools, best the first day of a month. Then land the branch `feat/coach-question-on` (settings and guide wording) with one migration that sets
-`coach_question_from` in `app_settings` to that date.
-
-**Watch:** from that date, a coach's pay can't be marked as paid while one of their lessons that month has no answer. Lessons before it keep the old rain rule. Tell coaches first.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
@@ -416,33 +403,16 @@ Role changes in another session require a refresh for updated controls. Server p
 ### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
 None was seen happening. Each was found by reading the code.
 
-1. **An earlier lesson changed to Present after a settlement** (*Paid outside* or *Write off*) is never billed, because the settlement covers every lesson up to its date. **Decide first:**
-   warn the admin, or bill it.
-2. **An invoiced package lesson set to Absent and back to Present** gives the package lesson back but doesn't take it again (`handle_attendance_update`).
-3. **A lesson marked, or a day restored, in the seconds while Generate runs** is left off that invoice. It shows under *Recorded after billing*.
-4. **Restore and Generate at the same moment** can stop each other. One is refused and trying again works.
-5. **A child who moved school:** `package_candidates_for`, `package_month_funding` and `unbilled_sealed_lessons` don't check which school a settlement belongs to. The engine and Restore do.
-6. **An invoice line whose mark was deleted** during Generate is still written. No screen deletes a mark. Refusing it breaks 19 database test files that write lines without marks.
-7. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
-8. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
+1. **An invoiced package lesson set to Absent and back to Present** gives the package lesson back but doesn't take it again (`handle_attendance_update`).
+2. **A lesson marked, or a day restored, in the seconds while Generate runs** is left off that invoice. It shows under *Recorded after billing*.
+3. **Restore and Generate at the same moment** can stop each other. One is refused and trying again works.
+4. **A child who moved school:** `package_candidates_for` and `package_month_funding` don't check which school a settlement belongs to. The engine, Restore and `unbilled_sealed_lessons` do.
+5. **An invoice line whose mark was deleted** during Generate is still written. No screen deletes a mark. Refusing it breaks 19 database test files that write lines without marks.
+6. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
+7. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
    stop a disable, which works when tried again.
 
 **Why:** each could charge a family wrongly, or not at all.
-
-### Amounts some admins can still see — **S** `[2026-12-25]`
-Needs the owner's decision on each:
-
-1. Operations View shows package rates and refunds in `audit_log`, without Billing or Packages.
-2. An Operations Edit admin could link a test child to a parent login of their own, book a trial and read that class's price.
-3. Accounting View shows monthly totals, which in a very small school can equal one lesson's price.
-
-**Why:** the other ways to learn a class price without Pricing are closed.
-
-### Admin buttons that act without asking — **S** `[2026-12-25]`
-*Generate a new code* (`JoinCodeCard.tsx`), *Deactivate* (`AdminsTable.tsx`), *Mark paid* and *Confirm payment* (`InvoiceTable.tsx`), and coach pay's *Mark paid* (`PayrollCard.tsx`) act
-on one press. WhatsApp reminders also include parents who already said they paid (`useInvoiceList.ts`). **Decide first:** which of them should ask.
-
-**Why:** a slip of the finger changes money or access.
 
 ### Attendance Log CSV by student and lesson — **M** `[2026-12-20]`
 Export one row per student per lesson, preserving the Attendance Log filters. Identify students
@@ -481,11 +451,6 @@ The guide website is live and always describes the current version.
 **Why:** a school that wants to know what changed, or how a screen used to work, has nowhere to look.
 
 **Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
-
-### Retake the guide picture of a class price change — **S** `[2026-12-25]`
-`price-change.webp` in *Change a class's price, coach or length* was taken before v1.4.3, which gave Edit Class a start date for length changes.
-
-**Why:** a picture that differs from the screen makes an admin doubt the steps.
 
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
@@ -689,6 +654,8 @@ Kept so the reasoning doesn't get re-litigated.
 | **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |
 | **A standalone "collect now" charge** for a family's pending debit | Rejected 2026-08-23 while building the write-off. It forced a `kind` on invoices and an engine change, and still only produced an invoice to chase. The debit folds into the next invoice, or is written off |
+| **Billing an earlier lesson by itself after a settlement** | Refused 2026-12-25 with the user. The family may already have paid in cash. It is listed for the admin to decide |
+| **Closing the last two ways to work out a price without Pricing**: a test child linked to an admin's own parent login, and Accounting totals in a very small school | Accepted 2026-12-25 with the user. The first takes deliberate effort, and the second is what Accounting access is for |
 | **An in-app payment gateway** (card/PayNow inside the app) | Refused 2026-12-16 with the user. It takes a cut of every payment, while PayNow QR is free and the stack is deliberately $0. A statement import (*Automatic PayNow payment detection*) gets much of the benefit without the fee. **Revisit if** a paying business asks for it. |
 | **Large-month invoice emails** (send them outside the Generate request: stop at Resend's daily-quota 429, background sends, a scheduled drain, an "N not yet emailed" count) | Dropped 2026-11-19 by the user: *"I think the sending of the email is low value. I don't think my parents even check their email"* — WhatsApp reminders and push (after *Native store builds*) are worth more. Instead a project-wide off switch shipped: the `INVOICE_EMAILS=off` Edge secret skips both invoice-email passes on Generate (PRD §7.7, `INVOICE_RUNBOOK.md`). Nothing was ever lost or doubled; the runbook's *A big month* is still the manual path. **Revisit if** invoice emails are switched back on for a business with ~100+ invoices a month; the filed design (three ceilings, options cheapest-first, *do not change claim → send → settle*) is in git history of this file before 2026-11-19. |
 | **Mark Attendance highlighting Schedule when opened from Schedule** (a second attendance route under Schedule, or lifting attendance above the tabs) | Refused 2026-11-18 with the user, after checking it on the local app. The attendance screen and the roster belong to a class, so the **Classes** highlight is the honest reading. Every exit returns to where the coach came in: a past/today lesson from Schedule → attendance → Schedule; a future lesson from Schedule → roster → Schedule; roster → Mark Attendance → roster (`exitHref.ts`, `DaySection.tsx`). A second route would also need a second copy of the Classes tab-press unwind (§7.80, three approaches silently did nothing). **Revisit if** a coach is actually confused by the highlight. |

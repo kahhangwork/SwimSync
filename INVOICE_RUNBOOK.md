@@ -168,7 +168,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
   the app (`swimsync.sg`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:
-  Invoices → find the row → **Mark paid**. This stamps the paid time. The button follows the status: a family who
+  Invoices → find the row → **Mark paid**, check the name and amount, then press **Payment received**. This stamps the paid time. The button follows the status: a family who
   says they paid shows **Confirm payment**, and an overdue one shows **Send reminder**, with **Mark paid** in the row's **…**.
 - **Due dates are set at generation** *(2026-11-12)*: generated date + **Days to pay**
   (Settings → Invoices and PayNow, default 14). The email says "Please pay by …"; the day after, an
@@ -328,7 +328,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
 **After generating (since 2026-08-02, PRD §7.21):** every invoice carries an
 `INV-YYYY-NNNN` reference and a public payment link automatically. To chase payment,
 use the **WhatsApp** button on each outstanding row (opens a pre-filled chat — you
-still press Send) or the **WhatsApp reminders** queue to work down all of them. When a
+still press Send) or the **WhatsApp reminders** queue to work down all of them. The queue leaves out parents who say they have paid. When a
 parent taps *"I've paid"*, the row shows *"parent says paid"* and the **Claimed**
 filter collects those rows — check your bank (the reference identifies the transfer),
 then **Confirm payment**. First time only: enter your PayNow mobile/UEN on Settings → Invoices and PayNow

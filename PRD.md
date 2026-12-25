@@ -290,7 +290,7 @@ class list, levels, locations, coach names — stays readable to all, and so doe
 lesson** *(2026-10-05)*: an operations role sees the teaching coach on the Calendar, the lesson page and
 the Attendance page without any pricing access — the coach comes through a read that never carries the
 price (`class_coach_terms`). *(implemented 2026-12-23)* A role with Pricing at None sees no class price: Classes has no
-Rate column, filter or field, and Change history leaves the price out. With Operations Edit it can still edit a class, and
+Rate column, filter or field, and Change history leaves the price out. Package refunds and package prices in Change history need View on Billing or Packages. With Operations Edit it can still edit a class, and
 the price stays as it was. A class it creates starts at S$0. The form says someone with Pricing access must set the price
 before the first lesson. The price can start from an earlier lesson (§7.3), and billing stops while a lesson is still priced S$0 (§7.7). Because every page shows
 student and class names, **a role with any access must hold Operations at least View**.
@@ -319,7 +319,7 @@ marking their classes — is untouched by roles.
 
 The owner can never be deactivated or deleted, by anyone.
 
-**Deactivation and deletion touch only the admin role.** An admin who is also a coach
+**Deactivation and deletion touch only the admin role**, and both ask first. An admin who is also a coach
 keeps coaching when deactivated (their classes, attendance and coach app are untouched;
 they see an "access suspended" notice on the admin panel), and their "delete" is a
 demotion to coach — profile, history and coaches record all survive. A **pure** admin is
@@ -2022,7 +2022,7 @@ SwimSync shall provide a simple web panel for superadmin operations.
 - View dedicated **No class yet** listing
 - Assign unassigned children to coaches/classes
 - *(implemented)* Set the business name and regenerate its **join code** on **Business profile** (Settings → Business profile,
-  2026-12-19). **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
+  2026-12-19). A new code asks first, because the old one stops working at once *(2026-12-25)*. **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
 - *(implemented 2026-12-22)* **Settings → Setup checklist** lists the six required steps (business name, locations, class types, coaches,
   classes, PayNow) and four optional ones, says what already exists, and links each to its page. A step the role can't open has no link. PayNow
   counts as done with a UEN, a mobile number or a QR image. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
@@ -2083,7 +2083,7 @@ nobody has touched, and there was no backfill.
   next payout, leaving the paid record intact (§7.13's draft/freeze model, unchanged).
 
 **A lesson marked after its month was paid is paid in the next payroll**, once, to whoever taught it *(2026-12-25)*. If its coach changes afterwards, the first coach's payment is taken
-back. *Mark paid* is refused if the pay was calculated again since the page loaded. **A disabled coach** can't be picked for a class, shadow one, or cover a lesson after the day they were
+back. *Mark paid* asks first, with the coach, amount and month, and is refused if the pay was calculated again since the page loaded. **A disabled coach** can't be picked for a class, shadow one, or cover a lesson after the day they were
 disabled.
 
 **A class's own coach cannot also shadow it** *(2026-08-12)*. That includes days they taught it before it changed coach *(2026-12-25)*. They are its main coach by the
@@ -2149,9 +2149,9 @@ A **free trial counts as attendance** here even though nobody was billed for it:
 coach still taught the lesson, and paying only for billable statuses would dock them for
 the business's own marketing.
 
-#### Asking the coach when no child came *(implemented 2026-12-25, switched off for every school)*
+#### Asking the coach when no child came *(implemented 2026-12-25, from 1 January 2027 for every school)*
 
-One start date turns this on for all businesses. For lessons from that date, when every child was absent or it rained, the coach's Today asks "Were you there for this lesson?",
+One start date, 1 January 2027, turns this on for all businesses. For lessons from that date, when every child was absent or it rained, the coach's Today asks "Were you there for this lesson?",
 once the lesson has started. **Yes** pays and **No** doesn't, and this replaces the rain and absent rows above. Nothing is asked when the coach or the business cancelled, or when an
 admin already decided that lesson.
 
@@ -2961,8 +2961,9 @@ count and date range. The **Invoices tab and the Billing section carry a count b
 lines exist, because the report only renders on a page an admin who is not billing may
 not visit for weeks. Each line persists until the admin records what happened to the
 money, using the same settlement instrument as above (*paid outside SwimSync* with the
-amount, or *write off*); a settlement is dated at the line's **latest lesson**, so a
-lesson backdated in later reports again and is decided deliberately. The report is a
+amount, or *write off*). *(implemented 2026-12-25)* A settlement covers only the lessons it settled: those in that line,
+and earlier ones in months not billed yet. An earlier lesson marked Present or added later is listed again and decided
+deliberately, never billed by itself. Settling one month doesn't clear another month's line. The report is a
 database function (`unbilled_sealed_lessons`), deliberately **counts and dates only** —
 pricing lives in the billing engine, and a second implementation could silently disagree
 with it. There is deliberately **no bulk settle**, mirroring the modal above.
@@ -3316,14 +3317,15 @@ directly, and no gateway takes a percentage. What the product supplies is
   that press is WhatsApp's anti-spam boundary, and the product never automates past it
   (unofficial bridges risk banning the coach's own number; one-click bulk is the
   Cloud API backlog item). A **WhatsApp reminders** queue works down every unpaid
-  invoice: never-contacted parents first, then oldest stamp; each click opens the next
+  invoice, except where the parent says they paid *(2026-12-25)*: never-contacted parents first, then oldest stamp; each click opens the next
   chat. The stamp, behind the row's ⓘ *(2026-12-19)*, deliberately reads **"chat opened"**, never "reminded" — opening a
   chat is not proof a message was sent, so rows never leave the queue until paid. A
   parent with no usable phone number is a **visible "no number" state** with an explanation, never a broken link. A **Copy link** action copies the
   invoice's public URL for any other channel (a "link copied" line confirms it). *(since
   2026-11-18 WhatsApp and Copy link sit in the row's "…" menu, and a failed Mark paid says why in that row. Since
   2026-12-23 the row's one button follows its status: **Mark paid**, **Confirm payment** when the family says they paid,
-  even if overdue, or **Send reminder** when it is overdue and has a phone number. Mark paid is then in the "…" menu.)*
+  even if overdue, or **Send reminder** when it is overdue and has a phone number. Mark paid is then in the "…" menu.
+  Since 2026-12-25 Mark paid and Confirm payment ask first, with the parent, amount and month.)*
 
 - **"I've paid" → confirm** *(Phase 3, implemented 2026-08-02; the in-app LIST surface
   added 2026-08-08)*. The parent taps **I've paid** — on the tokenized page (sessionless,

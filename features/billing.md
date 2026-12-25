@@ -65,5 +65,6 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    block; assert WHICH class is in `blocking`, not just `sealed === false`. `teardown()` in `helpers.ts` deletes
    billing rows first, bookings before classes, and by tenant: a leaked tenant is billed by every later all-tenant run.
 10. **Billing and pay go by the lesson's date, never by today's columns.** Coach pay reads `class_lengths` and `rain_pay_settings`, not the times on `lesson_sessions` (a coach can write them) or on `classes` and
-    `tenants`. `student_settlements.settled_through` is one date per child, not per lesson, and also covers lessons a package had already paid. Restore therefore asks whether the settlement was recorded after the
+    `tenants`. `private.settlement_lessons` holds the lessons each settlement covers, and *Recorded after billing* and the month card read it. The engine, Restore and missed lesson charges still read
+    `student_settlements.settled_through`, one date per child, which also covers lessons a package had already paid. Restore therefore asks whether the settlement was recorded after the
     void, and everything that reads settlements must also match the school.
