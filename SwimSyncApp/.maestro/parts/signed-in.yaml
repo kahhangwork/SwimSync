@@ -1,0 +1,13 @@
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "you@email.com|${TODAY}.*"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "${TODAY}.*"
+    timeout: 20000
+- assertNotVisible: "you@email.com"
+- takeScreenshot: opened-again
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: ".*phone-tests-coach@swimsync.test"
