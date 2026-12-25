@@ -23,7 +23,6 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
-| BATCHES_1_5_PLAN.md | IN PROGRESS — approved 2026-12-24 | [Backlog batches 1 to 5](BATCHES_1_5_PLAN.md) · small screen fixes, stronger tests, coach pay, family billing and who can see prices, in three releases |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
 | ADMIN_REDESIGN_PLAN.md | IN PROGRESS — approved 2026-12-22; 3 pull requests, one full GitHub run each. PR 1 (releases 1 and 2) live 2026-12-22 as v1.2.5, PR 2 (releases 3a and 3b) as v1.2.6, PR 3 (release 4) 2026-12-23 as v1.2.8. Release 5 live 2026-12-23 as v1.2.10. Open until December is billed | [Admin redesign](ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look. 6 releases, by 2026-12-30 where they touch billing pages |
@@ -32,8 +31,8 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 | TEST_AUDIT_DATABASE.md | IN PROGRESS — approved fixes live 2026-12-23. Left: section 4, not approved | [Database test audit](TEST_AUDIT_DATABASE.md) · which of the 3,543 pgTAP tests can't fail or repeat another, and which permission rules nothing tests |
 | TEST_AUDIT_ENGINE_BROWSER.md | DONE — reported 2026-12-23; most fixes merged 2026-12-24, the rest are in BACKLOG | [Engine and browser test audit](TEST_AUDIT_ENGINE_BROWSER.md) · which breaks the 389 billing and email tests and the 82 browser drivers miss |
 | WAVE17_B1_PACKAGE_EXPIRY_PLAN.md | DONE 2026-12-22 (v1.2.2 to v1.2.4), nightly green; kept here while the B2 plan cites it | [Wave 17 B1](WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) · Extend fixes, then packages with no end date, switched off until B2 |
-| WAVE17_B2_ABSENCE_CHARGES_PLAN.md | IN PROGRESS — approved 2026-12-22, built 2026-12-25, switched off, on local `main`, not released | [Wave 17 B2](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) · absence notice, charging for missed lessons, and selling packages with no end date. 4 releases |
-| REFERRAL_INVOICE_DISCOUNT_PLAN.md | IN PROGRESS — approved 2026-12-24, built 2026-12-25, switched off, on local `main`, not released | [Referral discount on invoices](REFERRAL_INVOICE_DISCOUNT_PLAN.md) · a friend's or referrer's discount on a monthly invoice, with its own amount |
+| WAVE17_B2_ABSENCE_CHARGES_PLAN.md | IN PROGRESS — live 2026-12-25 (v1.4.6, v1.4.7), switched off for every school. Left: which lesson pays for a miss, and the coach question's start date | [Wave 17 B2](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) · absence notice, charging for missed lessons, and selling packages with no end date. 4 releases |
+| REFERRAL_INVOICE_DISCOUNT_PLAN.md | IN PROGRESS — live 2026-12-25 (v1.4.6), switched off for every school. Left: the checks before a school switches it on | [Referral discount on invoices](REFERRAL_INVOICE_DISCOUNT_PLAN.md) · a friend's or referrer's discount on a monthly invoice, with its own amount |
 | COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the checks before billing and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2027-01-01 |
 | EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |
 | FENCE_TRIAGE.md | REFERENCE — with `FENCE_RULINGS.tsv`, read by `scripts/lib/fences.mjs` | The comment purge's fence ledger |
@@ -50,6 +49,7 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| BATCHES_1_5_PLAN.md | DONE 2026-12-25 | [Backlog batches 1 to 5](archive/BATCHES_1_5_PLAN.md) · small screen fixes, stronger tests, coach pay, family billing and who can see prices · v1.4.2 to v1.4.4 · §8.259 |
 | WAVE18_PROGRESS_PLAN.md | DONE 2026-12-24 | [Wave 18](archive/WAVE18_PROGRESS_PLAN.md) · dated grades and levels, coach updates an admin reviews, one timeline for parents · v1.3.2, v1.4.0 · §8.256 |
 | APP_REDESIGN_BUILD_PLAN.md | DONE 2026-12-24 | [App redesign](archive/APP_REDESIGN_BUILD_PLAN.md) · Expo 58, new coach app, new parent app · v1.2.17, v1.2.18, v1.3.0 · §8.254 |
 | ADMIN_NOTICE_PAYMENTS_PLAN.md | DONE 2026-12-24 | [Admin and database half](archive/ADMIN_NOTICE_PAYMENTS_PLAN.md) · parents' messages, "Not received", contact number, only admins remove a child · v1.2.18, v1.3.0 · §8.254 |

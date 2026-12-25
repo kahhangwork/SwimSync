@@ -263,7 +263,7 @@ SwimSyncApp/app/(parent)/billing/index.tsx#b97edcb809	enforced	SwimSyncApp/lib/f
 SwimSyncApp/features/billing/domain/useReferral.ts#b3513ef3ee	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"useReferral is loaded only by ReferralSection" — red on a route import of useReferral
 SwimSyncApp/features/billing/dao/billing.rpc.ts#9e65f95f2e	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no feature imports another feature" — red on @/ and relative cross-feature imports
 SwimSyncApp/features/invoice-detail/dao/invoiceDetail.rpc.ts#0c3f2674a9	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no feature imports another feature" — red on @/ and relative cross-feature imports
-SwimSyncApp/features/billing/domain/referralShare.ts#3d54120661	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no Share.share and no expo-clipboard" — red on Share.share(
+SwimSyncApp/features/billing/domain/referralShare.ts#3d54120661	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"sharing uses the web APIs: no Share.share" — red on Share.share(
 SwimSyncApp/features/coach-settings/domain/useCoachSettings.ts#ec477dc97d	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"Alert.alert appears only inside platform-branched helpers" — red on Alert.alert in roster
 SwimSyncApp/features/mark-attendance/domain/useSaveAttendance.ts#daee841c7f	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"handleSave is a plain function" — red on useCallback in the file
 SwimSyncApp/lib/creditNoteEmail.ts#018c8ae4e9	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"the save waits for the credit-note email" — red on void (not await) notifyCreditNotes

@@ -1,6 +1,6 @@
 # Build backlog batches 1–5 together, live before 1 January
 
-2026-12-24 · Approved by the user. Status in [plan index](README.md). The order of the batches is in [BACKLOG](../../BACKLOG.md#build-order).
+2026-12-24 · Approved by the user. Status in [plan index](../README.md). What was left out is in [BACKLOG](../../../BACKLOG.md).
 
 **How:** this session coordinates 4 agents, each in its own worktree with its own throwaway copy of the local database. Only this session puts database changes on `main`, one at a time. GitHub checks everything together before each release.
 

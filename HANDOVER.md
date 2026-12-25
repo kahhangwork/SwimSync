@@ -1,6 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.4.1 is live. A billing fix is on local `main`, not released** (§9). Next: release it by 30 Dec, the full run on 31 Dec, then bill December from 1 Jan._
+_Last updated: 2026-12-25 — **v1.4.7 is live, and nothing waits for a release.** Missed lesson charges, referral discounts on monthly invoices and the coach question are live but
+switched off for every school. Next: the full run on 31 Dec, then bill December from 1 Jan (§9)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -164,6 +165,7 @@ first-firing trigger is what to watch for.
   family's marked lesson / first `Void lessons` / first offer.
   **Single-child packages (§8.146): 0 one-child products** — D11, Change child, per-child renewal rows and PK001's
   per-child count have fired only locally. First firing: a product flip.
+- **Missed lesson charges, packages with no end date, referral discounts on monthly invoices, the coach question** (§8.259) — **0 schools have any switched on**. First firing: the first school that does.
 - **Billing a month LATE** — no late month billed, so `markable_floor`'s reopened window is unused
   insurance, shipped ahead of its own trigger.
 - **Retired classes** — **0** inactive classes on prod (re-confirmed 2026-08-10); none retired on real data.
@@ -343,20 +345,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.259 (2026-12-25) — Six releases in one day
+
+**v1.4.2 to v1.4.7 are live** ([Deployment #195–200](docs/DEPLOYMENT.md)): backlog batches 1 to 5, the phone QR and birthday picker, then missed lesson charges, referral discounts on monthly invoices and the
+coach question. The last three are switched off for every school. Three sessions built them, and this one reviewed and released them.
+**Held once:** the first version of v1.4.6 would have let every school sell packages with no end date. Reviewers found it before anything went live.
+**Parked:** some later changes give a missed lesson the wrong charge. Three rewrites failed review, so the live rule stays, switched off. **The user chose not to block the switch** (BACKLOG, *Fix which lesson pays for a
+missed lesson*).
+**Not checked:** nobody has opened the new screens signed in to the live sites, and no full browser run covers v1.4.6 or v1.4.7.
+
 ## 8.258 (2026-12-24) — A price saved while invoices are being made
 
-**Built, on local `main` as `e7a5a490`, not released.** A family whose class price changed during the run is left out, and the next Generate bills the new price (PRD §7.7).
-Reproduced first with two database sessions. Reviewed by Codex and a separate verifier. The rollback and the old engine on the new database were both tested (ARCHITECTURE §6).
-On production, read-only: the live function is the one this replaces, and no other migration is waiting.
-**Left as is:** three older ways to change a price after its invoice is written, a rare deadlock with *Disable coach*, and a 1,000-row limit on price reads. All three are in `BACKLOG.md`.
-**Not checked:** GitHub's checks have not run on it. No browser test was run, because no app screen changed.
-
-## 8.257 (2026-12-24) — Help opens the guides
-
-**v1.4.1 is live** ([Deployment #194](docs/DEPLOYMENT.md)): Help on the parent's Account tab, the coach's Me tab and the admin menu (PRD §14). The child record guide mentions progress.
-Findings left on the `admin-wording` worktree's list are filed in `BACKLOG.md`: a trial correction that changes no money, and old names in admin messages.
-**Left as is:** if a browser blocks the new tab in the parent or coach app, no message shows. The app can't tell.
-**Not checked:** nobody has pressed Help while signed in to the live sites.
+**Live since v1.4.2** (#195). A family whose class price changed during the run is left out, and the next Generate bills the new price (PRD §7.7).
+Reproduced first with two database sessions, and reviewed by Codex and a separate verifier (ARCHITECTURE §6).
+Batches 3 to 5 then changed the same code, so read *Rare billing cases left after batches 3 to 5* in `BACKLOG.md` for what is open.
 
 ## 9. Next steps (pick with the user)
 
@@ -370,7 +372,7 @@ Findings left on the `admin-wording` worktree's list are filed in `BACKLOG.md`: 
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.0.** [51574175449](https://github.com/kahhangwork/SwimSync/actions/runs/51574175449) on `85e42fcc`: 88 of 88 passed, 2026-12-24. v1.4.1 (`a5df62ab`) went live after it with five chosen tests, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
+**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 and v1.4.7 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -383,21 +385,20 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **By 30 December:** release what is waiting on local `main`, on the user's word.
-2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+2. **The user, before any code:** the date the coach question starts, and the three decisions at the top of the BACKLOG build order.
 3. **The user, any time:** open the new screens on the live site, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
-A push before the 31 December run is fine, after it nothing goes live.
+Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. The small items are *Retake the guide picture of a class price change* and *Compare bills before and after a release in one command*.
 
-1. **Built, not released:** a price saved while invoices are being made (PRD §7.7). It is on local `main` only (`e7a5a490`). The user said on 24 December not to deploy yet, and will do other fixes in new sessions first. **It ships with whatever goes out next, by 30 December.** It needs the user's word, then `/deploy`: migration `20261224001000`, then the engine, then the apps. Either order of the first two is safe. Until it is live, don't change prices while Generate runs.
+### Missed lesson charges · live, switched off
 
-### Wave 17 · B1 is finished, B2 is planned
-
-Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
-The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. Its notices are live since v1.3.0, without charging. **Do not build the rest** until December is billed,
-and the user has deleted `scripts/billing-freeze.txt`. The admin redesign it also waited for is live. B3 follows B2.
+⚠ **Keep Settings → Missed lessons off in every school** until *Fix which lesson pays for a missed lesson* (BACKLOG) is live. Any admin with Billing and Packages edit can switch it on. Check:
+`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix waits for December to be billed and the user to delete `scripts/billing-freeze.txt`.
+Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
+**Local branches to keep, not on GitHub:** `db/returned-lessons-rule` (the unfinished fix, its tests and design note) and `feat/coach-question-on` (switches the coach question on; its draft SQL sets the first day of next month, so change it to the user's date).
 
 ### Admin redesign · all five releases are live
 
@@ -412,11 +413,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commit on a billing path is `a5df62ab` (v1.4.1, two screen files of the parent app). The 24 December full run was on `85e42fcc` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commit on a billing path is `e49c6804` (v1.4.7). The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is v1.4.1's. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The engine last changed in v1.4.7 (v55). With every new setting off, one test month gave the same bills as v1.4.5. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v55. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -435,7 +436,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 252 migrations through `20261224000900` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 281 migrations through `20261226000800` verified on 2026-12-25. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted
@@ -484,8 +485,4 @@ stays off. This is a "not yet", not a refusal — it parks the three scheduled-r
 it on later: a blocked month becomes a *silent stall* rather than a button that refuses, and the
 block-notification email **has still never fired in production**.
 
-**Dormant but live, so don't rediscover them as bugs:** prepaid packages (Admin → Packages; 0 on prod since the
-Little Orcas reset, 2026-12-17),
-business provisioning (Platform → New business — creating one is immediate and its join code
-works straight away, and there is deliberately no delete button), trial bookings, and parent
-claiming. Each does nothing until first used.
+**Business provisioning** (Platform → New business): creating one is immediate, its join code works straight away, and there is deliberately no delete button. Other dormant areas are in §3.

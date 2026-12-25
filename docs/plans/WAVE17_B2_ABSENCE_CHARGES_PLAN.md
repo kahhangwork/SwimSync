@@ -1,6 +1,6 @@
 # Wave 17 B2: absence notice and charging for missed lessons
 
-2026-12-22 · Approved by the user. **Built 2026-12-25 and on local `main`, not released.** All four releases are built, and all arrive switched off. Status in [plan index](README.md). The user releases it before 2026-12-30, ahead of the billing freeze and before December is billed (2026-12-25), together with the [referral discount](REFERRAL_INVOICE_DISCOUNT_PLAN.md).
+2026-12-22 · Approved by the user. **Live since 2026-12-25 (v1.4.6, v1.4.7), switched off for every school,** together with the [referral discount](REFERRAL_INVOICE_DISCOUNT_PLAN.md). Status in [plan index](README.md).
 
 Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22), their *Findings to build on*, and the [B2 test list](ADMIN_WAVES_16_19_PLAN.md#b2--notice-and-charging). This plan sets the order and the screens. They hold the full rules and cases.
 
@@ -74,9 +74,12 @@ Check what shipped before starting. What stays here: step 1, saying whether a no
 - Database first, then the engine, then the apps. Each on your word, followed by a nightly you approve.
 - Undo: switch the setting off, which stops new charges at once. Then revert, newest release first.
   - ⚠ Never revert the engine while a charged miss is still unbilled. The old engine ignores absences, so that charge would vanish without a warning. Bill or undo each one first, and check that none is left.
+  - ⚠ Never run the undo files once a miss has been invoiced. The old database gives no credit when that mark is corrected, because it only knows lessons that were attended.
+  - The undo files put every earlier function, trigger and permission back, but keep the new tables and columns, and who can read them, so no family's record is lost. The same migrations can't be applied again after that: to bring the feature back, write a new one. Never edit an applied migration.
 - Add the new settings page to `lib/adminNav.ts` and to the files the billing freeze covers.
 
 ## Before you switch it on
+- [ ] *Fix which lesson pays for a missed lesson* in [BACKLOG](../../BACKLOG.md) is live.
 - [ ] With the setting off, invoices, balances and coach pay are identical to before.
 - [ ] Notice just before, exactly at and just after the deadline gives free, free and charged.
 - [ ] Every free case in step 5 is tested, and each test fails without the change.

@@ -1,6 +1,6 @@
 # Referral discount on a monthly invoice
 
-2026-12-24 · Approved by the user. **Built 2026-12-25 and on local `main`, not released.** Status in [plan index](README.md). It ships together with [absence charging](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) (user, 2026-12-25).
+2026-12-24 · Approved by the user. **Live since 2026-12-25 (v1.4.6), switched off for every school.** Status in [plan index](README.md). It shipped together with [absence charging](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) (user, 2026-12-25).
 
 Friends "who joined with a code" means families who typed a parent's referral code. Joining with the school's own code never counts.
 

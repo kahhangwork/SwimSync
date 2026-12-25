@@ -469,6 +469,9 @@ the shape of the system changes:_
   a rate in place would change what a coach was owed in March because of a June decision —
   the same family as the UTC billing-month bug. Backdating a rate *does* produce back pay,
   deliberately.
+- **A MISSED LESSON HAS ONE SAVED DECISION, IN `absence_decisions`** (2026-12-25). `private.settle_absences()` writes it in the same save as the mark. The billing engine,
+  `missed_lesson_costs()` and the screens only read it. Never add `absent` to the charged statuses: that charges every absence. Saves and invoices take the school's absence lock only where charging has
+  been switched on, so other schools never wait for it.
 - **Expand / contract, and the deploy order flips with the direction.** Adding? Migrate
   first (the new UI queries the new tables). Dropping? Deploy the app first (the live app
   still reads the old columns). A `git push` deploys both web apps via Vercel; migrations
@@ -765,6 +768,10 @@ the shape of the system changes:_
 | `SwimSyncApp/features/family/` | The whole parent app since v1.3.0 (2026-12-24), one feature in place of seven. `useFamily` loads everything once, and every tab, page and popup reads it: a read that fails is an error, never S$0.00 or an empty list. `domain/` is pure, `useSheets` owns which popup is open, and the old addresses (`/billing/paynow`, `/billing/invoice/[id]`) open one |
 | `SwimSyncApp/features/progress/`, `SwimSyncAdmin/app/(admin)/progress/`, `…/settings/progress/` | Coach updates (PRD §7.15): the coach's Students tab, the school's review page, and its schedule. No screen reads the update tables: they have no grants, only functions. **Three functions return words: `student_timeline` (coach, school and the only one for parents), `progress_review_queue` and `progress_update_history` (school only).** Check all three when changing who sees what. The database alone decides who is due. `SwimSyncApp/lib/useProgressTimeline.ts` serves coach and parent; after a save call `restart()`, which clears the old timeline first, not `reload()` |
 | `SwimSyncApp/features/mark-attendance/` | The coach's Today, Week and marking screen. One marking body (`MarkingBody`) serves Today's cards and `/classes/[id]/attendance`; each runs its own `useAttendanceLoad` and the one `useSaveAttendance`, so there is no second way to save. `useLessonMarking` checks parents' messages again before a save and keeps a mark tapped for one child |
+| `SwimSyncAdmin/app/(admin)/settings/missed-lessons/`, `…/lessons/[classId]/[date]/domain/missedLessons.ts`, `SwimSyncApp/features/family/domain/missText.ts` | Missed lesson charges (PRD §7.6): the switch, undoing a charge, and what a parent is told a miss costs. The rules are in the database (§6) |
+| `SwimSyncApp/lib/qrPicture.ts` · `components/ui/DateField.tsx` | For phones: the PayNow QR drawn as a PNG without a canvas (the web keeps `toDataURL`), and the birthday field (iPhone wheel, Android calendar, web date box) |
+| `SwimSyncApp/lib/pickerDate.ts` | Turns the picker's date into a day by the **phone's own clock, on purpose**. `toSgDate()` there gives a parent in Auckland the day before |
+| `scripts/phone-tests.sh` · `scripts/lib/read-qr.swift` · `SwimSyncApp/.maestro/` | The phone tests (`docs/TESTING.md`) |
 | `SwimSyncApp/lib/timeOfDay.ts` | Time of day in Singapore. Coach-only, **not** in the `lessonDates.ts` twins. Only `nowMinutesInSg()` knows about timezones; everything comparing times takes a plain number, so it **cannot** read a clock and therefore cannot read the wrong one (§7.7) |
 | `SwimSyncAdmin/lib/tableSort.ts` | One comparison rule for all 22 admin tables. Blanks last in **both** directions, numeric-aware, weekdays in week order, stable, and ISO dates compared as text so nothing constructs a `Date` (§7.7-proof by construction) |
 | `SwimSyncAdmin/lib/csv.ts` | CSV export for the admin tables (Invoices/Credit Notes/Attendance). `toCsv` + `exportCompleteCsv`, which loads every page and refuses a partial file (§7.179). String fields get a formula-injection prefix, numbers pass through. UTF-8 BOM |

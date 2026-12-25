@@ -1906,3 +1906,18 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 194. **Help opens the guides · v1.4.1 (§8.257, 2026-12-24).** No migration and no function: 252 on production, none pending. All three sites live at `a5df62ab` through pull request #43, each served bundle holding that commit and its guide link.
     [Five chosen browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/51583649205) and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51586472771) passed. No full run: it touches `SwimSyncApp/features/family`, a billing path, so the 31 December one must cover it.
     Pages were opened signed out only.
+195. **Refused saves explained, and a bill follows the class price · v1.4.2 (§8.259, 2026-12-25).** Migration `20261224001000`, then the engine, then the sites, live at `05c56074` (#44): 253 on production.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51695828427) passed.
+196. **Coach pay by date, holidays that can be restored, and saves that stop for a newer message · v1.4.3 (§8.259, 2026-12-25).** 19 migrations, `20261225000100` to `20261225001950`: 272 on production. Then
+    `generate-invoices` v53, then the sites, live at `b6850cc8` (#45). [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51696496851) passed.
+197. **Class prices need Pricing access · v1.4.4 (§8.259, 2026-12-25).** Migration `20261225002000`, applied only once v1.4.3 was served, because the old screens read the price directly. Live at `845cc995` (#46), 273 on
+    production. `authenticated` and `anon` can't read `classes.price_per_lesson`; `anon`'s grants are otherwise unchanged. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51697325671) passed.
+198. **PayNow QR and birthday picker for phones · v1.4.5 (§8.259, 2026-12-25).** App only, live at `e24a9b1b` (#47). [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51697371577) passed. The [full browser run](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on this commit
+    passed 85 of 85. All 21 migrations of #195 to #197 were first undone and applied again on a copy. Production's totals were the same before and after.
+199. **Missed lesson charges, referral discounts on monthly invoices and the coach question, all switched off · v1.4.6 (§8.259, 2026-12-25).** Eight migrations, `20261226000100` to `20261226000800`: 281 on production, none
+    pending. Then `generate-invoices` v54, `credit-note-emails` v12 and `package-emails` v15, then the sites, live at `608ed5e5` (#48). The first version was held: packages with no end date were not switched off.
+    One test month billed on the live code and on this one gave the same invoices, credits, coach pay, Accounting and emails. After it, 395 functions matched the tested ones by hash, `anon` got nothing new, and no
+    school had a new setting on. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51708490538) passed. `scripts/release.mjs` also names `public-invoice` and `public-package`: they import changed types only, and their built code was identical, so they were not redeployed.
+200. **One school's unreadable records no longer stop the others · v1.4.7 (§8.259, 2026-12-25).** No migration. `generate-invoices` v55 and `package-emails` v16, then the sites, live at `4651cc6a` (#49). The new text was found in both
+    functions' downloaded source. The same test month gave the same bills. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51733500724) passed. No full browser run covers v1.4.6 or v1.4.7: both touch billing paths, so the 31 December one must.
+    Signed-in pages were not opened on production for #195 to #200.

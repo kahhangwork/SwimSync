@@ -2361,3 +2361,10 @@ All three in CI; every case was red on the code before its fix.
   in the phone's own picker and reads the birthday back from the database, in any `--zone` (on 25 December the iPhone app was seen running 13 hours ahead for Auckland; the script itself does not check that). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
 - **Not covered on a phone:** the coach's screens, and "I've paid". A real store build is not covered either: Expo Go asks for photo access under its own name.
 - **Unit:** `PhonePay.test.tsx` and `DateField.test.tsx` run as iPhone, Android and web. `lib/qrPicture.test.ts` unpacks the drawn QR and compares every square with the QR library's.
+
+### 2026-12-25 — missed lessons, referral discounts and the coach question (§8.259)
+
+- **pgTAP:** `absence_charging` (who is charged, and by what), `referral_invoices`, `coach_question`. Each switches its setting on for its own school. So do `package_no_expiry`, `package_no_expiry_readers` and `tenant_suspension`. The rest run with them off.
+- **Over HTTP, in CI:** `missed_lesson_race`, `referral_reward_race` and `presence_payroll_race` run two sessions at once. `missed_lesson_billing` takes a charged miss from the mark to the invoice and back as credit.
+- **Browser:** `verify-package-no-expiry` covers packages with no end date. No driver opens Settings → Missed lessons.
+- **Not covered:** the live rule fails 27 of the 221 tests written for its rewrite. Both are on the local branch `db/returned-lessons-rule` (BACKLOG, *Fix which lesson pays for a missed lesson*).

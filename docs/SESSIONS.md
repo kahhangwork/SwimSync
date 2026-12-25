@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.257** | 2026-12-24 | Help opens the guides, live as v1.4.1 | PRD §14 · DEPLOYMENT #194 |
 | **8.256** | 2026-12-24 | Progress updates and the guide website, live as v1.3.2, v1.3.3 and v1.4.0 | PRD §7.15 · plans/archive/WAVE18_PROGRESS_PLAN.md · DEPLOYMENT #190–193 |
 | **8.255** | 2026-12-24 | Badges count after a save, Holidays search takes a day, slow-React test run, live as v1.3.1 | PRD §5.2, §7.16 · features/worktrees.md #8 · DEPLOYMENT #189 |
 | **8.254** | 2026-12-24 | The new parent and coach apps, live as v1.2.17, v1.2.18 and v1.3.0 | PRD §7.6, §7.9, §7.11 · plans/archive/APP_REDESIGN_BUILD_PLAN.md · DEPLOYMENT #186–188 |

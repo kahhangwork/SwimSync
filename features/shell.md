@@ -8,7 +8,7 @@ push. They run on two shells: macOS bash 3.2 (and zsh for the session's own comm
 ## How to reach it
 
 - `scripts/check-*.sh`, `.claude/skills/run-ui-playwright/drivers/check-*.sh`, `scripts/lib/`.
-- All of them at once: `scripts/check-repo-invariants.sh`.
+- All of them at once: `scripts/check-repo-invariants.sh`. Run it before landing on local `main` too: a hand-picked list missed one check and put a red `main` in front of other sessions (2026-12-25).
 
 ## How to drive it
 

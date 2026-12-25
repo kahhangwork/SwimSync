@@ -1295,7 +1295,7 @@ the admin recorded as covering it (§7.13).
 
 **My pay** names a correction for an earlier month rather than quietly moving the total.
 
-#### Charging for missed lessons *(built 2026-12-25, not released, off by default)*
+#### Charging for missed lessons *(implemented 2026-12-25, off by default)*
 
 **Settings → Missed lessons** has one switch and the notice needed, 4 hours to start with. Changing either needs both Billing edit and Packages edit.
 
@@ -1622,7 +1622,7 @@ result says a class price changed. The month stays open, and pressing Generate a
 change is refused, because the lesson is already on an invoice. An attendance mark changed during a run works the same way: that family is left out, and the next run bills the new
 mark *(2026-12-25)*. What is left is in `BACKLOG.md`, *Rare billing cases left after batches 3 to 5*.
 
-#### A missed lesson and a referral discount on an invoice *(built 2026-12-25, not released, off by default)*
+#### A missed lesson and a referral discount on an invoice *(implemented 2026-12-25, off by default)*
 
 - A charged miss is a line at the lesson price, marked "Missed without notice" on the invoice and in its email. Undoing the charge after invoicing gives one credit note.
 - A miss charged in an earlier month blocks the next month until that month is billed. A miss charged after its month closed is never billed automatically.
@@ -1989,7 +1989,9 @@ does not see it at all, because the panel's own door refuses them (a disabled li
 still advertise a tool they cannot use).
 
 On phones the QR is drawn in the app, with the amount and reference filled in. **Save QR** puts it in the phone's photos and **Copy PayNow ID** copies it
-*(built 2026-12-25, not released)*. A child's birthday is chosen in the phone's own date picker, with no future dates *(the same)*.
+*(implemented 2026-12-25)*. A child's birthday is chosen in the phone's own date picker, with no future dates *(the same)*. Parents see neither until there is a store build: the
+website keeps its own QR and date box. On the phone and the web, the school's name in the QR keeps only plain letters, digits and punctuation, or is "NA" if nothing is left. An accent
+or a Chinese character used to give the QR a wrong checksum.
 
 ### 7.11 Parent Portal *(rebuilt 2026-12-24, v1.3.0)*
 
@@ -2147,7 +2149,7 @@ A **free trial counts as attendance** here even though nobody was billed for it:
 coach still taught the lesson, and paying only for billable statuses would dock them for
 the business's own marketing.
 
-#### Asking the coach when no child came *(built 2026-12-25, not released, switched off for every school)*
+#### Asking the coach when no child came *(implemented 2026-12-25, switched off for every school)*
 
 One start date turns this on for all businesses. For lessons from that date, when every child was absent or it rained, the coach's Today asks "Were you there for this lesson?",
 once the lesson has started. **Yes** pays and **No** doesn't, and this replaces the rain and absent rows above. Nothing is asked when the coach or the business cancelled, or when an
@@ -2586,7 +2588,7 @@ cash paid always equals value granted — nothing to reconcile.
   when no currently-enrolled class is covered. An unclaimed child shows no chip; they
   already carry "No parent account", and a family that doesn't exist has no payment
   method.
-- **A package can have no end date** *(built 2026-12-22; selling one built 2026-12-25, not released)*. Only while a business charges for missed lessons can an admin
+- **A package can have no end date** *(implemented 2026-12-25)*. Only while a business charges for missed lessons can an admin
   choose it in **Settings → Packages for sale**, or remove the end date of a package a family already holds. A miss without notice then uses one of its lessons (§7.6). Restore
   always puts the old date back. When charging is turned off, these packages come off sale, and families keep the ones they have or have already ordered.
   Every screen, the pay page and the confirmation email say **No end date**. It cannot be extended, gives no expiry
@@ -2715,7 +2717,7 @@ cash paid always equals value granted — nothing to reconcile.
   package. *(No cron: the "your reward expires soon" nudge and any unprompted low-balance email
   are out of scope, filed in `BACKLOG.md`. Referrals are package-only by design — monthly-billed
   families are not in scope. Full design + 16 risk mitigations: `docs/plans/archive/REFERRAL_PLAN.md`.)*
-- **Referral discounts on monthly invoices** *(built 2026-12-25, not released, off by default)*. **Settings → Referral programme** has a second switch with its own amount. Changing it needs both
+- **Referral discounts on monthly invoices** *(implemented 2026-12-25, off by default)*. **Settings → Referral programme** has a second switch with its own amount. Changing it needs both
   Billing edit and Packages edit. A friend who joined with a referral code gets one discount in total, on whichever bill comes first, even if invoices were switched on later.
   The referrer earns theirs when the school confirms the friend's first payment above S$0, and uses it on a monthly invoice only if the family has no package lessons left.
   A reward counts if it was earned, and still valid, by the last day of the billed month. Billing, Accounting, the invoice and its email show it, and Referrals names the invoice.
@@ -3897,7 +3899,7 @@ months card (§7.7). Written only by the billing engine; readable by the busines
 
 Written only by `record_absence_notice`, `withdraw_absence_notice` and `record_absence_message`.
 
-### 9.27 AbsenceDecisions, AbsenceChargeTerms and LessonPresence *(built 2026-12-25, not released, off by default)*
+### 9.27 AbsenceDecisions, AbsenceChargeTerms and LessonPresence *(implemented 2026-12-25, off by default)*
 
 - **AbsenceDecisions**: one row for each child marked absent, saved with the mark. It holds the reason (charged, or why it is free), the package used, the deadline, and who undid it. Staff-only
   columns are hidden from families.

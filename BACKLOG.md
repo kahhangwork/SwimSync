@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-24 — Open work after v1.4.1. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-25 — Open work after v1.4.7. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -55,30 +55,23 @@ theme.
 
 ### Current build order — re-ranked 2026-12-24 with the user
 
-Each batch comes before the ones that would otherwise reopen it. Coach pay comes first among the money batches because nobody has been
-paid through SwimSync yet, so there are no paid months to protect. Missed lesson charges are built on batch 4's code.
+Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### Batches 1 to 5 — built, waiting for three releases
+#### Waiting for your decision
 
-The [batches 1–5 plan](docs/plans/BATCHES_1_5_PLAN.md) holds the scope and the release order. Release 1 is the small visible fixes and the stronger tests, release 2 is
-coach pay, family billing and names, and release 3 closes class prices to logins without Pricing. Release 3 waits until release 2's apps are live. What was left out is in
-*Rare billing cases left after batches 3 to 5*, *Amounts some admins can still see* and *Admin buttons that act without asking*.
-
-#### Built, on local `main`, not released
-
-Missed lesson charges, packages with no end date, the referral discount on monthly invoices and the coach question. All arrive switched off. The user releases them before
-2026-12-30, ahead of the billing freeze. Rules: the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md).
+Each needs an answer before any code: *Amounts some admins can still see*, *Admin buttons that act without asking* and the first point of *Rare billing cases left after batches 3 to 5*.
 
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-6. *Switch on the coach question* (**S**), once the user picks the date.
-7. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*. Both use the saved charge decision, which is built.
-8. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-9. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
+1. *Switch on the coach question* (**S**), once the user picks the date.
+2. *Fix which lesson pays for a missed lesson* (**M**), before any school charges for a miss. It comes first because the next item reads the same saved decision.
+3. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
+4. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+5. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -491,6 +484,19 @@ The guide website is live and always describes the current version.
 **Why:** a school that wants to know what changed, or how a screen used to work, has nowhere to look.
 
 **Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
+
+### Retake the guide picture of a class price change — **S** `[2026-12-25]`
+`price-change.webp` in *Change a class's price, coach or length* was taken before v1.4.3, which gave Edit Class a start date for length changes.
+
+**Why:** a picture that differs from the screen makes an admin doubt the steps.
+
+### Compare bills before and after a release in one command — **S** `[2026-12-25]`
+Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
+trial, a confirmed payment, coach pay and the Accounting totals. It was used on every version of v1.4.6 and v1.4.7.
+
+**Why:** it is the only check that shows a change leaves every family's bill alone, and it isn't in the repo.
+
+**Notes:** start from `after.sh`, `post.sql` and `bench-extra-seed.patch` in `~/away-notes/batches-1-5` on the user's Mac. It resets the local database. Both halves must run on the same day, because due dates follow today's date.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
