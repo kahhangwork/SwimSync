@@ -1314,6 +1314,7 @@ the admin recorded as covering it (§7.13).
 | they pay by lesson | The lesson is billed |
 | it was a trial, or no parent is linked | Free |
 
+- **A package pays for the family's lessons in date order**, whatever order they are marked in. This holds in a business that charges for missed lessons, or once did. Every save works it out again for months that aren't closed, unless the family already has its invoice for that month. Lessons on an invoice or covered by *Paid outside* never change. Extending a package changes nothing for lessons already marked. A lesson freed by a corrected mark pays for the next lesson in order. One given back by an undo, a message in time or a voided day pays only for lessons marked after that. A message that came too late is kept and changes nothing.
 - A miss that was free because no parent was linked, it was a trial or notice came in time stays free, even if the mark is changed and changed back. If the child is
   marked absent when the lesson starts, changing the lesson time later never moves the deadline.
 - The shortest notice in force between the change and the lesson applies, and charging must be on from the deadline until the lesson starts.

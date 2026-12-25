@@ -59,11 +59,6 @@ Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### By 28 December, before December is billed
-
-*Fix which lesson pays for a missed lesson* (**M**), built and in its last tests. The user moved it here on 2026-12-25. It goes live only when they say yes. If it isn't live before the 31 December full run starts, it goes first in the list below.
-Every school must keep missed lesson charges off until it is live. The next item reads the same saved decision, so this comes first.
-
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
@@ -71,7 +66,7 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 1. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 2. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
 3. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
-   emails are written once. Deleting an account needs a migration, so it waits for the missed lesson fix. The full policy describes deleting an account, so it follows it.
+   emails are written once. The full policy describes deleting an account, so it follows it.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -194,28 +189,6 @@ and cleanup) or a per-lesson coach override. Deliberately deferred from the gues
 work: real complexity, no requester yet.
 
 ## Billing and payments
-
-### Fix which lesson pays for a missed lesson — **M** `[2026-12-25]`
-When a school charges for missed lessons, some later changes give a miss the wrong answer: free when it should be billed, billed when it should be free, or the wrong package.
-
-**Why:** charging is live and switched off. On 2026-12-25 no school had it on. Any admin who can edit Billing and Packages can switch it on in Settings. The user chose not to block that switch and to fix this later, because
-hardly anyone uses the app yet (2026-12-25). Best fixed before the first school charges for a miss.
-
-**Faults in the live version** (it fails 27 of the 221 tests written for this):
-
-- **A free miss gets billed.** It happens when the child is linked to another parent who has no package for it, when the class changes type and an earlier lesson then takes the package lesson, when a package's start date is moved to after
-  the miss, or when an older lesson was paid on its own.
-- **A lesson the school gave back is used again.** With two packages, or a one-child and a shared package, a later save uses it for an older miss. The same can happen after a day is voided and restored.
-- **A charge moves to another package.** A new class type does it. Linking the child to another parent can move the charge from the old parent's package to the new parent's.
-- **A billed miss turns free** when the class of an earlier lesson changes type.
-- **A corrected mark frees a package lesson, but the later miss stays free.** The family gains, and the lesson stays in their package.
-
-**Built 2026-12-25, not released.** It is on the local branch `db/lesson-order`, which is not on GitHub. The user chose the design: in a school that charges for missed lessons, every save works out again what pays for each
-of the family's lessons, in date order, in months that aren't closed. So the bill is the same whatever order lessons are marked in. A package lesson freed by a corrected mark is used again by itself, by the next lesson in
-order. This replaces the rule settled earlier the same day.
-
-**Left:** its last tests, the proof that a school with the setting off gets the same bills, and the browser tests. Release by 28 December, only when the user says yes: the plan on that branch has the checklist. It has one migration, `20261226000900`,
-so no other migration may take that number.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
@@ -415,6 +388,8 @@ None was seen happening. Each was found by reading the code.
 6. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
 7. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
    stop a disable, which works when tried again.
+8. **Only in a school that charges for missed lessons:** when a package is extended, or gets its end date back, around a voided day, a free miss can be charged or use a package lesson. *Undo charge* puts it right. A random test found one of
+   the two cases. Exact steps: *Accepted* and *Left out* in the [lesson order plan](docs/plans/LESSON_ORDER_PLAN.md).
 
 **Why:** each could charge a family wrongly, or not at all.
 
@@ -520,7 +495,6 @@ A parent asks to delete their account in the app or on a web page, and it finish
 - **Parts:** the button and screens, the saved request, one database rule for "nothing is owed", a daily timer (the project has none), the erasing, the school's notice, the emails, the web page and a parent guide.
 - Erase the old copies too: `audit_log`, `student_claims` and `students.provisional_contact_*` keep a child's or parent's earlier details.
 - Coaches have no button. They ask their school.
-- It needs a migration: don't start it until `db/lesson-order` is on `main`.
 
 ### Publish the full privacy policy with the store app — **S** `[2026-12-25, store build planning]`
 Replace the short policy on the website with the full one, which covers deleting an account inside the app.

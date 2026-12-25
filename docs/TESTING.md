@@ -2372,4 +2372,4 @@ All three in CI; every case was red on the code before its fix.
 - **Browser:** `verify-coach-question` (own fixture, `9b000000-`): a coach answers Yes to one lesson and No to another on Today, then the admin's pay counts only the Yes and can be marked paid. It moves `coach_question_from`
   while it runs and puts it back.
 - **Browser:** `verify-package-no-expiry` covers packages with no end date. No driver opens Settings → Missed lessons.
-- **Not covered:** the live rule fails 27 of the 221 tests written for its rewrite. Both are on the local branch `db/returned-lessons-rule` (BACKLOG, *Fix which lesson pays for a missed lesson*).
+- **Which lesson pays for a miss** was rewritten right after ([plan](plans/LESSON_ORDER_PLAN.md)). `absence_charging` tests the new rule. `docs/plans/lesson-order/compare.py` plays random histories and compares the database with a second version of the rule. CI doesn't run that one.

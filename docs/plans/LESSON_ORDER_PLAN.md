@@ -1,6 +1,6 @@
 # Which lesson pays for a missed lesson: pay in lesson order
 
-2026-12-25 · Design chosen by the user. Status in [plan index](README.md). Backlog item: *Fix which lesson pays for a missed lesson*.
+2026-12-25 · Design chosen by the user. Status in [plan index](README.md). It came from the backlog item *Fix which lesson pays for a missed lesson*.
 
 **In one line:** in a school that charges for missed lessons, or once did, every save goes down the family's lessons in date and time order and works out again what pays for each one, in months that aren't closed.
 
@@ -129,7 +129,7 @@ Tests:
 - [x] The comparison gives 0 differences, 0 wrong forecasts, with a new seed.
 - [x] `compare.py speed` prints no SLOWER.
 - [x] The undo file is rehearsed.
-- [ ] PRD §7.6 (*Charging for missed lessons*) says this, and the BACKLOG item is deleted:
+- [x] PRD §7.6 (*Charging for missed lessons*) says this, and the BACKLOG item is deleted:
 
 > **A package pays for the family's lessons in date order**, whatever order they are marked in. This holds in a business that charges for missed lessons, or once did. Every save works it out again for months that aren't closed, unless the family already has its invoice for that month. Lessons on an invoice or covered by *Paid outside* never change. Extending a package changes nothing for lessons already marked. A lesson freed by a corrected mark pays for the next lesson in order. One given back by an undo, a message in time or a voided day pays only for lessons marked after that. A message that came too late is kept and changes nothing.
 
