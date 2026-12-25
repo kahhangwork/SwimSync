@@ -311,7 +311,7 @@ SELECT is((SELECT waiting_lessons FROM package_month_funding('84777777-0000-0000
 UPDATE student_settlements SET settled_through = '2026-08-08'
  WHERE student_id = '84500000-0000-0000-0000-000000000002' AND reversed_at IS NULL;
 SELECT is(pg_temp.listed(), '2026-08 2 2026-08-01 2026-08-15', 'moving a settlement to an earlier date lists what it no longer covers');
-SELECT throws_ok('SELECT * FROM private.settlement_lessons', '42501', NULL, 'nobody reads or changes which lessons a settlement covers');
+SELECT throws_ok('SELECT * FROM private.settlement_lessons', '42501', 'permission denied for schema private', 'nobody reads or changes which lessons a settlement covers');
 
 SELECT * FROM finish();
 ROLLBACK;
