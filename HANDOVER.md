@@ -396,7 +396,7 @@ which mutate shared seed state — are in the same section.
 Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. One branch is in progress, and it may not join `main` before the user says so:
 - `db/lesson-order`, local only: the missed lesson fix, in its last tests. The user wants it live by 28 December.
 
-The small items are *A browser test for the coach question* and *Compare bills before and after a release in one command*.
+The small item is *Compare bills before and after a release in one command*.
 
 ### Missed lesson charges · live, switched off
 
