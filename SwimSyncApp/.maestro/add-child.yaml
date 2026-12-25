@@ -1,7 +1,12 @@
 appId: host.exp.exponent
 name: add a child with the date picker
 ---
-- runFlow: parts/sign-in.yaml
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      WHO: parent
+      LANDS_ON: "Finding Pat a class"
+- takeScreenshot: home
 - tapOn: "Add another child"
 - extendedWaitUntil:
     visible: "e.g. Emma Tan"
@@ -29,5 +34,8 @@ name: add a child with the date picker
     timeout: 10000
 - tapOn: "Yes, add this child"
 - extendedWaitUntil:
-    visible: "Robin Phone's profile has been created.*"
+    notVisible: "Yes, add this child"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Robin(,.*)?"
+    timeout: 30000

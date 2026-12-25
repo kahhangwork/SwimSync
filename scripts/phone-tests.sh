@@ -17,10 +17,10 @@ usage() {
   cat <<'USAGE'
 usage: scripts/phone-tests.sh android|ios [--zone <time zone>] [--my-turn] [<flow>...]
 
-Runs the flows in SwimSyncApp/.maestro (add-child, pay) in Expo Go, on an Android emulator or its own iPhone simulator.
-Adds one test family to the LOCAL database and deletes it at the end. Never resets the database.
+Runs the flows in SwimSyncApp/.maestro (add-child, pay, coach-mark, coach-week) in Expo Go, on an Android emulator or its own iPhone simulator.
+Adds one test school to the LOCAL database and deletes it at the end. Never resets the database.
 Each flow starts with Expo Go wiped: its saved sign-ins and projects on that phone are lost.
-  --zone      Sets the phone's time zone, such as Pacific/Auckland.
+  --zone      Sets the phone's time zone, such as Pacific/Auckland. another-day picks one where the date is not Singapore's now.
   --my-turn   Runs beside another database test. Say it only after agreeing with that session.
 PHONE_AVD names the Android emulator to use. Without it, the one already running is used.
 
@@ -28,6 +28,17 @@ Exit: 0 passed, 1 a test failed, 2 refused and nothing ran.
 USAGE
 }
 refuse() { echo "✗ $1" >&2; exit 2; }
+zone_on_another_day() {
+  local now="$1" z at same
+  for z in Pacific/Pago_Pago Pacific/Kiritimati; do
+    same=0
+    for at in "$now" $((now + 3600)); do
+      [[ "$(TZ=$z date -r "$at" +%F)" != "$(TZ=Asia/Singapore date -r "$at" +%F)" ]] || same=1
+    done
+    ((same)) || { echo "$z"; return; }
+  done
+  return 1
+}
 is_local() { [[ "$1" =~ ^http://(127\.0\.0\.1|localhost):54321/?$ ]]; }
 adb_try() {
   local try
@@ -50,7 +61,7 @@ done
 if [[ "${PHONE_TESTS_LOCKED:-}" != 1 && ! " $* " =~ \ (-h|--help)\  ]]; then
   PHONE_TESTS_LOCKED=1 lockf -k -s -t 0 "$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)/swimsync-phone-tests.lock" "$0" "$@"
   rc=$?
-  ((rc != 75)) || refuse "another phone test run is using the test family. Wait for it"
+  ((rc != 75)) || refuse "another phone test run is using the test school. Wait for it"
   exit "$rc"
 fi
 
@@ -59,13 +70,13 @@ while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     android|ios) phone="$1"; shift ;;
-    --zone) zone="${2:-}"; [[ "$zone" =~ ^[A-Za-z_]+(/[A-Za-z_]+)*$ && -f "/usr/share/zoneinfo/$zone" ]] || refuse "--zone takes a name such as Pacific/Auckland"; shift 2 ;;
+    --zone) zone="${2:-}"; [[ "$zone" != another-day ]] || zone="$(zone_on_another_day "$(date +%s)")" || refuse "no time zone keeps another date for the next hour. Try again after midnight in Singapore"; [[ "$zone" =~ ^[A-Za-z_]+(/[A-Za-z_]+)*$ && -f "/usr/share/zoneinfo/$zone" ]] || refuse "--zone takes a name such as Pacific/Auckland"; shift 2 ;;
     --my-turn) my_turn=1; shift ;;
     *) [[ "$1" =~ ^[a-z-]+$ && -f "$FLOWS/$1.yaml" ]] || { usage >&2; exit 2; }; flows+=("$1"); shift ;;
   esac
 done
 [[ -n "$phone" ]] || { usage >&2; exit 2; }
-((${#flows[@]})) || flows=(add-child pay)
+((${#flows[@]})) || flows=(add-child pay coach-mark coach-week)
 
 url="$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=//p' "$APP/.env" 2>/dev/null | tail -1)"
 is_local "$url" || refuse "SwimSyncApp/.env does not point at the local database, so nothing ran"
@@ -88,6 +99,10 @@ command -v maestro >/dev/null || refuse "Maestro is not installed: https://docs.
 OUT="$(mktemp -d "$(dirname "${TMPDIR:-/tmp}/x")/phone-tests.XXXXXX")"
 expo="" started="" device="" old_zone="" go="" added="" photos_before="" emulator_pid=""
 [[ "$(TZ=Asia/Singapore date +%z)" == "+0800" ]] || { echo "✗ TZ=Asia/Singapore is not +0800 here — install tzdata" >&2; exit 2; }
+[[ "$(db -c "SELECT app_today()")" == "$(TZ=Asia/Singapore date +%F)" ]] || refuse "the database is set to another date, and the phone is not. Wait for the test that changed it"
+sg_day() { TZ=Asia/Singapore LC_ALL=C date "$@"; }
+[[ "$(sg_day +%H%M)" < 2340 ]] || refuse "the date in Singapore changes during this run. Try again after midnight"
+TODAY="$(sg_day '+%A %-d %b')" WEEK_DAY="$(sg_day '+%a %-d')" YESTERDAY="$(sg_day -v-1d +%A)"
 OPENS_ON=$(($(TZ=Asia/Singapore date +%Y) - 6))
 BORN=$((OPENS_ON - 1))
 finish() {
@@ -96,7 +111,7 @@ finish() {
   [[ -z "$expo" ]] || { pkill -P "$expo" 2>/dev/null; kill "$expo" 2>/dev/null; }
   local left=0
   [[ -z "$added" ]] || left="$(db <"$FLOWS/data/teardown.sql" | tail -1)"
-  [[ "$left" == 0 ]] || { echo "✗ the test family was not deleted: run SwimSyncApp/.maestro/data/teardown.sql" >&2; rc=1; }
+  [[ "$left" == 0 ]] || { echo "✗ the test school was not deleted: run SwimSyncApp/.maestro/data/teardown.sql" >&2; rc=1; }
   if [[ "$phone" == android && -n "$device" ]]; then
     [[ -z "$old_zone" ]] || emu shell cmd alarm set-timezone "$old_zone" >/dev/null
     if [[ -n "$started" ]]; then
@@ -169,15 +184,25 @@ use_ios() {
   [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --ios' in SwimSyncApp once"
 }
 
+reaches_this_mac() { [[ "$(emu shell "toybox nc -w 2 $MAC $PORT </dev/null && echo open" | tr -d '\r')" == *open* ]]; }
+has_internet() { emu shell dumpsys connectivity | tr -d '\r' | grep -E 'NetworkAgentInfo.*VALIDATED' >/dev/null; }
+
 open_app() {
+  local keep="${1:-}"
   if [[ "$phone" == android ]]; then
-    emu shell pm clear host.exp.exponent >/dev/null
+    if [[ -n "$keep" ]]; then emu shell am force-stop host.exp.exponent || return 1; else emu shell pm clear host.exp.exponent >/dev/null; fi
     emu shell "am start -a android.intent.action.VIEW -d 'exp://$MAC:$PORT$LINK' host.exp.exponent" >/dev/null
   else
-    xcrun simctl uninstall "$device" host.exp.Exponent 2>/dev/null
-    xcrun simctl install "$device" "$go"
+    if [[ -n "$keep" ]]; then
+      xcrun simctl terminate "$device" host.exp.Exponent || return 1
+    else
+      xcrun simctl uninstall "$device" host.exp.Exponent 2>/dev/null
+      xcrun simctl install "$device" "$go"
+    fi
     if [[ -n "$zone" ]]; then export SIMCTL_CHILD_TZ="$zone"; fi
-    xcrun simctl launch "$device" host.exp.Exponent >/dev/null
+    local pid
+    pid="$(xcrun simctl launch "$device" host.exp.Exponent | sed -n 's/^host.exp.Exponent: //p')"
+    [[ -z "$zone" ]] || ps eww -o command= -p "$pid" | grep -F " TZ=$zone " >/dev/null || refuse "the iPhone app did not take the time zone $zone"
     xcrun simctl openurl "$device" "exp://$MAC:$PORT$LINK"
   fi
 }
@@ -208,6 +233,11 @@ saved_photo() {
   fi
 }
 
+run_flow() {
+  maestro --device "$device" test -e "OPENS_ON=$OPENS_ON" -e "BORN=$BORN" -e "TODAY=$TODAY" -e "WEEK_DAY=$WEEK_DAY" -e "YESTERDAY=$YESTERDAY" \
+    --test-output-dir "$OUT/$1" "$FLOWS/$2.yaml" >>"$OUT/$1.log" 2>&1
+}
+
 check_result() {
   case "$1" in
     add-child)
@@ -224,6 +254,18 @@ check_result() {
         [[ "$text" == "$PAYMENT" ]] || { echo "  ✗ the QR in $picture.png reads '${text:-nothing}'"; return 1; }
       done
       echo "  ✓ the QR on the screen and in the photos both scan: S\$88.00, INV-2026-9941" ;;
+    coach-mark)
+      local marks want
+      marks="$(db -c "SELECT string_agg(s.full_name || ' ' || a.status || ' ' || l.session_date, ', ' ORDER BY s.full_name)
+        FROM attendance a JOIN students s ON s.id = a.student_id JOIN lesson_sessions l ON l.id = a.lesson_session_id
+       WHERE s.tenant_id = 'a10e0000-0000-0000-7000-000000000001'")"
+      want="Kim Phone absent $(sg_day -v-1d +%F), Lee Phone present $(sg_day -v-1d +%F)"
+      [[ "$marks" == "$want" ]] || { echo "  ✗ wanted '$want', saved '${marks:-nothing}'"; return 1; }
+      echo "  ✓ saved $marks" ;;
+    coach-week)
+      open_app keep || { echo "  ✗ the app could not be closed"; return 1; }
+      run_flow coach-week parts/signed-out || { echo "  ✗ closed and opened again, the app did not ask the coach to sign in"; return 1; }
+      echo "  ✓ still signed out after the app was closed and opened again" ;;
   esac
 }
 
@@ -233,16 +275,20 @@ sdk="$(sed -nE 's/.*"expo": "[~^]?([0-9]+)\..*/\1/p' "$APP/package.json")"
 expo=$!
 for ((i = 0; i < 60; i++)); do curl -sf "http://127.0.0.1:$PORT/status" >/dev/null && break; sleep 1; done
 curl -sf "http://127.0.0.1:$PORT/status" >/dev/null || refuse "Expo did not start: $OUT/expo.log"
+if [[ "$phone" == android ]]; then
+  for ((i = 0; i < 30; i++)); do has_internet && break; sleep 1; done
+  for ((i = 0; i < 30; i++)); do reaches_this_mac && break; sleep 1; done
+  ((i < 30)) || refuse "the emulator cannot reach this Mac on port $PORT"
+fi
 added=1
-db <"$FLOWS/data/teardown.sql" >/dev/null && db <"$FLOWS/data/family.sql" || refuse "the test family could not be added"
+db <"$FLOWS/data/teardown.sql" >/dev/null && db <"$FLOWS/data/family.sql" || refuse "the test school could not be added"
 
 failed=0
 for flow in "${flows[@]}"; do
   echo "$phone${zone:+ in $zone}: $flow"
   photos_before="$(photos)" || { echo "  ✗ the phone's photos could not be listed"; failed=1; continue; }
   open_app
-  if maestro --device "$device" test -e "OPENS_ON=$OPENS_ON" -e "BORN=$BORN" --test-output-dir "$OUT/$flow" "$FLOWS/$flow.yaml" >"$OUT/$flow.log" 2>&1 \
-    && check_result "$flow"; then
+  if run_flow "$flow" "$flow" && check_result "$flow"; then
     echo "  ✓ passed"
   else
     grep -E 'FAILED|not found' "$OUT/$flow.log" | head -5 | sed 's/^/  /'

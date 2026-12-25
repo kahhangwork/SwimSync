@@ -1,17 +1,23 @@
 BEGIN;
 
 DELETE FROM invoices WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001';
+DELETE FROM attendance WHERE lesson_session_id IN
+  (SELECT l.id FROM lesson_sessions l JOIN classes c ON c.id = l.class_id WHERE c.tenant_id = 'a10e0000-0000-0000-7000-000000000001');
+DELETE FROM lesson_sessions WHERE class_id IN (SELECT id FROM classes WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001');
+DELETE FROM student_class_enrolments WHERE class_id IN (SELECT id FROM classes WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001');
+DELETE FROM classes WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001';
 DELETE FROM parent_students WHERE student_id IN (SELECT id FROM students WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001');
 DELETE FROM students WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001';
 DELETE FROM audit_log
- WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001' OR actor_id = 'a10e0000-0000-0000-0000-0000000000b1';
+ WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001' OR actor_id IN ('a10e0000-0000-0000-0000-0000000000b1', 'a10e0000-0000-0000-0000-0000000000b2');
 DELETE FROM parent_tenants WHERE tenant_id = 'a10e0000-0000-0000-7000-000000000001';
 DELETE FROM parents WHERE profile_id = 'a10e0000-0000-0000-0000-0000000000b1';
-DELETE FROM profiles WHERE id = 'a10e0000-0000-0000-0000-0000000000b1';
-DELETE FROM auth.users WHERE id = 'a10e0000-0000-0000-0000-0000000000b1';
+DELETE FROM coaches WHERE profile_id = 'a10e0000-0000-0000-0000-0000000000b2';
+DELETE FROM profiles WHERE id IN ('a10e0000-0000-0000-0000-0000000000b1', 'a10e0000-0000-0000-0000-0000000000b2');
+DELETE FROM auth.users WHERE id IN ('a10e0000-0000-0000-0000-0000000000b1', 'a10e0000-0000-0000-0000-0000000000b2');
 DELETE FROM tenants WHERE id = 'a10e0000-0000-0000-7000-000000000001';
 
 COMMIT;
 
 SELECT (SELECT count(*) FROM tenants WHERE slug = 'phone-tests')
-     + (SELECT count(*) FROM auth.users WHERE email = 'phone-tests-parent@swimsync.test') AS left_behind;
+     + (SELECT count(*) FROM auth.users WHERE email LIKE 'phone-tests-%@swimsync.test') AS left_behind;

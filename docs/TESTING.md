@@ -2357,9 +2357,11 @@ All three in CI; every case was red on the code before its fix.
 
 ### 2026-12-25 — phone tests
 
-- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own family `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
-  in the phone's own picker and reads the birthday back from the database, in any `--zone` (on 25 December the iPhone app was seen running 13 hours ahead for Auckland; the script itself does not check that). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
-- **Not covered on a phone:** the coach's screens, and "I've paid". A real store build is not covered either: Expo Go asks for photo access under its own name.
+- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own school `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
+  in the phone's own picker and reads the birthday back from the database, in any `--zone` (the script stops if the phone does not take the zone). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
+- **`coach-mark` and `coach-week`** (2026-12-25): a coach marks yesterday's lesson and the script reads the marks back from the database. Cancel on *Change marks already made?* and on *Sign out* changes nothing, and
+  the other button does it. A signed-out coach is still signed out after the app is closed and opened again. Today and Week show the lesson on Singapore's date with the phone on another day (`--zone another-day`). Each was seen to fail with the code behind it broken.
+- **Not covered on a phone:** a lesson the coach opens from Classes, writing progress updates, and "I've paid". Only `Screen.test.tsx` and `Sheet.test.tsx` hold the space around the clock and the bottom buttons. A real store build is not covered either: Expo Go asks for photo access under its own name.
 - **Unit:** `PhonePay.test.tsx` and `DateField.test.tsx` run as iPhone, Android and web. `lib/qrPicture.test.ts` unpacks the drawn QR and compares every square with the QR library's.
 
 ### 2026-12-25 — missed lessons, referral discounts and the coach question (§8.259)

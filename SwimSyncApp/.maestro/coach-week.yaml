@@ -1,0 +1,43 @@
+appId: host.exp.exponent
+name: a coach's day, week and sign out
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      WHO: coach
+      LANDS_ON: "${TODAY}.*"
+- scrollUntilVisible:
+    element: "10:15 AM(, Phone Today.*)?"
+- tapOn: "Week"
+- extendedWaitUntil:
+    visible: "10:15 AM, Phone Today.*"
+    timeout: 20000
+- assertVisible:
+    text: "${WEEK_DAY}, 1 lesson"
+    selected: true
+- takeScreenshot: week
+- tapOn: "Students"
+- extendedWaitUntil:
+    visible: "Kim Phone.*"
+    timeout: 20000
+- takeScreenshot: students
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: ".*phone-tests-coach@swimsync.test"
+- takeScreenshot: me
+- tapOn: "Sign out(,.*)?"
+- assertVisible: "Are you sure you want to sign out\\?"
+- tapOn: "(?i)Cancel"
+- assertNotVisible: "Are you sure you want to sign out\\?"
+- tapOn: "Week"
+- assertVisible: "10:15 AM, Phone Today.*"
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: ".*phone-tests-coach@swimsync.test"
+- tapOn: "Sign out(,.*)?"
+- tapOn:
+    text: "(?i)Sign out"
+    below: "Are you sure you want to sign out\\?"
+- extendedWaitUntil:
+    visible: "you@email.com"
+    timeout: 20000

@@ -1,0 +1,11 @@
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "you@email.com|${TODAY}.*"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "${TODAY}.*"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "${TODAY}.*"
+- assertVisible: "you@email.com"

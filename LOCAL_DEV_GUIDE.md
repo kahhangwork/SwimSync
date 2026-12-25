@@ -314,11 +314,13 @@ they found it. See `supabase/tests/*.test.sql` and
 ```bash
 scripts/phone-tests.sh android            # or: ios
 scripts/phone-tests.sh ios --zone Pacific/Auckland add-child
+scripts/phone-tests.sh android --zone another-day coach-week   # a zone where the date is not Singapore's now
 ```
 
-They tap through the real app in Expo Go: sign in, add a child with the date picker, pay with the QR and save it. The script checks the
-birthday in the database, and scans the QR on the screen and in the phone's photos. It needs the local stack, and adds and deletes its
-own test family. Set up once:
+They tap through the real app in Expo Go. As a parent (`add-child`, `pay`): add a child with the date picker, pay with the QR and save it.
+As a coach (`coach-mark`, `coach-week`): mark yesterday's lesson, then check today, the week, and Cancel and confirm on the phone's own pop-ups.
+The script checks the birthday and the marks in the database, and scans the QR on the screen and in the phone's photos. It needs the local
+stack, and adds and deletes its own test school. Set up once:
 
 1. Maestro (`https://docs.maestro.dev`) and Android Studio, with one emulator.
 2. `xcodebuild -downloadPlatform iOS`.

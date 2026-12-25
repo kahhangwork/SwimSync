@@ -1,7 +1,11 @@
 appId: host.exp.exponent
 name: pay an invoice with the QR
 ---
-- runFlow: parts/sign-in.yaml
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      WHO: parent
+      LANDS_ON: "Finding Pat a class"
 - tapOn: "Payments(,.*)?"
 - extendedWaitUntil:
     visible: "Pay"

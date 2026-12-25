@@ -1,0 +1,54 @@
+appId: host.exp.exponent
+name: a coach marks yesterday's lesson
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      WHO: coach
+      LANDS_ON: "${TODAY}.*"
+- extendedWaitUntil:
+    visible: "Today, 1 not marked"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "1 lesson from ${YESTERDAY} not marked"
+- takeScreenshot: today
+- scrollUntilVisible:
+    element: "Lee Phone: Present"
+    centerElement: true
+- tapOn: "Kim Phone: Absent"
+- assertVisible:
+    text: "Kim Phone: Absent"
+    selected: true
+- tapOn: "All present"
+- assertVisible: "This also changes the mark you made for Kim."
+- takeScreenshot: pop-up
+- tapOn: "(?i)Cancel"
+- assertNotVisible: "This also changes the mark you made for Kim."
+- assertVisible:
+    text: "Kim Phone: Absent"
+    selected: true
+- assertVisible:
+    text: "Lee Phone: Present"
+    selected: false
+- tapOn: "All present"
+- tapOn:
+    text: "(?i)All present"
+    below: "This also changes the mark you made for Kim."
+- assertVisible:
+    text: "Kim Phone: Present"
+    selected: true
+- assertVisible:
+    text: "Lee Phone: Present"
+    selected: true
+- tapOn: "Kim Phone: Absent"
+- tapOn: "Save: 1 present, 1 absent"
+- extendedWaitUntil:
+    notVisible: "Today, .* not marked"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "${TODAY}.*"
+    direction: UP
+- assertNotVisible: "1 lesson from ${YESTERDAY} not marked"
+- scroll
+- assertNotVisible: "1 lesson from ${YESTERDAY} not marked"
+- takeScreenshot: saved
