@@ -541,6 +541,12 @@ but has not yet signed in.
 - *(implemented 2026-09-25)* **`swimsync.sg/register` opens the Register screen directly** for a
   signed-out visitor — it is the link a coach sends a new family (it used to land on Sign In). A
   signed-in user opening it is sent to their home, as `/login` does. `/forgot-password` behaves the same.
+- *(implemented 2026-12-25)* **A new parent reads and accepts the privacy policy first.** Register opens on a short summary with a box
+  to tick, and the form comes after it. An invited parent sees the same step before choosing a password. A new parent who gets past
+  it is asked before Home opens. The policy is at **`swimsync.sg/privacy`**, open without signing in, with links on Account, Me, the
+  admin menu and the staff invite page. **Families who joined before it see one note on Home, once, and are never blocked.** Coaches
+  and admins are never asked. If the check can't be read, Home opens as usual. The database keeps who accepted or was told, the
+  policy's date and the time. An account made by hand with SQL is never asked.
 - Parent account may exist before any child is created
 - *(implemented 2026-09-26)* **The business's admin sees a parent's name from the moment they join** —
   before any child is added. A family that joined by code and requested a package first used to show as
