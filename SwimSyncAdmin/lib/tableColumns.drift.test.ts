@@ -246,7 +246,7 @@ const PINS: Pin[] = [
   {
     table: "Accounting revenue lines", component: "Figures", read: labelled("Line"),
     columns: [
-      "Gross billed", "− Packages applied", "− Credit applied", "− Prior-month debit", "= Invoiced revenue",
+      "Gross billed", "− Packages applied", "− Referral discounts", "− Credit applied", "− Prior-month debit", "= Invoiced revenue",
       "+ Outside settlements", "+ Packages sold (paid this month)", "− Package refunds (paid out this month)", "= Revenue",
     ],
   },

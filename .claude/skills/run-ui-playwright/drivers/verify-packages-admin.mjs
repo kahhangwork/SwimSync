@@ -417,7 +417,7 @@ try {
   await fieldSelect(pm, "Valid for").selectOption({ label: "PkgAdm Private classes only" });
   await pm.getByPlaceholder("10", { exact: true }).fill("8");
   await pm.getByPlaceholder("40", { exact: true }).fill("45");
-  await pm.getByText("Weeks valid", { exact: true }).locator("xpath=..").locator("input").fill("10");
+  await pm.getByLabel("Weeks valid", { exact: true }).fill("10");
   const sells = await pm.getByText("Sells for S$360.00").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await pm.getByRole("button", { name: "Create package" }).click();
   const newProdQ = `SELECT coalesce(category_id::text,'-')||'|'||lesson_count||'|'||rate_per_lesson||'|'||validity_weeks||'|'||

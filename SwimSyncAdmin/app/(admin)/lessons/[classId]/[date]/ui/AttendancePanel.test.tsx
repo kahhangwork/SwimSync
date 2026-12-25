@@ -30,7 +30,8 @@ function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancell
     } as unknown as Props["ld"];
     const sv = { requestSave: () => save(draft), setAll, saving: false, saveMsg: null } as unknown as Props["sv"];
     return <AttendancePanel cls={{ capacity: null, is_active: true } as Props["cls"]} ld={ld} sv={sv}
-      gb={{ cancelBooking } as unknown as Props["gb"]} an={{ canRecord: false } as Props["an"]} />;
+      gb={{ cancelBooking } as unknown as Props["gb"]} an={{ canRecord: false } as Props["an"]}
+      ml={{ charging: false, decisions: new Map(), failed: false } as unknown as Props["ml"]} />;
   }
   render(<Controlled />);
   return { save, setAll, cancelBooking };

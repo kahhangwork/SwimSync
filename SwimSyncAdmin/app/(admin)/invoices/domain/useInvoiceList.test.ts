@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { updateInvoiceReminded: vi.fn() },
-  rpc: { changeInvoiceDueDate: vi.fn(), confirmInvoicePaid: vi.fn() },
+  repo: { updateInvoiceReminded: vi.fn(), fetchReferralSwitch: vi.fn() },
+  rpc: { changeInvoiceDueDate: vi.fn(), confirmInvoicePaid: vi.fn(), emailRewardEarnedBy: vi.fn() },
 }));
 vi.mock("../dao/invoices.repo", () => repo);
 vi.mock("../dao/invoices.rpc", () => rpc);
@@ -25,7 +25,7 @@ function invoice(index: number): InvoiceRow {
     id: `inv-${index}`, billing_month: "2026-11", status: "outstanding",
     due_date: "2026-12-10", is_overdue: false, reminded_at: null, paid_claimed_at: null, not_received_at: null,
     reference_number: `INV-${index}`, public_token: "tok",
-    gross_amount: 100, net_amount: 100, package_applied: 0, credit_applied: 0, balance_adjustment: 0,
+    gross_amount: 100, net_amount: 100, package_applied: 0, referral_discount: 0, credit_applied: 0, balance_adjustment: 0,
     parent_name: "Mrs Tan", student_names: "Ben, Bea", student_name_list: ["Ben", "Bea"],
     due_date_changes: [], raw_phone: null, wa_number: null,
   };
@@ -233,6 +233,45 @@ describe("useInvoiceList.handleMarkPaid", () => {
     await act(async () => result.current.load());
     expect(result.current.page?.revision).toBe("two");
     expect(result.current.payErrors.get("inv-1")).toBe(refusal);
+  });
+
+  it.each([
+    ["on", { data: { tenants: { referral_invoice_enabled: true } } }, null, [["inv-1"]]],
+    ["off", { data: { tenants: { referral_invoice_enabled: false } } }, null, []],
+    ["unreadable", { data: null, error: { message: "down" } }, null, []],
+    ["on, but the payment was refused", { data: { tenants: { referral_invoice_enabled: true } } }, { code: "P0001", message: "no" }, []],
+  ])("the family who referred them is emailed only when invoice discounts are on: %s", async (_name, answer, error, sent) => {
+    rpc.emailRewardEarnedBy.mockReset().mockResolvedValue({ error: null });
+    repo.fetchReferralSwitch.mockReset().mockResolvedValue(answer);
+    const { result } = await mountedList();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error });
+    await act(() => result.current.handleMarkPaid("inv-1"));
+    expect(rpc.emailRewardEarnedBy.mock.calls).toEqual(sent);
+  });
+
+  it("an email that fails never makes a saved payment look unsaved", async () => {
+    repo.fetchReferralSwitch.mockReset().mockRejectedValue(new Error("down"));
+    const { result } = await mountedList();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: null });
+    await act(() => result.current.handleMarkPaid("inv-1"));
+    expect(result.current.payErrors.size).toBe(0);
+    expect(result.current.rewardEmailFailed).toBe(true);
+  });
+
+  it.each([
+    ["the settings can't be read", { data: null, error: { message: "down" } }, { error: null }, true],
+    ["the email is refused", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { error: { message: "500" } }, true],
+    ["the email service turned it down", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { data: { sent: false }, error: null }, true],
+    ["the payment earned nobody a reward", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { data: { sent: false, reason: "no reward earned" }, error: null }, false],
+    ["it was sent", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { error: null }, false],
+    ["invoice discounts are off", { data: { tenants: { referral_invoice_enabled: false } }, error: null }, { error: { message: "500" } }, false],
+  ])("the page says so when the reward email wasn't sent: %s", async (_name, answer, sent, failed) => {
+    repo.fetchReferralSwitch.mockReset().mockResolvedValue(answer);
+    rpc.emailRewardEarnedBy.mockReset().mockResolvedValue(sent);
+    const { result } = await mountedList();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: null });
+    await act(() => result.current.handleMarkPaid("inv-1"));
+    expect(result.current.rewardEmailFailed).toBe(failed);
   });
 
   it("a refusal names the invoice and the reason, and the invoice stays outstanding", async () => {

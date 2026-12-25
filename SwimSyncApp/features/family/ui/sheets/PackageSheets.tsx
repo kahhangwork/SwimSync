@@ -32,7 +32,7 @@ export function UsedSheet({ pack, school, onClose }: { pack: Pack; school: strin
       {all.map((r, i) => (
         <KeyValue
           key={`${r.lesson_date}:${r.student_id}:${r.applied_at}`}
-          name={pack.childId ? shortDay(r.lesson_date) : `${shortDay(r.lesson_date)}, ${r.student_name}`}
+          name={[shortDay(r.lesson_date), pack.childId ? null : r.student_name, r.missed && r.reversed_at === null ? "missed without notice" : null].filter(Boolean).join(", ")}
           value={r.reversed_at !== null ? "Returned" : evenly ? `1 lesson, ${pack.left + used.indexOf(r)} left` : formatSgd(r.amount)}
           struck={r.reversed_at !== null}
           last={i === all.length - 1}

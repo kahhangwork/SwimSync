@@ -63,6 +63,8 @@ Deno.test("referral: the recipient is the REWARD's parent, data from the reward'
     logoUrl: "https://logo.test/l.png",
     discountType: "percent",
     discountValue: 10,
+    invoiceDiscountType: null,
+    invoiceDiscountValue: null,
     expiresOn: "2027-01-01",
   });
 });
@@ -89,6 +91,8 @@ Deno.test("referral: an RLS-null parent / profile gives NO recipient; null tenan
     logoUrl: null,
     discountType: null,
     discountValue: null,
+    invoiceDiscountType: null,
+    invoiceDiscountValue: null,
     expiresOn: null,
   });
 });
@@ -167,4 +171,14 @@ Deno.test("confirmed: a package with no end date says so", () => {
   const { tenant, parentProfile } = packageEmailParties(row);
   const { html } = packageEmailContent("confirmed", packageEmailData(row, parentProfile, tenant, "https://app.test"));
   assertEquals(/Valid until<\/td>\s*<td[^>]*>No end date<\/td>/.test(html), true);
+});
+
+Deno.test("reward email: the invoice discount is named only while both switches are on", () => {
+  const tenant = (reward().tenants as unknown) as Record<string, unknown>;
+  const read = (over: Record<string, unknown>) => referralRewardEmail(reward({ tenants: {
+    ...tenant, referral_enabled: true, referral_invoice_enabled: true, referral_invoice_discount_type: "amount", referral_invoice_discount_value: "15.00", ...over,
+  } })).data;
+  assertEquals([read({}).invoiceDiscountType, read({}).invoiceDiscountValue], ["amount", 15]);
+  assertEquals(read({ referral_invoice_enabled: false }).invoiceDiscountType, null);
+  assertEquals(read({ referral_enabled: false }).invoiceDiscountType, null);
 });

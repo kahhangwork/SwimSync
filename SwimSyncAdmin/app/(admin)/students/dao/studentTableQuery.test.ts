@@ -8,6 +8,7 @@ const query: StudentQuery = {
   statusFilter: "Active",
   lowOnly: false,
   unclaimedOnly: false,
+  missedOnly: false,
   filters: {},
   sort: { key: "full_name", dir: "asc" },
   offset: 0,
@@ -24,6 +25,7 @@ describe("studentTableRequest", () => {
       statusFilter: "Unassigned",
       lowOnly: true,
       unclaimedOnly: true,
+      missedOnly: false,
       sort: { key: "class_sort_key", dir: "desc" },
       offset: 2000,
       limit: 1000,
@@ -74,6 +76,7 @@ describe("studentTableRequest", () => {
     { searchField: "email" },
     { statusFilter: "active" },
     { lowOnly: "false" },
+    { missedOnly: "true" },
     { unclaimedOnly: 1 },
     { sort: null },
     { sort: { key: "age", dir: "ascending" } },
@@ -101,4 +104,9 @@ describe("studentTableRequest", () => {
   it.each(invalid)("rejects invalid request patch %j", patch => {
     expect(() => studentTableRequest({ ...query, ...patch } as StudentQuery)).toThrow(RangeError);
   });
+});
+
+it.each(["lowOnly", "unclaimedOnly", "missedOnly"] as const)("%s reaches the database as it was ticked", (key) => {
+  const all = { ...query, lowOnly: false, unclaimedOnly: false, missedOnly: false };
+  expect(studentTableRequest({ ...all, [key]: true })).toMatchObject({ lowOnly: false, unclaimedOnly: false, missedOnly: false, [key]: true });
 });

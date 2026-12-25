@@ -10,6 +10,7 @@ import { longDay, todayLine } from "@/features/mark-attendance/domain/todayView"
 import { DayOff } from "@/features/mark-attendance/ui/DayOff";
 import { LaterLessonSaver } from "@/features/mark-attendance/ui/LaterLessonSaver";
 import { LessonSheets } from "@/features/mark-attendance/ui/LessonSheets";
+import { PresenceQuestions } from "@/features/mark-attendance/ui/PresenceQuestions";
 import { TodayLessons } from "@/features/mark-attendance/ui/TodayLessons";
 import { TruncatedNotice } from "@/features/mark-attendance/ui/TruncatedNotice";
 
@@ -67,6 +68,7 @@ export default function TodayScreen() {
               <Button variant="link" label="OK, got it" onPress={t.clearProblems} />
             </NoteBox>
           ) : null}
+          {t.ready ? <PresenceQuestions refresh={t.refresh} /> : null}
           {!t.ready ? (
             <View className="items-center py-16">
               <ActivityIndicator size="large" color="#2563eb" />

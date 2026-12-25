@@ -41,6 +41,15 @@ export function readGuardAttendance(supabase: Db, sessionIds: string[]) {
           .in("lesson_session_id", sessionIds);
 }
 
+export function readGuardChargedMisses(supabase: Db, sessionIds: string[]) {
+  return supabase
+          .from("absence_decisions")
+          .select("lesson_session_id, student_id")
+          .in("lesson_session_id", sessionIds)
+          .eq("reason", "charged_adhoc")
+          .limit(1);
+}
+
 export function readGuardDrawn(supabase: Db, sessionIds: string[]) {
   return supabase
         .from("package_applications")

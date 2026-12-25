@@ -8,6 +8,10 @@ export function studentPackageCoverage() {
   return supabase.rpc("student_package_coverage");
 }
 
+export function repeatedMisses(tenantId: string) {
+  return supabase.rpc("repeated_misses", { p_tenant: tenantId });
+}
+
 export function progressReviewCount() {
   return supabase.rpc("progress_review_count");
 }

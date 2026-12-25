@@ -3,7 +3,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { todayInSg } from "@/lib/lessonDates";
 import { nowMinutesInSg } from "@/lib/timeOfDay";
 import {
-  fetchClaims, fetchCreditNotes, fetchGradeScales, fetchHolidays, fetchInvoices, fetchMakeups, fetchNotices,
+  fetchChargeTerms, fetchClaims, fetchCreditNotes, fetchGradeScales, fetchHolidays, fetchInvoices, fetchMakeups, fetchNotices,
   fetchPackages, fetchParent, fetchPastLessons, fetchProducts, fetchRewards, fetchSchools, fetchSessions,
   fetchSkillProgress, fetchTrials, PAST_LIMIT,
 } from "../dao/family.repo";
@@ -52,12 +52,13 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
     ]),
   ];
   const furthest = [end, ...[...must(trials), ...must(makeups)].map((b) => b.session_date)].sort().at(-1)!;
-  const [sessions, holidays, scales, products, coaches] = await Promise.all([
+  const [sessions, holidays, scales, products, coaches, terms] = await Promise.all([
     fetchSessions(classIds, start, furthest),
     fetchHolidays(schoolIds, start, furthest),
     fetchGradeScales(schoolIds),
     fetchProducts(schoolIds),
     fetchLessonCoaches(must(past).map((s) => s.id)),
+    fetchChargeTerms(schoolIds),
   ]);
   return familyOf(
     {
@@ -79,6 +80,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       packages: must(packages),
       balances: must(balances),
       products: must(products),
+      terms: must(terms),
       credits: must(credits),
       rewards: rewards.error ? null : rewards.data,
     },

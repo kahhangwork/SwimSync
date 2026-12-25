@@ -97,12 +97,33 @@ Deno.test("html: items are date-sorted (earliest first)", () => {
   assert(html.indexOf("5 Jul 2026") < html.indexOf("12 Jul 2026"));
 });
 
+Deno.test("html: a charged miss says so on its own line, and an attended lesson does not", () => {
+  const html = buildInvoiceEmailHtml({ ...sample, items: [{ ...sample.items[0], missed: true }, sample.items[1]] });
+  assertStringIncludes(html, "Ethan Tan · Missed without notice");
+  assertEquals(html.split("Missed without notice").length, 2);
+});
+
 Deno.test("html: net=0 shows 'fully covered by credit', no PayNow prompt", () => {
   const covered: InvoiceEmailData = { ...sample, gross: 75, credit: 75, net: 0 };
   const html = buildInvoiceEmailHtml(covered);
   assertStringIncludes(html, "fully covered by your credit balance");
   assert(!html.includes("PayNow"));
   assertStringIncludes(html, "Credit applied");
+});
+
+Deno.test("html: a referral discount has its own line, and only when there is one", () => {
+  const html = buildInvoiceEmailHtml({ ...sample, referralDiscount: 20, net: 55 });
+  assertStringIncludes(html, "Referral discount");
+  assertStringIncludes(html, "−S$20.00");
+  assert(!buildInvoiceEmailHtml(sample).includes("Referral discount"));
+});
+
+Deno.test("html: a fully covered invoice names everything that covered it", () => {
+  const said = (over: Partial<InvoiceEmailData>) => /fully covered by ([^<]*)</.exec(buildInvoiceEmailHtml({ ...sample, credit: 0, net: 0, ...over }))?.[1];
+  assertEquals(said({ referralDiscount: 75 }), "your referral discount");
+  assertEquals(said({ referralDiscount: 20, credit: 55 }), "your referral discount and credit balance");
+  assertEquals(said({ packageApplied: 20, credit: 55 }), "your lesson package and credit balance");
+  assertEquals(said({ packageApplied: 10, referralDiscount: 10, credit: 55 }), "your lesson package, referral discount and credit balance");
 });
 
 Deno.test("html: a payable invoice says 'Please pay by <due date>'", () => {

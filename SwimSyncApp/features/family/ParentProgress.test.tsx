@@ -49,6 +49,7 @@ jest.mock("./dao/family.repo", () => ({
   fetchTrials: mockOk(() => mockDb.rows.trials),
   fetchMakeups: mockOk(() => mockDb.rows.makeups),
   fetchNotices: mockOk(() => mockDb.rows.notices),
+  fetchChargeTerms: mockOk(() => mockDb.rows.terms),
   fetchHolidays: mockOk(() => mockDb.rows.holidays),
   fetchSessions: mockOk(() => mockDb.rows.sessions),
   fetchPastLessons: mockOk(() => mockDb.rows.past),

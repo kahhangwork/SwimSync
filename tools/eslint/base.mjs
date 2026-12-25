@@ -15,6 +15,7 @@ export const FILES = [
   "SwimSyncApp/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   "SwimSyncAdmin/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   "supabase/functions/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+  "supabase/tests/**/*.{ts,mjs,js}",
   ".claude/skills/run-ui-playwright/drivers/**/*.{mjs,js}",
   "scripts/**/*.{mjs,js}",
   "tools/eslint/*.{mjs,ts}",

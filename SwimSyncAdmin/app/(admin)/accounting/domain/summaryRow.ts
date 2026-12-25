@@ -15,6 +15,7 @@ export function toSummary(row: AccountingSummaryRow | undefined): Summary | null
         revenue_package_refunds: num(row.revenue_package_refunds),
         revenue_gross: num(row.revenue_gross),
         revenue_package_applied: num(row.revenue_package_applied),
+        revenue_referral_discount: num(row.revenue_referral_discount),
         revenue_credit_applied: num(row.revenue_credit_applied),
         revenue_balance_adjustment: num(row.revenue_balance_adjustment),
         outstanding: num(row.outstanding),

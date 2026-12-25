@@ -202,6 +202,7 @@ async function emailInvoices(
           billingMonth: inv.billing_month,
           gross: inv.gross,
           packageApplied: inv.package,
+          referralDiscount: inv.referral,
           credit: inv.credit,
           balanceAdjustment: inv.balance_adjustment,
           net: inv.net,
@@ -212,6 +213,7 @@ async function emailInvoices(
             sessionDate: i.session_date,
             classTitle: i.class_title,
             amount: i.amount,
+            missed: i.missed,
           })),
         });
         const action = settleActionFor(r.outcome);
@@ -283,6 +285,7 @@ async function rebuildInvoices(
       session_date: it.session_date,
       class_title: it.class_title,
       amount: Number(it.amount),
+      missed: it.attendance_status === "absent",
     });
   }
   const invoices: CreatedInvoice[] = [];
@@ -299,6 +302,7 @@ async function rebuildInvoices(
       billing_month: r.billing_month,
       gross: Number(r.gross_amount),
       package: Number(r.package_applied),
+      referral: Number(r.referral_discount),
       credit: Number(r.credit_applied),
       balance_adjustment: Number(r.balance_adjustment ?? 0),
       net: Number(r.net_amount),

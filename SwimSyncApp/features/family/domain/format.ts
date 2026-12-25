@@ -99,3 +99,5 @@ const MARKS: Record<string, { label: string; tone: "success" | "neutral" }> = {
 export const markOf = (status: string) => MARKS[status] ?? { label: status.replace(/_/g, " "), tone: "neutral" as const };
 
 export const isCharged = (status: string) => status === "present" || status === "trial_paid";
+
+export const isBilledLine = (status: string) => isCharged(status) || status === "absent";

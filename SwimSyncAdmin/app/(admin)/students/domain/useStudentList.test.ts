@@ -69,19 +69,19 @@ describe("useStudentList — the status filter opens on Active every time and is
 
 const defaults: StudentQuery = {
   search: "", searchField: "student", statusFilter: "Active",
-  lowOnly: false, unclaimedOnly: false, filters: {},
+  lowOnly: false, unclaimedOnly: false, missedOnly: false, filters: {},
   sort: { key: "class_sort_key", dir: "asc" }, offset: 0, limit: 50,
 };
 
 function page(offset: number, total = 101): StudentPage {
   return {
-    offset, total, totals: { active: 101, inactive: 3, all: 104 }, unclaimedCount: 7,
+    offset, total, totals: { active: 101, inactive: 3, all: 104 }, unclaimedCount: 7, missedCount: 2,
     rows: Array.from({ length: Math.max(0, Math.min(50, total - offset)) }, (_, i) => ({
       id: String(offset + i), full_name: "Student " + (offset + i),
       date_of_birth: null, gender: null, level_id: null, level_label: null,
       assignment_status: "unassigned", is_active: true, inactivated_at: null,
       parent_id: null, parent_name: "—", classes: [], class_sort_key: null,
-      coach_name: null, lessons: 0, postalCodes: [], coverage: null, paymentTag: null,
+      coach_name: null, lessons: 0, postalCodes: [], coverage: null, paymentTag: null, missedInARow: null,
     })),
   };
 }
@@ -123,6 +123,8 @@ describe("useStudentList server pages", () => {
     await change(() => result.current.setStatusFilter("Assigned"), { statusFilter: "Assigned" });
     await change(() => result.current.setSearchField("parent"), { searchField: "parent" });
     await change(() => result.current.setSearch("test"), { search: "test" });
+    await change(() => result.current.setMissedOnly(true), { missedOnly: true });
+    await change(() => result.current.setMissedOnly(false), { missedOnly: false });
     await change(() => result.current.setLowOnly(true), { lowOnly: true });
     await change(() => result.current.setUnclaimedOnly(true), { unclaimedOnly: true });
     await change(() => result.current.setFilters(filters), { filters });

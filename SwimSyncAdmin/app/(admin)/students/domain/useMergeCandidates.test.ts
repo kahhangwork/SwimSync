@@ -11,14 +11,14 @@ vi.mock("../dao/studentPage.rpc", () => ({
 
 const query: StudentQuery = {
   search: "Sam", searchField: "student", statusFilter: "Active",
-  lowOnly: false, unclaimedOnly: false, filters: {},
+  lowOnly: false, unclaimedOnly: false, missedOnly: false, filters: {},
   sort: { key: "age", dir: "desc" }, offset: 0, limit: 50,
 };
 const rows: StudentPage["rows"] = Array.from({ length: 1001 }, (_, i) => ({
   id: String(i), full_name: "Sam", date_of_birth: null, gender: null, level_id: null,
   level_label: null, assignment_status: "unassigned", is_active: true, inactivated_at: null,
   parent_id: null, parent_name: "—", classes: [], class_sort_key: null, coach_name: null,
-  lessons: 0, postalCodes: [], coverage: null, paymentTag: null,
+  lessons: 0, postalCodes: [], coverage: null, paymentTag: null, missedInARow: null,
 }));
 const visible = rows.slice(0, 50);
 

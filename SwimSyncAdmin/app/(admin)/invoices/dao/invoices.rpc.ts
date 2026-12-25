@@ -18,6 +18,9 @@ export const writeOffParentBalance = (
     p_reason: reason,
   });
 
+export const emailRewardEarnedBy = (invoiceId: string) =>
+  supabase.functions.invoke("package-emails", { body: { type: "referral_reward", invoice_id: invoiceId } });
+
 export const confirmInvoicePaid = (invoiceId: string) =>
   supabase.rpc("confirm_invoice_paid", { p_invoice_id: invoiceId });
 

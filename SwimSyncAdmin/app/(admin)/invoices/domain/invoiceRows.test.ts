@@ -14,6 +14,7 @@ function row(overrides: Partial<InvoiceRow> = {}): InvoiceRow {
     billing_month: "2026-07",
     gross_amount: 100,
     package_applied: 0,
+    referral_discount: 0,
     credit_applied: 0,
     balance_adjustment: 0,
     net_amount: 100,
@@ -50,6 +51,7 @@ describe("mapInvoiceRow", () => {
       billing_month: "2026-08",
       gross_amount: "80",
       package_applied: "10",
+      referral_discount: "5.50",
       credit_applied: "5",
       balance_adjustment: null,
       net_amount: "65",
@@ -66,6 +68,7 @@ describe("mapInvoiceRow", () => {
       ],
     });
     expect(mapped.gross_amount).toBe(80);
+    expect(mapped.referral_discount).toBe(5.5);
     expect(mapped.balance_adjustment).toBe(0);
     expect(mapped.parent_name).toBe("Carol");
     expect(mapped.student_names).toBe("Dave, Eve");
@@ -88,6 +91,7 @@ describe("mapInvoiceRow", () => {
       billing_month: "2026-08",
       gross_amount: 0,
       package_applied: 0,
+      referral_discount: 0,
       credit_applied: 0,
       net_amount: 0,
       status: "outstanding",

@@ -7,4 +7,5 @@ export const MISSED_LESSON = {
   charge: "No charge",
   fromPackage: (whose: string) => `Missed lessons don't use up ${whose}.`,
   billed: "Missed lessons aren't charged.",
+  noNotice: "Missed without notice",
 };

@@ -16,6 +16,7 @@ export function useProductForm({ setBusy, reload }: Shared) {
   const [pLessons, setPLessons] = useState("");
   const [pRate, setPRate] = useState("");
   const [pWeeks, setPWeeks] = useState("12");
+  const [pNoEnd, setPNoEnd] = useState(false);
   const [pSingleChild, setPSingleChild] = useState(false);
   const [pRefOverride, setPRefOverride] = useState(false);
   const [pRefType, setPRefType] = useState<"percent" | "amount">("percent");
@@ -28,6 +29,7 @@ export function useProductForm({ setBusy, reload }: Shared) {
     setPLessons("");
     setPRate("");
     setPWeeks("12");
+    setPNoEnd(false);
     setPSingleChild(false);
     setPRefOverride(false);
     setPRefType("percent");
@@ -43,7 +45,7 @@ export function useProductForm({ setBusy, reload }: Shared) {
       return setFormError("Lessons must be a whole number above zero.");
     if (pRate.trim() === "" || !Number.isFinite(Number(pRate)) || Number(pRate) <= 0)
       return setFormError("The rate per lesson must be above zero.");
-    if (pWeeks.trim() === "" || !Number.isInteger(Number(pWeeks)) || Number(pWeeks) <= 0)
+    if (!pNoEnd && (pWeeks.trim() === "" || !Number.isInteger(Number(pWeeks)) || Number(pWeeks) <= 0))
       return setFormError("Validity must be a whole number of weeks.");
     if (pRefOverride) {
       if (pRefValue.trim() === "" || !Number.isFinite(Number(pRefValue)) || Number(pRefValue) < 0)
@@ -64,7 +66,8 @@ export function useProductForm({ setBusy, reload }: Shared) {
       category_id: pCategory || null,
       lesson_count: Number(pLessons),
       rate_per_lesson: Number(pRate),
-      validity_weeks: Number(pWeeks),
+      validity_weeks: pNoEnd ? 12 : Number(pWeeks),
+      no_expiry: pNoEnd,
       single_child: pSingleChild,
       referral_discount_type: pRefOverride ? pRefType : null,
       referral_discount_value: pRefOverride ? Number(pRefValue) : null,
@@ -92,6 +95,8 @@ export function useProductForm({ setBusy, reload }: Shared) {
     setPRate,
     pWeeks,
     setPWeeks,
+    pNoEnd,
+    setPNoEnd,
     pSingleChild,
     setPSingleChild,
     pRefOverride,

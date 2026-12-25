@@ -1,6 +1,6 @@
 # Wave 17 B2: absence notice and charging for missed lessons
 
-2026-12-22 · Approved by the user, not started. Status in [plan index](README.md). Building starts once December is billed, the user has deleted `scripts/billing-freeze.txt`, and the [admin redesign](ADMIN_REDESIGN_PLAN.md) is live.
+2026-12-22 · Approved by the user. **Built 2026-12-25 on the branch `feat/absence-charging`, not shipped.** All four releases are built, and all arrive switched off. Status in [plan index](README.md). Shipping starts once December is billed, the user has deleted `scripts/billing-freeze.txt`, and batches 1 to 5 are live. The [referral discount](REFERRAL_INVOICE_DISCOUNT_PLAN.md) ships after it.
 
 Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22), their *Findings to build on*, and the [B2 test list](ADMIN_WAVES_16_19_PLAN.md#b2--notice-and-charging). This plan sets the order and the screens. They hold the full rules and cases.
 
@@ -24,6 +24,18 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 - A used up package with no end date shows as running low until the family buys another or you cancel it.
 - Students shows the package that pays first. The three rare holiday cases stay as they are.
 - "Were you there for this lesson?" for coaches ships separately, last.
+
+## What the user decided on 2026-12-24
+- A parent can take a notice back until the lesson starts, not only until the deadline. The app warns: "If your child then misses it, you pay for it."
+
+## How it was built, where this plan left it open
+- The database makes one saved decision per absence, in the same save as the mark. Tests break 41 rules one at a time, and each break fails a test.
+- Lesson time decides, not the order the coach saved in. Moving a lesson afterwards never changes a decision already made.
+- A returned lesson is never moved to another lesson by itself. So a later miss that was free because the package was used up stays free after an undo.
+- The reason typed when undoing a charge is for staff only. The family's credit note says "The school removed the charge for this missed lesson".
+- Cancelling a package later never moves its charge onto an invoice.
+- Accepted: if a holiday void returned a package lesson, that lesson was used elsewhere and the month was closed, restoring the day leaves the miss free. This favours the family.
+- Billing edit alone may now send the credit note email for a lesson, because it may undo a charge.
 
 ## Release 1: setting and notice, nothing charged yet
 ⚠ **Changed 2026-12-23.** Steps 2 and 3, and the admin half of step 4, went live on 2026-12-24 (v1.3.0) through the [app plan](archive/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](archive/ADMIN_NOTICE_PAYMENTS_PLAN.md).
@@ -53,6 +65,10 @@ Check what shipped before starting. What stays here: step 1, saying whether a no
 
 ## Release 4: coach pay question
 13. When nobody came, or it rained, ask the coach "Were you there?" Yes pays and No doesn't. Unanswered lessons show on Monthly pay and are never read as No. Older lessons keep today's rule.
+   - **It has one start date for all schools**, `coach_question_from` in `app_settings`. No date means off. Lessons before the date keep the old rule.
+   - A coach's pay can't be marked as paid while one of their lessons that month is unanswered, or if an answer changed after it was calculated.
+   - The coach answers once. Changing an answer needs Wages edit.
+   - ⚠ Switching it on is its own small release: a migration that sets the date to the first day of the next month, with the settings and guide wording. It is ready on the branch `feat/coach-question-on`. The user picks when.
 
 ## How each release ships
 - Database first, then the engine, then the apps. Each on your word, followed by a nightly you approve.

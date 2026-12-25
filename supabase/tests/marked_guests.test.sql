@@ -64,10 +64,10 @@ SELECT pg_temp.act_as(2);
 SELECT pg_temp.save('1 trial_paid', '2 present');
 SELECT pg_temp.act_as(1);
 SELECT throws_ok($$ SELECT cancel_trial_booking(pg_temp.i('e6', 1)) $$, 'TR002',
-  'Ava is already marked for the lesson on 15 Sept 2026, so this booking can''t be cancelled. Change the mark first: Absent takes the charge away.',
+  'Ava is already marked for the lesson on 15 Sept 2026, so this booking can''t be cancelled. Change the mark first. If the child didn''t come, mark them Absent.',
   'a marked trial cannot be cancelled');
 SELECT throws_ok($$ SELECT cancel_makeup_booking(pg_temp.i('e7', 1)) $$, 'TR002',
-  'Bea is already marked for the lesson on 15 Sept 2026, so this booking can''t be cancelled. Change the mark first: Absent takes the charge away.',
+  'Bea is already marked for the lesson on 15 Sept 2026, so this booking can''t be cancelled. Change the mark first. If the child didn''t come, mark them Absent.',
   'nor a marked make-up');
 SELECT lives_ok($$ SELECT cancel_trial_booking(pg_temp.i('e6', 2)) $$, 'a child not marked on a marked lesson cancels as before');
 SELECT lives_ok($$ SELECT cancel_trial_booking(pg_temp.i('e6', 2)) $$, 'and pressing it twice is still harmless');

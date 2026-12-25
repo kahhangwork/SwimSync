@@ -3,11 +3,15 @@
 import { PageHeader } from "@/components/PageHeader";
 import { useWages } from "./domain/useWages";
 import { usePayroll } from "./domain/usePayroll";
+import { usePresence } from "./domain/usePresence";
 import { PayrollCard } from "./ui/PayrollCard";
+import { PresenceCard } from "./ui/PresenceCard";
 
 export default function WagesPage() {
   const w = useWages();
   const pay = usePayroll(w.tenantId, w.coaches, w.setBusy, w.setMessage);
+
+  const presence = usePresence(w.tenantId, pay.period);
 
   if (w.loading) return <p>Loading wages…</p>;
   if (w.failed || !w.tenantId) {
@@ -29,6 +33,7 @@ export default function WagesPage() {
     <div>
       <PageHeader title="Monthly pay" />
 
+      <PresenceCard p={presence} />
       <PayrollCard
         period={pay.period}
         setPeriod={pay.setPeriod}

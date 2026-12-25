@@ -1,3 +1,4 @@
+import { monthLabel } from "@/lib/billingMonths";
 import type { Membership, Referral, Reward } from "../types";
 import type { MembershipRow, ReferralSelectRow, RewardSelectRow } from "../dao/referrals.repo";
 
@@ -45,6 +46,7 @@ export function toRewards(rows: RewardSelectRow[] | null, nameById: Map<string, 
     beneficiaryId: r.parent_id,
     beneficiary: nameById.get(r.parent_id) ?? "—",
     kind: r.kind,
+    onInvoice: !r.used_invoice_id ? null : r.invoices ? `on the ${monthLabel(r.invoices.billing_month)} invoice` : "on a monthly invoice",
     status: r.status,
     earned_at: r.earned_at,
     expires_at: r.expires_at ?? null,

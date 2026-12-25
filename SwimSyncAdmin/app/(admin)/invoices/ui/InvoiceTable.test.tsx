@@ -15,6 +15,7 @@ function inv(over: Partial<InvoiceRow> = {}): InvoiceRow {
     billing_month: "2026-09",
     gross_amount: 120,
     package_applied: 15,
+    referral_discount: 0,
     credit_applied: 20,
     balance_adjustment: 0,
     net_amount: 85,
@@ -91,6 +92,14 @@ describe("InvoiceTable", () => {
     const b = cells(withNone);
     expect(b[4].textContent).toBe("—");
     expect(b[5].textContent).toBe("—");
+  });
+
+  it("a referral discount is one press away beside Gross, and only when there is one", () => {
+    setup({ visible: [inv({ id: "inv-1", referral_discount: 25.5 }), inv({ id: "inv-2" })] });
+    const buttons = bodyRows().map((r) => within(cells(r)[3]).queryByRole("button", { name: /^Details: gross/ }));
+    expect([buttons[0] !== null, buttons[1]]).toEqual([true, null]);
+    fireEvent.click(buttons[0]!);
+    expect(screen.getByText("Referral discount: −S$25.50")).toBeTruthy();
   });
 
   it("the status chip reads Outstanding or Paid", () => {

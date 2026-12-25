@@ -30,7 +30,7 @@ jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: a parent screen test reached the real supabase client");
 });
 jest.mock("@/lib/lessonDates", () => ({ ...jest.requireActual("@/lib/lessonDates"), todayInSg: () => "2026-12-23" }));
-jest.mock("@/lib/timeOfDay", () => ({ ...jest.requireActual("@/lib/timeOfDay"), nowMinutesInSg: () => 600 }));
+jest.mock("@/lib/timeOfDay", () => ({ ...jest.requireActual("@/lib/timeOfDay"), nowMinutesInSg: (at?: Date) => (at ? jest.requireActual("@/lib/timeOfDay").nowMinutesInSg(at) : 600) }));
 
 const mockStore = {
   session: { id: "me", fullName: "Mei Ling Tan", email: "meiling@swimsync.test", role: "parent" },
@@ -61,6 +61,8 @@ jest.mock("./dao/family.repo", () => ({
   fetchTrials: mockRead("fetchTrials", () => mockDb.rows.trials),
   fetchMakeups: mockRead("fetchMakeups", () => mockDb.rows.makeups),
   fetchNotices: mockRead("fetchNotices", () => mockDb.rows.notices),
+  fetchChargeTerms: mockRead("fetchChargeTerms", () => mockDb.rows.terms),
+  fetchMissDecision: mockRead("fetchMissDecision", () => []),
   fetchHolidays: mockRead("fetchHolidays", () => mockDb.rows.holidays),
   fetchSessions: mockRead("fetchSessions", () => mockDb.rows.sessions),
   fetchPastLessons: mockRead("fetchPastLessons", () => mockDb.rows.past),
@@ -93,6 +95,7 @@ jest.mock("./dao/family.rpc", () => ({
   fetchReferrals: mockRead("fetchReferrals", () => []),
   claimInvoicePaid: mockRead("claimInvoicePaid", () => "now"),
   claimPackagePaid: mockRead("claimPackagePaid", () => "now"),
+  fetchMissCosts: mockRead("fetchMissCosts", () => []),
   recordAbsence: mockRead("recordAbsence", () => "notice"),
   withdrawAbsence: mockRead("withdrawAbsence", () => "now"),
   dismissStudentClaim: mockRead("dismissStudentClaim", () => null),
@@ -487,10 +490,10 @@ describe("Payments", () => {
   });
 
   it("a lesson given back to the package is still listed, struck out and marked returned", async () => {
-    const row = (lesson_date: string, reversed_at: string | null) => ({
-      lesson_date, reversed_at, student_id: "ava", student_name: "Ava Lee", class_title: "Stroke", amount: mockDb.rows.packages[0].rate_per_lesson, source: "marking", applied_at: `${lesson_date}T10:00:00Z`,
+    const row = (lesson_date: string, reversed_at: string | null, missed = false) => ({
+      lesson_date, reversed_at, missed, student_id: "ava", student_name: "Ava Lee", class_title: "Stroke", amount: mockDb.rows.packages[0].rate_per_lesson, source: "marking", applied_at: `${lesson_date}T10:00:00Z`,
     });
-    const data = [row("2026-12-19", null), row("2026-12-12", "2026-12-13T10:00:00Z"), row("2026-12-05", null)];
+    const data = [row("2026-12-19", null), row("2026-12-12", "2026-12-13T10:00:00Z", true), row("2026-12-05", null, true)];
     mockDb.answers.fetchPackageUsage = () => ({ data, error: null });
     await open(Payments);
     press("Lessons used");
@@ -498,6 +501,7 @@ describe("Payments", () => {
     expect(screen.getByText("1 lesson, 6 left")).toBeTruthy();
     expect(screen.getByText("1 lesson, 7 left")).toBeTruthy();
     expect(screen.getByText("Returned")).toBeTruthy();
+    expect(screen.getAllByText(/missed without notice/).map((t) => t.props.children)).toEqual(["Sat 5 Dec, missed without notice"]);
     expect(screen.getByText(/12 Dec/).props.className).toContain("line-through");
     expect(screen.getByText(/19 Dec/).props.className).not.toContain("line-through");
   });
@@ -846,6 +850,24 @@ describe("Lessons", () => {
     expect(screen.getByText("On December's invoice")).toBeTruthy();
   });
 
+  it("a miss that costs money says whose invoice it is on; any other miss is free", async () => {
+    mockDb.rows.past.find((l) => l.id === "p2")!.attendance[0].status = "absent" as never;
+    mockParams.now = { seg: "past" };
+    for (const [reason, shown] of [["charged_adhoc", "On December's invoice"], ["notice_in_time", "No charge"]]) {
+      mockDb.answers.fetchMissDecision = () => ({ data: [{ reason }], error: null });
+      await open(Lessons);
+      fireEvent.press(screen.getByTestId("past-ben:p2"));
+      await settle();
+      expect(screen.getByText(shown)).toBeTruthy();
+      screen.unmount();
+    }
+    mockDb.fail.add("fetchMissDecision");
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p2"));
+    await settle();
+    expect(screen.getByText("Could not be loaded")).toBeTruthy();
+  });
+
   it("a corrected lesson says what was billed and what was given back", async () => {
     mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: 40, invoices: { billing_month: "2026-11" }, credit_notes: [{ amount: 15, status: "reversed" }, { amount: 40, status: "available" }], package_applications: [] }], error: null });
     mockParams.now = { seg: "past" };
@@ -930,5 +952,160 @@ describe("a child's page and Account", () => {
     fireEvent.press(screen.getByText("Change password"));
     expect(mockPush).toHaveBeenCalledWith("/(parent)/profile/change-password");
     expect(screen.getByText("Sign out")).toBeTruthy();
+  });
+});
+
+describe("a school that discounts monthly invoices for a referral", () => {
+  const discounting = (value: number | null) => {
+    Object.assign(mockDb.rows.schools[0].tenants!, { referral_invoice_enabled: value !== null, referral_invoice_discount_type: value === null ? null : "amount", referral_invoice_discount_value: value });
+  };
+
+  it.each([
+    [null, "You both get S$20.00 off a package", "It comes off your next package."],
+    [15, "You both get S$20.00 off a package or S$15.00 off a monthly invoice", "It comes off your next package or monthly invoice."],
+  ])("Invite a friend says what both families get: %s", async (value, get, next) => {
+    discounting(value);
+    mockDb.rows.rewards = [{ tenant_id: SCHOOL, expires_at: null }];
+    await open(Payments);
+    press("Invite a friend");
+    await settle();
+    expect(screen.getAllByText(get).length).toBeGreaterThan(0);
+    expect(screen.getByText(new RegExp(next.replace(".", "\\.")))).toBeTruthy();
+  });
+
+  it("an invoice shows the discount between its lessons and what is left to pay", async () => {
+    const [first] = mockDb.rows.invoices;
+    Object.assign(first, { referral_discount: 15, net_amount: Number(first.gross_amount) - 15 });
+    mockParams.now = { invoice: first.id };
+    await open(Payments);
+    await settle();
+    expect(screen.getByText("Referral discount")).toBeTruthy();
+    expect(screen.getByText("−S$15.00")).toBeTruthy();
+  });
+});
+
+describe("a school that charges for a miss without notice", () => {
+  const cost = (session_date: string, over: object = {}) => ({
+    class_id: "stroke", session_date, cost: "adhoc", deadline: "2099-01-01T05:00:00+08:00", notice_hours: 4, told_in_time: null, ...over,
+  });
+  const PASSED = { deadline: "2020-01-01T05:00:00+08:00" };
+  const charging = (...costs: object[]) => {
+    mockDb.rows.terms = [
+      { tenant_id: SCHOOL, enabled: true, notice_hours: 4 },
+      { tenant_id: SCHOOL, enabled: false, notice_hours: 24 },
+    ];
+    mockDb.answers.fetchMissCosts = () => ({ data: costs, error: null });
+  };
+  const told = { id: "n-26", student_id: "ava", class_id: "stroke", session_date: "2026-12-26", source: "parent" };
+  const openSheet = async () => {
+    await open(Home);
+    press("Can't make it");
+    await settle();
+  };
+
+  it("each lesson says until when it is free, and a late one is read back before it is sent", async () => {
+    charging(cost("2026-12-26", PASSED), cost("2027-01-02"), cost("2027-01-09", { cost: "free" }), cost("2027-01-16", { ...PASSED, cost: "package" }));
+    await openSheet();
+    expect(sent("fetchMissCosts")).toEqual([["ava", ["stroke", "stroke", "stroke", "stroke"], ["2026-12-26", "2027-01-02", "2027-01-09", "2027-01-16"]]]);
+    expect(screen.getByText("Too late to miss for free. You pay for the lesson")).toBeTruthy();
+    expect(screen.getByText("Free if you tell the school by Thu 1 Jan, 5:00 AM")).toBeTruthy();
+    expect(screen.getByText("Free to miss")).toBeTruthy();
+    expect(screen.getByText("Too late to miss for free. It uses 1 package lesson")).toBeTruthy();
+    expect(screen.getByText(/Tell the school at least 4 hours before a lesson, or you pay for it\./)).toBeTruthy();
+    expect(screen.queryByText(/Missed lessons aren't charged|package lesson isn't used/)).toBeNull();
+    press("Tell the school, 1 lesson");
+    expect(screen.getByText("Sat 26 Dec, 9:00 AM. Too late to miss for free. You pay for the lesson")).toBeTruthy();
+    expect(sent("recordAbsence")).toEqual([]);
+  });
+
+  it("when every lesson is free to miss, nothing says you pay", async () => {
+    charging(...["2026-12-26", "2027-01-02", "2027-01-09", "2027-01-16"].map((d) => cost(d, { cost: "free" })));
+    await openSheet();
+    expect(screen.getByText(/These lessons are free to miss\./)).toBeTruthy();
+    expect(screen.queryByText(/you pay/i)).toBeNull();
+  });
+
+  it("a cost that can't be read is never shown as free", async () => {
+    charging();
+    mockDb.fail.add("fetchMissCosts");
+    await openSheet();
+    expect(screen.getAllByText("The cost could not be loaded")).toHaveLength(4);
+    expect(screen.queryByText(/free to miss|aren't charged/i)).toBeNull();
+    press("Tell the school, 1 lesson");
+    expect(screen.getByText("Tell the school at least 4 hours before a lesson, or you pay for it.")).toBeTruthy();
+  });
+
+  it("taking a notice back from the list warns first", async () => {
+    mockDb.rows.notices = [{ ...told, id: "n-9", session_date: "2027-01-09" }];
+    charging(cost("2026-12-26"), cost("2027-01-02"), cost("2027-01-09", { told_in_time: true }), cost("2027-01-16"));
+    await openSheet();
+    fireEvent.press(screen.getByRole("checkbox", { name: /^Sat 26 Dec/ }));
+    fireEvent.press(screen.getByRole("checkbox", { name: /^Sat 9 Jan/ }));
+    press("Save");
+    expect(screen.getByText("Is Ava coming after all?")).toBeTruthy();
+    expect(screen.getByText("If Ava then misses it, you pay for it.")).toBeTruthy();
+    expect(sent("withdrawAbsence")).toEqual([]);
+    press("Yes, save");
+    await settle();
+    expect(sent("withdrawAbsence")).toEqual([["n-9"]]);
+  });
+
+  it("taking it back from Home shows the same warning before anything is saved", async () => {
+    mockDb.rows.notices = [told];
+    charging(cost("2026-12-26", { told_in_time: true }));
+    await open(Home);
+    press("Ava can come after all");
+    await settle();
+    expect(sent("withdrawAbsence")).toEqual([]);
+    expect(screen.getByText("The school was told in time, so it's free")).toBeTruthy();
+    expect(screen.getByText("If Ava then misses it, you pay for it.")).toBeTruthy();
+    press("Ava can come");
+    await settle();
+    expect(sent("withdrawAbsence")).toEqual([["n-26"]]);
+  });
+
+  it.each([["on", false], ["switched off since", true]])("a lesson that has started still says what a late message costs, charging %s", async (_now, off) => {
+    const enrolled = mockDb.rows.parent.parent_students[0].students!.student_class_enrolments[0];
+    enrolled.classes = { ...enrolled.classes!, day_of_week: "wednesday", start_time: "09:30:00", end_time: "10:30:00" };
+    mockDb.rows.notices = [{ ...told, session_date: "2026-12-23" }];
+    charging(cost("2026-12-23", { ...PASSED, told_in_time: false }));
+    if (off) mockDb.rows.terms.unshift({ tenant_id: SCHOOL, enabled: false, notice_hours: 4 });
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("next-ava:stroke:2026-12-23"));
+    await settle();
+    expect(screen.getByText("The school was told too late. You pay for the lesson")).toBeTruthy();
+    expect(screen.queryByText("No charge")).toBeNull();
+    expect(screen.queryByText(/coming after all/)).toBeNull();
+  });
+
+  it("an open lesson shows the new cost once the page has read the school's rule again", async () => {
+    charging(cost("2026-12-26"));
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("next-ava:stroke:2026-12-26"));
+    await settle();
+    expect(screen.getByText(/^Free if you tell the school by/)).toBeTruthy();
+    charging(cost("2026-12-26", { cost: "free" }));
+    await act(async () => mockFocus());
+    await settle();
+    expect(screen.getByText("Free to miss")).toBeTruthy();
+  });
+
+  it("Payments states the rule, and a school that has turned it off charges nothing", async () => {
+    charging();
+    await open(Payments);
+    expect(screen.getByText("Free if you tell the school 4 hours before")).toBeTruthy();
+    screen.unmount();
+    mockDb.rows.terms.reverse();
+    await open(Payments);
+    expect(screen.queryByText(/Free if you tell/)).toBeNull();
+  });
+
+  it("a charged miss is counted and named on the invoice", async () => {
+    mockDb.rows.invoices[0].invoice_items[0].attendance_status = "absent" as never;
+    const lines = mockDb.rows.invoices[0].invoice_items.length;
+    mockParams.now = { invoice: mockDb.rows.invoices[0].id };
+    await open(Payments);
+    expect(screen.getByText(/Missed without notice/)).toBeTruthy();
+    expect(screen.getAllByText(new RegExp(`\\b${lines} lessons?\\b`)).length).toBeGreaterThan(0);
   });
 });

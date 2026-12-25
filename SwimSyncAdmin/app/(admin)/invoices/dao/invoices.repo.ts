@@ -97,6 +97,9 @@ export const fetchPendingDebits = (tenantId: string) =>
     .eq("tenant_id", tenantId)
     .gt("debit_balance", 0);
 
+export const fetchReferralSwitch = (invoiceId: string) =>
+  supabase.from("invoices").select("tenants(referral_invoice_enabled)").eq("id", invoiceId).single();
+
 export const updateInvoiceReminded = (invoiceId: string, stamp: string) =>
   supabase.from("invoices").update({ reminded_at: stamp }).eq("id", invoiceId);
 

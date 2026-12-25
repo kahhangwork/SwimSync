@@ -24,6 +24,7 @@ let savedMark: string;
 let floor: string | null;
 let lessonDay: string;
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => ({ perms: { levels: access } }) }));
+vi.mock("./domain/useMissedLessons", () => ({ useMissedLessons: () => ({ charging: false, decisions: new Map(), failed: false, asking: null }) }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ classId: "class", date: lessonDay }) }));
 vi.mock("./domain/useLessonNav", () => ({ useLessonNav: () => ({ leaveOpen: false }) }));
 vi.mock("./ui/LessonNavStrip", () => ({ LessonNavStrip: () => null }));

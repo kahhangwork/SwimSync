@@ -24,6 +24,11 @@ const FUNCTIONS = [
   "unmark_day_holiday",
   "restore_day_holiday",
   "draw_previewed_lessons",
+  "record_absence_notice",
+  "withdraw_absence_notice",
+  "record_absence_message",
+  "undo_absence_charge",
+  "set_absence_charging",
   "share_progress_update",
   "dont_share_progress_update",
 ] as const satisfies readonly (keyof Database["public"]["Functions"])[];

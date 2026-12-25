@@ -1,14 +1,15 @@
 
 import type { CallerDb } from "../../_shared/clientBrands.ts";
-import { hasPackagesEdit, isPlatformAdmin } from "../dao/packageEmails.rpc.ts";
+import { hasAreaEdit, isPlatformAdmin } from "../dao/packageEmails.rpc.ts";
 
-export async function packagesAdmin(
+export async function areaAdmin(
   anon: CallerDb,
   tenantId: string,
+  area: "packages" | "billing",
 ): Promise<boolean> {
   const [{ data: isPlatform }, { data: hasArea }] = await Promise.all([
     isPlatformAdmin(anon),
-    hasPackagesEdit(anon, tenantId),
+    hasAreaEdit(anon, tenantId, area),
   ]);
   return isPlatform === true || hasArea === true;
 }

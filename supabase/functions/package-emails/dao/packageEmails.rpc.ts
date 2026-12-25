@@ -9,6 +9,6 @@ export function isPlatformAdmin(anon: CallerDb) {
   return anon.rpc("is_platform_admin");
 }
 
-export function hasPackagesEdit(anon: CallerDb, tenantId: string) {
-  return anon.rpc("has_admin_area", { p_tenant: tenantId, p_area: "packages", p_level: "edit" });
+export function hasAreaEdit(anon: CallerDb, tenantId: string, area: "packages" | "billing") {
+  return anon.rpc("has_admin_area", { p_tenant: tenantId, p_area: area, p_level: "edit" });
 }

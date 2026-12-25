@@ -33,6 +33,10 @@ export function referralRewardEmail(reward: RewardRow): {
           "percent" | "amount" | null) ?? null,
         discountValue: rTenant?.referral_discount_value != null
           ? Number(rTenant.referral_discount_value) : null,
+        invoiceDiscountType: rTenant?.referral_enabled && rTenant.referral_invoice_enabled
+          ? (rTenant.referral_invoice_discount_type as "percent" | "amount" | null) : null,
+        invoiceDiscountValue: rTenant?.referral_invoice_discount_value != null
+          ? Number(rTenant.referral_invoice_discount_value) : null,
         expiresOn: reward.expires_at
           ? sgDateOfStamp(String(reward.expires_at)) : null,
       };

@@ -39,7 +39,7 @@ export default function ParentHomeScreen() {
           <>
             <HomeTop family={family} view={view} sheets={sheets} onAddChild={addChild} onJoin={join} />
             <View className="px-5 pt-[18px]">
-              <HomeNotes family={family} absence={absence} />
+              <HomeNotes family={family} absence={absence} sheets={sheets} />
               <ClaimNotes family={family} onDismiss={dismiss} onAddChild={addChild} />
               <BillCards family={family} sheets={sheets} buy={buy} />
               <NewUpdates family={family} onOpen={openChild} />

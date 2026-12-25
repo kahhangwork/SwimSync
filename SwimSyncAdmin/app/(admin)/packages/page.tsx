@@ -14,6 +14,7 @@ import { useBacklogDraw } from "./domain/useBacklogDraw";
 import { useGenerateOffers } from "./domain/useGenerateOffers";
 import { useRefund } from "./domain/useRefund";
 import { useChangeChild } from "./domain/useChangeChild";
+import { useEndDate } from "./domain/useEndDate";
 import { ListNotices } from "./ui/ListNotices";
 import { ExtendModal } from "./ui/ExtendModal";
 import { SaleModal } from "./ui/SaleModal";
@@ -25,6 +26,7 @@ import { PendingPanel } from "./ui/PendingPanel";
 import { HeldTable } from "./ui/HeldTable";
 import { RefundModal, ReverseRefundModal } from "./ui/RefundModal";
 import { ChangeChildModal } from "./ui/ChangeChildModal";
+import { EndDateModal } from "./ui/EndDateModal";
 
 export default function PackagesPage() {
   const { status, tenantId, perms } = usePermissions();
@@ -94,6 +96,8 @@ function Packages() {
   const refund = useRefund({ setBusy, reload: load });
   const changeChild = useChangeChild({ setBusy, reload: load, childOptions });
 
+  const endDate = useEndDate({ setBusy, reload: load, products });
+
   const saleUnavailable = loading || pendingFailed || catalogueFailed || optionsFailed;
   const openChangeChild = loading || optionsFailed ? undefined : changeChild.openChangeChild;
 
@@ -133,6 +137,7 @@ function Packages() {
         checkBacklog={(p) => backlog.check(p.id, p.name)}
         checking={backlog.checking}
         openChangeChild={openChangeChild}
+        endDate={endDate}
         action={
           <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>
             {genBusy ? "Loading…" : "Generate renewal offers"}
@@ -171,6 +176,8 @@ function Packages() {
       />
 
       <ChangeChildModal form={changeChild} busy={busy} />
+
+      <EndDateModal form={endDate} busy={busy} />
 
       <RefundModal form={refund} busy={busy} />
       <ReverseRefundModal form={refund} busy={busy} />

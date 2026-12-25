@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   steps: { current: {} as Record<string, unknown> },
   claims: { current: { count: 0, error: null } as object },
   unmarked: { current: 0 },
+  misses: [] as object[],
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
 vi.mock("@/lib/lessonDates", async (load) => ({ ...(await load<object>()), todayInSg: () => "2026-12-22" }));
@@ -18,6 +19,7 @@ vi.mock("@/lib/timeOfDay", () => ({ nowMinutesInSg: () => 600 }));
 vi.mock("./dao/dashboard.repo", () => {
   const none = async () => ({ data: [], count: 0, error: null });
   return {
+    NAMES_SHOWN: 3,
     loadCalendarData: (...args: unknown[]) => h.calendar(...args),
     fetchUnmarkedLessonCount: async () => h.unmarked.current,
     loadUnpaidFor: (...args: unknown[]) => h.unpaid(...args),
@@ -28,6 +30,7 @@ vi.mock("./dao/dashboard.repo", () => {
 vi.mock("./dao/dashboard.rpc", () => ({
   lastMonthCollected: (...args: unknown[]) => h.money(...args),
   progressReviewCount: () => h.progress(),
+  repeatedMisses: async () => ({ data: h.misses, error: null }),
   packageMonthFunding: async () => ({ data: [], error: null }),
   studentPackageCoverage: async () => ({ data: [], error: null }),
 }));

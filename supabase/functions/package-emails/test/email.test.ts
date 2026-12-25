@@ -153,6 +153,16 @@ Deno.test("referral_reward: a fixed-$ reward and a settings-less tenant both ren
   assertStringIncludes(none, "a discount off your next B package");
 });
 
+Deno.test("referral_reward: a school that also discounts invoices says both amounts", () => {
+  const d = { businessName: "Coastal", discountType: "percent" as const, discountValue: 10, invoiceDiscountType: "amount" as const, invoiceDiscountValue: 15 };
+  assertEquals(buildReferralRewardSubject(d), "You've earned a discount at Coastal");
+  const text = buildReferralRewardHtml(d).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assertStringIncludes(text, "has made their first payment");
+  assertStringIncludes(text, "10% off your next package or S$15.00 off your next monthly invoice");
+  const only = buildReferralRewardHtml({ ...d, discountType: null, discountValue: null }).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assertStringIncludes(only, "you've earned S$15.00 off your next monthly invoice.");
+});
+
 Deno.test("referral_reward authz: only an admin of the reward's tenant", () => {
   const r = { status: "", offeredBy: null, parentProfileId: null, tenantId: "t-1" };
   assert(authorizePackageEmail("referral_reward", r,

@@ -133,6 +133,7 @@ SELECT results_eq($$
    ORDER BY p.proname   -- name order ("C"), the order the literal below was generated in
 $$, $$
   VALUES
+    ('answer_lesson_presence', 1),
     ('app_now', 2),
     ('apply_credit_to_invoice', 4),
     ('approve_student_claim', 2),
@@ -149,6 +150,7 @@ $$, $$
     ('deactivate_class', 1),
     ('decline_student_claim', 1),
     ('disable_coach', 3),
+    ('discount_invoice', 1),
     ('dismiss_student_claim', 1),
     ('email_delivery_state', 2),
     ('end_class_shadow', 1),
@@ -156,7 +158,6 @@ $$, $$
     ('enforce_skill_progress_tenant', 1),
     ('enrolment_start_bounds', 1),
     ('generate_coach_payouts', 1),
-    ('handle_attendance_update', 11),
     ('handle_new_user', 2),
     ('mark_payout_paid', 1),
     ('merge_students', 1),
@@ -170,7 +171,7 @@ $$, $$
     ('set_parent_tenant_active', 1),
     ('set_referral_code_disabled', 1),
     ('set_students_active', 3),
-    ('settle_referral_reward', 2),
+    ('settle_referral_reward', 1),
     ('supersede_open_package_offer', 1),
     ('suspend_tenant', 2),
     ('undo_student_claim', 1),

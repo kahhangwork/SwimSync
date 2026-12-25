@@ -38,6 +38,7 @@ export function useInvoiceList() {
   const paying = useRef(new Set<string>());
   const [markingPaid, setMarkingPaid] = useState(new Set<string>());
   const [payErrors, setPayErrors] = useState(new Map<string, string>());
+  const [rewardEmailFailed, setRewardEmailFailed] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [dueTarget, setDueTarget] = useState<InvoiceRow | null>(null);
@@ -114,6 +115,14 @@ export function useInvoiceList() {
     }
   }
 
+  async function thankReferrer(invoiceId: string) {
+    const { data, error } = await repo.fetchReferralSwitch(invoiceId);
+    if (error) return false;
+    if (!data?.tenants?.referral_invoice_enabled) return true;
+    const sent = await rpc.emailRewardEarnedBy(invoiceId);
+    return !sent.error && (sent.data?.sent !== false || sent.data.reason === "no reward earned");
+  }
+
   async function handleMarkPaid(invoiceId: string) {
     if (pending || paying.current.has(invoiceId)) return;
     paying.current.add(invoiceId);
@@ -132,6 +141,8 @@ export function useInvoiceList() {
       }
       table.setRows(rows => rows.map(row => row.id === invoiceId ? { ...row, status: "paid" } : row));
       reload();
+      setRewardEmailFailed(false);
+      thankReferrer(invoiceId).then((ok) => setRewardEmailFailed(!ok), () => setRewardEmailFailed(true));
     } catch {
       setPayErrors(previous => new Map(previous).set(invoiceId, PAY_UNREACHABLE));
     } finally {
@@ -191,7 +202,7 @@ export function useInvoiceList() {
       change({ filters });
     },
     handleExportCsv: () => table.exportAll(`invoices-${todayInSg()}.csv`, INVOICE_CSV_COLUMNS),
-    notReceived, openNotReceived, markingPaid, payErrors, queueRows, queueError, queueLoading, openQueue, queueOpen, closeQueue,
+    notReceived, openNotReceived, markingPaid, payErrors, rewardEmailFailed, queueRows, queueError, queueLoading, openQueue, queueOpen, closeQueue,
     copiedLink, copyLink, dueTarget, savingDue, dueError, openChangeDue, closeChangeDue,
     handleChangeDue, handleWhatsApp, handleMarkPaid,
   };

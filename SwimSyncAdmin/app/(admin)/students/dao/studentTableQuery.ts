@@ -7,7 +7,7 @@ import {
 } from "../domain/studentTableContract";
 
 const requestKeys = [
-  "search", "searchField", "statusFilter", "lowOnly", "unclaimedOnly",
+  "search", "searchField", "statusFilter", "lowOnly", "unclaimedOnly", "missedOnly",
   "filters", "sort", "offset", "limit",
 ] satisfies (keyof StudentQuery)[];
 
@@ -23,14 +23,14 @@ function checkKeys(value: unknown, allowed: readonly string[]) {
 
 export function studentTableRequest(query: StudentQuery): StudentQuery {
   checkKeys(query, requestKeys);
-  const { search, searchField, statusFilter, lowOnly, unclaimedOnly, sort, offset, limit } = query;
+  const { search, searchField, statusFilter, lowOnly, unclaimedOnly, missedOnly, sort, offset, limit } = query;
   checkKeys(sort, ["key", "dir"]);
   checkKeys(query.filters, STUDENT_COLUMNS);
   if (
     typeof search !== "string" ||
     (searchField !== "student" && searchField !== "parent") ||
     !STUDENT_STATUSES.includes(statusFilter) ||
-    typeof lowOnly !== "boolean" || typeof unclaimedOnly !== "boolean" ||
+    typeof lowOnly !== "boolean" || typeof unclaimedOnly !== "boolean" || typeof missedOnly !== "boolean" ||
     !STUDENT_SORTS.includes(sort.key) ||
     (sort.dir !== "asc" && sort.dir !== "desc")
   ) {
@@ -54,7 +54,7 @@ export function studentTableRequest(query: StudentQuery): StudentQuery {
     if (unique.size) filters[column] = [...unique];
   }
   return {
-    search: search.trim(), searchField, statusFilter, lowOnly, unclaimedOnly,
+    search: search.trim(), searchField, statusFilter, lowOnly, unclaimedOnly, missedOnly,
     filters, sort: { key: sort.key, dir: sort.dir }, offset, limit,
   };
 }

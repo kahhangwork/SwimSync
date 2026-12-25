@@ -24,6 +24,7 @@ export const NULLABLE_RPC_ARGS = {
   set_parent_contact: ["p_phone"],
   set_progress_schedule: ["p_every", "p_unit"],
   set_student_date_of_birth: ["p_dob"],
+  set_absence_charging: ["p_seen_id"],
   set_class_terms: ["p_effective_from", "p_location_address", "p_price_per_lesson"],
   suggest_package_start: ["p_student_id"],
 } as const;

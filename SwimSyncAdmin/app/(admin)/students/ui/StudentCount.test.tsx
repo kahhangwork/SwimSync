@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { StudentCount } from "./StudentCount";
 
 const totals = { active: 3, inactive: 1, all: 4 };
-const filters = { statusFilter: "Active", search: "", lowOnly: false, unclaimedOnly: false };
+const filters = { statusFilter: "Active", search: "", lowOnly: false, unclaimedOnly: false, missedOnly: false };
 const base: ComponentProps<typeof StudentCount> = { totals, shown: 3, failed: false, filters };
 const text = () => screen.getByTestId("list-count").textContent;
 

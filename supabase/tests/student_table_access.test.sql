@@ -139,7 +139,7 @@ SELECT is(public.student_table_page(pg_temp.q()) #>> '{rows,0,coverage,packageNa
 
 SELECT pg_temp.as_user(11);
 SELECT is(public.student_table_page(pg_temp.q()) - 'rows',
-  '{"total":1,"offset":0,"totals":{"active":1,"inactive":0,"all":1},"unclaimedCount":0}'::jsonb,
+  '{"total":1,"offset":0,"totals":{"active":1,"inactive":0,"all":1},"unclaimedCount":0,"missedCount":0}'::jsonb,
   'tenant B counts exclude tenant A families and unclaimed students');
 SELECT is(public.student_table_page(pg_temp.q()) #>> '{rows,0,id}',
   pg_temp.sid(34)::text, 'tenant B sees its own Alpha');
@@ -176,7 +176,7 @@ SELECT ok(has_admin_area(pg_temp.sid(1), 'operations', 'view')
   AND NOT has_admin_area(pg_temp.sid(1), 'packages', 'view'),
   'Operations View has neither Operations Edit nor Packages View');
 SELECT is(public.student_table_page(pg_temp.q()) - 'rows',
-  '{"total":3,"offset":0,"totals":{"active":3,"inactive":1,"all":4},"unclaimedCount":1}'::jsonb,
+  '{"total":3,"offset":0,"totals":{"active":3,"inactive":1,"all":4},"unclaimedCount":1,"missedCount":0}'::jsonb,
   'Operations View gets exact active, inactive and unclaimed counts');
 SELECT is(jsonb_path_query_array(public.student_table_page(pg_temp.q()), '$.rows[*].id'),
   jsonb_build_array(pg_temp.sid(30), pg_temp.sid(31), pg_temp.sid(32)),
@@ -198,10 +198,10 @@ SELECT is(public.student_table_page(pg_temp.q('{"limit":1,"offset":2}')) #> '{ro
     'assignment_status', 'unassigned', 'is_active', true, 'inactivated_at', NULL,
     'parent_id', NULL, 'parent_name', '—', 'classes', '[]'::jsonb,
     'class_sort_key', NULL, 'coach_name', NULL, 'lessons', 0,
-    'postalCodes', '[]'::jsonb, 'coverage', NULL, 'paymentTag', NULL),
+    'postalCodes', '[]'::jsonb, 'coverage', NULL, 'paymentTag', NULL, 'missedInARow', NULL),
   'missing embeds yield a complete mapped row');
 SELECT is(public.student_table_page(pg_temp.q('{"limit":1,"offset":3}')),
-  '{"rows":[],"total":3,"offset":3,"totals":{"active":3,"inactive":1,"all":4},"unclaimedCount":1}'::jsonb,
+  '{"rows":[],"total":3,"offset":3,"totals":{"active":3,"inactive":1,"all":4},"unclaimedCount":1,"missedCount":0}'::jsonb,
   'empty page preserves the requested offset and authorised counts');
 SELECT is(public.student_table_choices(pg_temp.q('{"limit":1,"offset":1}'), 'full_name'),
   jsonb_build_object('total', 3, 'offset', 1, 'rows', jsonb_build_array(

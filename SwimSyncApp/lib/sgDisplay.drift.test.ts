@@ -254,6 +254,18 @@ describe("dates are displayed in Singapore, not the viewer's timezone", () => {
     );
   });
 
+  it("never asks the date-only helper for a time of day, which would always read 12:00 am", () => {
+    const tracked = execFileSync("git", ["-C", ROOT, "ls-files", "-co", "--exclude-standard", "SwimSyncApp", "SwimSyncAdmin"], { encoding: "utf8" })
+      .split("\n")
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !UTC_EXEMPT_FILES.includes(f) && existsSync(join(ROOT, f)));
+    const offenders = tracked.flatMap((f) => {
+      const src = readFileSync(join(ROOT, f), "utf8");
+      if (!/\bformatSg(Stamp|Date)\(/.test(src)) return [];
+      return [...src.matchAll(/\{[^{}]*\b(?:hour|minute|timeStyle):[^{}]*\}/g)].filter((m) => !/timeZone:/.test(m[0])).map(() => f);
+    });
+    assertNone(offenders, "formatSgStamp() keeps the date and drops the time. Use formatSgMoment() in the admin, momentText() in the app.");
+  });
+
   it("has no date pinned to UTC outside the helper that must", () => {
     const offenders = callSites()
       .filter((s) => /timeZone:\s*["']UTC["']/.test(s.span))

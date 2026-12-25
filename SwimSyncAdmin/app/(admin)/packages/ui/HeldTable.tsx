@@ -16,6 +16,7 @@ import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
 import { NO_END_DATE } from "@/lib/packageCoverage";
 import { money } from "../constants";
 import { packageDetails, packageStudents, refundState } from "../domain/packageRows";
+import type { EndDateForm } from "../domain/useEndDate";
 import type { LiveRefund, Purchase } from "../types";
 
 const DMY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -53,6 +54,7 @@ export function HeldTable({
   checkBacklog,
   checking,
   openChangeChild,
+  endDate,
   action,
 }: {
   refreshVersion: number;
@@ -67,6 +69,7 @@ export function HeldTable({
   checkBacklog: (p: Purchase) => void;
   checking: string | null;
   openChangeChild?: (p: Purchase) => void;
+  endDate?: Pick<EndDateForm, "actionFor" | "open">;
   action?: React.ReactNode;
 }) {
   const list = usePurchaseTable("held", refreshVersion);
@@ -201,6 +204,11 @@ export function HeldTable({
                           {openChangeChild && p.student_id && p.status !== "cancelled" && (
                             <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
                               Change child
+                            </RowMenuItem>
+                          )}
+                          {endDate?.actionFor(p) && (
+                            <RowMenuItem onClick={() => endDate.open(p)} disabled={busy || checking !== null}>
+                              {endDate.actionFor(p)}
                             </RowMenuItem>
                           )}
                           {refundState(p, refunds, canEdit) === "recorded" && (

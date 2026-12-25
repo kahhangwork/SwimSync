@@ -214,7 +214,8 @@ SELECT ok(NOT has_table_privilege('service_role', 'public.absence_notices', 'SEL
 SELECT ok(NOT has_function_privilege('anon', f, 'EXECUTE') AND NOT has_function_privilege('service_role', f, 'EXECUTE'), f || ' is for signed-in users only')
   FROM unnest(ARRAY['public.record_absence_notice(uuid,uuid,date)', 'public.withdraw_absence_notice(uuid)']) f;
 SELECT is((SELECT string_agg(p.proname::text, ', ' ORDER BY p.proname) FROM pg_proc p WHERE p.pronamespace IN ('public'::regnamespace, 'private'::regnamespace, 'admin_tables'::regnamespace) AND p.prosrc LIKE '%absence_notices%'),
-  'guard_attendance_screen_saw, merge_students, record_absence_notice, withdraw_absence_notice', 'no billing, package or pay function reads a notice');
+  'absence_free_reason, guard_attendance_screen_saw, merge_students, missed_lesson_costs, record_absence_message, record_absence_notice, repeated_misses, withdraw_absence_notice',
+  'no invoice, package or pay function reads a notice: only absence_free_reason turns one into a decision');
 
 SELECT * FROM finish();
 ROLLBACK;

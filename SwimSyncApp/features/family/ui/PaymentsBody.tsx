@@ -7,6 +7,7 @@ import { addDays } from "@/lib/scheduleWeek";
 import { formatSgd } from "@/lib/money";
 import type { Credit, Family, Pack } from "../types";
 import { MISSED_LESSON } from "../constants";
+import { missPriceText } from "../domain/missText";
 import type { Sheets } from "../domain/useSheets";
 import type { useBuy } from "../domain/useBuy";
 import { schoolOf } from "../domain/family";
@@ -18,6 +19,7 @@ import { Beads, Card, LinkText, SectionHead, TABULAR } from "./bits";
 
 function creditLine(c: Credit): string {
   const day = c.date ? ` on ${shortDay(c.date)}` : "";
+  if (c.was === "absent" && c.now === "absent") return `${c.child}'s missed lesson${day} is no longer charged.`;
   const was = markOf(c.was).label.toLowerCase();
   return c.was === "present" && c.now !== "present"
     ? `${c.child} was marked present${day} by mistake.`
@@ -72,6 +74,12 @@ function PackCard({ pack, about, today, onUsed }: { pack: Pack; about: string; t
 export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheets: Sheets; buy: ReturnType<typeof useBuy> }) {
   const prices = priceRows(f);
   const several = f.schools.length > 1;
+  const rules = new Set(f.schools.map((s) => s.missHours));
+  const absent = (rules.size > 1 ? f.schools : f.schools.slice(0, 1)).map((s) => ({
+    id: s.id,
+    name: rules.size > 1 ? `Absent, ${s.name}` : "Absent",
+    cost: s.missHours === null ? MISSED_LESSON.cost : missPriceText(s.missHours),
+  }));
   const nameOf = (id: string) => (several ? (schoolOf(f, id)?.name ?? null) : null);
   const kinds = new Set(f.products.map((p) => p.category)).size > 1;
   const oneChildSold = new Set(f.products.map((p) => p.oneChild)).size > 1;
@@ -114,7 +122,9 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
               <KeyValue key={r.key} name={r.name} value={r.rate === null ? "Ask the school" : `${formatSgd(r.rate)} a lesson`} />
             ))}
             <KeyValue name="Rained out or cancelled" value="Free" />
-            <KeyValue name="Absent" value={MISSED_LESSON.cost} last />
+            {absent.map((a, i) => (
+              <KeyValue key={a.id} name={a.name} value={a.cost} last={i === absent.length - 1} />
+            ))}
           </Card>
         </>
       ) : null}
@@ -173,7 +183,7 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
           <ListRow
             icon="gift"
             title="Invite a friend"
-            lines={[s.referral?.off ? `You both get ${s.referral.off} a package` : "Share your code", nameOf(s.id)]}
+            lines={[s.referral?.off ? `You both get ${s.referral.off}` : "Share your code", nameOf(s.id)]}
             last
             onPress={() => sheets.show({ kind: "invite", schoolId: s.id })}
           />

@@ -11,7 +11,8 @@ type Failure = { message: string; code?: string } | null;
 export type SettingsSpec<V> = {
   id: string;
   area: AdminArea;
-  areaOf?: (key: keyof V & string) => AdminArea;
+  areaOf?: (key: keyof V & string) => AdminArea | readonly AdminArea[];
+  alsoNeeds?: AdminArea;
   labels: { [K in keyof V]: string };
   groups: readonly (readonly (keyof V & string)[])[];
   check: (values: V) => string | null;
@@ -35,8 +36,9 @@ const uncertain = (status?: number) => status === 0 || status === 408 || (status
 
 export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
   const { userId, tenantId, perms } = usePermissions();
-  const canEditKey = (key: keyof V & string) => can(perms, spec.areaOf?.(key) ?? spec.area, "edit");
-  const canEdit = spec.areaOf ? spec.groups.some((keys) => keys.some(canEditKey)) : can(perms, spec.area, "edit");
+  const allowed = !spec.alsoNeeds || can(perms, spec.alsoNeeds, "edit");
+  const canEditKey = (key: keyof V & string) => allowed && [spec.areaOf?.(key) ?? spec.area].flat().every((area) => can(perms, area, "edit"));
+  const canEdit = spec.areaOf ? spec.groups.some((keys) => keys.some(canEditKey)) : allowed && can(perms, spec.area, "edit");
   const owner = useMemo<SettingsOwner | null>(
     () => (userId && tenantId ? { userId, tenantId } : null),
     [userId, tenantId]

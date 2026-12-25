@@ -91,7 +91,7 @@ export function loadReferrals(t: string) {
 
 export function loadRewards(t: string) {
   return readList(() => readTableRows((from, to) => supabase.from("referral_rewards")
-    .select("id, parent_id, kind, status, earned_at, expires_at, void_reason", { count: "exact" })
+    .select("id, parent_id, kind, status, earned_at, expires_at, void_reason, used_invoice_id, invoices!used_invoice_id(billing_month)", { count: "exact" })
     .eq("tenant_id", t).order("earned_at", { ascending: false }).order("id").range(from, to), row => {
     checkedId(row.parent_id);
     if (!["referee_first", "referrer", "manual"].includes(row.kind) ||

@@ -43,7 +43,7 @@ const run = (over: object) => ({
   message: null, error: null, profiles: { full_name: "Owner" }, ...over,
 });
 const invoice = (n: number, over: Partial<InvoiceRow> = {}): InvoiceRow => ({
-  id: `inv-${n}`, billing_month: "2026-10", gross_amount: 120, package_applied: 0, credit_applied: 0, balance_adjustment: 0,
+  id: `inv-${n}`, billing_month: "2026-10", gross_amount: 120, package_applied: 0, referral_discount: 0, credit_applied: 0, balance_adjustment: 0,
   net_amount: 120, status: "outstanding", parent_name: `Parent ${n}`, student_names: `Child ${n}`, reference_number: `INV-${n}`,
   public_token: `tok-${n}`, reminded_at: null, paid_claimed_at: null, not_received_at: null, due_date: "2026-11-21", is_overdue: false,
   due_date_changes: [], wa_number: "6591234567", raw_phone: "91234567", student_name_list: [`Child ${n}`], ...over,

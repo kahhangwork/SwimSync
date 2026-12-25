@@ -16,6 +16,9 @@ export type StudentToolbarProps = {
   unclaimedCount: number;
   unclaimedOnly: boolean;
   onToggleUnclaimed: () => void;
+  missedCount: number;
+  missedOnly: boolean;
+  onToggleMissed: () => void;
   lowOnly: boolean;
   onToggleLow: () => void;
   threshold: string;
@@ -80,6 +83,20 @@ export function StudentToolbar(p: StudentToolbarProps) {
             </Link>
           </span>
         )}
+        {(p.missedCount > 0 || p.missedOnly) && (
+          <button
+            onClick={p.onToggleMissed}
+            aria-pressed={p.missedOnly}
+            className={`h-9 rounded-control px-3 text-label font-semibold transition-colors ${
+              p.missedOnly
+                ? "bg-selected text-ink border border-border-strong"
+                : "bg-surface border border-border text-ink-secondary hover:bg-ground"
+            }`}
+          >
+            Missed 2 in a row ({p.missedCount})
+          </button>
+        )}
+        {(p.missedCount > 0 || p.missedOnly) && <InfoTip about="missed lessons" text="These children missed at least 2 lessons in a row in the same class, and nobody told the school. It clears when the child comes, the family tells you, or the child leaves the class." />}
         {(p.unclaimedCount > 0 || p.unclaimedOnly) && (
           <button
             onClick={p.onToggleUnclaimed}

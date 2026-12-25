@@ -8,6 +8,8 @@ import type { Child, Family, Lesson } from "../../types";
 import type { Sheets } from "../../domain/useSheets";
 import { changesOf, whenOf, type Absence } from "../../domain/useAbsence";
 import { MISSED_LESSON } from "../../constants";
+import { isLate, missRuleText, missText, takeBackText } from "../../domain/missText";
+import { useMissCosts } from "../../domain/useMissCosts";
 import { packOwner } from "../../domain/costText";
 import { packsFor } from "../../domain/packsFor";
 import { lessonCount, listOf, shortDay } from "../../domain/format";
@@ -29,8 +31,22 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
   const [asking, setAsking] = useState(false);
   const { away, back } = changesOf(open, ticked);
   const changed = away.length + back.length;
-  const coaches = listOf([...new Set(open.map((l) => l.cls.coach))]);
+  const misses = useMissCosts(family, open);
+  const costly = (l: Lesson) => misses.hours !== null && misses.of(l)?.cost !== "free";
+  const late = away.filter((l) => {
+    const miss = misses.of(l);
+    return miss !== null && isLate(miss, Date.now());
+  });
+  const backAtRisk = back.filter(costly);
+  const detailOf = (l: Lesson) => {
+    if (misses.hours === null) return undefined;
+    const miss = misses.of(l);
+    if (miss) return missText(miss, Date.now());
+    return misses.failed ? "The cost could not be loaded" : "Checking the cost…";
+  };
   const pack = packsFor(family, child).packs.find((k) => k.left > 0);
+  const rule = misses.hours === null ? (pack ? MISSED_LESSON.fromPackage(packOwner(pack.child)) : MISSED_LESSON.billed) : open.some(costly) ? missRuleText(misses.hours) : "These lessons are free to miss.";
+  const coaches = listOf([...new Set(open.map((l) => l.cls.coach))]);
 
   function toggle(l: Lesson) {
     absence.clear();
@@ -56,7 +72,7 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
           </View>
         ) : (
           <View key={l.key} className="-mb-3">
-            <CheckRow checked={ticked.has(l.key)} disabled={absence.saving} title={nameOf(l)} onPress={() => toggle(l)} />
+            <CheckRow checked={ticked.has(l.key)} disabled={absence.saving} title={nameOf(l)} detail={detailOf(l)} onPress={() => toggle(l)} />
           </View>
         )
       )}
@@ -64,17 +80,17 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
         <NoteBox
           tone="info"
           icon="tick"
-          detail={`The school and ${coaches || "the coach"} see this straight away. ${pack ? MISSED_LESSON.fromPackage(packOwner(pack.child)) : MISSED_LESSON.billed}`}
+          detail={`The school and ${coaches || "the coach"} see this straight away. ${rule}`}
         />
       </View>
       {absence.problems.map((text) => (
         <Problem key={text} text={text} />
       ))}
-      <Press label={absence.saving ? "Saving…" : label} disabled={changed === 0 || absence.saving} onPress={away.length > 0 ? () => setAsking(true) : save} />
+      <Press label={absence.saving ? "Saving…" : label} disabled={changed === 0 || absence.saving} onPress={away.length > 0 || backAtRisk.length > 0 ? () => setAsking(true) : save} />
       {asking ? (
         <Dialog
-          title={`Tell the school ${child.name} will be absent?`}
-          yes="Yes, tell the school"
+          title={away.length > 0 ? `Tell the school ${child.name} will be absent?` : `Is ${child.name} coming after all?`}
+          yes={away.length > 0 ? "Yes, tell the school" : "Yes, save"}
           busy={absence.saving}
           onYes={save}
           onNo={() => setAsking(false)}
@@ -84,6 +100,13 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
           ))}
           {back.length > 0 ? (
             <Text className="mt-1.5 text-app-row text-ink">Coming after all: {listOf(back.map(nameOf))}</Text>
+          ) : null}
+          {backAtRisk.length > 0 ? <Text className="mt-1.5 text-app-row text-ink">{takeBackText(child.name)}</Text> : null}
+          {late.map((l) => (
+            <Text key={l.key} className="mt-1.5 text-app-row text-ink">{nameOf(l)}. {missText(misses.of(l)!, Date.now())}</Text>
+          ))}
+          {misses.hours !== null && away.some((l) => misses.of(l) === null) ? (
+            <Text className="mt-1.5 text-app-row text-ink">{missRuleText(misses.hours)}</Text>
           ) : null}
           <Text className="mt-1.5 text-app-sub text-ink-secondary">You can change this until the lesson starts.</Text>
         </Dialog>

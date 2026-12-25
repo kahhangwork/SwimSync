@@ -27,6 +27,7 @@ export function mapInvoiceRow(inv: InvoiceData): InvoiceRow {
     billing_month: inv.billing_month,
     gross_amount: Number(inv.gross_amount),
     package_applied: Number(inv.package_applied),
+    referral_discount: Number(inv.referral_discount),
     credit_applied: Number(inv.credit_applied),
     balance_adjustment: Number(inv.balance_adjustment ?? 0),
     net_amount: Number(inv.net_amount),

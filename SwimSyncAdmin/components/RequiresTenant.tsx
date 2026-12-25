@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { areaForPath, hasTenant, isUnder, scopeForPath } from "@/lib/adminNav";
+import { accessForPath, hasTenant, isUnder, scopeForPath, seesPage } from "@/lib/adminNav";
 import { can, AREA_LABELS } from "@/lib/permissions";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -56,11 +56,12 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
   const refused =
     resolved && !wrongApp && !suspended && needsTenant && !hasTenant(tenantId);
 
-  const area = needsTenant ? areaForPath(pathname) : null;
+  const page = needsTenant ? accessForPath(pathname) : { area: null };
+  const { area, sharedWith } = page;
   const roleRefused =
-    resolved && !wrongApp && !suspended && !refused && area !== null && !can(perms, area, "view");
+    resolved && !wrongApp && !suspended && !refused && !seesPage(perms, page);
   const viewOnly =
-    resolved && !roleRefused && area !== null && !can(perms, area, "edit");
+    resolved && !roleRefused && area !== null && !(can(perms, area, "edit") && (!sharedWith || can(perms, sharedWith, "edit")));
 
   const redirecting = refused && pathname === "/dashboard";
   useEffect(() => {
@@ -139,7 +140,7 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
             Your role doesn&apos;t include this page.
           </p>
           <p>
-            It belongs to {AREA_LABELS[area]}. If you need it, ask the business
+            It belongs to {AREA_LABELS[area]}{sharedWith && ` and ${AREA_LABELS[sharedWith]}`}. If you need it, ask the business
             owner to change your role.
           </p>
         </div>
@@ -160,7 +161,9 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
               ? "View only — your role can change trial prices here, and nothing else."
               : isUnder(pathname, "/classes") && can(perms, "pricing", "edit")
                 ? "View only — your role can change class prices here, and nothing else."
-                : "View only — your role can't change this."}
+                : sharedWith
+                  ? `View only — changing this needs edit access to both ${AREA_LABELS[area!]} and ${AREA_LABELS[sharedWith]}.`
+                  : "View only — your role can't change this."}
         </div>
         {children}
       </>

@@ -23,6 +23,7 @@ export type CreatedInvoiceItem = {
   session_date: string;
   class_title: string;
   amount: number;
+  missed: boolean;
 };
 
 export type CreatedInvoice = {
@@ -32,6 +33,7 @@ export type CreatedInvoice = {
   billing_month: string;
   gross: number;
   package: number;
+  referral: number;
   credit: number;
   balance_adjustment: number;
   net: number;

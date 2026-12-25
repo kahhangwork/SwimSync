@@ -19,7 +19,7 @@ const change = {
 };
 const invoice = {
   id: "00000000-0000-0000-0000-000000000001",
-  gross_amount: 80, package_applied: 20, credit_applied: 5, balance_adjustment: 0, net_amount: 55,
+  gross_amount: 80, package_applied: 20, referral_discount: 0, credit_applied: 5, balance_adjustment: 0, net_amount: 55,
   status: "paid", billing_month: "2026-11", due_date: "2026-12-14", is_overdue: false,
   reminded_at: change.changed_at, paid_claimed_at: null, not_received_at: null,
   reference_number: "INV-2026-0001", public_token: "a".repeat(32),
@@ -51,7 +51,7 @@ describe("invoice_table", () => {
 
   it.each([
     { id: "bad" }, { billing_month: "2026-13" }, { reference_number: "" }, { public_token: null },
-    { gross_amount: "80" }, { package_applied: -1 }, { credit_applied: 0.001 },
+    { gross_amount: "80" }, { package_applied: -1 }, { credit_applied: 0.001 }, { referral_discount: -1 }, { referral_discount: undefined },
     { balance_adjustment: null }, { net_amount: Infinity }, { status: "claimed" },
     { due_date: "2026-02-30" }, { is_overdue: 1 }, { reminded_at: "2026-12-01" }, { paid_claimed_at: undefined },
     { not_received_at: undefined }, { not_received_at: "2026-12-01" },

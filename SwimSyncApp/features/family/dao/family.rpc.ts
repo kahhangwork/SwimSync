@@ -22,6 +22,9 @@ export const recordAbsence = (studentId: string, classId: string, date: string) 
 export const withdrawAbsence = (noticeId: string) =>
   supabase.rpc("withdraw_absence_notice", { p_notice_id: noticeId });
 
+export const fetchMissCosts = (studentId: string, classIds: string[], dates: string[]) =>
+  supabase.rpc("missed_lesson_costs", { p_student: studentId, p_classes: classIds, p_dates: dates });
+
 export const dismissStudentClaim = (id: string) => supabase.rpc("dismiss_student_claim", { p_claim_id: id });
 
 export const joinTenantByCode = (code: string) => supabase.rpc("join_tenant_by_code", { p_code: code });

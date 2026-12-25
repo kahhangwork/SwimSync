@@ -65,6 +65,7 @@ export function Figures({ summary, month }: { summary: Summary; month: string })
             help="These lessons were paid for by a package. The sale already counts towards revenue."
             v={moneyOrDash(summary.revenue_package_applied)}
           />
+          {!!summary.revenue_referral_discount && <Line label="− Referral discounts" v={moneyOrDash(summary.revenue_referral_discount)} />}
           <Line label="− Credit applied" v={moneyOrDash(summary.revenue_credit_applied)} />
           <Line label="− Prior-month debit" v={moneyOrDash(summary.revenue_balance_adjustment)} />
           <Line label="= Invoiced revenue" v={moneyOrDash(summary.revenue_invoiced)} strong />

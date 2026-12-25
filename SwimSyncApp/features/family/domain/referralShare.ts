@@ -5,10 +5,11 @@ export function buildReferralShareText(
   businessName: string,
   code: string,
   discount: boolean,
+  onInvoices: boolean,
 ): string {
   return (
     `Join me at ${businessName} on SwimSync! Use my referral code ${code} ` +
-    `when you sign up${discount ? " and we both get a discount on our swim packages" : ""}. ` +
+    `when you sign up${discount ? ` and we both get a discount on our swim${onInvoices ? "ming lessons" : " packages"}` : ""}. ` +
     WELCOME_URL
   );
 }
