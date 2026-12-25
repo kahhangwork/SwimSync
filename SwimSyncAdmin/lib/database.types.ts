@@ -2663,6 +2663,9 @@ isOneToOne: false
               "class_title": string,"rained": boolean,"session_date": string,"session_id": string,"start_time": string
             }[]
                            },
+"my_privacy_step":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "my_referrals":
 { Args: Record<PropertyKey, never>; Returns: {
               "business_name": string,"converted_at": string,"created_at": string,"referee_first_name": string,"status": string,"tenant_id": string
@@ -2842,6 +2845,9 @@ isOneToOne: false
                            },
 "record_carried_over_package":
 { Args: { "p_lessons_remaining": number,"p_original_start": string,"p_parent": string,"p_product": string,"p_student"?: string }; Returns: string
+                           },
+"record_my_privacy":
+{ Args: { "p_accepted": boolean }; Returns: undefined
                            },
 "record_package_refund":
 { Args: { "p_amount": number,"p_note"?: string,"p_package": string,"p_refunded_on": string }; Returns: string
