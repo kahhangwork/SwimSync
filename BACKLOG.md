@@ -489,6 +489,7 @@ Put the parent and coach app on the App Store and Google Play, in Singapore only
 - **Still to set up:** the live database address in Expo, and the app's password reset link in the live Supabase redirect list and `supabase/config.toml`. The app sends `swimchapter:///reset-password`, with three slashes. Add the
   two-slash form as well. Without them the reset email opens the website.
 - **Small choice:** the Account and Me pages would say "Build local" on a phone, because `EXPO_PUBLIC_BUILD_ID` is set only for the website.
+- **Before the first submission:** settle the hosting plan and its data agreement, because Apple expects every company that gets the data to protect it as well as the policy says. The details are in Claude's private memory.
 - **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and starts only when the first iPhone build is ready.
 - **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
 
@@ -512,6 +513,7 @@ A parent asks to delete their account in the app or on a web page, and it finish
 - A request waits until nothing is owed, but finishes within 125 days. The parent sees the exact date first, and can cancel while it waits.
 - It ends the child's classes that day and tells the school. Unused lessons or credit don't stop it.
 - **Parts:** the button and screens, the saved request, one database rule for "nothing is owed", a daily timer (the project has none), the erasing, the school's notice, the emails, the web page and a parent guide.
+- Erase the old copies too: `audit_log`, `student_claims` and `students.provisional_contact_*` keep a child's or parent's earlier details.
 - Coaches have no button. They ask their school.
 - It needs a migration: don't start it until `db/lesson-order` is on `main`.
 
@@ -527,8 +529,8 @@ A new family sees the privacy policy first when they sign up, and must accept it
 - **Keep a record** of who accepted, which version and when. A table needs a migration, which waits for `db/lesson-order`. The builder decides whether saving it with the sign-up details is good enough until then.
 - **Families who already have an account** are told about the policy once, and aren't blocked.
 - When the policy changes in a way that matters, tell everyone before it starts.
-- **Before step 1 goes live:** the user's full name for the policy, and the data agreements of Supabase, Vercel and Resend. Vercel's free plan is for non-commercial use only, has no data agreement and lets Vercel train AI on what it holds
-  ([terms](https://vercel.com/legal/terms), sections 3 and 4). Check which plan both projects use.
+- **Before step 1 goes live:** the user's full name for the policy, a tested way to delete an account by hand, and *Back up the live database every day*. Supabase's data agreement changes on 2027-01-01, so check the new one.
+- **Hosting plan:** decided with the user on 2026-12-25. The details are in Claude's private memory, not in this public file.
 - The user wants a written agreement with each school, drafted without a lawyer. The draft is kept outside this public project.
 
 ### Two-step sign-in for school admins — **M** `[2026-12-25, privacy check]`
@@ -538,6 +540,13 @@ An admin enters a code from their phone as well as a password.
 
 **Notes:** not decided. Decide whether it is required or optional, and whether coaches need it too.
 
+### Back up the live database every day — **M** `[2026-12-25, privacy check]`
+Make an encrypted copy of the live database each day, delete old copies on time, and test putting one back.
+
+**Why:** a mistake or a fault could lose every family's records and bills for good.
+
+**Notes:** not decided. How it is done today is in Claude's private memory. Supabase's paid plan keeps 7 days of daily copies. Making our own is free, but it needs a safe place to keep them, never this public project. The policy must say how long a deleted family stays in a copy.
+
 ### Remove old names and staff details on time — **M** `[2026-12-25, store build planning]`
 Take the names off bills, credits, payments, packages and the attendance behind them 7 years after the bill, and erase a coach's or admin's details once they are no longer needed.
 
@@ -545,6 +554,7 @@ Take the names off bills, credits, payments, packages and the attendance behind 
 
 **Notes:** the first bills were made in August 2026, so the first names are due in August 2033.
 - **Coaches and admins** (user, 2026-12-25): erase their contact details when the account closes, and keep lesson and pay records for 7 years.
+- **Also:** delete accounts nobody has used for a set time, and details a school added for a parent who never signed up. The user hasn't chosen the times. 24 and 12 months were suggested.
 - It can use the daily timer from *Delete an account*.
 
 ### Schools can use their own web addresses — **M** `[2026-12-25, store build planning]`
