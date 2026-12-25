@@ -32,4 +32,11 @@ export const ACTION_LABEL = new Map([
   ["substitute_assigned", "Substitute assigned"],
   ["substitute_changed", "Substitute changed"],
   ["substitute_removed", "Substitute removed"],
+  ["absence_charging_changed", "Missed lesson charges changed"],
+  ["absence_charge_undone", "Missed lesson charge undone"],
+  ["absence_message_recorded", "Absence message recorded"],
+  ["package_end_date_removed", "Package end date removed"],
+  ["package_end_date_restored", "Package end date restored"],
+  ["referral_invoice_discount_changed", "Referral discount on invoices changed"],
+  ["coach_presence_answered", "Coach was there answered"],
 ]);

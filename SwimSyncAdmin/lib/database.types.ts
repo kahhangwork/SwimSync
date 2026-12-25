@@ -10,16 +10,92 @@ export type Database = {
   
   "public": {
           Tables: {
-            "absence_notices": {
+            "absence_charge_terms": {
                   Row: {
-                    "class_id": string,"id": string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "changed_at": string,"changed_by": string,"enabled": boolean,"id": number,"notice_hours": number,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "class_id": string,"id"?: string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "changed_at"?: string,"changed_by": string,"enabled": boolean,"id"?: never,"notice_hours": number,"tenant_id": string
                   }
                   Update: {
-                    "class_id"?: string,"id"?: string,"received_at"?: string,"recorded_by"?: string,"scheduled_start"?: string,"session_date"?: string,"source"?: string,"student_id"?: string,"tenant_id"?: string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "changed_at"?: string,"changed_by"?: string,"enabled"?: boolean,"id"?: never,"notice_hours"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "absence_charge_terms_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_charge_terms_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"absence_decisions": {
+                  Row: {
+                    "attendance_id": string,"charged": boolean | null,"deadline": string | null,"decided_at": string,"first_marked_at": string,"id": string,"lesson_session_id": string,"notice_hours": number | null,"parent_package_id": string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at": string | null,"undone_by": string | null,"undone_reason": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attendance_id": string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at": string,"id"?: string,"lesson_session_id": string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
+                  }
+                  Update: {
+                    "attendance_id"?: string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at"?: string,"id"?: string,"lesson_session_id"?: string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason"?: string,"starts_at"?: string,"student_id"?: string,"tenant_id"?: string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "absence_decisions_attendance_id_fkey"
+      columns: ["attendance_id"]
+isOneToOne: true
+      referencedRelation: "attendance"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_decisions_lesson_session_id_fkey"
+      columns: ["lesson_session_id"]
+isOneToOne: false
+      referencedRelation: "lesson_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_decisions_parent_package_id_fkey"
+      columns: ["parent_package_id"]
+isOneToOne: false
+      referencedRelation: "parent_packages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_decisions_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_decisions_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_decisions_undone_by_fkey"
+      columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"absence_notices": {
+                  Row: {
+                    "class_id": string,"entered_at": string | null,"id": string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at": string | null,"withdrawn_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_id": string,"entered_at"?: string | null,"id"?: string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                  }
+                  Update: {
+                    "class_id"?: string,"entered_at"?: string | null,"id"?: string,"received_at"?: string,"recorded_by"?: string,"scheduled_start"?: string,"session_date"?: string,"source"?: string,"student_id"?: string,"tenant_id"?: string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -596,14 +672,14 @@ isOneToOne: false
                   ]
                 },"invoice_items": {
                   Row: {
-                    "amount": number,"attendance_status": Database["public"]['Enums']["attendance_status"],"class_title": string,"id": string,"invoice_id": string,"lesson_session_id": string,"session_date": string,"student_id": string,"student_name": string | null
+                    "amount": number,"attendance_status": Database["public"]['Enums']["attendance_status"],"class_title": string,"id": string,"invoice_id": string,"lesson_session_id": string,"referral_discount": number,"session_date": string,"student_id": string,"student_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"attendance_status": Database["public"]['Enums']["attendance_status"],"class_title": string,"id"?: string,"invoice_id": string,"lesson_session_id": string,"session_date": string,"student_id": string,"student_name"?: string | null
+                    "amount": number,"attendance_status": Database["public"]['Enums']["attendance_status"],"class_title": string,"id"?: string,"invoice_id": string,"lesson_session_id": string,"referral_discount"?: number,"session_date": string,"student_id": string,"student_name"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"attendance_status"?: Database["public"]['Enums']["attendance_status"],"class_title"?: string,"id"?: string,"invoice_id"?: string,"lesson_session_id"?: string,"session_date"?: string,"student_id"?: string,"student_name"?: string | null
+                    "amount"?: number,"attendance_status"?: Database["public"]['Enums']["attendance_status"],"class_title"?: string,"id"?: string,"invoice_id"?: string,"lesson_session_id"?: string,"referral_discount"?: number,"session_date"?: string,"student_id"?: string,"student_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -628,14 +704,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "balance_adjustment": number,"billing_month": string,"credit_applied": number,"due_date": string,"generated_at": string,"gross_amount": number,"id": string,"invoice_email_claimed_at": string | null,"invoice_email_sent_at": string | null,"net_amount": number,"not_received_at": string | null,"package_applied": number,"paid_at": string | null,"paid_claimed_at": string | null,"paid_marked_by": string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at": string | null,"status": Database["public"]['Enums']["invoice_status"],"tenant_id": string,"invoice_email_state": string | null,"is_overdue": boolean | null
+                    "balance_adjustment": number,"billing_month": string,"credit_applied": number,"due_date": string,"generated_at": string,"gross_amount": number,"id": string,"invoice_email_claimed_at": string | null,"invoice_email_sent_at": string | null,"net_amount": number,"not_received_at": string | null,"package_applied": number,"paid_at": string | null,"paid_claimed_at": string | null,"paid_marked_by": string | null,"parent_id": string,"public_token": string,"reference_number": string,"referral_discount": number,"reminded_at": string | null,"status": Database["public"]['Enums']["invoice_status"],"tenant_id": string,"invoice_email_state": string | null,"is_overdue": boolean | null
                   }
                   ComputedFields: "invoice_email_state" | "is_overdue"
                   Insert: {
-                    "balance_adjustment"?: number,"billing_month": string,"credit_applied"?: number,"due_date": string,"generated_at"?: string,"gross_amount": number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount": number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id": string
+                    "balance_adjustment"?: number,"billing_month": string,"credit_applied"?: number,"due_date": string,"generated_at"?: string,"gross_amount": number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount": number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id": string,"public_token": string,"reference_number": string,"referral_discount"?: number,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id": string
                   }
                   Update: {
-                    "balance_adjustment"?: number,"billing_month"?: string,"credit_applied"?: number,"due_date"?: string,"generated_at"?: string,"gross_amount"?: number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount"?: number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id"?: string,"public_token"?: string,"reference_number"?: string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id"?: string
+                    "balance_adjustment"?: number,"billing_month"?: string,"credit_applied"?: number,"due_date"?: string,"generated_at"?: string,"gross_amount"?: number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount"?: number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id"?: string,"public_token"?: string,"reference_number"?: string,"referral_discount"?: number,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -652,6 +728,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "invoices_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lesson_presence": {
+                  Row: {
+                    "answered_at": string,"answered_by": string,"coach_id": string,"lesson_session_id": string,"tenant_id": string,"was_there": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"answered_by": string,"coach_id": string,"lesson_session_id": string,"tenant_id": string,"was_there": boolean
+                  }
+                  Update: {
+                    "answered_at"?: string,"answered_by"?: string,"coach_id"?: string,"lesson_session_id"?: string,"tenant_id"?: string,"was_there"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_presence_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lesson_presence_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "coaches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lesson_presence_lesson_session_id_fkey"
+      columns: ["lesson_session_id"]
+isOneToOne: true
+      referencedRelation: "lesson_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lesson_presence_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenants"
@@ -827,6 +941,38 @@ isOneToOne: false
       columns: ["parent_package_id"]
 isOneToOne: false
       referencedRelation: "parent_packages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"package_end_date_changes": {
+                  Row: {
+                    "changed_at": string,"changed_by": string,"id": number,"no_expiry": boolean,"parent_package_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"changed_by": string,"id"?: never,"no_expiry": boolean,"parent_package_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string,"id"?: never,"no_expiry"?: boolean,"parent_package_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_end_date_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "package_end_date_changes_parent_package_id_fkey"
+      columns: ["parent_package_id"]
+isOneToOne: false
+      referencedRelation: "parent_packages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "package_end_date_changes_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
       referencedColumns: ["id"]
     }
                   ]
@@ -1334,14 +1480,14 @@ isOneToOne: false
                   ]
                 },"referral_rewards": {
                   Row: {
-                    "earned_at": string,"expires_at": string | null,"grant_reason": string | null,"granted_by": string | null,"id": string,"kind": string,"parent_id": string,"referral_id": string | null,"reserved_package_id": string | null,"status": string,"tenant_id": string,"used_at": string | null,"used_package_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "earned_at": string,"expires_at": string | null,"grant_reason": string | null,"granted_by": string | null,"id": string,"kind": string,"parent_id": string,"referral_id": string | null,"reserved_package_id": string | null,"status": string,"tenant_id": string,"used_at": string | null,"used_invoice_id": string | null,"used_package_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "earned_at"?: string,"expires_at"?: string | null,"grant_reason"?: string | null,"granted_by"?: string | null,"id"?: string,"kind": string,"parent_id": string,"referral_id"?: string | null,"reserved_package_id"?: string | null,"status"?: string,"tenant_id": string,"used_at"?: string | null,"used_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "earned_at"?: string,"expires_at"?: string | null,"grant_reason"?: string | null,"granted_by"?: string | null,"id"?: string,"kind": string,"parent_id": string,"referral_id"?: string | null,"reserved_package_id"?: string | null,"status"?: string,"tenant_id": string,"used_at"?: string | null,"used_invoice_id"?: string | null,"used_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "earned_at"?: string,"expires_at"?: string | null,"grant_reason"?: string | null,"granted_by"?: string | null,"id"?: string,"kind"?: string,"parent_id"?: string,"referral_id"?: string | null,"reserved_package_id"?: string | null,"status"?: string,"tenant_id"?: string,"used_at"?: string | null,"used_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "earned_at"?: string,"expires_at"?: string | null,"grant_reason"?: string | null,"granted_by"?: string | null,"id"?: string,"kind"?: string,"parent_id"?: string,"referral_id"?: string | null,"reserved_package_id"?: string | null,"status"?: string,"tenant_id"?: string,"used_at"?: string | null,"used_invoice_id"?: string | null,"used_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1375,6 +1521,12 @@ isOneToOne: false
       referencedRelation: "tenants"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "referral_rewards_used_invoice_id_fkey"
+      columns: ["used_invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "referral_rewards_used_package_id_fkey"
       columns: ["used_package_id"]
 isOneToOne: false
@@ -1390,17 +1542,23 @@ isOneToOne: false
                   ]
                 },"referrals": {
                   Row: {
-                    "code_used": string,"converted_at": string | null,"converted_package_id": string | null,"created_at": string,"id": string,"referee_parent_id": string,"referrer_parent_id": string,"status": string,"tenant_id": string,"void_reason": string | null
+                    "code_used": string,"converted_at": string | null,"converted_invoice_id": string | null,"converted_package_id": string | null,"created_at": string,"id": string,"referee_parent_id": string,"referrer_parent_id": string,"status": string,"tenant_id": string,"void_reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code_used": string,"converted_at"?: string | null,"converted_package_id"?: string | null,"created_at"?: string,"id"?: string,"referee_parent_id": string,"referrer_parent_id": string,"status"?: string,"tenant_id": string,"void_reason"?: string | null
+                    "code_used": string,"converted_at"?: string | null,"converted_invoice_id"?: string | null,"converted_package_id"?: string | null,"created_at"?: string,"id"?: string,"referee_parent_id": string,"referrer_parent_id": string,"status"?: string,"tenant_id": string,"void_reason"?: string | null
                   }
                   Update: {
-                    "code_used"?: string,"converted_at"?: string | null,"converted_package_id"?: string | null,"created_at"?: string,"id"?: string,"referee_parent_id"?: string,"referrer_parent_id"?: string,"status"?: string,"tenant_id"?: string,"void_reason"?: string | null
+                    "code_used"?: string,"converted_at"?: string | null,"converted_invoice_id"?: string | null,"converted_package_id"?: string | null,"created_at"?: string,"id"?: string,"referee_parent_id"?: string,"referrer_parent_id"?: string,"status"?: string,"tenant_id"?: string,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "referrals_converted_invoice_id_fkey"
+      columns: ["converted_invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "referrals_converted_package_id_fkey"
       columns: ["converted_package_id"]
 isOneToOne: false
@@ -1944,14 +2102,14 @@ isOneToOne: false
                   ]
                 },"tenants": {
                   Row: {
-                    "auto_invoice_enabled": boolean,"contact_phone": string | null,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"progress_update_every": number | null,"progress_update_unit": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
+                    "auto_invoice_enabled": boolean,"contact_phone": string | null,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"progress_update_every": number | null,"progress_update_unit": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_invoice_discount_type": string | null,"referral_invoice_discount_value": number | null,"referral_invoice_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_invoice_discount_type"?: string | null,"referral_invoice_discount_value"?: number | null,"referral_invoice_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Update: {
-                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"progress_update_every"?: number | null,"progress_update_unit"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_invoice_discount_type"?: string | null,"referral_invoice_discount_value"?: number | null,"referral_invoice_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Relationships: [
                     {
@@ -2056,14 +2214,19 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accounting_months":
+            "absence_undo_reasons":
+{ Args: { "p_session": string }; Returns: {
+              "student_id": string,"undone_reason": string
+            }[]
+                           },
+"accounting_months":
 { Args: { "p_tenant": string }; Returns: {
               "billing_month": string
             }[]
                            },
 "accounting_summary":
 { Args: { "p_month": string,"p_tenant": string }; Returns: {
-              "net": number,"outstanding": number,"revenue": number,"revenue_balance_adjustment": number,"revenue_credit_applied": number,"revenue_gross": number,"revenue_invoiced": number,"revenue_package_applied": number,"revenue_package_refunds": number,"revenue_packages": number,"revenue_settlements": number,"wages": number,"wages_state": string
+              "net": number,"outstanding": number,"revenue": number,"revenue_balance_adjustment": number,"revenue_credit_applied": number,"revenue_gross": number,"revenue_invoiced": number,"revenue_package_applied": number,"revenue_package_refunds": number,"revenue_packages": number,"revenue_referral_discount": number,"revenue_settlements": number,"wages": number,"wages_state": string
             }[]
                            },
 "add_child_or_claim":
@@ -2073,6 +2236,9 @@ isOneToOne: false
                            },
 "add_unclaimed_student":
 { Args: { "p_class_id": string,"p_contact_email"?: string,"p_contact_name"?: string,"p_contact_phone"?: string,"p_date_of_birth"?: string,"p_full_name": string,"p_gender"?: Database["public"]['Enums']["gender_type"],"p_kind": Database["public"]['Enums']["unclaimed_student_kind"],"p_session_date"?: string,"p_starts_on"?: string,"p_status"?: Database["public"]['Enums']["attendance_status"] }; Returns: string
+                           },
+"answer_lesson_presence":
+{ Args: { "p_session": string,"p_was_there": boolean }; Returns: undefined
                            },
 "app_now":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2269,7 +2435,7 @@ isOneToOne: false
                            },
 "create_invoice_with_items":
 { Args: { "p_billing_month": string,"p_items": Json,"p_parent_id": string,"p_tenant_id": string }; Returns: {
-              "balance_adjustment": number,"credit_applied": number,"due_date": string,"invoice_id": string,"net_amount": number
+              "balance_adjustment": number,"credit_applied": number,"due_date": string,"invoice_id": string,"net_amount": number,"referral_discount": number
             }[]
                            },
 "create_package_offer":
@@ -2310,6 +2476,9 @@ isOneToOne: false
                            },
 "disable_coach":
 { Args: { "p_coach_id": string,"p_replacement_coach_id"?: string }; Returns: undefined
+                           },
+"discount_invoice":
+{ Args: { "p_invoice_id": string }; Returns: number
                            },
 "dismiss_student_claim":
 { Args: { "p_claim_id": string }; Returns: undefined
@@ -2459,6 +2628,16 @@ isOneToOne: false
               "dropped_collisions": number,"moved_claims": number,"moved_makeup_bookings": number,"moved_parent_links": number,"moved_settlements": number,"moved_skill_progress": number,"moved_trial_bookings": number
             }[]
                            },
+"missed_lesson_costs":
+{ Args: { "p_classes": (string)[],"p_dates": (string)[],"p_student": string }; Returns: {
+              "class_id": string,"cost": string,"deadline": string,"notice_hours": number,"session_date": string,"told_in_time": boolean
+            }[]
+                           },
+"month_presence_questions":
+{ Args: { "p_month": string,"p_tenant": string }; Returns: {
+              "class_title": string,"coach_id": string,"coach_name": string,"rained": boolean,"session_date": string,"session_id": string,"start_time": string,"was_there": boolean
+            }[]
+                           },
 "my_admin_permissions":
 { Args: { "p_tenant": string }; Returns: {
               "area": Database["public"]['Enums']["admin_area"],"level": Database["public"]['Enums']["admin_level"]
@@ -2477,6 +2656,11 @@ isOneToOne: false
 "my_new_progress":
 { Args: Record<PropertyKey, never>; Returns: {
               "new_updates": number,"student_id": string
+            }[]
+                           },
+"my_presence_questions":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "class_title": string,"rained": boolean,"session_date": string,"session_id": string,"start_time": string
             }[]
                            },
 "my_referrals":
@@ -2558,7 +2742,7 @@ isOneToOne: false
                            },
 "package_usage":
 { Args: { "p_package": string }; Returns: {
-              "amount": number,"applied_at": string,"class_title": string,"lesson_date": string,"reversed_at": string,"source": string,"student_id": string,"student_name": string
+              "amount": number,"applied_at": string,"class_title": string,"lesson_date": string,"missed": boolean,"reversed_at": string,"source": string,"student_id": string,"student_name": string
             }[]
                            },
 "parent_active_in_tenant":
@@ -2650,6 +2834,9 @@ isOneToOne: false
 "reassign_student_tenant":
 { Args: { "p_shown"?: Json,"p_student_id": string,"p_tenant_id": string }; Returns: undefined
                            },
+"record_absence_message":
+{ Args: { "p_class": string,"p_date": string,"p_reason"?: string,"p_received_at": string,"p_student": string }; Returns: string
+                           },
 "record_absence_notice":
 { Args: { "p_class_id": string,"p_session_date": string,"p_student_id": string }; Returns: string
                            },
@@ -2681,6 +2868,11 @@ isOneToOne: false
                            },
 "rename_student":
 { Args: { "p_new_name": string,"p_student_id": string }; Returns: undefined
+                           },
+"repeated_misses":
+{ Args: { "p_tenant": string }; Returns: {
+              "class_id": string,"class_title": string,"last_missed": string,"misses": number,"student_id": string,"student_name": string
+            }[]
                            },
 "restore_day_holiday":
 { Args: { "p_date": string,"p_tenant": string }; Returns: Json
@@ -2729,6 +2921,9 @@ isOneToOne: false
 "sessions_i_am_main_on":
 { Args: { "p_session_ids": (string)[] }; Returns: string[]
                            },
+"set_absence_charging":
+{ Args: { "p_enabled": boolean,"p_notice_hours": number,"p_seen_id": number,"p_tenant": string }; Returns: number
+                           },
 "set_class_coach":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_expected": string,"p_from": string,"p_until"?: string }; Returns: string
                            },
@@ -2743,6 +2938,9 @@ isOneToOne: false
                            },
 "set_enrolment_start":
 { Args: { "p_class_id": string,"p_mode": string,"p_starts_on": string,"p_student_id": string }; Returns: Json
+                           },
+"set_package_end_date_removed":
+{ Args: { "p_package": string,"p_removed": boolean }; Returns: string
                            },
 "set_parent_contact":
 { Args: { "p_full_name": string,"p_parent_id": string,"p_phone": string }; Returns: undefined
@@ -2846,6 +3044,9 @@ isOneToOne: false
 { Args: { "p_tenant": string }; Returns: {
               "billing_month": string,"earliest_session_date": string,"latest_session_date": string,"lessons": number,"student_id": string,"student_name": string
             }[]
+                           },
+"undo_absence_charge":
+{ Args: { "p_reason": string,"p_session": string,"p_student": string }; Returns: undefined
                            },
 "undo_student_claim":
 { Args: { "p_claim_id": string }; Returns: undefined
