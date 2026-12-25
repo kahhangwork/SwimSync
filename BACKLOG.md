@@ -71,8 +71,8 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 2. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
 3. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 4. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-5. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Show the privacy policy* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
-   emails are written once. Deleting an account needs a migration, so it waits for item 2. The policy describes deleting an account, so it follows it.
+5. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), the full version in *Show the privacy policy, and accept it to sign up* (**M**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
+   emails are written once. Deleting an account needs a migration, so it waits for item 2. The full policy describes deleting an account, so it follows it. The short policy and the accept step can go sooner.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -516,7 +516,7 @@ Put the parent and coach app on the App Store and Google Play, in Singapore only
 
 **Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. All three are done on the local branch
 `feat/store-build`, not merged or released. The full plan is there too, as `STORE_BUILD_PLAN.md`. Any release needs the user's word.
-- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Show the privacy policy*, all below.
+- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Show the privacy policy, and accept it to sign up*, all below.
 - **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Rename nothing yet: the rename needs its own plan. `swimsync.sg` stays, because bills already sent link to it.
   `name` in `app.json` is also the live website's title, unless `web.name` is set.
 - **App ID:** `com.swimchapter.app`. It can never change after the first upload.
@@ -550,14 +550,28 @@ A parent asks to delete their account in the app or on a web page, and it finish
 - Coaches have no button. They ask their school.
 - It needs a migration: don't start it until `db/lesson-order` is on `main`.
 
-### Show the privacy policy — **S** `[2026-12-25, store build planning]`
-Put the policy on a page of its own, link it from the Account and Me pages and the admin panel, and say on the sign-up page why we ask for these details.
+### Show the privacy policy, and accept it to sign up — **M** `[2026-12-25, store build planning]`
+A new family sees the privacy policy first when they sign up, and must accept it before they can go on. The policy also gets a page of its own, linked from the Account and Me pages and the admin panel.
 
 **Why:** real families sign up today and no screen tells them what their details are used for. Singapore's data law says to tell people before or when their details are collected. Both stores also require the link.
 
-**Notes:** the user approved the wording on 2026-12-25. The draft is on `feat/store-build`. It describes *Delete an account*, so it can't go live before that ships. A shorter version could go live sooner if it says to email us to delete an account.
-- Read it again against *Delete an account* as built, before it goes live.
-- **The user, before it goes live:** the contact email, the name of who runs SwimChapter, a written agreement with each school, and the data agreements of Supabase, Vercel and Resend. Consider a lawyer's check.
+**Notes:** decided with the user on 2026-12-25, in two steps.
+1. **Soon, on the website, under the SwimSync name:** a shorter policy that says to email us to delete an account, and the accept step.
+2. **With the store app:** the full policy, after *Delete an account* ships. Its draft is on `feat/store-build`. Read it again against the feature as built.
+- **The accept step** comes before the form, on the sign-up page and on the page an invited parent opens. The box starts empty. Going on without it isn't possible.
+- **Keep a record** of who accepted, which version and when. A table needs a migration, which waits for `db/lesson-order`. The builder decides whether saving it with the sign-up details is good enough until then.
+- **Families who already have an account** are told about the policy once, and aren't blocked.
+- When the policy changes in a way that matters, tell everyone before it starts.
+- **Before step 1 goes live:** the user's full name for the policy, and the data agreements of Supabase, Vercel and Resend. Vercel's free plan is for non-commercial use only, has no data agreement and lets Vercel train AI on what it holds
+  ([terms](https://vercel.com/legal/terms), sections 3 and 4). Check which plan both projects use.
+- The user wants a written agreement with each school, drafted without a lawyer. The draft is kept outside this public project.
+
+### Two-step sign-in for school admins — **M** `[2026-12-25, privacy check]`
+An admin enters a code from their phone as well as a password.
+
+**Why:** an admin's password opens every family's details at that school. Singapore's guide on children's data lists two-step sign-in for admins, and a log of their access, as extra protection to consider.
+
+**Notes:** not decided. Decide whether it is required or optional, and whether coaches need it too.
 
 ### Remove old names and staff details on time — **M** `[2026-12-25, store build planning]`
 Take the names off bills, credits, payments, packages and the attendance behind them 7 years after the bill, and erase a coach's or admin's details once they are no longer needed.
@@ -565,7 +579,7 @@ Take the names off bills, credits, payments, packages and the attendance behind 
 **Why:** the privacy policy promises the first. Singapore's data law says not to keep personal details longer than needed.
 
 **Notes:** the first bills were made in August 2026, so the first names are due in August 2033.
-- **Decide first:** how long to keep a coach's or admin's details after they leave. The policy gives no time yet.
+- **Coaches and admins** (user, 2026-12-25): erase their contact details when the account closes, and keep lesson and pay records for 7 years.
 - It can use the daily timer from *Delete an account*.
 
 ### Schools can use their own web addresses — **M** `[2026-12-25, store build planning]`
