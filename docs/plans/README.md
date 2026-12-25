@@ -23,6 +23,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
+| STORE_BUILD_PLAN.md | IN PROGRESS — only steps 5, 6 and 7 are approved (user, 2026-12-25), without a release | [App stores](STORE_BUILD_PLAN.md) · put the parent and coach app on the App Store and Google Play as SwimChapter |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
 | ADMIN_REDESIGN_PLAN.md | IN PROGRESS — approved 2026-12-22; 3 pull requests, one full GitHub run each. PR 1 (releases 1 and 2) live 2026-12-22 as v1.2.5, PR 2 (releases 3a and 3b) as v1.2.6, PR 3 (release 4) 2026-12-23 as v1.2.8. Release 5 live 2026-12-23 as v1.2.10. Open until December is billed | [Admin redesign](ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look. 6 releases, by 2026-12-30 where they touch billing pages |

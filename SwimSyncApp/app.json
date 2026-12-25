@@ -15,7 +15,11 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2563eb"
       },
-      "package": "com.swimsync.app"
+      "package": "com.swimsync.app",
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -43,9 +47,18 @@
       ],
       "@react-native-community/datetimepicker",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lets you choose a picture of your school's PayNow QR code.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-media-library",
         {
-          "savePhotosPermission": "SwimSync saves the PayNow QR to your photos, so your bank app can scan it.",
+          "photosPermission": "Lets you choose a picture of your school's PayNow QR code.",
+          "savePhotosPermission": "Saves the PayNow QR to your photos, so your bank app can scan it.",
           "granularPermissions": []
         }
       ]
