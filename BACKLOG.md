@@ -530,7 +530,7 @@ A new family sees the privacy policy first when they sign up, and must accept it
 
 **Notes:** decided with the user on 2026-12-25, in two steps.
 1. **Soon, on the website, under the SwimSync name:** a shorter policy that says to email us to delete an account, and the accept step.
-2. **With the store app:** the full policy, after *Delete an account* ships. Its draft is on `feat/store-build`. Read it again against the feature as built.
+2. **With the store app:** the full policy, after *Delete an account* ships. Its draft is kept privately, not in this public project. Read it again against the feature as built.
 - **The accept step** comes before the form, on the sign-up page and on the page an invited parent opens. The box starts empty. Going on without it isn't possible.
 - **Keep a record** of who accepted, which version and when. A table needs a migration, which waits for `db/lesson-order`. The builder decides whether saving it with the sign-up details is good enough until then.
 - **Families who already have an account** are told about the policy once, and aren't blocked.
