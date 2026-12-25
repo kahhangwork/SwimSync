@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, Text } from "react-native";
 import { render, screen } from "@testing-library/react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Sheet } from "./Sheet";
@@ -13,7 +13,7 @@ function paddingBottomWith(bottom: number) {
     </SafeAreaInsetsContext.Provider>
   );
   expect(screen.getByText("See each lesson")).toBeTruthy();
-  return StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle)?.paddingBottom;
+  return screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle.paddingBottom;
 }
 
 describe("Sheet", () => {
