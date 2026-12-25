@@ -452,11 +452,6 @@ The guide website is live and always describes the current version.
 
 **Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
 
-### A browser test for the coach question — **S** `[2026-12-25]`
-Open a coach's Today with a lesson where no child came, press **Yes**, and check that the pay counts it and can then be marked paid.
-
-**Why:** the question starts on 1 January 2027, and only database and unit tests press it today.
-
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
 trial, a confirmed payment, coach pay and the Accounting totals. It was used on every version of v1.4.6 and v1.4.7.
@@ -573,13 +568,6 @@ A school uses its own address for the parent and coach app, and another for the 
 - **For each school:** two addresses in Vercel, the school's DNS records and two entries in the Supabase redirect list. Then test sign-in, password reset, a bill link and an invite.
 - Password reset emails have one sender and design for all schools. Our own address must keep working, in case a school's domain expires.
 - A smaller idea, also not decided: a public page for each school on our own address, using the `slug` it already has.
-
-### A phone test that you stay signed in — **S** `[2026-12-25, phone tests]`
-Sign in on a phone, close the app and open it again. The person should still be signed in.
-
-**Why:** the phone tests prove that signing out lasts. Nothing proves that signing in does, and parents would have to sign in every time.
-
-**Notes:** add it to `SwimSyncApp/.maestro/`. `coach-week` already closes and opens the app again.
 
 ### ~~Multi-language support~~ — **REFUSED 2026-08-16** `[MVP-excluded]`
 Beyond English. **Refused with the user 2026-08-16:** low value for the customer base being

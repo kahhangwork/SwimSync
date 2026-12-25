@@ -2361,7 +2361,7 @@ All three in CI; every case was red on the code before its fix.
 - **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own school `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
   in the phone's own picker and reads the birthday back from the database, in any `--zone` (the script stops if the phone does not take the zone). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
 - **`coach-mark` and `coach-week`** (2026-12-25): a coach marks yesterday's lesson and the script reads the marks back from the database. Cancel on *Change marks already made?* and on *Sign out* changes nothing, and
-  the other button does it. A signed-out coach is still signed out after the app is closed and opened again. Today and Week show the lesson on Singapore's date with the phone on another day (`--zone another-day`). Each was seen to fail with the code behind it broken.
+  the other button does it. After the app is closed and opened again, a signed-in coach is still signed in (`coach-mark`) and a signed-out one still signed out (`coach-week`). Today and Week show the lesson on Singapore's date with the phone on another day (`--zone another-day`). Each was seen to fail with the code behind it broken.
 - **Not covered on a phone:** a lesson the coach opens from Classes, writing progress updates, and "I've paid". Only `Screen.test.tsx` and `Sheet.test.tsx` hold the space around the clock and the bottom buttons. A real store build is not covered either: Expo Go asks for photo access under its own name.
 - **Unit:** `PhonePay.test.tsx` and `DateField.test.tsx` run as iPhone, Android and web. `lib/qrPicture.test.ts` unpacks the drawn QR and compares every square with the QR library's.
 
@@ -2369,5 +2369,7 @@ All three in CI; every case was red on the code before its fix.
 
 - **pgTAP:** `absence_charging` (who is charged, and by what), `referral_invoices`, `coach_question`. Each switches its setting on for its own school. So do `package_no_expiry`, `package_no_expiry_readers` and `tenant_suspension`. The rest run with them off.
 - **Over HTTP, in CI:** `missed_lesson_race`, `referral_reward_race` and `presence_payroll_race` run two sessions at once. `missed_lesson_billing` takes a charged miss from the mark to the invoice and back as credit.
+- **Browser:** `verify-coach-question` (own fixture, `9b000000-`): a coach answers Yes to one lesson and No to another on Today, then the admin's pay counts only the Yes and can be marked paid. It moves `coach_question_from`
+  while it runs and puts it back.
 - **Browser:** `verify-package-no-expiry` covers packages with no end date. No driver opens Settings → Missed lessons.
 - **Not covered:** the live rule fails 27 of the 221 tests written for its rewrite. Both are on the local branch `db/returned-lessons-rule` (BACKLOG, *Fix which lesson pays for a missed lesson*).
