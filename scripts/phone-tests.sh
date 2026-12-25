@@ -261,7 +261,10 @@ check_result() {
        WHERE s.tenant_id = 'a10e0000-0000-0000-7000-000000000001'")"
       want="Kim Phone absent $(sg_day -v-1d +%F), Lee Phone present $(sg_day -v-1d +%F)"
       [[ "$marks" == "$want" ]] || { echo "  ✗ wanted '$want', saved '${marks:-nothing}'"; return 1; }
-      echo "  ✓ saved $marks" ;;
+      echo "  ✓ saved $marks"
+      open_app keep || { echo "  ✗ the app could not be closed"; return 1; }
+      run_flow coach-mark parts/signed-in || { echo "  ✗ closed and opened again, the app did not keep the coach signed in"; return 1; }
+      echo "  ✓ still signed in after the app was closed and opened again" ;;
     coach-week)
       open_app keep || { echo "  ✗ the app could not be closed"; return 1; }
       run_flow coach-week parts/signed-out || { echo "  ✗ closed and opened again, the app did not ask the coach to sign in"; return 1; }
