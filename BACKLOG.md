@@ -202,16 +202,31 @@ work: real complexity, no requester yet.
 
 ## Billing and payments
 
-### Finish the package lesson rule before any school charges for missed lessons — **M** `[2026-12-25]`
-When a school removes a charge or corrects a mark, a miss that was already decided can change its answer or its package when it should not, or stay the same when it should change.
+### Fix which lesson pays for a missed lesson — **M** `[2026-12-25]`
+When a school charges for missed lessons, some later changes give a miss the wrong answer: free when it should be billed, billed when it should be free, or the wrong package.
 
-**Why:** charging is live and switched off, but any admin who can edit Billing and Packages can switch it on in Settings. Keep it off everywhere until this ships.
+**Why:** charging is live and switched off. On 2026-12-25 no school had it on. Any admin who can edit Billing and Packages can switch it on in Settings. The user chose not to block that switch and to fix this later, because
+hardly anyone uses the app yet (2026-12-25). Best fixed before the first school charges for a miss.
+
+**Faults in the live version** (it fails 27 of the 221 tests written for this):
+
+- **A free miss gets billed.** It happens when the child is linked to another parent who has no package for it, when the class changes type and an earlier lesson then takes the package lesson, when a package's start date is moved to after
+  the miss, or when an older lesson was paid on its own.
+- **A lesson the school gave back is used again.** With two packages, or a one-child and a shared package, a later save uses it for an older miss. The same can happen after a day is voided and restored.
+- **A charge moves to another package.** A new class type does it. Linking the child to another parent can move the charge from the old parent's package to the new parent's.
+- **A billed miss turns free** when the class of an earlier lesson changes type.
+- **A corrected mark frees a package lesson, but the later miss stays free.** The family gains, and the lesson stays in their package.
+
+**Faults left in the unfinished rewrite,** which passes all 221 tests. Random histories found both, in 5 of 2,000:
+
+- **A miss switches between free and billed** when someone else's mark is made and then corrected. Two of the three cases followed a new class type. The third followed a package moved to the other child and another bought midway. Not traced.
+- **Two misses swap packages** after many corrections with two packages. The number of lessons used from each package is right. Not traced.
 
 **Rule, settled 2026-12-25:** a decided miss keeps its answer and its package. It is decided again only when an earlier lesson takes the package lesson it was using, or when a corrected mark frees a lesson it was
 already using at the miss's latest answer. An undo, a message, a void, a restore, Holiday, a moved child or package and a new class type are not corrections.
 
-**State:** three versions were built and each failed review. The latest is on the local branch `db/returned-lessons-rule` with 221 tests. Two faults are left: after a class changes type, correcting a Present mark can
-switch a miss between free and billed, and with two packages a miss can use the wrong one of the two while the lesson count stays right. Consider a simpler design first: the function is nearly twice as long as the live one.
+**Start from:** the local branch `db/returned-lessons-rule`. Keep it, because it is not on GitHub. It has the rewrite, the tests, the random test and `PACKAGE_LESSON_RULE.md`, which lists the failing histories and three simpler designs with
+what each gives up. Choose a design with the user first. Three versions of the current one failed review.
 
 ### Switch on the coach question — **S** `[2026-12-25]`
 Ask coaches "Were you there for this lesson?" when no child came or it rained. It is built and switched off (PRD §7.13).
