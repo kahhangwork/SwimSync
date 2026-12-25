@@ -15,7 +15,7 @@ U=ab5eace2-0000-0000-0000-0000000000
 OUT="$(mktemp -d)"
 clean() {
   sql "BEGIN; DELETE FROM absence_charge_terms WHERE tenant_id = '$T'; DELETE FROM package_applications WHERE parent_package_id = '${U}61';
-DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM absence_notices WHERE student_id = '${U}41'; DELETE FROM tenant_public_holidays WHERE tenant_id = '$T'; DELETE FROM lesson_sessions WHERE class_id IN ('${U}31', '${U}32'); DELETE FROM parent_packages WHERE tenant_id = '$T'; DELETE FROM package_products WHERE tenant_id = '$T';
+DELETE FROM credit_notes WHERE tenant_id = '$T'; DELETE FROM invoices WHERE tenant_id = '$T'; DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM absence_notices WHERE student_id = '${U}41'; DELETE FROM tenant_public_holidays WHERE tenant_id = '$T'; DELETE FROM lesson_sessions WHERE class_id IN ('${U}31', '${U}32'); DELETE FROM parent_packages WHERE tenant_id = '$T'; DELETE FROM package_products WHERE tenant_id = '$T';
 DELETE FROM parent_students WHERE student_id = '${U}41'; DELETE FROM student_class_enrolments WHERE student_id = '${U}41';
 DELETE FROM classes WHERE id IN ('${U}31', '${U}32'); DELETE FROM parent_tenant_balances WHERE tenant_id = '$T';
 DELETE FROM students WHERE tenant_id = '$T'; DELETE FROM audit_log WHERE tenant_id = '$T'; DELETE FROM parent_tenants WHERE tenant_id = '$T';
@@ -54,7 +54,7 @@ race() {
 }
 
 mark() { echo "INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES ('${U}$1', '${U}41', '$2', '${U}02') ON CONFLICT (lesson_session_id, student_id) DO UPDATE SET status = EXCLUDED.status;"; }
-reset_marks() { sql "DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM package_applications WHERE parent_package_id = '${U}61'; UPDATE parent_packages SET value_remaining = 30 WHERE id = '${U}61';"; }
+reset_marks() { sql "DELETE FROM credit_notes WHERE tenant_id = '$T'; DELETE FROM invoices WHERE tenant_id = '$T'; DELETE FROM absence_notices WHERE student_id = '${U}41'; DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM package_applications WHERE parent_package_id = '${U}61'; UPDATE parent_packages SET value_remaining = 30 WHERE id = '${U}61';"; }
 STATE="SELECT (SELECT string_agg(CASE WHEN d.lesson_session_id = '${U}51' THEN 'early:' ELSE 'late:' END || d.reason, ',' ORDER BY d.starts_at) FROM absence_decisions d WHERE d.student_id = '${U}41')
 || ' / ' || (SELECT string_agg(CASE WHEN lesson_session_id = '${U}51' THEN 'early' ELSE 'late' END, ',') FROM package_applications WHERE parent_package_id = '${U}61' AND reversed_at IS NULL)
 || ' / ' || (SELECT value_remaining::int FROM parent_packages WHERE id = '${U}61')"
@@ -80,10 +80,10 @@ SELECT v.id::uuid, c.id, v.t, trim(to_char(app_today(), 'day'))::day_of_week, v.
 INSERT INTO students (id, tenant_id, full_name, assignment_status) VALUES ('${U}41', '$T', 'Race Kid', 'assigned');
 INSERT INTO parent_students (parent_id, student_id) SELECT id, '${U}41' FROM parents WHERE profile_id = '${U}03';
 INSERT INTO lesson_sessions (id, class_id, session_date) VALUES ('${U}50', '${U}31', app_today() - 14), ('${U}51', '${U}31', app_today() - 7), ('${U}52', '${U}32', app_today() - 7);
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_at, changed_by) VALUES ('$T', true, 4, app_now() - interval '30 days', '${U}01');
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, no_expiry) VALUES ('${U}62', '$T', 'Race One', '${U}21', 1, 30, 20, true);
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, start_date, confirmed_at)
-SELECT '${U}61', '$T', id, '${U}62', 'active', app_today() - 14, app_now() - interval '14 days' FROM parents WHERE profile_id = '${U}03';
-INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_at, changed_by) VALUES ('$T', true, 4, app_now() - interval '30 days', '${U}01');"
+SELECT '${U}61', '$T', id, '${U}62', 'active', app_today() - 14, app_now() - interval '14 days' FROM parents WHERE profile_id = '${U}03';"
 
 race "$(mark 52 absent)" "$(mark 51 present)"
 expect "a second save for the school waits for the first" "$WAITED" yes
@@ -135,6 +135,38 @@ reset_marks
 race "$NOTICE" "$(mark 51 absent)"
 expect "a mark saved while a message is being recorded waits for the message" "$WAITED" yes
 expect "…and both are kept" "$(sql "SELECT count(*) || '/' || (SELECT status FROM attendance WHERE lesson_session_id = '${U}51') FROM absence_notices WHERE student_id = '${U}41'")" 1/absent
+
+reset_marks
+sql "INSERT INTO lesson_sessions (id, class_id, session_date) VALUES ('${U}52', '${U}32', app_today() - 7) ON CONFLICT DO NOTHING;
+$(mark 50 present)
+$(mark 51 present)
+$(mark 52 absent)"
+expect "a miss after the package ran out and a paid lesson is billed" "$(sql "SELECT reason FROM absence_decisions WHERE student_id = '${U}41'")" charged_adhoc
+BILL="SELECT create_invoice_with_items((SELECT id FROM parents WHERE profile_id = '${U}03'), '$T', to_char(app_today() - 7, 'YYYY-MM'),
+  jsonb_build_array(jsonb_build_object('student_id', '${U}41', 'lesson_session_id', '${U}52', 'attendance_status', 'absent', 'amount', 35, 'class_title', 'Late', 'session_date', app_today() - 7, 'student_name', 'Race Kid'))) \g /dev/null"
+BILLED="SELECT (SELECT reason FROM absence_decisions WHERE lesson_session_id = '${U}52') || ' / ' || (SELECT string_agg(amount::text, ',') FROM invoice_items WHERE lesson_session_id = '${U}52')
+|| ' / ' || (SELECT COALESCE(string_agg(status || ' ' || amount, ','), 'no credit') FROM credit_notes WHERE lesson_session_id = '${U}52')"
+race "$BILL" "$(mark 51 cancelled_rain)"
+expect "a save during Generate waits for the invoice" "$WAITED" yes
+expect "…and leaves the miss it billed alone" "$(sql "$BILLED")" "charged_adhoc / 35.00 / no credit"
+
+reset_marks
+sql "$(mark 50 present)
+$(mark 51 present)
+$(mark 52 absent)"
+race "$BILL" "$AS_OWNER
+SELECT record_absence_message('${U}41', '${U}32', app_today() - 7, (app_today() - 7)::timestamp AT TIME ZONE 'Asia/Singapore', 'Told by phone') \g /dev/null"
+expect "a message recorded during Generate waits for the invoice" "$WAITED" yes
+expect "…and gives the money back as credit" "$(sql "$BILLED")" "notice_in_time / 35.00 / available 35.00"
+
+reset_marks
+sql "$(mark 52 absent)"
+race "INSERT INTO invoices (parent_id, tenant_id, billing_month, gross_amount, net_amount) SELECT id, '$T', to_char(app_today() - 7, 'YYYY-MM'), 35, 35 FROM parents WHERE profile_id = '${U}03';
+SELECT pg_sleep(1.5) \g /dev/null
+SELECT 1 FROM attendance WHERE lesson_session_id = '${U}52' FOR SHARE \g /dev/null" "$AS_OWNER
+UPDATE attendance SET status = 'cancelled_rain' WHERE lesson_session_id = '${U}52';"
+expect "a mark changed while an invoice is half written waits" "$WAITED" yes
+expect "…and neither one fails" "$SECOND/$(sql "SELECT status FROM attendance WHERE lesson_session_id = '${U}52'")" "/cancelled_rain"
 
 SEEN="$(sql "SELECT max(id) FROM absence_charge_terms WHERE tenant_id = '$T'")"
 race "$AS_OWNER

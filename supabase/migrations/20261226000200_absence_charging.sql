@@ -18,6 +18,7 @@ CREATE TABLE public.absence_decisions (
   undone_at         timestamptz,
   undone_by         uuid REFERENCES public.profiles(id),
   undone_reason     text,
+  kept_reason       text CHECK (kept_reason IN ('no_parent', 'trial', 'notice_in_time')),
   UNIQUE (lesson_session_id, student_id),
   CONSTRAINT absence_decision_package CHECK ((reason = 'charged_package') = (parent_package_id IS NOT NULL)),
   CONSTRAINT absence_decision_undone CHECK ((reason <> 'undone' OR undone_at IS NOT NULL) AND (undone_at IS NULL OR reason IN ('undone', 'not_missed')) AND (undone_at IS NULL) = (undone_by IS NULL) AND (undone_at IS NULL) = (undone_reason IS NULL))
@@ -426,9 +427,10 @@ BEGIN
     PERFORM package_return_for(k.lesson_session_id, k.student_id);
   END LOOP;
   UPDATE absence_decisions x
-     SET reason = 'not_missed', parent_package_id = NULL, decided_at = app_now()
+     SET reason = 'not_missed', parent_package_id = NULL, decided_at = app_now(),
+         kept_reason = CASE WHEN x.reason IN ('no_parent', 'trial', 'notice_in_time') THEN x.reason ELSE x.kept_reason END
     FROM attendance a
-   WHERE a.id = x.attendance_id AND a.id = ANY (v_changed) AND a.status <> 'absent';
+   WHERE a.id = x.attendance_id AND a.id = ANY (v_changed) AND a.status <> 'absent' AND x.reason <> 'not_missed';
 
   PERFORM 1 FROM parent_packages pp
     WHERE pp.tenant_id = p_tenant AND pp.status = 'active'
@@ -456,7 +458,7 @@ BEGIN
   FOR m IN
     SELECT a.id AS attendance_id, a.lesson_session_id, a.student_id, a.marked_at, a.status = 'absent' AS missed,
            a.id = ANY (v_changed) AS changed, c.old_status, c.edit_reason, c.was_charged, ls.class_id, ls.session_date,
-           COALESCE(CASE WHEN a.status = 'absent' THEN (SELECT dd.starts_at FROM absence_decisions dd WHERE dd.attendance_id = a.id AND dd.reason <> 'not_missed') END,
+           COALESCE(CASE WHEN a.status = 'absent' THEN (SELECT dd.starts_at FROM absence_decisions dd WHERE dd.attendance_id = a.id AND (dd.reason <> 'not_missed' OR dd.decided_at >= dd.starts_at)) END,
                     (ls.session_date + ls.start_time) AT TIME ZONE 'Asia/Singapore') AS starts_at,
            EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.lesson_session_id = a.lesson_session_id AND ii.student_id = a.student_id) AS invoiced
       FROM attendance a
@@ -520,6 +522,8 @@ BEGIN
       v_reason := 'undone';
     ELSIF d.reason IN ('no_parent', 'trial', 'notice_in_time', 'marked_early', 'lesson_cancelled') THEN
       v_reason := d.reason;
+    ELSIF d.reason = 'not_missed' AND d.kept_reason IS NOT NULL THEN
+      v_reason := d.kept_reason;
     ELSE
       v_reason := v_free.reason;
     END IF;
@@ -546,7 +550,7 @@ BEGIN
               EXIT;
             END IF;
           END IF;
-          IF p.undated AND d.reason IS DISTINCT FROM 'package_ended' AND v_now + v_later >= p.rate THEN
+          IF p.undated AND COALESCE(d.reason, '') NOT IN ('package_ended', 'charged_adhoc') AND v_now + v_later >= p.rate THEN
             IF v_now < p.rate THEN
               SELECT pa.id, pa.amount, pa.lesson_session_id, pa.student_id, a.id AS attendance_id, ls.session_date,
                      (ls.session_date + ls.start_time) AT TIME ZONE 'Asia/Singapore' AS starts_at INTO v_bump
@@ -686,6 +690,38 @@ BEGIN
 END;
 $function$;
 
+CREATE FUNCTION public.absence_lock_own_tenant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_tenant uuid := current_tenant_id();
+BEGIN
+  IF v_tenant IS NOT NULL AND private.absence_charging_used(v_tenant) THEN
+    PERFORM private.lock_absences(v_tenant);
+  END IF;
+  RETURN NULL;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.absence_lock_own_tenant() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION public.absence_lock_invoice()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF private.absence_charging_used(NEW.tenant_id) THEN
+    PERFORM private.lock_absences(NEW.tenant_id);
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.absence_lock_invoice() FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE FUNCTION public.absence_settle()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -735,6 +771,10 @@ REVOKE ALL ON FUNCTION public.absence_settle() FROM PUBLIC, anon, authenticated,
 
 CREATE TRIGGER aa_absence_lock_tenant BEFORE INSERT OR UPDATE OR DELETE ON public.attendance
   FOR EACH ROW EXECUTE FUNCTION public.absence_lock_tenant();
+CREATE TRIGGER aa_absence_lock_own_tenant BEFORE UPDATE OR DELETE ON public.attendance
+  FOR EACH STATEMENT EXECUTE FUNCTION public.absence_lock_own_tenant();
+CREATE TRIGGER aa_absence_lock_invoice BEFORE INSERT ON public.invoices
+  FOR EACH ROW EXECUTE FUNCTION public.absence_lock_invoice();
 CREATE TRIGGER trg_zz_absence_settle_ins AFTER INSERT ON public.attendance
   REFERENCING NEW TABLE AS newtab FOR EACH STATEMENT EXECUTE FUNCTION public.absence_settle();
 CREATE TRIGGER trg_zz_absence_settle_upd AFTER UPDATE ON public.attendance

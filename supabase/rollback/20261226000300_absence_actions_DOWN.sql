@@ -1,3 +1,7 @@
+DROP TRIGGER trg_zz_undated_product_offered ON public.package_products;
+DROP TRIGGER trg_zz_undated_product_reoffered ON public.package_products;
+DROP TRIGGER trg_zz_undated_package_sold ON public.parent_packages;
+DROP FUNCTION public.undated_needs_charging();
 DROP TRIGGER trg_absence_parent_unlinked ON public.parent_students;
 
 CREATE OR REPLACE FUNCTION public.derive_package_product_validity()

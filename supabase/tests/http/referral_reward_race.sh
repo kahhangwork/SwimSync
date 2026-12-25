@@ -60,7 +60,7 @@ UPDATE referral_rewards SET reserved_package_id = NULL WHERE tenant_id = '$T'; D
 STATE="SELECT (SELECT COALESCE(string_agg(billing_month || ' ' || referral_discount, ', ' ORDER BY billing_month), 'none') FROM invoices WHERE tenant_id = '$T')
 || ' / ' || (SELECT COALESCE(max(discount_amount)::text, 'none') FROM parent_packages WHERE tenant_id = '$T') || ' / ' || (SELECT status FROM referral_rewards WHERE tenant_id = '$T')"
 
-clean
+clean || exit 1
 sql "INSERT INTO tenants (id, slug, display_name, join_code, referral_enabled, referral_discount_type, referral_discount_value, referral_invoice_enabled, referral_invoice_discount_type, referral_invoice_discount_value)
 VALUES ('$T', 'reward-race', 'Reward Race', 'SWIM-RWR1', true, 'amount', 10, true, 'amount', 10);
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
@@ -92,4 +92,5 @@ again
 race "$(bill 2026-10 51)" "$(bill 2026-11 52)"
 expect "two months billed at once: one reward, one discount" "$(sql "$STATE")" "2026-10 10.00, 2026-11 0.00 / none / used"
 
-exit $FAIL
+clean || FAIL=1
+exit "$FAIL"

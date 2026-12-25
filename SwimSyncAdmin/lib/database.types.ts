@@ -38,14 +38,14 @@ isOneToOne: false
                   ]
                 },"absence_decisions": {
                   Row: {
-                    "attendance_id": string,"charged": boolean | null,"deadline": string | null,"decided_at": string,"first_marked_at": string,"id": string,"lesson_session_id": string,"notice_hours": number | null,"parent_package_id": string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at": string | null,"undone_by": string | null,"undone_reason": string | null
+                    "attendance_id": string,"charged": boolean | null,"deadline": string | null,"decided_at": string,"first_marked_at": string,"id": string,"kept_reason": string | null,"lesson_session_id": string,"notice_hours": number | null,"parent_package_id": string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at": string | null,"undone_by": string | null,"undone_reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attendance_id": string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at": string,"id"?: string,"lesson_session_id": string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
+                    "attendance_id": string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at": string,"id"?: string,"kept_reason"?: string | null,"lesson_session_id": string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason": string,"starts_at": string,"student_id": string,"tenant_id": string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
                   }
                   Update: {
-                    "attendance_id"?: string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at"?: string,"id"?: string,"lesson_session_id"?: string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason"?: string,"starts_at"?: string,"student_id"?: string,"tenant_id"?: string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
+                    "attendance_id"?: string,"charged"?: never,"deadline"?: string | null,"decided_at"?: string,"first_marked_at"?: string,"id"?: string,"kept_reason"?: string | null,"lesson_session_id"?: string,"notice_hours"?: number | null,"parent_package_id"?: string | null,"reason"?: string,"starts_at"?: string,"student_id"?: string,"tenant_id"?: string,"undone_at"?: string | null,"undone_by"?: string | null,"undone_reason"?: string | null
                   }
                   Relationships: [
                     {

@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(123);
+SELECT plan(138);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -44,11 +44,13 @@ INSERT INTO parent_students (parent_id, student_id) VALUES
   (pg_temp.id('P1'), pg_temp.id('ava')), (pg_temp.id('P1'), pg_temp.id('ben')), (pg_temp.id('P2'), pg_temp.id('cai'));
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
 SELECT pg_temp.id(s), pg_temp.id(c), '2026-08-26 12:00+08', true FROM unnest(ARRAY['ava','ben','cai','dee']) s, unnest(ARRAY['nine','eleven','private']) c;
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_by) VALUES ('d7000000-0000-0000-0000-0000000000a0', true, 4, 'd7100000-0000-0000-0000-0000000000a1');
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, no_expiry) VALUES
   ('d7600000-0000-0000-0000-000000000001','d7000000-0000-0000-0000-0000000000a0','Open 1',pg_temp.id('group'),1,30.00,20,true),
   ('d7600000-0000-0000-0000-000000000002','d7000000-0000-0000-0000-0000000000a0','Open 5',pg_temp.id('group'),5,30.00,20,true),
   ('d7600000-0000-0000-0000-000000000003','d7000000-0000-0000-0000-0000000000a0','Dated 1',pg_temp.id('group'),1,30.00,20,false),
   ('d7600000-0000-0000-0000-000000000004','d7000000-0000-0000-0000-0000000000a0','Dated 5',pg_temp.id('group'),5,30.00,1,false);
+DELETE FROM absence_charge_terms;
 
 CREATE FUNCTION pg_temp.sell(p_n int, p_parent text, p_product int, p_start date) RETURNS void LANGUAGE sql AS $$
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, start_date, confirmed_at)
@@ -549,6 +551,64 @@ SELECT is(pg_temp.why('nine','2026-09-08','ava') || '/' || pg_temp.left(1), 'cha
 SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000e2', $q$SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001', false)$q$), 'ok 2026-09-03', 'restored to exactly the old date');
 SELECT pg_temp.mark('eleven', '2026-09-08', 'ben', 'cancelled_rain');
 SELECT is(pg_temp.why('nine','2026-09-08','ava') || '/' || pg_temp.left(1), 'charged_package/4', 'the charge made while it had no end date stays');
+
+ROLLBACK TO acts;
+SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
+SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20');
+SELECT set_config('swimsync.now', '2026-09-08 20:00+08', true);
+SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent');
+SELECT pg_temp.mark('eleven', '2026-09-01', 'ava', 'present');
+SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
+SELECT is(pg_temp.why('nine','2026-09-01','ava') || '/' || pg_temp.why('nine','2026-09-08','ava'), 'charged_package/charged_adhoc', 'the first miss used the last package lesson, the later one is billed');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', format('SELECT undo_absence_charge(%L, %L, ''ill'')', pg_temp.s('nine', '2026-09-01'), pg_temp.id('ava'))), 'ok ', 'the package lesson is given back');
+SELECT pg_temp.mark('nine', '2026-09-01', 'ben', 'cancelled_rain'), pg_temp.mark('eleven', '2026-09-01', 'ben', 'cancelled_rain');
+SELECT is(pg_temp.why('nine','2026-09-08','ava') || '/' || pg_temp.left(1), 'charged_adhoc/1', 'and the next save never moves it to the later miss');
+SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'present');
+SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
+SELECT is(pg_temp.why('nine','2026-09-08','ava') || '/' || pg_temp.left(1), 'charged_package/0', 'unless someone marks that lesson again');
+
+ROLLBACK TO acts;
+SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
+SELECT set_config('swimsync.now', '2026-09-01 12:00+08', true);
+SELECT pg_temp.mark('nine', '2026-09-01', 'dee', 'absent');
+SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'absent');
+INSERT INTO parent_students (parent_id, student_id) VALUES (pg_temp.id('P3'), pg_temp.id('dee'));
+INSERT INTO tenant_public_holidays (tenant_id, holiday_date, name) VALUES ('d7000000-0000-0000-0000-0000000000a0', '2026-09-01', 'Closed');
+SELECT matches(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', 'SELECT mark_day_holiday(''d7000000-0000-0000-0000-0000000000a0'', ''2026-09-01'')'), '^ok ', 'the day is voided');
+UPDATE lesson_sessions SET start_time = '18:00', end_time = '18:45' WHERE id = pg_temp.s('eleven', '2026-09-01');
+SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
+SELECT matches(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', 'SELECT restore_day_holiday(''d7000000-0000-0000-0000-0000000000a0'', ''2026-09-01'')'), '^ok ', 'and restored');
+SELECT is(pg_temp.why('nine','2026-09-01','dee'), 'no_parent', 'a parent who joined in between is still not charged');
+SELECT is((SELECT to_char(deadline AT TIME ZONE 'Asia/Singapore', 'HH24:MI') FROM absence_decisions WHERE lesson_session_id = pg_temp.s('eleven', '2026-09-01')), '07:00', 'a lesson time changed after the miss leaves the deadline alone');
+
+ROLLBACK TO acts;
+SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
+SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
+SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'absent');
+SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'present');
+UPDATE lesson_sessions SET start_time = '18:00', end_time = '18:45' WHERE id = pg_temp.s('eleven', '2026-09-01');
+SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
+SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'trial_free');
+SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'absent');
+SELECT is((SELECT to_char(deadline AT TIME ZONE 'Asia/Singapore', 'HH24:MI') FROM absence_decisions WHERE lesson_session_id = pg_temp.s('eleven', '2026-09-01')), '14:00', 'a lesson moved before it ran uses its new time');
+
+ROLLBACK TO acts;
+CREATE FUNCTION pg_temp.offer(p_uid text, p_family text DEFAULT 'P2') RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ', pg_temp.try(p_uid, $q$INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_weeks, no_expiry) VALUES ('d7000000-0000-0000-0000-0000000000a0', 'No end', 5, 30, 5, true) RETURNING 'listed'$q$),
+    pg_temp.try(p_uid, $q$UPDATE package_products SET is_active = true WHERE id = 'd7600000-0000-0000-0000-000000000001' RETURNING 'on sale'$q$),
+    pg_temp.try(p_uid, format($q$INSERT INTO parent_packages (tenant_id, parent_id, product_id, status, start_date) VALUES ('d7000000-0000-0000-0000-0000000000a0', %L, 'd7600000-0000-0000-0000-000000000002', 'active', '2026-09-01') RETURNING 'sold'$q$, pg_temp.id(p_family))),
+    pg_temp.try(p_uid, format($q$SELECT left(create_package_offer(%L, 'd7600000-0000-0000-0000-000000000002', NULL, NULL)::text, 0) || 'offered'$q$, pg_temp.id(p_family))),
+    pg_temp.try(p_uid, $q$SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001', true) IS NULL$q$)) $$;
+UPDATE package_products SET is_active = false WHERE id = 'd7600000-0000-0000-0000-000000000001';
+SELECT pg_temp.sell(1, 'P1', 3, '2026-08-27');
+SELECT is(pg_temp.offer('d7100000-0000-0000-0000-0000000000a1'), '23514 23514 23514 23514 23514', 'a school that does not charge for missed lessons cannot offer, sell or make a package without an end date');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000d2', format($q$INSERT INTO parent_packages (tenant_id, parent_id, product_id) VALUES ('d7000000-0000-0000-0000-0000000000a0', %L, 'd7600000-0000-0000-0000-000000000002') RETURNING 'ordered'$q$, pg_temp.id('P2'))), '23514', 'and a parent cannot order one');
+SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
+SELECT is(pg_temp.offer('d7100000-0000-0000-0000-0000000000a1'), 'ok listed ok on sale ok sold ok offered ok true', 'a school that does can');
+SELECT pg_temp.terms(false, 4, '2026-08-31 08:00+08');
+SELECT is(pg_temp.offer('d7100000-0000-0000-0000-0000000000a1', 'P3'), '23514 ok on sale 23514 23514 ok true', 'once switched off, nothing new is sold');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', $q$SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001', false) IS NOT NULL$q$), 'ok true', 'and an end date can still be put back');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', $q$UPDATE parent_packages SET status = 'active', start_date = '2026-09-01' WHERE status = 'pending' AND product_id = 'd7600000-0000-0000-0000-000000000002' RETURNING 'confirmed'$q$), 'ok confirmed', 'and a family that already ordered one can still be confirmed');
 
 SELECT * FROM finish();
 ROLLBACK;

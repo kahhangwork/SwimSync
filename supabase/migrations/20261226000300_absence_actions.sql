@@ -418,6 +418,9 @@ BEGIN
   IF v_old.no_expiry = p_removed THEN
     RETURN v_old.expires_on;
   END IF;
+  IF p_removed AND NOT private.absence_charging_on(v_old.tenant_id) THEN
+    RAISE EXCEPTION 'A package can only go without an end date while you charge for missed lessons.' USING ERRCODE = 'check_violation';
+  END IF;
 
   UPDATE parent_packages SET no_expiry = p_removed WHERE id = p_package RETURNING expires_on INTO v_end;
   INSERT INTO package_end_date_changes (parent_package_id, tenant_id, no_expiry, changed_by)
@@ -433,6 +436,27 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.set_package_end_date_removed(uuid, boolean) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.set_package_end_date_removed(uuid, boolean) TO authenticated;
+
+CREATE FUNCTION public.undated_needs_charging()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NOT private.absence_charging_on(NEW.tenant_id) THEN
+    RAISE EXCEPTION 'Packages with no end date can only be sold while missed lessons are charged.' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.undated_needs_charging() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER trg_zz_undated_product_offered BEFORE INSERT ON public.package_products
+  FOR EACH ROW WHEN (NEW.no_expiry AND NEW.is_active) EXECUTE FUNCTION public.undated_needs_charging();
+CREATE TRIGGER trg_zz_undated_product_reoffered BEFORE UPDATE OF is_active ON public.package_products
+  FOR EACH ROW WHEN (NEW.no_expiry AND NEW.is_active AND NOT OLD.is_active) EXECUTE FUNCTION public.undated_needs_charging();
+CREATE TRIGGER trg_zz_undated_package_sold BEFORE INSERT ON public.parent_packages
+  FOR EACH ROW WHEN (NEW.no_expiry) EXECUTE FUNCTION public.undated_needs_charging();
 
 CREATE FUNCTION public.absence_parent_unlinked()
  RETURNS trigger

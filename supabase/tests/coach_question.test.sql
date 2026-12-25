@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2027-01-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(48);
+SELECT plan(51);
 SELECT is(app_today(), '2027-01-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('ce000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -59,6 +59,12 @@ CREATE FUNCTION pg_temp.gross(p_n INT) RETURNS NUMERIC AS $$ SELECT gross_amount
 CREATE FUNCTION pg_temp.log() RETURNS TEXT AS $$
   SELECT string_agg(COALESCE(old_value ->> 'was_there', '-') || '>' || (new_value ->> 'was_there'), ' ' ORDER BY (old_value IS NOT NULL), new_value ->> 'was_there')
     FROM public.audit_log WHERE action = 'coach_presence_answered' AND tenant_id = pg_temp.u(1) $$ LANGUAGE sql STABLE SECURITY DEFINER;
+CREATE FUNCTION pg_temp.seen(p_n INT) RETURNS TEXT AS $$
+BEGIN
+  PERFORM pg_temp.as_user(p_n);
+  RETURN (SELECT count(*) FROM public.audit_log WHERE action = 'coach_presence_answered') || '/'
+      || (public.history_table('{"search":"coach was there","searchField":"all","sort":{"key":"created_at","dir":"desc"},"filters":{},"offset":0,"limit":100}'::jsonb) ->> 'total');
+END $$ LANGUAGE plpgsql;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated;
 
 SELECT is((SELECT count(*)::int FROM app_settings WHERE key = 'coach_question_from'), 0, 'it arrives switched off');
@@ -121,7 +127,23 @@ RESET ROLE;
 UPDATE lesson_presence SET answered_at = '2026-01-01';
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT gross FROM generate_coach_payouts(pg_temp.u(1), '2027-01') WHERE coach_id = pg_temp.k(21)), 180.00, 'calculating again adds the lesson');
+RESET ROLE;
+SAVEPOINT earlier;
+INSERT INTO lesson_presence (lesson_session_id, tenant_id, coach_id, was_there, answered_by, answered_at) VALUES (pg_temp.u(412), pg_temp.u(1), pg_temp.k(22), TRUE, pg_temp.u(11), '2099-01-01');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT mark_payout_paid(pg_temp.payout(21), 180) $$, 'a new answer about another coach''s lesson does not stop this coach''s pay');
+RESET ROLE;
+ROLLBACK TO earlier;
+UPDATE app_settings SET value = to_jsonb('2026-12-01'::date) WHERE key = 'coach_question_from';
+INSERT INTO lesson_presence (lesson_session_id, tenant_id, coach_id, was_there, answered_by) VALUES (pg_temp.u(401), pg_temp.u(1), pg_temp.k(21), TRUE, pg_temp.u(11));
+UPDATE coach_payouts SET generated_at = '2026-01-02' WHERE id = pg_temp.payout(21);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT mark_payout_paid(pg_temp.payout(21), 180) $$, 'LP004', 'An answer about a lesson changed after this pay was calculated. Calculate payroll again.', 'an answer changed for an earlier month stops it too, because this pay corrects that month');
+RESET ROLE;
+ROLLBACK TO earlier;
+SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT mark_payout_paid(pg_temp.payout(21), 180) $$, 'and then it can be paid, though the other coach has not answered');
+SELECT is((SELECT string_agg(pg_temp.seen(n), ' ' ORDER BY n) FROM unnest(ARRAY[11, 12, 13]) n), '4/4 0/0 4/4', 'only someone who may see coach pay sees the answers in the history');
 RESET ROLE;
 
 SAVEPOINT early;

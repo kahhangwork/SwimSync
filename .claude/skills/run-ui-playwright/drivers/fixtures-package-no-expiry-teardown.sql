@@ -17,6 +17,7 @@ DELETE FROM locations             WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM class_categories      WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM parent_tenant_balances WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM parent_tenants        WHERE tenant_id::text LIKE 'e7d00000-%';
+DELETE FROM absence_charge_terms  WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM audit_log             WHERE tenant_id::text LIKE 'e7d00000-%' OR actor_id::text LIKE 'e7d00000-%';
 DELETE FROM coaches               WHERE profile_id::text LIKE 'e7d00000-%';
 DELETE FROM parents               WHERE profile_id::text LIKE 'e7d00000-%';

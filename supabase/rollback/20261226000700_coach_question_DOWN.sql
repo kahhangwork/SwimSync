@@ -1,3 +1,9 @@
+ALTER POLICY audit_log_select ON public.audit_log USING (is_platform_admin() OR (has_admin_area(tenant_id, 'operations', 'view')
+  AND (action <> ALL (ARRAY['payment_tag_changed', 'payment_tag_failed']) OR has_admin_area(tenant_id, 'billing', 'view') OR has_admin_area(tenant_id, 'packages', 'view'))
+  AND (action <> 'rain_pay_changed' OR has_admin_area(tenant_id, 'wages', 'view'))
+  AND (action <> ALL (ARRAY['credit_note_voided', 'parent_debit_written_off']) OR has_admin_area(tenant_id, 'billing', 'view'))
+  AND (NOT admin_tables.holds_class_price(old_value, new_value) OR has_admin_area(tenant_id, 'pricing', 'view'))));
+
 CREATE OR REPLACE FUNCTION public.mark_payout_paid(p_payout_id uuid, p_expected numeric DEFAULT NULL::numeric)
  RETURNS void
  LANGUAGE plpgsql

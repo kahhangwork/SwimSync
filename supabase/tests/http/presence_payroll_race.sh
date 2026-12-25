@@ -13,12 +13,13 @@ T=ab5eace3-0000-0000-0000-0000000000a0
 U=ab5eace3-0000-0000-0000-0000000000
 
 OUT="$(mktemp -d)"
+SET_BY_US=
 clean() {
   sql "BEGIN; DELETE FROM coach_payouts WHERE tenant_id = '$T'; DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM lesson_sessions WHERE class_id = '${U}31';
 DELETE FROM classes WHERE id = '${U}31'; DELETE FROM students WHERE tenant_id = '$T'; DELETE FROM audit_log WHERE tenant_id = '$T';
 UPDATE tenants SET owner_profile_id = NULL WHERE id = '$T'; DELETE FROM coach_rates WHERE coach_id IN (SELECT id FROM coaches WHERE tenant_id = '$T'); DELETE FROM coaches WHERE tenant_id = '$T';
 DELETE FROM profiles WHERE id IN ('${U}01', '${U}02'); DELETE FROM auth.users WHERE id IN ('${U}01', '${U}02'); DELETE FROM tenants WHERE id = '$T';
-DELETE FROM app_settings WHERE key = 'coach_question_from' AND value = '\"2026-01-01\"'; COMMIT;" >"$OUT/clean" 2>&1 && return
+${SET_BY_US:+DELETE FROM app_settings WHERE key = 'coach_question_from';} COMMIT;" >"$OUT/clean" 2>&1 && return
   echo "not ok - the test data could not be removed: $(cat "$OUT/clean")"
   return 1
 }
@@ -52,8 +53,9 @@ race() {
 
 clean || exit 1
 [ -z "$(sql "SELECT 1 FROM app_settings WHERE key = 'coach_question_from'")" ] || { echo "presence_payroll_race: coach_question_from is already set here"; exit 1; }
+sql "INSERT INTO app_settings (key, value) VALUES ('coach_question_from', '\"2026-01-01\"');"
+SET_BY_US=yes
 sql "BEGIN;
-INSERT INTO app_settings (key, value) VALUES ('coach_question_from', '\"2026-01-01\"');
 INSERT INTO tenants (id, slug, display_name, join_code, rain_pays_coach) VALUES ('$T', 'presence-race', 'Presence Race', 'SWIM-PRRC', FALSE);
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
 SELECT '00000000-0000-0000-0000-000000000000', ('${U}0' || n)::uuid, 'authenticated', 'authenticated', 'presence-race-' || n || '@test.local', 'x', now(), '{\"provider\":\"email\"}',
@@ -78,4 +80,9 @@ race "$(answer TRUE)" "$PAY"
 expect "calculating pay waits for an answer being saved" "$WAITED" yes
 expect "and then pays for it" "$SECOND" 60.00
 
+race "$(answer FALSE)" "$(printf '%s\n' "BEGIN;" "$AS" "SELECT mark_payout_paid((SELECT id FROM coach_payouts WHERE tenant_id = '$T'), 60);" "COMMIT;")"
+expect "marking pay as paid waits for an answer being saved" "$WAITED" yes
+matches "and is then refused, because the answer changed" "$SECOND" "LP004"
+
+clean || FAIL=1
 exit "$FAIL"

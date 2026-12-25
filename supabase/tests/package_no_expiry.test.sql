@@ -33,6 +33,7 @@ GRANT SELECT ON nx TO PUBLIC;
 INSERT INTO parent_tenants (parent_id, tenant_id)
 SELECT parent, '9e000000-0000-0000-0000-000000000001' FROM nx;
 
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_by) VALUES ('9e000000-0000-0000-0000-000000000001', true, 4, '9e100000-0000-0000-0000-000000000001');
 INSERT INTO package_products (id, tenant_id, name, lesson_count, rate_per_lesson, validity_weeks, no_expiry) VALUES
   ('9e200000-0000-0000-0000-000000000001','9e000000-0000-0000-0000-000000000001','Dated',10,30.00,10,false),
   ('9e200000-0000-0000-0000-000000000002','9e000000-0000-0000-0000-000000000001','Undated',10,30.00,10,true);

@@ -3,7 +3,7 @@ supabase/migrations/
 supabase/config\.toml$
 SwimSyncAdmin/app/api/(generate-invoices|resend-invoice-email)/
 SwimSyncAdmin/app/\(admin\)/(overview|invoices|credit-notes|packages|lessons|attendance)/
-SwimSyncAdmin/app/\(admin\)/settings/(class-types|packages|invoices|missed-lessons)/
+SwimSyncAdmin/app/\(admin\)/settings/(class-types|packages|invoices|missed-lessons|referrals)/
 SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$
 SwimSyncApp/app/invoice/
 SwimSyncApp/features/(mark-attendance|family)/

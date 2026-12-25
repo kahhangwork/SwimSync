@@ -51,6 +51,7 @@ INSERT INTO parent_students (parent_id, student_id) SELECT pg_temp.par(LEAST(n, 
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
 SELECT pg_temp.kid(n), pg_temp.cls(n), '2026-08-04 00:00+08', TRUE FROM generate_series(1, 15) n WHERE n <> 13;
 
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_by) VALUES ('9f000000-0000-0000-0000-0000000000a0', true, 4, '9f100000-0000-0000-0000-0000000000a1');
 INSERT INTO package_products (tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, no_expiry)
 VALUES ('9f000000-0000-0000-0000-0000000000a0', 'Open private', '9f500000-0000-0000-0000-000000000002', 10, 30, 1, true);
 INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_weeks, no_expiry, single_child)

@@ -246,7 +246,6 @@ DECLARE
   v_open   INT;
   v_newer  BOOLEAN;
 BEGIN
-  LOCK TABLE coach_payouts IN ROW EXCLUSIVE MODE;
   SELECT tenant_id INTO v_tenant
     FROM coach_payouts WHERE id = p_payout_id;
 
@@ -256,6 +255,9 @@ BEGIN
   IF NOT (is_platform_admin() OR has_admin_area(v_tenant, 'wages', 'edit')) THEN
     RAISE EXCEPTION 'not permitted to mark this payout paid';
   END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('coach_payroll:' || v_tenant::text, 0));
+  LOCK TABLE coach_payouts IN ROW EXCLUSIVE MODE;
 
   SELECT status, gross_amount, coach_id, period_month, generated_at INTO v_status, v_gross, v_coach, v_month, v_made
     FROM coach_payouts WHERE id = p_payout_id FOR UPDATE;
@@ -272,17 +274,22 @@ BEGIN
     RAISE EXCEPTION 'A lesson in this pay was deleted. Calculate payroll again.';
   END IF;
 
-  SELECT count(*) FILTER (WHERE private.presence_answer(ls.id) IS NULL AND private.presence_started(ls.id)), COALESCE(bool_or(lp.answered_at > v_made), false)
-    INTO v_open, v_newer
+  SELECT count(*) INTO v_open
     FROM lesson_sessions ls
     JOIN classes c ON c.id = ls.class_id AND c.tenant_id = v_tenant
-    LEFT JOIN lesson_presence lp ON lp.lesson_session_id = ls.id
    WHERE ls.session_date >= (v_month || '-01')::date AND ls.session_date < ((v_month || '-01')::date + interval '1 month')::date
-     AND private.presence_asked(ls.id) AND coach_attributed_to_session(ls.id, v_coach);
+     AND private.presence_asked(ls.id) AND coach_attributed_to_session(ls.id, v_coach)
+     AND private.presence_answer(ls.id) IS NULL AND private.presence_started(ls.id);
   IF v_open > 0 THEN
     RAISE EXCEPTION 'Say if the coach was there for % first', CASE WHEN v_open = 1 THEN '1 lesson' ELSE v_open || ' lessons' END
       USING ERRCODE = 'LP003';
   END IF;
+  SELECT EXISTS (
+    SELECT 1 FROM lesson_presence lp
+      JOIN lesson_sessions ls ON ls.id = lp.lesson_session_id
+     WHERE lp.tenant_id = v_tenant AND lp.answered_at > v_made
+       AND ls.session_date < ((v_month || '-01')::date + interval '1 month')::date
+       AND coach_attributed_to_session(ls.id, v_coach)) INTO v_newer;
   IF v_newer THEN
     RAISE EXCEPTION 'An answer about a lesson changed after this pay was calculated. Calculate payroll again.' USING ERRCODE = 'LP004';
   END IF;
@@ -292,3 +299,9 @@ BEGIN
    WHERE id = p_payout_id;
 END;
 $function$;
+
+ALTER POLICY audit_log_select ON public.audit_log USING (is_platform_admin() OR (has_admin_area(tenant_id, 'operations', 'view')
+  AND (action <> ALL (ARRAY['payment_tag_changed', 'payment_tag_failed']) OR has_admin_area(tenant_id, 'billing', 'view') OR has_admin_area(tenant_id, 'packages', 'view'))
+  AND (action <> ALL (ARRAY['rain_pay_changed', 'coach_presence_answered']) OR has_admin_area(tenant_id, 'wages', 'view'))
+  AND (action <> ALL (ARRAY['credit_note_voided', 'parent_debit_written_off']) OR has_admin_area(tenant_id, 'billing', 'view'))
+  AND (NOT admin_tables.holds_class_price(old_value, new_value) OR has_admin_area(tenant_id, 'pricing', 'view'))));

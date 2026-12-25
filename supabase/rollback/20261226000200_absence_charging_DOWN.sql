@@ -1,3 +1,7 @@
+DROP TRIGGER aa_absence_lock_own_tenant ON public.attendance;
+DROP FUNCTION public.absence_lock_own_tenant();
+DROP TRIGGER aa_absence_lock_invoice ON public.invoices;
+DROP FUNCTION public.absence_lock_invoice();
 DROP TRIGGER aa_absence_lock_tenant ON public.attendance;
 
 DROP TRIGGER trg_zz_absence_settle_del ON public.attendance;

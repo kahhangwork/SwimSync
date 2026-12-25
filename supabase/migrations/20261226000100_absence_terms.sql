@@ -26,6 +26,16 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION private.absence_charging_used(uuid) FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE FUNCTION private.absence_charging_on(p_tenant uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT t.enabled FROM public.absence_charge_terms t WHERE t.tenant_id = p_tenant ORDER BY t.id DESC LIMIT 1), false)
+$function$;
+REVOKE ALL ON FUNCTION private.absence_charging_on(uuid) FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE FUNCTION private.lock_absences(p_tenant uuid)
  RETURNS void
  LANGUAGE sql

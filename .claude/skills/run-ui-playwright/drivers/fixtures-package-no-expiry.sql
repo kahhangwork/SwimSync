@@ -17,6 +17,7 @@ DELETE FROM locations             WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM class_categories      WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM parent_tenant_balances WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM parent_tenants        WHERE tenant_id::text LIKE 'e7d00000-%';
+DELETE FROM absence_charge_terms  WHERE tenant_id::text LIKE 'e7d00000-%';
 DELETE FROM audit_log             WHERE tenant_id::text LIKE 'e7d00000-%' OR actor_id::text LIKE 'e7d00000-%';
 DELETE FROM coaches               WHERE profile_id::text LIKE 'e7d00000-%';
 DELETE FROM parents               WHERE profile_id::text LIKE 'e7d00000-%';
@@ -74,6 +75,7 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
 SELECT id, 'e7d00000-0000-0000-0000-0000000005a1', 'present', 'e7d00000-0000-0000-0000-0000000000a1'
   FROM lesson_sessions WHERE class_id = 'e7d00000-0000-0000-0000-00000000c1a0';
 
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_by) VALUES ('e7d00000-0000-0000-0000-000000000001', true, 4, 'e7d00000-0000-0000-0000-0000000000a1');
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_months, validity_weeks, no_expiry) VALUES
   ('e7d00000-0000-0000-0000-00000000d0a0', 'e7d00000-0000-0000-0000-000000000001', 'NXPK Open',
    'e7d00000-0000-0000-0000-00000000c001', 10, 30.00, 9, 37, true),
