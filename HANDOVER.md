@@ -386,21 +386,22 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-2. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
-3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
+1. **By 28 December:** release the missed lesson fix, only when the user says yes to it (below).
+2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+3. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
+4. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
 Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. One branch is in progress, and it may not join `main` before the user says so:
-- `db/lesson-order`, local only: the missed lesson fix, built and under review.
+- `db/lesson-order`, local only: the missed lesson fix, in its last tests. The user wants it live by 28 December.
 
 The small items are *A browser test for the coach question* and *Compare bills before and after a release in one command*.
 
 ### Missed lesson charges · live, switched off
 
 ⚠ **Keep Settings → Missed lessons off in every school** until *Fix which lesson pays for a missed lesson* (BACKLOG) is live. Any admin with Billing and Packages edit can switch it on. Check:
-`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix is built on the local branch `db/lesson-order`. Release it after December is billed and the user has deleted `scripts/billing-freeze.txt`: follow *Before release* in the plan on that branch.
+`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix is built on the local branch `db/lesson-order`. On 2026-12-25 the user moved its release to **by 28 December**, before December is billed, and only after they say yes. First show that a school with the setting off gets the same bills. If it isn't live before the 31 December run starts, it waits until December is billed. Follow *Before release* in the plan on that branch.
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
 **Local branches to keep, not on GitHub:** `db/lesson-order` (that fix) and `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
