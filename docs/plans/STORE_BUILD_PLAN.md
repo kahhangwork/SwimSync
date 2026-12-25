@@ -49,7 +49,7 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
 7. Write the privacy policy and publish it at a permanent address, linked from the app. **[ONLY YOU]** Approve the wording and choose the contact email.
    - ⚠ RISK 4, step: say what is kept, why, and for how long. Include the wait for unpaid bills, the 125-day limit, and emails held by the email company.
    - ⚠ RISK 4, step: read it again against step 9 as built, before releasing.
-   - Drafted, not published. The draft is kept privately, not in this public project. What is left is in the BACKLOG, under *Show the privacy policy*.
+   - The short policy is live on the website since 2026-12-25. The full one is drafted privately, not in this public project. What is left is in the BACKLOG, under *Publish the full privacy policy with the store app*.
 8. Plan the rename separately, then change the name in the app, admin site, guides and emails. Old web addresses keep working.
    - ⚠ RISK 7, step: that plan covers the allowed addresses in `public-invoice` and `public-package`. A git push doesn't deploy those.
    - ⚠ RISK 7, pass/fail: before the first store upload, the built app shows "SwimSync" nowhere except the address `swimsync.sg`.
