@@ -5,13 +5,13 @@ import {
   Text,
   TextInput,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Surface } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
 import { useJoinTenant } from "@/features/join-tenant/domain/useJoinTenant";
 
 export default function JoinTenantScreen() {
@@ -23,7 +23,7 @@ export default function JoinTenantScreen() {
   } = useJoinTenant();
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView contentContainerClassName="p-5">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -75,6 +75,6 @@ export default function JoinTenantScreen() {
           </Text>
         </Surface>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

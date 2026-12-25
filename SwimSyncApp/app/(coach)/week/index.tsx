@@ -1,8 +1,9 @@
 import { useCallback } from "react";
-import { ActivityIndicator, SafeAreaView, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { NoteBox } from "@/components/ui/NoteBox";
+import { Screen } from "@/components/ui/Screen";
 import { useCoachWeek } from "@/features/mark-attendance/domain/useCoachWeek";
 import { useLessonSheets } from "@/features/mark-attendance/domain/useLessonSheets";
 import { tagOf } from "@/features/mark-attendance/domain/todayView";
@@ -23,7 +24,7 @@ export default function WeekScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView contentContainerClassName="pb-7" showsVerticalScrollIndicator={false}>
         <WeekHeader w={w} />
         <View className="px-5 pt-[18px]">
@@ -68,6 +69,6 @@ export default function WeekScreen() {
         </View>
       </ScrollView>
       <LessonSheets sheets={sheets} today={w.today} onSaved={w.onFocus} />
-    </SafeAreaView>
+    </Screen>
   );
 }

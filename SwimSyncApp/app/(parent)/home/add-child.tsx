@@ -1,5 +1,6 @@
 import React from "react";
-import { ScrollView, SafeAreaView } from "react-native";
+import { ScrollView } from "react-native";
+import { Screen } from "@/components/ui/Screen";
 import { useAddChild } from "@/features/add-child/domain/useAddChild";
 import { Header } from "@/features/add-child/ui/Header";
 import { JoinFirstPrompt } from "@/features/add-child/ui/JoinFirstPrompt";
@@ -33,7 +34,7 @@ export default function AddChildScreen() {
   } = useAddChild();
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <Header />
 
       <ScrollView
@@ -51,6 +52,6 @@ export default function AddChildScreen() {
       <ReviewOverlay reviewing={reviewing} candidates={candidates} name={name} dob={dob} gender={gender} notes={notes} loading={loading} submit={submit} setReviewing={setReviewing} />
 
       <CandidatesOverlay candidates={candidates} chosen={chosen} setChosen={setChosen} loading={loading} submit={submit} name={name} setCandidates={setCandidates} />
-    </SafeAreaView>
+    </Screen>
   );
 }

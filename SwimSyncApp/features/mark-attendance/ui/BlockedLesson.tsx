@@ -1,7 +1,8 @@
 import React from "react";
-import { View, Text, TouchableOpacity, SafeAreaView } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
 import type { MarkableCheck } from "@/lib/attendanceWindow";
 import { formatDate } from "../domain/attendanceStatus";
 
@@ -13,7 +14,7 @@ export default function BlockedLesson(p: {
 }) {
   const { classTitle, date, blocked, leaveScreen } = p;
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <View className="flex-row items-center px-5 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => leaveScreen()}
@@ -42,6 +43,6 @@ export default function BlockedLesson(p: {
         </Text>
         <Button label="Back to class" onPress={() => leaveScreen()} className="mt-6" />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }

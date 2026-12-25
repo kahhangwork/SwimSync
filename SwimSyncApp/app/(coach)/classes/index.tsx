@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
-import { ScrollView, SafeAreaView } from "react-native";
+import { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
+import { Screen } from "@/components/ui/Screen";
 import { useCoachClasses } from "@/features/coach-classes/domain/useCoachClasses";
 import { Heading } from "@/features/coach-classes/ui/Heading";
 import { LocationChips } from "@/features/coach-classes/ui/LocationChips";
@@ -24,7 +25,7 @@ export default function ClassesScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView
         contentContainerClassName="px-5 py-6 pb-10"
         showsVerticalScrollIndicator={false}
@@ -35,6 +36,6 @@ export default function ClassesScreen() {
 
         <ClassList loading={loading} classes={classes} groups={groups} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

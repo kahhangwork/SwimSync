@@ -1,12 +1,12 @@
 
 import { InfoTip } from "@/components/ui/InfoTip";
+import { Screen } from "@/components/ui/Screen";
 import React, { useCallback } from "react";
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   ActivityIndicator,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -27,14 +27,14 @@ export default function StudentSkillsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-ground items-center justify-center">
+      <Screen className="items-center justify-center">
         <ActivityIndicator size="large" color="#2563eb" />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <View className="flex-row items-center px-5 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -114,6 +114,6 @@ export default function StudentSkillsScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

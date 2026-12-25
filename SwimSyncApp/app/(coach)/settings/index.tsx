@@ -1,6 +1,7 @@
 import { useCallback } from "react";
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
+import { Screen } from "@/components/ui/Screen";
 import { ReleaseVersion } from "@/components/ReleaseVersion";
 import { useCoachSettings } from "@/features/coach-settings/domain/useCoachSettings";
 import { useMyPay } from "@/features/coach-settings/domain/useMyPay";
@@ -22,7 +23,7 @@ export default function MeScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView contentContainerClassName="pb-7" showsVerticalScrollIndicator={false}>
         <View className="px-5 pb-1 pt-6">
           <Text accessibilityRole="header" className="text-app-title font-semibold text-ink">
@@ -37,6 +38,6 @@ export default function MeScreen() {
           <ReleaseVersion />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

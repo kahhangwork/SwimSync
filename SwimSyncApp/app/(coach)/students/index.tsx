@@ -1,6 +1,7 @@
 import { useCallback } from "react";
-import { SafeAreaView, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import { Screen } from "@/components/ui/Screen";
 import { useStudents } from "@/features/progress/domain/useStudents";
 import { StudentsList } from "@/features/progress/ui/StudentsList";
 
@@ -17,10 +18,10 @@ export default function StudentsScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView contentContainerClassName="pb-7" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <StudentsList s={students} onChild={openChild} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

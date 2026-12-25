@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { SafeAreaView, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { Screen } from "@/components/ui/Screen";
 import { exitHrefOf } from "@/features/mark-attendance/domain/exitHref";
 import { isShowingDate, roleView } from "@/features/mark-attendance/domain/screenState";
 import { useLessonMarking } from "@/features/mark-attendance/domain/useLessonMarking";
@@ -42,7 +43,7 @@ export default function MarkAttendanceScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <AttendanceHeader
         readOnly={roleView(role).readOnly}
         classTitle={classTitle}
@@ -61,6 +62,6 @@ export default function MarkAttendanceScreen() {
       {child ? (
         <ChildSheet id={child} informed={marking.told.has(child)} onClose={() => setChild(null)} />
       ) : null}
-    </SafeAreaView>
+    </Screen>
   );
 }

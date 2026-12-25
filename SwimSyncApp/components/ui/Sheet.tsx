@@ -1,5 +1,6 @@
 import React from "react";
 import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import Toast from "@/components/Toast";
 
@@ -14,6 +15,7 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={onClose}>
       <View className="flex-1 justify-end" accessibilityLabel={title}>
@@ -28,7 +30,11 @@ export function Sheet({
           className="w-full max-w-[640px] self-center bg-surface"
           style={{ maxHeight: "92%", borderTopLeftRadius: 18, borderTopRightRadius: 18 }}
         >
-          <ScrollView contentContainerClassName="px-5 pt-[18px] pb-6" keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerClassName="px-5 pt-[18px]"
+            contentContainerStyle={{ paddingBottom: 24 + bottom }}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="mb-3 flex-row items-start gap-3">
               <View className="min-w-0 flex-1">
                 <Text accessibilityRole="header" className="text-app-title font-semibold text-ink">

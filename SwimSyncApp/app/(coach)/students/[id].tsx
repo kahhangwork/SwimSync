@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import { SafeAreaView, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
 import { useStudentPage } from "@/features/progress/domain/useStudentPage";
 import { StudentBody, StudentsLink } from "@/features/progress/ui/StudentBody";
 import { WriteSheet } from "@/features/progress/ui/WriteSheet";
@@ -20,7 +21,7 @@ export default function StudentScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-7" showsVerticalScrollIndicator={false}>
         <StudentsLink onBack={backToStudents} />
         <StudentBody page={page} />
@@ -31,6 +32,6 @@ export default function StudentScreen() {
         </View>
       ) : null}
       {page.writing ? <WriteSheet box={page.writing} onRefresh={page.refresh} onClose={page.closeWriting} /> : null}
-    </SafeAreaView>
+    </Screen>
   );
 }

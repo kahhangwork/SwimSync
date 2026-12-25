@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
-import { ScrollView, SafeAreaView, ActivityIndicator } from "react-native";
+import { ScrollView, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useFocusEffect } from "expo-router";
+import { Screen } from "@/components/ui/Screen";
 import { useRosterData } from "@/features/roster/domain/useRosterData";
 import { useOpenLevel } from "@/features/roster/domain/useOpenLevel";
 import { RosterHeader } from "@/features/roster/ui/RosterHeader";
@@ -35,14 +36,14 @@ export default function ClassRosterScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-ground items-center justify-center">
+      <Screen className="items-center justify-center">
         <ActivityIndicator size="large" color="#2563eb" />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <RosterHeader classInfo={classInfo} />
       <ScrollView
         contentContainerClassName="px-5 pb-10"
@@ -53,6 +54,6 @@ export default function ClassRosterScreen() {
         <StudentList id={id} students={students} duplicateNames={duplicateNames} openLevelFor={openLevelFor} setOpenLevelFor={setOpenLevelFor} />
         <PastSessions id={id} sessions={sessions} nothingToMark={!markTarget} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

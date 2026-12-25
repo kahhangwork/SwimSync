@@ -3,13 +3,13 @@ import {
   View,
   Text,
   ScrollView,
-  SafeAreaView,
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMyPay } from "@/features/coach-settings/domain/useMyPay";
 import { PayoutCards } from "@/features/coach-settings/ui/PayoutCards";
+import { Screen } from "@/components/ui/Screen";
 import { Surface } from "@/components/ui/Surface";
 
 
@@ -23,7 +23,7 @@ export default function CoachPayScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView
         contentContainerClassName="px-5 py-6 pb-10"
         showsVerticalScrollIndicator={false}
@@ -61,6 +61,6 @@ export default function CoachPayScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

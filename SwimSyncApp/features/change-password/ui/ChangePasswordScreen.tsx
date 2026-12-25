@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +11,7 @@ import {
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
 import { Surface } from "@/components/ui/Surface";
 import { useChangePassword } from "../domain/useChangePassword";
 
@@ -28,7 +28,7 @@ export default function ChangePasswordScreen() {
   } = useChangePassword();
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <View className="flex-row items-center px-5 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -108,6 +108,6 @@ export default function ChangePasswordScreen() {
           </Surface>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }

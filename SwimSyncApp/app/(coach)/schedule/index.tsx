@@ -1,8 +1,9 @@
 import { useCallback } from "react";
-import { ActivityIndicator, SafeAreaView, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { NoteBox } from "@/components/ui/NoteBox";
+import { Screen } from "@/components/ui/Screen";
 import { useToday } from "@/features/mark-attendance/domain/useToday";
 import { useCoachName } from "@/features/mark-attendance/domain/useCoachName";
 import { useLessonSheets } from "@/features/mark-attendance/domain/useLessonSheets";
@@ -30,7 +31,7 @@ export default function TodayScreen() {
   const dayOff = t.ready && !t.failed && v.lessonCount === 0 && v.others.length === 0 && v.past.length === 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <ScrollView contentContainerClassName="pb-7" showsVerticalScrollIndicator={false}>
         {dayOff ? (
           <DayOff coach={coach} today={t.today} next={v.next} onWeek={() => router.push("/(coach)/week")} />
@@ -81,6 +82,6 @@ export default function TodayScreen() {
         </View>
       </ScrollView>
       <LessonSheets sheets={sheets} today={t.today} onSaved={t.onFocus} />
-    </SafeAreaView>
+    </Screen>
   );
 }

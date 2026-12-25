@@ -7,13 +7,13 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Surface } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
 import { useContactDetails } from "@/features/contact/domain/useContactDetails";
 
 export default function ContactDetailsScreen() {
@@ -33,14 +33,14 @@ export default function ContactDetailsScreen() {
 
   if (!ready) {
     return (
-      <SafeAreaView className="flex-1 bg-ground items-center justify-center">
+      <Screen className="items-center justify-center">
         <ActivityIndicator size="large" color="#2563eb" />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <View className="flex-row items-center gap-2 px-3 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -126,6 +126,6 @@ export default function ContactDetailsScreen() {
           />
         </Surface>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import React from "react";
-import { ScrollView, SafeAreaView } from "react-native";
+import { ScrollView } from "react-native";
+import { Screen } from "@/components/ui/Screen";
 import { useEditChild } from "@/features/edit-child/domain/useEditChild";
 import { LoadingView } from "@/features/edit-child/ui/LoadingView";
 import { LoadErrorView } from "@/features/edit-child/ui/LoadErrorView";
@@ -31,7 +32,7 @@ export default function EditChildScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
+    <Screen>
       <Header />
 
       <ScrollView
@@ -41,6 +42,6 @@ export default function EditChildScreen() {
       >
         <EditForm name={name} setName={setName} dob={dob} setDob={setDob} gender={gender} setGender={setGender} notes={notes} setNotes={setNotes} loading={loading} handleSave={handleSave} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

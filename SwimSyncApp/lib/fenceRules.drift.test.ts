@@ -118,6 +118,12 @@ describe("fence rules — the purge's comment rules, as checks", () => {
     assertNone(offenders, "Each feature binds its own dao/; a second feature's binding is a second owner of the same call.");
   });
 
+  it("React Native's own SafeAreaView stays inside <Screen>: it does nothing on Android, so headings sit under the clock", () => {
+    const home = "components/ui/Screen.tsx";
+    expect(byFile.has(home)).toBe(true);
+    assertNone(hits(ALL.filter((s) => s.file !== home), /\bSafeAreaView\b/), `Use Screen from @/${home.replace(".tsx", "")}.`);
+  });
+
   it("sharing uses the web APIs: no Share.share", () => {
     assertNone(hits(ALL, /\bShare\.share\(/), "Share.share is a no-op or an error on RN-web; referralShare uses navigator.share / navigator.clipboard.");
   });
