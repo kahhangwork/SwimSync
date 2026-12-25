@@ -102,7 +102,7 @@ export function useGenerateOffers({
         const row = { student_id: r.student_id ?? null };
         const fits = (id: string | null | undefined) => {
           const p = activeProducts.find((x) => x.id === id);
-          return id && (!p || productFitsRow(row, p)) ? id : null;
+          return id && p && productFitsRow(row, p) ? id : null;
         };
         const suggested =
           fits(r.suggested_product_id) ??

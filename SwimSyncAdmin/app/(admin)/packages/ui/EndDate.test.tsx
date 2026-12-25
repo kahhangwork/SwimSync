@@ -15,17 +15,17 @@ const pack = (over: Partial<Purchase>) => ({
   id: "p1", parent_name: "Alice Tan", name: "10 lessons", lessons_remaining: 6, status: "active", product_id: "dated", no_expiry: false, ...over,
 }) as Purchase;
 
-function Harness({ p }: { p: Purchase }) {
-  const form = useEndDate({ setBusy: vi.fn(), reload, products });
+function Harness({ p, charging = true }: { p: Purchase; charging?: boolean }) {
+  const form = useEndDate({ setBusy: vi.fn(), reload, products, charging });
   return (
     <>
       <button onClick={() => form.open(p)}>{form.actionFor(p) ?? "nothing offered"}</button>
-      <EndDateModal form={form} busy={false} />
+      <EndDateModal form={form} busy={false} charging={charging} />
     </>
   );
 }
-const show = (p: Purchase) => {
-  render(<Harness p={p} />);
+const show = (p: Purchase, charging = true) => {
+  render(<Harness p={p} charging={charging} />);
   fireEvent.click(screen.getByRole("button"));
 };
 const save = (name: string) => act(async () => { fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!); });
@@ -43,10 +43,19 @@ it.each([
   expect(screen.getByRole("button").textContent).toBe(label);
 });
 
+it.each([
+  [pack({}), "nothing offered"],
+  [pack({ no_expiry: true }), "Restore end date"],
+])("a school that does not charge for missed lessons can only put an end date back (%#)", (p, label) => {
+  show(p, false);
+  expect(screen.getAllByRole("button")[0].textContent).toBe(label);
+  expect(screen.queryByText(/missed lesson/)).toBeNull();
+});
+
 it("removing says what a missed lesson will cost, then saves once", async () => {
   rpc.setPackageEndDateRemoved.mockResolvedValue({ data: null, error: null });
   show(pack({}));
-  expect(screen.getByText(/each lesson missed without notice from now on uses 1 lesson/)).toBeTruthy();
+  expect(screen.getByText(/Each lesson missed without notice from now on uses 1 lesson/)).toBeTruthy();
   expect(rpc.setPackageEndDateRemoved).not.toHaveBeenCalled();
   await save("Remove end date");
   expect(rpc.setPackageEndDateRemoved.mock.calls).toEqual([["p1", true]]);

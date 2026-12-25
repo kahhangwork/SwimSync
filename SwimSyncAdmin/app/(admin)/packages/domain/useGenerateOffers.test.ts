@@ -9,12 +9,13 @@ const { createPackageOffer, fetchPreviewPrice } = vi.hoisted(() => ({
     error: null,
   })),
 }));
+const more = vi.hoisted(() => ({ rows: null as unknown }));
 const candidate = (parent_id: string, parent_name: string) => ({
   parent_id, parent_name, parent_phone: null, children: null, original_product_id: "x", has_open_offer: false, student_id: null,
 });
 vi.mock("../dao/packages.rpc", () => ({
   createPackageOffer,
-  renewalCandidates: async () => ({ data: [candidate("A", "Ana Tan"), candidate("B", "Ben Lim"), candidate("C", "Cy Ong")], error: null }),
+  renewalCandidates: async () => more.rows ?? ({ data: [candidate("A", "Ana Tan"), candidate("B", "Ben Lim"), candidate("C", "Cy Ong")], error: null }),
   fetchSuggestedStart: async () => "2026-12-20",
   fetchPreviewPrice,
   invokePackageEmail: async () => ({}),
@@ -87,4 +88,16 @@ it("a late price for the previous product is ignored", async () => {
   await act(async () => answers.y({ total: 100, discount: 0, payable: 100 }));
   expect(result.current.candidates[0]).toMatchObject({ chosenProduct: "z", previewPayable: 200 });
   expect(result.current.candidates[1].chosenProduct).toBe("x");
+});
+
+it("a renewal for a package that is not on sale starts with nothing chosen", async () => {
+  fetchPreviewPrice.mockResolvedValue(null);
+  more.rows = {
+    data: ["gone", "x"].map((id) => ({ parent_id: id, parent_name: id, suggested_product_id: id, original_product_id: id, has_open_offer: false })), error: null,
+  };
+  const { result } = renderHook(() =>
+    useGenerateOffers({ activeProducts: [product], businessName: "Biz", setQueue, setError: () => {}, reload: async () => {} }));
+  await act(async () => { await result.current.openGenerateAll(); });
+  expect(result.current.candidates.map((c) => [c.parent_id, c.chosenProduct, c.include])).toEqual([["gone", "", false], ["x", "x", true]]);
+  more.rows = null;
 });

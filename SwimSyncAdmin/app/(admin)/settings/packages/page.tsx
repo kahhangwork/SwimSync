@@ -25,6 +25,11 @@ function PackagesForSale({ tenantId, canEdit }: { tenantId: string; canEdit: boo
     <div>
       <PageHeader title="Packages for sale" />
       <CatalogueNotices error={catalogue.error} choicesFailed={catalogue.choicesFailed} loading={loading} reload={load} />
+      {!loading && catalogue.charging === false && products.some((p) => p.is_active && p.no_expiry) && (
+        <p role="status" className="mb-3 text-body text-status-warning-text">
+          Packages with no end date aren&rsquo;t on sale, because you don&rsquo;t charge for missed lessons.
+        </p>
+      )}
       <ProductsTable
         canEdit={canEdit}
         refreshVersion={refreshVersion}
@@ -43,6 +48,7 @@ function PackagesForSale({ tenantId, canEdit }: { tenantId: string; canEdit: boo
           form={productForm}
           categories={catalogue.categories}
           tenantReferral={catalogue.tenantReferral}
+          charging={catalogue.charging === true}
           busy={busy}
         />
       )}

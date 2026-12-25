@@ -17,6 +17,9 @@ vi.mock("../dao/packages.repo", () => {
   };
 });
 
+const terms = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/chargeTerms.repo", () => ({ readChargeTerms: terms }));
+
 const product: Product = {
   id: "p", name: "Twin", category_id: null, category_name: null, lesson_count: 10,
   validity_weeks: 12, no_expiry: false, rate_per_lesson: 10, single_child: false, is_active: true, holder_count: 0,
@@ -24,6 +27,7 @@ const product: Product = {
 
 beforeEach(() => {
   getTenant.mockResolvedValue(null);
+  terms.mockResolvedValue({ data: null, error: null });
   settings.mockResolvedValue({ data: { display_name: "Bluefin" } });
   catalogue = vi.fn().mockResolvedValue([product]);
   pendingRequests = vi.fn().mockResolvedValue([]);
@@ -74,4 +78,21 @@ it("reads the business name for renewal messages, and keeps it when a later read
   settings.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
   await act(async () => { await result.current.load(); });
   expect(result.current.businessName).toBe("Bluefin");
+});
+
+it.each([
+  ["on", { data: { id: 2, enabled: true, notice_hours: 4 }, error: null }, ["p", "open"]],
+  ["switched off again", { data: { id: 3, enabled: false, notice_hours: 4 }, error: null }, ["p"]],
+  ["never on", { data: null, error: null }, ["p"]],
+  ["unreadable", { data: null, error: { message: "offline" } }, ["p"]],
+])("offers a package with no end date only while missed lessons are charged (%s)", async (state, reply, ids) => {
+  getTenant.mockResolvedValue("tenant");
+  terms.mockResolvedValue(reply);
+  catalogue.mockResolvedValue([product, { ...product, id: "open", no_expiry: true }]);
+  const { result } = renderHook(usePackageList);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.activeProducts.map((p) => p.id)).toEqual(ids);
+  expect(result.current.charging).toBe(ids.length === 2);
+  expect(result.current.error !== null).toBe(state === "unreadable");
+  expect(result.current.products).toHaveLength(2);
 });

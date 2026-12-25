@@ -2,18 +2,18 @@ import { useState } from "react";
 import * as rpc from "../dao/packages.rpc";
 import type { Product, Purchase } from "../types";
 
-type Shared = { setBusy: (b: boolean) => void; reload: () => void; products: Product[] };
+type Shared = { setBusy: (b: boolean) => void; reload: () => void; products: Product[]; charging: boolean };
 
 const CAN_EXPLAIN = ["23514", "42501"];
 
-export function useEndDate({ setBusy, reload, products }: Shared) {
+export function useEndDate({ setBusy, reload, products, charging }: Shared) {
   const [target, setTarget] = useState<Purchase | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restoredTo, setRestoredTo] = useState<string | null>(null);
 
   function actionFor(p: Purchase): "Remove end date" | "Restore end date" | null {
     if (p.status !== "active") return null;
-    if (!p.no_expiry) return "Remove end date";
+    if (!p.no_expiry) return charging ? "Remove end date" : null;
     return products.find((product) => product.id === p.product_id)?.no_expiry === false ? "Restore end date" : null;
   }
 

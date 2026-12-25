@@ -11,11 +11,13 @@ export function ProductModal({
   form,
   categories,
   tenantReferral,
+  charging,
   busy,
 }: {
   form: ProductForm;
   categories: Category[];
   tenantReferral: TenantReferral;
+  charging: boolean;
   busy: boolean;
 }) {
   const {
@@ -114,36 +116,51 @@ export function ProductModal({
           </p>
         )}
 
-        <fieldset>
-          <legend className="mb-1 block text-body font-medium text-ink-secondary">End date</legend>
-          <div className="flex flex-col gap-1 text-body text-ink-secondary">
-            <label className="flex items-center gap-2">
-              <input type="radio" name="end-date" checked={!pNoEnd} onChange={() => setPNoEnd(false)} />
-              Ends after a number of weeks
-            </label>
-            {!pNoEnd && (
-              <label className="ml-6 flex items-center gap-2">
-                <input
-                  value={pWeeks}
-                  onChange={(e) => setPWeeks(e.target.value)}
-                  inputMode="numeric"
-                  aria-label="Weeks valid"
-                  className="w-20 rounded-control border border-border-strong px-3 py-2 text-body"
-                />
-                weeks
+        {charging ? (
+          <fieldset>
+            <legend className="mb-1 block text-body font-medium text-ink-secondary">End date</legend>
+            <div className="flex flex-col gap-1 text-body text-ink-secondary">
+              <label className="flex items-center gap-2">
+                <input type="radio" name="end-date" checked={!pNoEnd} onChange={() => setPNoEnd(false)} />
+                Ends after a number of weeks
               </label>
-            )}
-            <label className="flex items-center gap-2">
-              <input type="radio" name="end-date" checked={pNoEnd} onChange={() => setPNoEnd(true)} />
-              No end date
+              {!pNoEnd && (
+                <label className="ml-6 flex items-center gap-2">
+                  <input
+                    value={pWeeks}
+                    onChange={(e) => setPWeeks(e.target.value)}
+                    inputMode="numeric"
+                    aria-label="Weeks valid"
+                    className="w-20 rounded-control border border-border-strong px-3 py-2 text-body"
+                  />
+                  weeks
+                </label>
+              )}
+              <label className="flex items-center gap-2">
+                <input type="radio" name="end-date" checked={pNoEnd} onChange={() => setPNoEnd(true)} />
+                No end date
+              </label>
+            </div>
+            <p className="mt-1 text-label text-ink-muted">
+              {pNoEnd
+                ? "Each lesson missed without notice uses 1 lesson. Families who buy it keep it without an end date."
+                : "A missed lesson never uses a lesson from this package."}
+            </p>
+          </fieldset>
+        ) : (
+          <div>
+            <label htmlFor="weeks-valid" className="mb-1 block text-body font-medium text-ink-secondary">
+              Weeks valid
             </label>
+            <input
+              id="weeks-valid"
+              value={pWeeks}
+              onChange={(e) => setPWeeks(e.target.value)}
+              inputMode="numeric"
+              className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
+            />
           </div>
-          <p className="mt-1 text-label text-ink-muted">
-            {pNoEnd
-              ? "If you charge for missed lessons, each lesson missed without notice uses 1 lesson. Families who buy it keep it without an end date."
-              : "A missed lesson never uses a lesson from this package."}
-          </p>
-        </fieldset>
+        )}
 
         <fieldset>
           <legend className="mb-1 block text-body font-medium text-ink-secondary">

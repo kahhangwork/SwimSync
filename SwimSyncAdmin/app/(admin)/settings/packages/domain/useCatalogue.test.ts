@@ -8,6 +8,7 @@ const { repo, loadAllProducts } = vi.hoisted(() => ({
 }));
 vi.mock("@/app/(admin)/packages/dao/packages.repo", () => repo);
 vi.mock("@/app/(admin)/packages/dao/productPage.rpc", () => ({ loadAllProducts }));
+vi.mock("@/lib/chargeTerms.repo", () => ({ readChargeTerms: async () => ({ data: null, error: null }) }));
 
 import { useCatalogue } from "./useCatalogue";
 

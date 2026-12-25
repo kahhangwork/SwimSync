@@ -412,6 +412,15 @@ describe("money", () => {
     expect(f.products.map((p) => p.id)).toEqual(["ten", "five"]);
   });
 
+  it("a package with no end date is on sale only while the school charges for missed lessons", () => {
+    const sold = (...on: boolean[]) =>
+      build((r) => {
+        Object.assign(r.products[0], { no_expiry: true });
+        r.terms = on.map((enabled) => ({ tenant_id: SCHOOL, enabled, notice_hours: 4 }));
+      }).products.map((p) => p.id);
+    expect([sold(true), sold(true, false), sold(false, true), sold()]).toEqual([["ten", "five"], ["ten", "five"], ["five"], ["five"]]);
+  });
+
   it("the invite promises an amount only when every package gives it", () => {
     expect(build().schools[0].referral?.off).toBe("S$20.00 off a package");
     expect(build((r) => { r.products[1].referral_discount_type = "amount"; r.products[1].referral_discount_value = 0; }).schools[0].referral?.off).toBeNull();

@@ -50,6 +50,7 @@ function Packages() {
     pendingFailed,
     optionsFailed,
     activeProducts,
+    charging,
     setError,
     setBusy,
     setQueue,
@@ -96,7 +97,7 @@ function Packages() {
   const refund = useRefund({ setBusy, reload: load });
   const changeChild = useChangeChild({ setBusy, reload: load, childOptions });
 
-  const endDate = useEndDate({ setBusy, reload: load, products });
+  const endDate = useEndDate({ setBusy, reload: load, products, charging });
 
   const saleUnavailable = loading || pendingFailed || catalogueFailed || optionsFailed;
   const openChangeChild = loading || optionsFailed ? undefined : changeChild.openChangeChild;
@@ -177,7 +178,7 @@ function Packages() {
 
       <ChangeChildModal form={changeChild} busy={busy} />
 
-      <EndDateModal form={endDate} busy={busy} />
+      <EndDateModal form={endDate} busy={busy} charging={charging} />
 
       <RefundModal form={refund} busy={busy} />
       <ReverseRefundModal form={refund} busy={busy} />

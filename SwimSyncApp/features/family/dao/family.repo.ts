@@ -153,7 +153,7 @@ export const fetchRewards = (parentId: string) =>
 export const fetchLessonInvoice = (sessionId: string, studentId: string) =>
   supabase
     .from("invoice_items")
-    .select("amount, invoices(billing_month), credit_notes(amount, status), package_applications(reversed_at, parent_packages(student_id))")
+    .select("amount, referral_discount, invoices(billing_month), credit_notes(amount, status), package_applications(reversed_at, parent_packages(student_id))")
     .eq("lesson_session_id", sessionId)
     .eq("student_id", studentId);
 

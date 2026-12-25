@@ -32,7 +32,8 @@ export function useLessonCost(lesson: PastLesson, names: ReadonlyMap<string, str
       if (returned && !isCharged(status)) return say(`1 lesson given back to ${whose(returned)}`);
       if (line && Number(line.amount) > 0) {
         const month = line.invoices?.billing_month;
-        const billed = `${formatSgd(line.amount)}${month ? `, on ${monthName(month, today)}'s invoice` : ""}`;
+        const off = Number(line.referral_discount);
+        const billed = `${formatSgd(Number(line.amount) - off)}${off > 0 ? ` after ${formatSgd(off)} referral discount` : ""}${month ? `, on ${monthName(month, today)}'s invoice` : ""}`;
         const back = Number(line.credit_notes.find((c) => c.status !== "reversed")?.amount ?? 0);
         return say(back > 0 ? `${billed}. ${formatSgd(back)} given back as credit` : billed);
       }

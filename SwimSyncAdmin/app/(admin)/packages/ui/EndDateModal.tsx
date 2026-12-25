@@ -3,7 +3,7 @@ import { Button } from "@/components/Button";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
 import type { EndDateForm } from "../domain/useEndDate";
 
-export function EndDateModal({ form, busy }: { form: EndDateForm; busy: boolean }) {
+export function EndDateModal({ form, busy, charging }: { form: EndDateForm; busy: boolean; charging: boolean }) {
   const { target, error, restoredTo, close, save } = form;
   const removing = target !== null && !target.no_expiry;
   const ended = restoredTo !== null && restoredTo < todayInSg();
@@ -25,12 +25,12 @@ export function EndDateModal({ form, busy }: { form: EndDateForm; busy: boolean 
           ) : removing ? (
             <>
               <p>The family can use the lessons left at any time.</p>
-              <p>If you charge for missed lessons, each lesson missed without notice from now on uses 1 lesson. Lessons already missed don&rsquo;t change.</p>
+              <p>Each lesson missed without notice from now on uses 1 lesson. Lessons already missed don&rsquo;t change.</p>
             </>
           ) : (
             <>
               <p>The package gets back the end date it was sold with, plus any extensions. If that date has passed, the lessons left can&rsquo;t be used until you extend it.</p>
-              <p>From now on, a missed lesson no longer uses a lesson from this package.</p>
+              {charging && <p>From now on, a missed lesson no longer uses a lesson from this package.</p>}
             </>
           )}
           {error && <p role="alert" className="text-status-danger-text">{error}</p>}

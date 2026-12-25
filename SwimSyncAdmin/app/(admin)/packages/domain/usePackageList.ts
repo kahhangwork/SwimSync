@@ -7,6 +7,7 @@ import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { loadAllProducts } from "../dao/productPage.rpc";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
+import { readChargeTerms } from "@/lib/chargeTerms.repo";
 import {
   childOptionsByParent,
   mapParents,
@@ -22,6 +23,7 @@ export function usePackageList() {
   const [parents, setParents] = useState<ParentOption[]>([]);
   const [childOptions, setChildOptions] = useState<Map<string, ChildOption[]>>(new Map());
   const [businessName, setBusinessName] = useState("your swim school");
+  const [charging, setCharging] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,21 +36,27 @@ export function usePackageList() {
 
     const tenant = await Promise.resolve().then(() => rpc.myTenantId()).catch(() => null);
     if (isStale()) return;
-    const [settings, prodRes, purRes, ptRes, childRes] = await Promise.all([
+    const [settings, prodRes, purRes, ptRes, childRes, terms] = await Promise.all([
       tenant ? Promise.resolve().then(() => repo.loadTenantSettings(tenant)).catch(() => null) : null,
       loadAllProducts().then(data => ({ data, error: null }), error => ({ data: null, error })),
       loadAllPending().then(data => ({ data, error: null }), error => ({ data: null, error })),
       Promise.resolve().then(() => repo.loadParentOptions()).catch(() => null),
       Promise.resolve().then(() => repo.loadChildren()).catch(() => null),
+      tenant ? Promise.resolve().then(() => readChargeTerms(tenant)).catch(() => null) : null,
     ]);
 
     if (isStale()) return;
     const t = settings?.error ? null : settings?.data;
     if (t?.display_name) setBusinessName(t.display_name);
+    setCharging(terms?.data?.enabled === true);
     setCatalogueFailed(!prodRes.data);
     if (!prodRes.data) {
       console.error("package_products fetch failed", prodRes.error);
       setError("Couldn't load the package catalogue — please reload the page.");
+    }
+
+    if (prodRes.data && tenant && (!terms || terms.error)) {
+      setError("Couldn't check whether you charge for missed lessons, so packages with no end date are left out. Reload the page to try again.");
     }
 
     setOptionsFailed(!!childRes?.error || !childRes?.data || !!ptRes?.error || !ptRes?.data);
@@ -71,7 +79,7 @@ export function usePackageList() {
     return loadData();
   }
 
-  const active = activeProducts(products);
+  const active = activeProducts(products, charging);
 
   return {
     products,
@@ -88,6 +96,7 @@ export function usePackageList() {
     pendingFailed,
     optionsFailed,
     activeProducts: active,
+    charging,
     setError,
     setBusy,
     setQueue,

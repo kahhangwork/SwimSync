@@ -784,12 +784,18 @@ describe("Lessons", () => {
   });
 
   it("a past lesson says what it cost; a cost that can't be read is not a free lesson", async () => {
-    mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: "40.00", invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [] }], error: null });
+    mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: "40.00", referral_discount: 0, invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [] }], error: null });
     mockParams.now = { seg: "past" };
     await open(Lessons);
     fireEvent.press(screen.getByTestId("past-ben:p8"));
     await settle();
     expect(screen.getByText("S$40.00, on November's invoice")).toBeTruthy();
+    screen.unmount();
+    mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: "40.00", referral_discount: "15.00", invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [] }], error: null });
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(screen.getByText("S$25.00 after S$15.00 referral discount, on November's invoice")).toBeTruthy();
     screen.unmount();
     mockDb.fail.add("fetchLessonPackage");
     await open(Lessons);
@@ -801,7 +807,7 @@ describe("Lessons", () => {
 
   it("a lesson paid by a package before packages were counted at marking still names the package", async () => {
     const used = (reversed_at: string | null) => ({ reversed_at, parent_packages: { student_id: "ben" } });
-    const line = { amount: "40.00", invoices: { billing_month: "2026-11" }, credit_notes: [] };
+    const line = { amount: "40.00", referral_discount: 0, invoices: { billing_month: "2026-11" }, credit_notes: [] };
     mockDb.answers.fetchLessonInvoice = () => ({ data: [{ ...line, package_applications: [used(null)] }], error: null });
     mockParams.now = { seg: "past" };
     await open(Lessons);
@@ -819,7 +825,7 @@ describe("Lessons", () => {
   it("an old lesson given back to its package never reads as money charged", async () => {
     mockDb.rows.past.find((l) => l.id === "p8")!.attendance[0].status = "absent";
     mockDb.answers.fetchLessonInvoice = () => ({
-      data: [{ amount: "40.00", invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [{ reversed_at: "2026-12-01T09:00:00+08:00", parent_packages: { student_id: "ben" } }] }],
+      data: [{ amount: "40.00", referral_discount: 0, invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [{ reversed_at: "2026-12-01T09:00:00+08:00", parent_packages: { student_id: "ben" } }] }],
       error: null,
     });
     mockParams.now = { seg: "past" };
@@ -869,7 +875,7 @@ describe("Lessons", () => {
   });
 
   it("a corrected lesson says what was billed and what was given back", async () => {
-    mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: 40, invoices: { billing_month: "2026-11" }, credit_notes: [{ amount: 15, status: "reversed" }, { amount: 40, status: "available" }], package_applications: [] }], error: null });
+    mockDb.answers.fetchLessonInvoice = () => ({ data: [{ amount: 40, referral_discount: 0, invoices: { billing_month: "2026-11" }, credit_notes: [{ amount: 15, status: "reversed" }, { amount: 40, status: "available" }], package_applications: [] }], error: null });
     mockParams.now = { seg: "past" };
     await open(Lessons);
     fireEvent.press(screen.getByTestId("past-ben:p8"));

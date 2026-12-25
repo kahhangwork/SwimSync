@@ -70,7 +70,7 @@ describe("activeProducts", () => {
     const out = activeProducts([
       { id: "a", is_active: true } as any,
       { id: "b", is_active: false } as any,
-    ]);
+    ], true);
     expect(out.map((p) => p.id)).toEqual(["a"]);
   });
 });

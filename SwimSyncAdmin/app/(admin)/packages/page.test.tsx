@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: reached the real supabase client");
 });
 vi.mock("./dao/packages.repo", () => repo);
+vi.mock("@/lib/chargeTerms.repo", () => ({ readChargeTerms: async () => ({ data: { id: 1, enabled: true, notice_hours: 4 }, error: null }) }));
 vi.mock("./dao/packages.rpc", () => rpc);
 vi.mock("./dao/backlogPage.rpc", () => ({ fetchBacklogPage: vi.fn(), fetchBacklogChoices: vi.fn() }));
 vi.mock("./dao/lowPackages.rpc", () => ({ loadLowCoverage: vi.fn() }));

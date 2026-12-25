@@ -49,8 +49,8 @@ export function mapParents(rows: ParentOptionRow[] | null): ParentOption[] {
 }
 
 
-export const activeProducts = (products: Product[]): Product[] =>
-  products.filter((p) => p.is_active);
+export const activeProducts = (products: Product[], charging: boolean): Product[] =>
+  products.filter((p) => p.is_active && (charging || !p.no_expiry));
 
 
 export type RefundState = "none" | "can_record" | "recorded" | "recorded_readonly";

@@ -1308,6 +1308,8 @@ the admin recorded as covering it (§7.13).
 | they pay by lesson | The lesson is billed |
 | it was a trial, or no parent is linked | Free |
 
+- A miss that was free because no parent was linked, it was a trial or notice came in time stays free, even if the mark is changed and changed back. If the child is
+  marked absent when the lesson starts, changing the lesson time later never moves the deadline.
 - The shortest notice in force between the change and the lesson applies, and charging must be on from the deadline until the lesson starts.
 - The lesson page shows the result and why. An admin can record a message with the time it arrived, or undo a charge with a reason only staff see. Undo needs Billing edit for a billed
   lesson and Packages edit for a package lesson.
@@ -2151,7 +2153,7 @@ once the lesson has started. **Yes** pays and **No** doesn't, and this replaces 
 admin already decided that lesson.
 
 - The coach answers once. Wages edit can answer or change it on **Monthly pay**, which lists every lesson that was asked about.
-- A coach's pay can't be marked paid while one of their lessons that month has no answer, or after an answer changed since it was calculated.
+- A coach's pay can't be marked paid while one of their lessons that month has no answer, or after an answer changed since it was calculated, for that month or an earlier one.
 - If a substitute is recorded later, they are asked themselves. Lessons before the start date keep the old rule.
 
 #### How much
@@ -2583,8 +2585,9 @@ cash paid always equals value granted — nothing to reconcile.
   when no currently-enrolled class is covered. An unclaimed child shows no chip; they
   already carry "No parent account", and a family that doesn't exist has no payment
   method.
-- **A package can have no end date** *(built 2026-12-22; selling one built 2026-12-25, not released)*. An admin chooses it in **Settings → Packages for sale**,
-  or removes the end date of a package a family already holds. Restore puts the old date back. Where missed lessons are charged, a miss without notice uses one of its lessons (§7.6).
+- **A package can have no end date** *(built 2026-12-22; selling one built 2026-12-25, not released)*. Only while a business charges for missed lessons can an admin
+  choose it in **Settings → Packages for sale**, or remove the end date of a package a family already holds. A miss without notice then uses one of its lessons (§7.6). Restore
+  always puts the old date back. When charging is turned off, these packages come off sale, and families keep the ones they have or have already ordered.
   Every screen, the pay page and the confirmation email say **No end date**. It cannot be extended, gives no expiry
   reminder and runs low by lesson count only. A child's own package still pays before a shared one, and within
   each of those groups a package with no end date pays last.

@@ -114,6 +114,7 @@ function childrenOf(rows: FamilyRows, names: Map<string, string>, prices: Prices
 
 export function familyOf(rows: FamilyRows, today: string, nowMins: number, parentName: string): Family {
   const students = studentsOf(rows.parent);
+  const onSale = rows.products.filter((p) => !p.no_expiry || rows.terms.find((t) => t.tenant_id === p.tenant_id)?.enabled);
   const names = shortNames(students, parentName);
   const packs = packsOf(rows.packages, rows.balances, names);
   const prices = new Map(rows.prices.map((p) => [p.class_id, Number(p.price_per_lesson)]));
@@ -131,7 +132,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     parentId: rows.parent.id,
     parentCalled: callName(parentName, students.map((s) => s.full_name)),
     today,
-    schools: schoolsOf(rows.schools, rows.parent, rows.rewards, rows.products, rows.terms, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000, new Set([...rows.invoices, ...rows.packages].map((b) => b.tenant_id))),
+    schools: schoolsOf(rows.schools, rows.parent, rows.rewards, onSale, rows.terms, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000, new Set([...rows.invoices, ...rows.packages].map((b) => b.tenant_id))),
     children: childrenOf(rows, names, prices, today),
     upcoming,
     past,
@@ -141,7 +142,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     packs,
     payments: paymentsOf(invoices, rows.packages, names),
     credits: credits.filter((c) => c.left > 0),
-    products: productsOf(rows.products.filter((p) => rows.schools.some((s) => s.is_active && s.tenant_id === p.tenant_id))),
+    products: productsOf(onSale.filter((p) => rows.schools.some((s) => s.is_active && s.tenant_id === p.tenant_id))),
     claims: rows.claims.map((c) => ({ id: c.id, name: c.claimed_name, status: c.status, createdAt: c.created_at })),
   };
 }

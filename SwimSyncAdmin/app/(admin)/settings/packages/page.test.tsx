@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { access, repo, settings, products } = vi.hoisted(() => ({
+const { access, repo, settings, products, terms } = vi.hoisted(() => ({
   access: { status: "ready", userId: "u1", tenantId: "t1", perms: { levels: { packages: "edit" } } },
   repo: {
     loadCategories: vi.fn(), loadTenantSettings: vi.fn(), insertProduct: vi.fn(),
     updateProductActive: vi.fn(), updateProductSingleChild: vi.fn(),
   },
   settings: { loadPackageSettings: vi.fn(), savePackageSettings: vi.fn() },
+  terms: vi.fn(),
   products: { loadAllProducts: vi.fn(), fetchProductPage: vi.fn(), fetchProductChoices: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -19,6 +20,7 @@ vi.mock("@/app/(admin)/packages/dao/packages.repo", () => repo);
 vi.mock("@/app/(admin)/packages/dao/packages.rpc", () => ({ myTenantId: async () => "t1" }));
 vi.mock("@/app/(admin)/packages/dao/productPage.rpc", () => products);
 vi.mock("./dao/packageSettings.repo", () => settings);
+vi.mock("@/lib/chargeTerms.repo", () => ({ readChargeTerms: terms }));
 
 import PackagesForSalePage from "./page";
 
@@ -58,6 +60,7 @@ beforeEach(() => {
   repo.loadCategories.mockResolvedValue({ data: [{ id: "c1", name: "Squad", classes: [] }], error: null });
   repo.loadTenantSettings.mockResolvedValue({ data: { referral_enabled: true, referral_discount_type: "percent", referral_discount_value: 10 }, error: null });
   repo.updateProductActive.mockResolvedValue({ error: null });
+  terms.mockResolvedValue({ data: null, error: null });
 });
 
 it("holds the packages, then the settings, with a link to Packages", async () => {
@@ -180,4 +183,36 @@ it("closes the new package dialog when the role drops to view", async () => {
     await flush();
     expect(screen.queryByRole("button", { name: "Create package" })).toBeNull();
   }
+});
+
+it.each([[true, 1], [false, 0]])("offers a package with no end date only while missed lessons are charged (%s)", async (enabled, shown) => {
+  terms.mockResolvedValue({ data: { id: 1, enabled, notice_hours: 4 }, error: null });
+  await open();
+  await press("Add package");
+  expect(screen.queryAllByRole("radio", { name: "No end date" })).toHaveLength(shown);
+  expect(screen.queryAllByText(/missed lesson/)).toHaveLength(shown);
+  expect((screen.getByLabelText("Weeks valid") as HTMLInputElement).value).toBe("12");
+});
+
+it.each([
+  [{ code: "23514", message: "Packages with no end date can only be sold while missed lessons are charged." }, "Packages with no end date can only be sold while missed lessons are charged."],
+  [{ code: "57014", message: "canceling statement" }, "Could not update that package."],
+])("a refused change says why when the reason is written for people (%#)", async (error, text) => {
+  repo.updateProductActive.mockResolvedValue({ error });
+  await open();
+  fireEvent.click(screen.getAllByRole("button", { name: "Retire" })[0]);
+  await press("Retire package");
+  expect(screen.getAllByRole("alert").map((a) => a.textContent).join()).toContain(text);
+});
+
+it.each([
+  ["on", { data: { id: 1, enabled: true, notice_hours: 4 }, error: null }, 0],
+  ["off", { data: { id: 1, enabled: false, notice_hours: 4 }, error: null }, 1],
+  ["never set", { data: null, error: null }, 1],
+  ["unreadable", { data: null, error: { message: "offline" } }, 0],
+])("says when packages with no end date are not on sale (charging %s)", async (_state, reply, notes) => {
+  terms.mockResolvedValue(reply);
+  products.loadAllProducts.mockResolvedValue([product("any", { no_expiry: true })]);
+  await open();
+  expect(screen.queryAllByText(/aren.t on sale/)).toHaveLength(notes);
 });

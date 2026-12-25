@@ -32,7 +32,12 @@ function confirmation({ enabled, notice_hours: hours }: MissedLessonSettings) {
     return {
       title: "Stop charging for missed lessons?",
       action: "Stop charging",
-      body: <p>Lessons that start after you save are free to miss. Lessons already charged stay charged, unless you undo them.</p>,
+      body: (
+        <>
+          <p>Lessons that start after you save are free to miss. Lessons already charged stay charged, unless you undo them.</p>
+          <p>Packages with no end date come off sale. Families keep the ones they have.</p>
+        </>
+      ),
     };
   }
   return {
