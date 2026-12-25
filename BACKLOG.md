@@ -71,7 +71,8 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 2. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
 3. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 4. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-5. **Phone app:** *Native store builds* (**M**), then *Push notifications* (**M**). The build settings and the privacy policy draft are being prepared now. Deleting an account needs a migration, so it waits for item 2.
+5. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Show the privacy policy* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
+   emails are written once. Deleting an account needs a migration, so it waits for item 2. The policy describes deleting an account, so it follows it.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -513,15 +514,59 @@ Put the parent and coach app on the App Store and Google Play, in Singapore only
 
 **Why:** the app is a website opened in a browser. It can't send push notifications and parents can't find it in a store.
 
-**Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. Any release needs the user's word.
+**Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. All three are done on the local branch
+`feat/store-build`, not merged or released. The full plan is there too, as `STORE_BUILD_PLAN.md`. Any release needs the user's word.
+- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Show the privacy policy*, all below.
 - **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Rename nothing yet: the rename needs its own plan. `swimsync.sg` stays, because bills already sent link to it.
   `name` in `app.json` is also the live website's title, unless `web.name` is set.
 - **App ID:** `com.swimchapter.app`. It can never change after the first upload.
-- **Deleting an account**, which Apple requires inside the app ([rule 5.1.1](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)). Decided: bills, payments, packages and the attendance
-  behind them stay, with names, and everything else is erased. A request waits until nothing is owed, but finishes within 125 days. The parent can cancel while it waits. Coaches ask their school instead. It needs a
-  migration: don't start it until `db/lesson-order` is on `main`.
+- **Still to build here:** a script that makes a sample school, for the store reviewers and testers. It needs one coach and two parents, one of them with a bill, and it must be able to make them again after a reviewer deletes one.
+- **Still to set up:** the live database address in Expo, and the app's password reset link in the live Supabase redirect list and `supabase/config.toml`. The app sends `swimchapter:///reset-password`, with three slashes. Add the
+  two-slash form as well. Without them the reset email opens the website.
+- **Small choice:** the Account and Me pages would say "Build local" on a phone, because `EXPO_PUBLIC_BUILD_ID` is set only for the website.
 - **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and starts only when the first iPhone build is ready.
 - **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
+
+### Rename the product to SwimChapter — **M** `[2026-12-25, store build planning]`
+Change the name in the app, the admin panel, the guides and the emails.
+
+**Why:** another app is already called SwimSync in both stores. A phone app called SwimChapter that still says SwimSync inside looks like a mistake to parents and store reviewers.
+
+**Notes:** it needs its own plan and the user's go-ahead.
+- `swimsync.sg` must keep working, because bills already sent link to it.
+- `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push. `public-invoice` is under the billing freeze.
+- `web.name` in `app.json` holds the website's title at SwimSync until this ships, and `storeIdentity.drift.test.ts` checks it. Change both together. Both are on `feat/store-build`.
+
+### Delete an account — **L** `[2026-12-25, store build planning]`
+A parent asks to delete their account in the app or on a web page, and it finishes by itself.
+
+**Why:** Apple requires it inside the app ([rule 5.1.1](https://developer.apple.com/app-store/review/guidelines/)), and Google also requires a web page for it. Today a parent has no way to ask.
+
+**Notes:** decided with the user on 2026-12-25. Step 9 of the store plan has every rule and check.
+- Bills, credits, payments, packages and the attendance behind them stay, with names. Everything else is erased.
+- A request waits until nothing is owed, but finishes within 125 days. The parent sees the exact date first, and can cancel while it waits.
+- It ends the child's classes that day and tells the school. Unused lessons or credit don't stop it.
+- **Parts:** the button and screens, the saved request, one database rule for "nothing is owed", a daily timer (the project has none), the erasing, the school's notice, the emails, the web page and a parent guide.
+- Coaches have no button. They ask their school.
+- It needs a migration: don't start it until `db/lesson-order` is on `main`.
+
+### Show the privacy policy — **S** `[2026-12-25, store build planning]`
+Put the policy on a page of its own, link it from the Account and Me pages and the admin panel, and say on the sign-up page why we ask for these details.
+
+**Why:** real families sign up today and no screen tells them what their details are used for. Singapore's data law says to tell people before or when their details are collected. Both stores also require the link.
+
+**Notes:** the user approved the wording on 2026-12-25. The draft is on `feat/store-build`. It describes *Delete an account*, so it can't go live before that ships. A shorter version could go live sooner if it says to email us to delete an account.
+- Read it again against *Delete an account* as built, before it goes live.
+- **The user, before it goes live:** the contact email, the name of who runs SwimChapter, a written agreement with each school, and the data agreements of Supabase, Vercel and Resend. Consider a lawyer's check.
+
+### Remove old names and staff details on time — **M** `[2026-12-25, store build planning]`
+Take the names off bills, credits, payments, packages and the attendance behind them 7 years after the bill, and erase a coach's or admin's details once they are no longer needed.
+
+**Why:** the privacy policy promises the first. Singapore's data law says not to keep personal details longer than needed.
+
+**Notes:** the first bills were made in August 2026, so the first names are due in August 2033.
+- **Decide first:** how long to keep a coach's or admin's details after they leave. The policy gives no time yet.
+- It can use the daily timer from *Delete an account*.
 
 ### Schools can use their own web addresses — **M** `[2026-12-25, store build planning]`
 A school uses its own address for the parent and coach app, and another for the admin panel, such as `app.` and `admin.` in front of its own domain. Still one app of each kind, one database, and one phone app in the stores.
