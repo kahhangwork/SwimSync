@@ -625,7 +625,7 @@ Attendance must be tracked per student per lesson session in SwimSync. Allowed a
 | Status | Billable? | Notes |
 |--------|-----------|-------|
 | **Present** | Yes | Standard lesson |
-| **Absent** | No | |
+| **Absent** | No | Charged only where the business charges for missed lessons (§7.6) |
 | **Cancelled due to rain** | No | |
 | **Cancelled by coach** | No | |
 | **Trial — Paid** | Yes | Coach must specify trial type |
@@ -1295,6 +1295,25 @@ the admin recorded as covering it (§7.13).
 
 **My pay** names a correction for an earlier month rather than quietly moving the total.
 
+#### Charging for missed lessons *(built 2026-12-25, not released, off by default)*
+
+**Settings → Missed lessons** has one switch and the notice needed, 4 hours to start with. Changing either needs both Billing edit and Packages edit.
+
+| The child was marked absent, and… | Result |
+|---|---|
+| the school was told in time, or the coach already knew by then | Free |
+| their package has an end date | Free, no lesson used |
+| their package has no end date | One lesson used |
+| their package is used up or expired, and they haven't come to a paid lesson since | Free |
+| they pay by lesson | The lesson is billed |
+| it was a trial, or no parent is linked | Free |
+
+- The shortest notice in force between the change and the lesson applies, and charging must be on from the deadline until the lesson starts.
+- The lesson page shows the result and why. An admin can record a message with the time it arrived, or undo a charge with a reason only staff see. Undo needs Billing edit for a billed
+  lesson and Packages edit for a package lesson.
+- The parent app says what each lesson costs to miss before the parent decides, and warns when it is late or when a message is taken back.
+- After 2 misses in a row without notice, Home and Students name the child. Nothing else changes for the family.
+
 #### A parent says "Can't make it" *(implemented 2026-12-24)*
 
 - **The parent** ticks the lessons a child will miss, reads the days back and confirms. The message reaches the school at once. They can take it back
@@ -1599,6 +1618,12 @@ An invoice is never written at a price that has just changed. If a price is save
 result says a class price changed. The month stays open, and pressing Generate again bills them at the new price. If the invoice is written first, the price
 change is refused, because the lesson is already on an invoice. An attendance mark changed during a run works the same way: that family is left out, and the next run bills the new
 mark *(2026-12-25)*. What is left is in `BACKLOG.md`, *Rare billing cases left after batches 3 to 5*.
+
+#### A missed lesson and a referral discount on an invoice *(built 2026-12-25, not released, off by default)*
+
+- A charged miss is a line at the lesson price, marked "Missed without notice" on the invoice and in its email. Undoing the charge after invoicing gives one credit note.
+- A miss charged in an earlier month blocks the next month until that month is billed. A miss charged after its month closed is never billed automatically.
+- A referral discount comes off attended lessons only, before any credit. If it is more than the lessons cost, the invoice is S$0 and the rest is lost. Each lesson keeps its share, so a credit note gives back what the family paid.
 
 #### A lesson paid outside, a cancelled booking and an invoiced trial *(implemented 2026-12-25)*
 
@@ -2119,6 +2144,16 @@ A **free trial counts as attendance** here even though nobody was billed for it:
 coach still taught the lesson, and paying only for billable statuses would dock them for
 the business's own marketing.
 
+#### Asking the coach when no child came *(built 2026-12-25, not released, switched off for every school)*
+
+One start date turns this on for all businesses. For lessons from that date, when every child was absent or it rained, the coach's Today asks "Were you there for this lesson?",
+once the lesson has started. **Yes** pays and **No** doesn't, and this replaces the rain and absent rows above. Nothing is asked when the coach or the business cancelled, or when an
+admin already decided that lesson.
+
+- The coach answers once. Wages edit can answer or change it on **Monthly pay**, which lists every lesson that was asked about.
+- A coach's pay can't be marked paid while one of their lessons that month has no answer, or after an answer changed since it was calculated.
+- If a substitute is recorded later, they are asked themselves. Lessons before the start date keep the old rule.
+
 #### How much
 
 A coach's rate is an amount per unit of time (e.g. $30 per 60 minutes), and a lesson pays
@@ -2548,7 +2583,8 @@ cash paid always equals value granted — nothing to reconcile.
   when no currently-enrolled class is covered. An unclaimed child shows no chip; they
   already carry "No parent account", and a family that doesn't exist has no payment
   method.
-- **A package can have no end date, but nobody can sell one yet** *(built 2026-12-22, switched off until absence charges ship)*.
+- **A package can have no end date** *(built 2026-12-22; selling one built 2026-12-25, not released)*. An admin chooses it in **Settings → Packages for sale**,
+  or removes the end date of a package a family already holds. Restore puts the old date back. Where missed lessons are charged, a miss without notice uses one of its lessons (§7.6).
   Every screen, the pay page and the confirmation email say **No end date**. It cannot be extended, gives no expiry
   reminder and runs low by lesson count only. A child's own package still pays before a shared one, and within
   each of those groups a package with no end date pays last.
@@ -2637,7 +2673,7 @@ cash paid always equals value granted — nothing to reconcile.
   families stay on monthly invoices. *(No cron: `wa.me` is worked by hand. The public page
   refuses a suspended business — an offer is prepayment for lessons that may never run,
   unlike an invoice for lessons delivered.)*
-- **Referral discounts — a double-sided, package-only refer-a-friend** *(implemented 2026-08-15)*.
+- **Referral discounts — a double-sided refer-a-friend** *(implemented 2026-08-15, for packages)*.
   The business's own marketing, and SwimSync's **first price modifier**: it changes only what
   a family **pays** for a package (`amount_payable`), never what the package is **worth**
   (`total_value` / `value_remaining` / invoice netting are untouched). Every member of a
@@ -2675,6 +2711,10 @@ cash paid always equals value granted — nothing to reconcile.
   package. *(No cron: the "your reward expires soon" nudge and any unprompted low-balance email
   are out of scope, filed in `BACKLOG.md`. Referrals are package-only by design — monthly-billed
   families are not in scope. Full design + 16 risk mitigations: `docs/plans/archive/REFERRAL_PLAN.md`.)*
+- **Referral discounts on monthly invoices** *(built 2026-12-25, not released, off by default)*. **Settings → Referral programme** has a second switch with its own amount. Changing it needs both
+  Billing edit and Packages edit. A friend who joined with a referral code gets one discount in total, on whichever bill comes first, even if invoices were switched on later.
+  The referrer earns theirs when the school confirms the friend's first payment above S$0, and uses it on a monthly invoice only if the family has no package lessons left.
+  A reward counts if it was earned, and still valid, by the last day of the billed month. Billing, Accounting, the invoice and its email show it, and Referrals names the invoice.
 - **The admin Students page** surfaces each child's coverage as **Package / Left / Expires**
   columns (amber when running low; "Ad-hoc" when uncovered) and folds per-row actions —
   Invite parent, Contact details, Rename, Set inactive, and **add / end a class** — into one
@@ -3841,7 +3881,7 @@ months card (§7.7). Written only by the billing engine; readable by the busines
 
 ### 9.25 AbsenceNotices *(implemented 2026-12-24)*
 
-*A family's message that a child will miss a lesson (§7.6). Never a mark, never read by billing, never deleted.*
+*A family's message that a child will miss a lesson (§7.6). Never a mark, never deleted. Where missed lessons are charged, it decides whether a miss is free.*
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -3851,7 +3891,14 @@ months card (§7.7). Written only by the billing engine; readable by the busines
 | **recorded_by** | UUID (FK) | Yes | References Profiles.id |
 | **withdrawn_at**, **withdrawn_by** | — | No | Both set when it is taken back. Empty = active |
 
-Written only by `record_absence_notice` and `withdraw_absence_notice`.
+Written only by `record_absence_notice`, `withdraw_absence_notice` and `record_absence_message`.
+
+### 9.27 AbsenceDecisions, AbsenceChargeTerms and LessonPresence *(built 2026-12-25, not released, off by default)*
+
+- **AbsenceDecisions**: one row for each child marked absent, saved with the mark. It holds the reason (charged, or why it is free), the package used, the deadline, and who undid it. Staff-only
+  columns are hidden from families.
+- **AbsenceChargeTerms**: each change of the on/off setting and the notice hours, with its time and who made it. Never edited.
+- **LessonPresence**: the coach's answer for one lesson, and which coach it is about.
 
 ---
 

@@ -56,7 +56,7 @@ theme.
 ### Current build order — re-ranked 2026-12-24 with the user
 
 Each batch comes before the ones that would otherwise reopen it. Coach pay comes first among the money batches because nobody has been
-paid through SwimSync yet, so there are no paid months to protect. Absence charging builds on the same code as batch 4.
+paid through SwimSync yet, so there are no paid months to protect. Missed lesson charges are built on batch 4's code.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
@@ -66,15 +66,19 @@ The [batches 1–5 plan](docs/plans/BATCHES_1_5_PLAN.md) holds the scope and the
 coach pay, family billing and names, and release 3 closes class prices to logins without Pricing. Release 3 waits until release 2's apps are live. What was left out is in
 *Rare billing cases left after batches 3 to 5*, *Amounts some admins can still see* and *Admin buttons that act without asking*.
 
+#### Built, on local `main`, not released
+
+Missed lesson charges, packages with no end date, the referral discount on monthly invoices and the coach question. All arrive switched off. The user releases them before
+2026-12-30, ahead of the billing freeze. Rules: the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md).
+
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-6. *Absence notice and missed lesson charges* (**L**) with *Optional package expiry* (**L**). The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved.
-7. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*. Both need batch 6's saved charge decision.
+6. *Switch on the coach question* (**S**), once the user picks the date.
+7. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*. Both use the saved charge decision, which is built.
 8. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
 9. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
-10. *Referral discount on a first monthly invoice* (**L**). It changes invoices again, and has five open questions.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -198,64 +202,13 @@ work: real complexity, no requester yet.
 
 ## Billing and payments
 
-### Referral discount on a first monthly invoice — **L** `[2026-12-22]`
-Let the referral programme discount a friend's first monthly invoice as well as a first package.
+### Switch on the coach question — **S** `[2026-12-25]`
+Ask coaches "Were you there for this lesson?" when no child came or it rained. It is built and switched off (PRD §7.13).
 
-**Why:** referrals only reward families who buy packages, so a family that pays monthly has no reason to use a code (user, 2026-12-22).
+**To do:** the user picks one start date for all schools, best the first day of a month. Then land the branch `feat/coach-question-on` (settings and guide wording) with one migration that sets
+`coach_question_from` in `app_settings` to that date.
 
-**Notes:** package-only was deliberate in the first version (`docs/plans/archive/REFERRAL_PLAN.md` lists invoices as out of scope), so this reopens it.
-It changes the billing engine, the invoice, the PayNow amount, the reminder amount and Accounting. **Decide first:**
-- what happens when the discount is more than the first invoice
-- whether the friend gets one discount in total, on whichever comes first
-- when the referrer earns theirs. For packages it is when the friend's first package is paid.
-- whether the referrer can use theirs on a monthly invoice too
-- how a later credit note treats a discounted lesson
-
-### Optional package expiry — **L** `[2026-12-20]`
-Let admins offer packages with no expiry date. Keep the lesson limit in place.
-
-**Why:** Families who buy lessons without a time limit should be able to use their remaining balance
-without asking for repeated extensions.
-
-**Notes:** Among eligible packages, draw from the earliest expiry first. Use packages without expiry
-last and skip expiry reminders for them.
-
-**Settled 2026-12-22 with the user:** selling them waits for the absence charge below, so families know the no-show rule when
-they buy. An admin can also remove the end date from a package a family holds, at the same time and behind a confirmation
-popup. Undo restores the old date only. Steps are in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md).
-
-### Absence notice and missed lesson charges — **L** `[2026-12-20]`
-Let parents report an upcoming absence for a child and lesson in the parent app. Let staff record
-notice received elsewhere, including when the family contacted them. Use one business-wide
-cutoff of X hours before the scheduled lesson start. Package creation only needs the expiry choice
-for this rule. Show the consequence of that choice.
-
-| Coverage on the lesson date | At least X hours of notice | Late or no notice |
-|---|---|---|
-| Package with expiry | Keep the credit | Keep the credit |
-| Package without expiry | Keep the credit | Deduct one credit |
-| Package used up or expired, no ad-hoc lesson attended since | No charge | No charge |
-| Ad-hoc | No charge | Bill the lesson once |
-
-**Settled 2026-12-22 with the user:** the [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
-cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
-The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and waits for its start conditions.
-
-**Live since v1.3.0 (2026-12-24), without charging:** parents say "Can't make it", staff see it, and an admin can record one that came another way (PRD §7.6).
-What is left here is the charge, the on/off setting and the notice deadline. The parent app's "missed lessons are free" wording is in one place, so it can change with it.
-
-**Why:** A dated package already limits the time available to use credits. For other lessons,
-a family can avoid paying for a missed slot by giving sufficient notice.
-
-A late or unreported absence that cost a credit or an ad-hoc charge gives no automatic free
-replacement. Only an admin can waive that charge or restore the credit to allow one.
-
-**Design checks:** Keep notice separate from the attendance mark. A charged absence still counts
-as absent. Preserve who recorded notice, when it was received and the rule used so later settings
-changes cannot reprice past lessons. Resolve coverage before applying the rule, including mixed
-packages. Keep school cancellations separate. Check repeat saves, corrected notice, credit notes,
-package returns, make-ups and coach pay against PRD §§7.6–8, 7.13, 7.16 and 7.20. Existing
-package correction and credit note tests assume an absence reverses the charge.
+**Watch:** from that date, a coach's pay can't be marked as paid while one of their lessons that month has no answer. Lessons before it keep the old rain rule. Tell coaches first.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.

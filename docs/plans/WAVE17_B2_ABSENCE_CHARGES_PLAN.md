@@ -1,6 +1,6 @@
 # Wave 17 B2: absence notice and charging for missed lessons
 
-2026-12-22 · Approved by the user. **Built 2026-12-25 on the branch `feat/absence-charging`, not shipped.** All four releases are built, and all arrive switched off. Status in [plan index](README.md). Shipping starts once December is billed, the user has deleted `scripts/billing-freeze.txt`, and batches 1 to 5 are live. The [referral discount](REFERRAL_INVOICE_DISCOUNT_PLAN.md) ships after it.
+2026-12-22 · Approved by the user. **Built 2026-12-25 and on local `main`, not released.** All four releases are built, and all arrive switched off. Status in [plan index](README.md). The user releases it before 2026-12-30, ahead of the billing freeze and before December is billed (2026-12-25), together with the [referral discount](REFERRAL_INVOICE_DISCOUNT_PLAN.md).
 
 Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22), their *Findings to build on*, and the [B2 test list](ADMIN_WAVES_16_19_PLAN.md#b2--notice-and-charging). This plan sets the order and the screens. They hold the full rules and cases.
 
