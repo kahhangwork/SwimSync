@@ -235,6 +235,7 @@ await as("admin", "jamie@example.com", {
     await shot("coach-pay", null, { height: 560 });
     for (const n of [1, 2]) {
       await press("Mark paid", { nth: 0 });
+      await press("Yes, it's paid");
       await page.waitForTimeout(1500 * n);
     }
   },
