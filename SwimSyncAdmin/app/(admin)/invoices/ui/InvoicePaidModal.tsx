@@ -2,9 +2,9 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import type { InvoiceRow } from "../types";
 import { formatBillingMonth } from "../domain/invoiceRows";
 
-type Props = { inv: InvoiceRow | undefined; onClose: () => void; onMarkPaid: (id: string) => void };
+type Props = { inv: InvoiceRow | undefined; loading: boolean; onClose: () => void; onMarkPaid: (id: string) => void };
 
-export function InvoicePaidModal({ inv, onClose, onMarkPaid }: Props) {
+export function InvoicePaidModal({ inv, loading, onClose, onMarkPaid }: Props) {
   if (!inv) return null;
   return (
     <ConfirmModal
@@ -12,6 +12,7 @@ export function InvoicePaidModal({ inv, onClose, onMarkPaid }: Props) {
       title="Confirm payment received?"
       no="Not yet"
       yes="Payment received"
+      wait={loading}
       onNo={onClose}
       onYes={() => { onClose(); onMarkPaid(inv.id); }}
     >

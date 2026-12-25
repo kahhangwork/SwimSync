@@ -48,7 +48,7 @@ export function ReminderQueue({
       onClose={onClose}
       title="WhatsApp reminders — unpaid invoices"
       intro={
-        rows.length === 0 ? "Everyone who owes you says they have paid. Check your bank, then press Confirm payment." : (
+        rows.length === 0 ? "Nobody here needs a reminder. If a parent says they have paid, check your bank, then press Confirm payment." : (
           <>
             Open the prepared chat and press Send in WhatsApp. Opening it does not send a message. Parents who say they have paid aren&rsquo;t listed.<InfoTip about="WhatsApp reminders" text="The date records when the chat opened. Invoices stay here until they are paid or the parent says they paid." />
           </>

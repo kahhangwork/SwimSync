@@ -39,9 +39,9 @@ describe("ReminderQueue copy: a reminded row is a chat opened, never a message s
   });
 });
 
-it("says who isn't listed, and what to do when that is everyone", () => {
+it("says who isn't listed, and what to do when the list is empty", () => {
   const { rerender } = render(<ReminderQueue open onClose={() => {}} rows={[row()]} onOpenChat={() => {}} />);
   expect(document.body.textContent).toContain("Parents who say they have paid aren’t listed.");
   rerender(<ReminderQueue open onClose={() => {}} rows={[]} onOpenChat={() => {}} />);
-  expect(document.body.textContent).toContain("Everyone who owes you says they have paid. Check your bank, then press Confirm payment.");
+  expect(document.body.textContent).toContain("Nobody here needs a reminder. If a parent says they have paid, check your bank, then press Confirm payment.");
 });

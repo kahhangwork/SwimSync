@@ -198,6 +198,7 @@ export function InvoiceTable({
       </Table>
       <InvoicePaidModal
         inv={visible.find((inv) => inv.id === askingId && inv.status === "outstanding")}
+        loading={loading}
         onClose={() => setAskingId(null)}
         onMarkPaid={onMarkPaid}
       />

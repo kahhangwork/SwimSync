@@ -205,7 +205,7 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
             }}
           >
             <p>
-              You sent <strong className="text-ink">{paying?.label}</strong> <strong className="text-ink">{money(paying?.gross_amount ?? 0)}</strong> for {monthLabel(period)}.
+              <strong className="text-ink">{paying?.label}</strong>, {monthLabel(period)}: <strong className="text-ink">{money(paying?.gross_amount ?? 0)}</strong>
             </p>
             <p>You can&rsquo;t undo this. A later correction goes on a later month&rsquo;s pay.</p>
           </ConfirmModal>

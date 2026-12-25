@@ -54,8 +54,8 @@ function setup(over: Partial<Props> = {}) {
     onChangeDue: vi.fn(),
     ...over,
   };
-  const { unmount } = render(<InvoiceTable {...props} />);
-  return { ...props, unmount };
+  const { unmount, rerender } = render(<InvoiceTable {...props} />);
+  return { ...props, unmount, reload: (loading: boolean) => rerender(<InvoiceTable {...props} loading={loading} />) };
 }
 
 function bodyRows() {
@@ -151,6 +151,18 @@ describe("InvoiceTable", () => {
     expect(screen.queryByRole("heading", { name: "Confirm payment received?" })).toBeNull();
     expect(props.onMarkPaid).toHaveBeenCalledTimes(1);
     expect(props.onMarkPaid).toHaveBeenCalledWith("inv-2");
+  });
+
+  it("waits for the list to reload before a yes, so the press is never lost", () => {
+    const props = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Mark paid" }));
+    props.reload(true);
+    const yes = screen.queryByRole("button", { name: "Payment received" });
+    if (yes) fireEvent.click(yes);
+    expect(props.onMarkPaid).not.toHaveBeenCalled();
+    props.reload(false);
+    fireEvent.click(screen.getByRole("button", { name: "Payment received" }));
+    expect(props.onMarkPaid).toHaveBeenCalledWith("inv-1");
   });
 
   it("a failed Mark paid says why in that row only", () => {

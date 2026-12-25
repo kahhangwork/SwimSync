@@ -34,6 +34,14 @@ export function useJoinCode() {
     setRegenerating(renew);
     setError(null);
     if (!renew) setCode(null);
+    const before = renew ? await readCode(tenant) : null;
+    if (isStale()) return;
+    if (before !== null && before !== code) {
+      setRegenerating(false);
+      setCode(before);
+      setError("Someone already replaced the code. This is the new one.");
+      return;
+    }
     const result = renew ? await makeCode(tenant) : null;
     const now = result && "made" in result ? result.made : await readCode(tenant);
     if (isStale()) return;

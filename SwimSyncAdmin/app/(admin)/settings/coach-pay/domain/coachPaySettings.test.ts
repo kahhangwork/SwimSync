@@ -27,9 +27,9 @@ it.each([null, NaN, 0, -1, 29, 1.5])("refuses pay day %s and shows no example", 
 it.each([
   ["2026-12-22", false, 15, "November pay is due on 15 Dec. A lesson cancelled by rain pays the coach nothing."],
   ["2026-12-31", true, 1, "November pay is due on 1 Dec. A lesson cancelled by rain pays the coach as normal."],
-  ["2027-01-01", true, 5, "December pay is due on 5 Jan. A lesson cancelled by rain pays the coach as normal."],
+  ["2027-01-01", true, 5, "December pay is due on 5 Jan."],
   ["2026-09-30", false, 28, "August pay is due on 28 Sept. A lesson cancelled by rain pays the coach nothing."],
-  ["2027-03-31", false, 10, "February pay is due on 10 Mar. A lesson cancelled by rain pays the coach nothing."],
+  ["2027-03-31", false, 10, "February pay is due on 10 Mar."],
 ])("example on %s", (today, rain_pays_coach, wage_run_day, sentence) =>
   expect(coachPayExample({ rain_pays_coach, wage_run_day }, today)).toBe(sentence));
 

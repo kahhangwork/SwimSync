@@ -6,8 +6,8 @@ import { Example, FIELD, NumberField, SettingRow, SettingsCard } from "@/compone
 import { useSettingsForm } from "@/components/settings/useSettingsForm";
 import { TermChange } from "@/app/(admin)/classes/ui/TermChange";
 import { useTermChange } from "@/app/(admin)/classes/domain/useTermChange";
-import { todayInSg } from "@/lib/lessonDates";
-import { coachPayExample, coachPaySettings } from "../domain/coachPaySettings";
+import { formatSgDate, todayInSg } from "@/lib/lessonDates";
+import { COACHES_ASKED_FROM, coachPayExample, coachPaySettings } from "../domain/coachPaySettings";
 import { RAIN_PAY } from "../domain/rainPay";
 
 const PAID = { yes: true, no: false } as const;
@@ -62,7 +62,7 @@ function PayNotes() {
           <p>Coaches earn pay when anyone attends. If no child came or it rained, the coach is asked if they were there, and Yes pays. They earn no pay if the lesson was cancelled.</p>
           <InfoTip about="lesson pay" text="You can override a single session. Expand a payout to see cover and shadow lessons." />
         </div>
-        <p>Coaches are asked about lessons from 1 Jan 2027. Before that, the rain setting above decides, and a lesson with every child absent pays nothing.</p>
+        <p>Coaches are asked about lessons from {formatSgDate(COACHES_ASKED_FROM, { day: "numeric", month: "short", year: "numeric" })}. Before that, the rain setting above decides, and a lesson with every child absent pays nothing.</p>
         <p>Substitutes and shadow coaches earn their own rates. The replaced coach receives no pay for that lesson.</p>
         <p>
           Each coach&apos;s rate is on <Link href="/coaches" className="text-primary underline">Coaches</Link>.

@@ -3,6 +3,8 @@ import { formatSgDate, previousBillingMonth } from "@/lib/lessonDates";
 import { loadCoachPaySettings, saveCoachPaySettings } from "../dao/coachPaySettings.repo";
 import type { CoachPaySettings } from "../types";
 
+export const COACHES_ASKED_FROM = "2027-01-01";
+
 function check({ wage_run_day: day }: CoachPaySettings): string | null {
   return day !== null && Number.isInteger(day) && day >= 1 && day <= 28
     ? null
@@ -33,5 +35,7 @@ export function coachPayExample(values: CoachPaySettings, today: string): string
   if (check(values) || !month) return null;
   const earned = formatSgDate(`${month}-01`, { month: "long" });
   const due = formatSgDate(`${today.slice(0, 7)}-${String(values.wage_run_day).padStart(2, "0")}`, { day: "numeric", month: "short" });
-  return `${earned} pay is due on ${due}. A lesson cancelled by rain pays the coach ${values.rain_pays_coach ? "as normal" : "nothing"}.`;
+  const pay = `${earned} pay is due on ${due}.`;
+  if (today >= COACHES_ASKED_FROM) return pay;
+  return `${pay} A lesson cancelled by rain pays the coach ${values.rain_pays_coach ? "as normal" : "nothing"}.`;
 }
