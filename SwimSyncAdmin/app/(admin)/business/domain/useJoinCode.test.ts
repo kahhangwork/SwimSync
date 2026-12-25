@@ -51,7 +51,7 @@ describe("useJoinCode", () => {
   it.each(lostReply)("shows the code the school now has when the server %s", async (_how, lose) => {
     const h = await loaded();
     lose();
-    repo.loadJoinCode.mockResolvedValue({ data: { join_code: "SWIM-NEW1" }, error: null });
+    repo.loadJoinCode.mockResolvedValueOnce({ data: { join_code: "SWIM-OLD1" }, error: null }).mockResolvedValue({ data: { join_code: "SWIM-NEW1" }, error: null });
     await act(() => h.result.current.regenerate());
     expect(h.result.current).toMatchObject({ code: "SWIM-NEW1", error: null, regenerating: false });
   });
@@ -66,7 +66,7 @@ describe("useJoinCode", () => {
   it("hides the old code when it can't be confirmed, until Retry reads it", async () => {
     const h = await loaded();
     lostReply[0][1]();
-    repo.loadJoinCode.mockRejectedValueOnce(new Error("offline"));
+    repo.loadJoinCode.mockResolvedValueOnce({ data: { join_code: "SWIM-OLD1" }, error: null }).mockRejectedValueOnce(new Error("offline"));
     await act(() => h.result.current.regenerate());
     expect(h.result.current.code).toBeNull();
     render(createElement(JoinCodeCard, h.result.current));
@@ -75,6 +75,30 @@ describe("useJoinCode", () => {
     repo.loadJoinCode.mockResolvedValue({ data: { join_code: "SWIM-NEW1" }, error: null });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry" })));
     expect(h.result.current).toMatchObject({ code: "SWIM-NEW1", error: null });
+  });
+
+  it("asks before replacing the code, and keeps it on no", async () => {
+    rpc.regenerateJoinCode.mockResolvedValue({ data: "SWIM-NEW1", error: null });
+    const h = await loaded();
+    render(createElement(JoinCodeCard, h.result.current));
+    const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+    await press("Generate a new code");
+    expect(screen.getByText(/stops working at once, and/).textContent).toBe("SWIM-OLD1 stops working at once, and you can’t get it back.");
+    await press("Keep this code");
+    expect(rpc.regenerateJoinCode).not.toHaveBeenCalled();
+    await press("Generate a new code");
+    await press("Replace the code");
+    expect(screen.queryByText(/stops working at once, and/)).toBeNull();
+    expect(rpc.regenerateJoinCode.mock.calls).toEqual([["t1"]]);
+    expect(h.result.current.code).toBe("SWIM-NEW1");
+  });
+
+  it("keeps a code that another admin has just made", async () => {
+    const h = await loaded();
+    repo.loadJoinCode.mockResolvedValue({ data: { join_code: "SWIM-THEIRS" }, error: null });
+    await act(() => h.result.current.regenerate());
+    expect(rpc.regenerateJoinCode).not.toHaveBeenCalled();
+    expect(h.result.current).toMatchObject({ code: "SWIM-THEIRS", regenerating: false, error: "Someone already replaced the code. This is the new one." });
   });
 
   it("says when the code could not be loaded", async () => {

@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Button } from "@/components/Button";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import type { useJoinCode } from "../domain/useJoinCode";
 
 export function JoinCodeCard({ code, error, regenerating, regenerate, retry, canEdit }: ReturnType<typeof useJoinCode>) {
+  const [asking, setAsking] = useState(false);
   return (
     <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-card border border-border bg-surface p-4">
       <div>
@@ -21,7 +24,7 @@ export function JoinCodeCard({ code, error, regenerating, regenerate, retry, can
       </div>
       {canEdit && (
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <Button type="button" variant="outline" onClick={regenerate} disabled={regenerating || code === null}>
+          <Button type="button" variant="outline" onClick={() => setAsking(true)} disabled={regenerating || code === null}>
             {regenerating ? "Generating…" : "Generate a new code"}
           </Button>
           <p className="text-label font-normal text-ink-muted">
@@ -29,6 +32,17 @@ export function JoinCodeCard({ code, error, regenerating, regenerate, retry, can
           </p>
         </div>
       )}
+      <ConfirmModal
+        open={asking && code !== null}
+        title="Replace your join code?"
+        no="Keep this code"
+        yes="Replace the code"
+        onNo={() => setAsking(false)}
+        onYes={() => { setAsking(false); void regenerate(); }}
+      >
+        <p><strong className="text-ink">{code}</strong> stops working at once, and you can&rsquo;t get it back.</p>
+        <p>Families who already joined stay. Send the new code to anyone who hasn&rsquo;t joined yet.</p>
+      </ConfirmModal>
     </section>
   );
 }

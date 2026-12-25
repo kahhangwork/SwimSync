@@ -37,3 +37,37 @@ describe("useOrphans with no signed-in user", () => {
     expect(result.current.orphanSettling).toBeNull();
   });
 });
+
+describe("useOrphans saving a settlement", () => {
+  const SEEN = { ...LINE, lessons: 2 } as OrphanLine;
+  const settle = async (now: OrphanLine[], error: { message: string } | null = null) => {
+    repo.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    repo.insertSettlement.mockResolvedValue({ error: null });
+    rpc.unbilledSealedLessons.mockResolvedValue({ data: error ? null : now, error });
+    const { result } = renderHook(() => useOrphans("tenant-A"));
+    await act(() => result.current.handleSettleOrphan(SEEN, "paid_outside", 60));
+    return result.current;
+  };
+
+  it("saves a line that still has the lessons the admin saw", async () => {
+    const h = await settle([SEEN]);
+    expect(repo.insertSettlement).toHaveBeenCalledWith(expect.objectContaining({ student_id: "s1", settled_through: "2026-08-29", kind: "paid_outside", amount: 60 }));
+    expect(h).toMatchObject({ orphanError: null, orphanSettling: null });
+  });
+
+  it.each([
+    ["another lesson was added", [{ ...SEEN, lessons: 3 }]],
+    ["its last lesson changed", [{ ...SEEN, latest_session_date: "2026-08-30" }]],
+    ["someone else settled it", []],
+  ])("saves nothing and shows the new list when %s", async (_why, now) => {
+    const h = await settle(now as OrphanLine[]);
+    expect(repo.insertSettlement).not.toHaveBeenCalled();
+    expect(h).toMatchObject({ orphans: now, orphanSettling: null, orphanError: "These lessons have just changed. Check the list, then try again." });
+  });
+
+  it("saves nothing when the list can't be read again", async () => {
+    const h = await settle([], { message: "offline" });
+    expect(repo.insertSettlement).not.toHaveBeenCalled();
+    expect(h).toMatchObject({ orphanSettling: null, orphanError: "offline" });
+  });
+});

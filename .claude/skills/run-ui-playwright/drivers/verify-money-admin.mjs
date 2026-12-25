@@ -186,7 +186,7 @@ try {
   check("PRECONDITION: programme is on, 10 percent, 30-day expiry", sql(settingsQ) === "true|percent|10.00|30", sql(settingsQ));
   const saveBar = page.getByTestId("save-bar");
   const saveSettings = () => saveBar.getByRole("button", { name: "Save changes" }).click();
-  await page.getByLabel("Discount type").selectOption("amount");
+  await page.getByLabel("Discount type", { exact: true }).selectOption("amount");
   await page.getByLabel("Discount", { exact: true }).fill("12");
   await page.getByLabel("Time to use a reward").fill("60");
   await saveSettings();

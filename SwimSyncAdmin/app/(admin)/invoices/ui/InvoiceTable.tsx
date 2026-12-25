@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Link as LinkIcon, MessageCircle } from "lucide-react";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -22,6 +23,7 @@ import { DMY } from "../constants";
 import type { InvoiceRow } from "../types";
 import { formatBillingMonth, invoiceDetails } from "../domain/invoiceRows";
 import { mainAction } from "../domain/invoiceAction";
+import { InvoicePaidModal } from "./InvoicePaidModal";
 
 const chatNote = (inv: InvoiceRow) =>
   inv.reminded_at ? `Chat opened ${formatSgStamp(inv.reminded_at, DMY)}` : "Open a pre-filled WhatsApp chat";
@@ -70,6 +72,7 @@ export function InvoiceTable({
   onCopyLink: (inv: InvoiceRow) => void;
   onChangeDue: (inv: InvoiceRow) => void;
 }) {
+  const [askingId, setAskingId] = useState<string | null>(null);
   if (loadError) {
     return (
       <div role="alert" className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
@@ -144,13 +147,13 @@ export function InvoiceTable({
                 <Td>
                   {inv.status === "outstanding" ? (
                     <div className="flex items-center gap-1.5">
-                      <MainButton inv={inv} saving={markingPaid.has(inv.id)} onMarkPaid={onMarkPaid} onWhatsApp={onWhatsApp} />
+                      <MainButton inv={inv} saving={markingPaid.has(inv.id)} onMarkPaid={setAskingId} onWhatsApp={onWhatsApp} />
                       {onNotReceived && mainAction(inv) === "confirm" && (
                         <Button size="sm" variant="outline" disabled={markingPaid.has(inv.id)} onClick={() => onNotReceived(inv)}>Not received</Button>
                       )}
                       <RowMenu>
                         {mainAction(inv) === "remind" ? (
-                          <RowMenuItem disabled={markingPaid.has(inv.id)} onClick={() => onMarkPaid(inv.id)}>Mark paid</RowMenuItem>
+                          <RowMenuItem disabled={markingPaid.has(inv.id)} onClick={() => setAskingId(inv.id)}>Mark paid</RowMenuItem>
                         ) : inv.wa_number ? (
                           <RowMenuItem onClick={() => onWhatsApp(inv)} title={chatNote(inv)}>
                             <span className="inline-flex items-center gap-1.5">
@@ -193,6 +196,12 @@ export function InvoiceTable({
           )}
         </Tbody>
       </Table>
+      <InvoicePaidModal
+        inv={visible.find((inv) => inv.id === askingId && inv.status === "outstanding")}
+        loading={loading}
+        onClose={() => setAskingId(null)}
+        onMarkPaid={onMarkPaid}
+      />
     </>
   );
 }

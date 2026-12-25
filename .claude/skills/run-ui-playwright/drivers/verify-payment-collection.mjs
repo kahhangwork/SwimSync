@@ -125,6 +125,11 @@ try {
 
   const claimedRow = await rowIn(page.locator("table"), "Pay Driver Parent");
   await claimedRow.getByRole("button", { name: "Confirm payment", exact: true }).click();
+  const askPaid = page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: "Confirm payment received?", exact: true }) });
+  await waitForAny(askPaid);
+  check("admin: Confirm payment asks first and names the parent",
+    (await askPaid.innerText()).includes("Pay Driver Parent") && sql(`SELECT count(*) FROM invoices WHERE public_token = '${TOKEN}' AND status = 'paid'`) === "0");
+  await askPaid.getByRole("button", { name: "Payment received", exact: true }).click();
   await pollUntil(() => sql(`SELECT count(*) FROM invoices i JOIN parents p ON p.id = i.parent_id
     JOIN profiles pr ON pr.id = p.profile_id
     WHERE pr.full_name = 'Pay Driver Parent' AND i.status = 'paid'`) !== "0");

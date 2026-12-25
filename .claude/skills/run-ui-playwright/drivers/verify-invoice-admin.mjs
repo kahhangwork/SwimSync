@@ -190,7 +190,7 @@ try {
   const file = await exportAndCatch();
   const fileRefs = [...new Set((file?.body ?? "").match(/INV-IA-\d{4}/g) ?? [])].sort().join(",");
   check("Export CSV downloads the visible rows (header + all three references)",
-    !!file && /^﻿?Parent,Students,Month,Gross,Package,Credit,Adjustment,Net,Due,Status,Parent says paid,Reference/.test(file.body) &&
+    !!file && /^﻿?Parent,Students,Month,Gross,Package,Referral discount,Credit,Adjustment,Net,Due,Status,Parent says paid,Reference/.test(file.body) &&
       fileRefs === REFS && /^invoices-\d{4}-\d{2}-\d{2}\.csv$/.test(file.name),
     file ? `${file.name} · ${fileRefs}` : "(no download)");
   check("…with no export error", !(await exportError.isVisible()));

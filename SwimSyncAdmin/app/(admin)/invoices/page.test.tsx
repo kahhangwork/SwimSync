@@ -158,8 +158,9 @@ it("still holds everything an admin needs to bill a month and collect it", async
   h.rpc.unbilledSealedLessons.mockImplementation(ok([{ ...child, student_name: "Noah Lim", billing_month: "2026-09" }]));
   const claimed = invoice(1, { paid_claimed_at: "2026-12-01T02:00:00Z" });
   const rows = [claimed, ...Array.from({ length: 50 }, (_, i) => invoice(i + 2))];
-  h.fetchInvoicePage.mockImplementation(async ({ offset, limit }: InvoiceQuery) => ({
-    rows: rows.slice(offset, offset + limit), total: 51, scopeTotal: 51, offset, revision: "1",
+  h.fetchInvoicePage.mockImplementation(async ({ offset, limit, filters }: InvoiceQuery) => ({
+    rows: rows.filter((row) => row !== claimed || !filters.status || filters.status.includes("Claimed")).slice(offset, offset + limit),
+    total: filters.status && !filters.status.includes("Claimed") ? 50 : 51, scopeTotal: 51, offset, revision: "1",
     summary: { total: { amount: 6120, invoices: 51 }, overdue: { amount: 640, invoices: 3 }, claimed: { amount: 120, invoices: 1 } },
   }));
   await open();
@@ -224,11 +225,16 @@ it("still holds everything an admin needs to bill a month and collect it", async
 
   await press(button("WhatsApp reminders"));
   expect(screen.getByRole("heading", { name: "WhatsApp reminders — unpaid invoices" })).toBeTruthy();
+  const queue = within(screen.getByRole("heading", { name: "WhatsApp reminders — unpaid invoices" }).closest(".max-w-md")!);
+  expect(queue.getAllByText(/^Parent \d+/).length).toBe(50);
+  expect(queue.queryByText(/^Parent 1( |$)/)).toBeNull();
   await press(button("Done"));
 
   await press(rowOf("Parent 2").getByRole("button", { name: "Mark paid" }));
+  await press(button("Payment received"));
   expect(rowOf("Parent 1").getByText("Claimed")).toBeTruthy();
   await press(rowOf("Parent 1").getByRole("button", { name: "Confirm payment" }));
+  await press(button("Payment received"));
   expect(h.rpc.confirmInvoicePaid.mock.calls).toEqual([["inv-2"], ["inv-1"]]);
 
   h.fetchInvoicePage.mockRejectedValueOnce(new Error("offline"));

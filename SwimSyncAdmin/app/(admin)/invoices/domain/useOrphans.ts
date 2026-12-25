@@ -33,6 +33,15 @@ export function useOrphans(tenantId: string | null) {
       return;
     }
 
+    const { data: now, error: unread } = await rpc.unbilledSealedLessons(tenantId);
+    const latest = ((now ?? []) as OrphanLine[]).find((l) => l.student_id === line.student_id && l.billing_month === line.billing_month);
+    if (unread || latest?.lessons !== line.lessons || latest.latest_session_date !== line.latest_session_date) {
+      setOrphanSettling(null);
+      if (!unread) setOrphans((now ?? []) as OrphanLine[]);
+      setOrphanError(unread ? unread.message : "These lessons have just changed. Check the list, then try again.");
+      return;
+    }
+
     const { error } = await repo.insertSettlement(
       settlementPayload({
         tenantId,

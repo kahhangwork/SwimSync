@@ -1,15 +1,17 @@
 import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
 import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { Tag } from "@/components/ui/Tag";
 import { money } from "../domain/wageRows";
+import { monthLabel } from "@/lib/billingMonths";
 import type { PayoutRow } from "../types";
 import { PayoutBreakdown } from "./PayoutBreakdown";
 
@@ -87,6 +89,8 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
   }, [period, loadingPayouts, loadError, payouts]);
   const table = useLocalTable(rows, columns, identity, { key: "coach_name", dir: "asc" });
   const { sort: payoutSort, visible: visiblePayouts } = table;
+  const [askingId, setAskingId] = useState<string | null>(null);
+  const paying = rows.find(p => p.id === askingId && p.status === "draft" && p.grossOk);
   return (
     <>
       {!period ? (
@@ -167,7 +171,7 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
                     </Td>
                     <Td>
                       {p.status === "draft" ? (
-                        <Button size="sm" variant="outline" onClick={() => handleMarkPaid(p.id)} disabled={busy || !p.grossOk}>
+                        <Button size="sm" variant="outline" onClick={() => setAskingId(p.id)} disabled={busy || !p.grossOk}>
                           Mark paid
                         </Button>
                       ) : (
@@ -189,6 +193,22 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
           </Table>
           <TablePager {...table.pager} />
           </div>
+          <ConfirmModal
+            open={paying !== undefined}
+            title="Mark this pay as paid?"
+            no="Not yet"
+            yes="Yes, it's paid"
+            onNo={() => setAskingId(null)}
+            onYes={() => {
+              setAskingId(null);
+              if (paying) handleMarkPaid(paying.id);
+            }}
+          >
+            <p>
+              <strong className="text-ink">{paying?.label}</strong>, {monthLabel(period)}: <strong className="text-ink">{money(paying?.gross_amount ?? 0)}</strong>
+            </p>
+            <p>You can&rsquo;t undo this. A later correction goes on a later month&rsquo;s pay.</p>
+          </ConfirmModal>
         </>
       )}
     </>

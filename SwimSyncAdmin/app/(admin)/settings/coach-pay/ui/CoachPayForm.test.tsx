@@ -37,7 +37,8 @@ it("keeps the rules about who is paid in view", async () => {
   repo.loadCoachPaySettings.mockResolvedValue({ data: { rain_pays_coach: false, wage_run_day: 15 }, error: null });
   render(<CoachPayForm />);
   await act(async () => {});
-  expect(screen.getByText(/They earn no pay if everyone is absent or the coach cancels/)).toBeTruthy();
+  expect(screen.getByText(/the coach is asked if they were there/)).toBeTruthy();
+  expect(screen.getByText(/asked about lessons from 1 Jan 2027/)).toBeTruthy();
   expect(screen.getByText(/The replaced coach receives no pay for that lesson/)).toBeTruthy();
 });
 

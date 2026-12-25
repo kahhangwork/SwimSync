@@ -17,6 +17,7 @@ const initial: InvoiceQuery = {
   offset: 0, limit: 50,
 };
 const unpaid = ["Outstanding", "Overdue", "Claimed"];
+const toRemind = ["Outstanding", "Overdue"];
 const empty = outstandingSummary([]);
 
 const PAY_UNREACHABLE =
@@ -61,11 +62,11 @@ export function useInvoiceList() {
     setQueueRows([]);
     try {
       const rows = await completeTable(
-        (offset, limit) => fetchInvoicePage({ ...query, filters: { status: unpaid }, offset, limit }),
+        (offset, limit) => fetchInvoicePage({ ...query, filters: { status: toRemind }, offset, limit }),
         row => row.id, current,
       );
       if (!current()) return;
-      if (!rows.length || rows.some(row => row.status !== "outstanding")) throw new Error();
+      if (rows.some(row => row.status !== "outstanding")) throw new Error();
       setQueueRows(rows);
       showingQueue.current = true;
       setQueueOpen(true);
