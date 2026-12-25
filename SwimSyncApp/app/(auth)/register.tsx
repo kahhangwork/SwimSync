@@ -1,13 +1,17 @@
 import React from "react";
 import { ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { router } from "expo-router";
 import { useRegister } from "@/features/register/domain/useRegister";
 import { BackLink } from "@/features/register/ui/BackLink";
 import { Heading } from "@/features/register/ui/Heading";
 import { FormCard } from "@/features/register/ui/FormCard";
+import { AcceptPolicy } from "@/components/AcceptPolicy";
 import { SignInLink } from "@/features/register/ui/SignInLink";
 
 export default function RegisterScreen() {
   const {
+    accepted,
+    accept,
     name,
     setName,
     email,
@@ -30,6 +34,16 @@ export default function RegisterScreen() {
     accountCreated,
     handleRegister,
   } = useRegister();
+
+  if (!accepted) {
+    return (
+      <AcceptPolicy
+        title="Before you sign up"
+        onAccept={accept}
+        leave={{ label: "Back to Sign In", onPress: () => router.replace("/(auth)/login") }}
+      />
+    );
+  }
 
   return (
     <KeyboardAvoidingView

@@ -906,3 +906,9 @@ export async function pollUntil(cond, timeout = 30000) {
   }
   return !!(await cond());
 }
+
+export async function acceptPolicy(page, title = "Before you sign up", { timeout = 45000 } = {}) {
+  await waitForAny(page.getByText(title, { exact: true }), { timeout });
+  await tap(page.getByRole("checkbox", { name: /I accept the privacy policy/ }), "accept the privacy policy");
+  await tap(page.getByRole("button", { name: "Continue", exact: true }), "Continue");
+}

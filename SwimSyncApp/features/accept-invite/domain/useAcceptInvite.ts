@@ -5,9 +5,11 @@ import { friendlyAuthError } from "@/lib/authErrors";
 import { useAppStore } from "@/store/useAppStore";
 import { getSession, updatePassword, getUser, signOut } from "../dao/acceptInvite.auth";
 import { fetchInvitedChildName, updateInvitedProfile } from "../dao/acceptInvite.repo";
+import { recordInvitedPrivacy } from "../dao/acceptInvite.rpc";
 
 export function useAcceptInvite() {
   const [fullName, setFullName] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [passwordSaved, markSaved] = useState(false);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +37,13 @@ export function useAcceptInvite() {
     });
   }, []);
 
+  async function leave() {
+    await signOut();
+    router.replace("/(auth)/login");
+  }
+
   async function handleSetPassword() {
+    if (!accepted) return;
     setError(null);
     if (!fullName.trim()) {
       setError("Please enter your name.");
@@ -80,13 +88,22 @@ export function useAcceptInvite() {
       return;
     }
 
-    await signOut();
+    const { error: privacyFailure } = await recordInvitedPrivacy();
+    if (privacyFailure) {
+      setLoading(false);
+      setError("Password saved, but not your answer about the privacy policy. Try again, or sign in and we'll ask you there.");
+      return;
+    }
+
     setLoading(false);
     showToast("Password set. Please sign in.", "success");
-    router.replace("/(auth)/login");
+    await leave();
   }
 
   return {
+    accepted,
+    accept: () => setAccepted(true),
+    leave,
     fullName,
     setFullName,
     phone,

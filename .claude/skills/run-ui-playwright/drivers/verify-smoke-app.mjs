@@ -173,12 +173,13 @@ try {
   await checkStack(page, "/profile/join-tenant", "Account");
   await visitErrorsOnly(page, "/profile/contact");
   await visit(page, "/reset-password#type=recovery", "Set New Password");
-  await visit(page, "/accept-invite#type=invite", "Welcome to SwimSync");
+  await visit(page, "/accept-invite#type=invite", "Before you set up your account");
 
   console.log("\n[logged out] the auth and public pages");
   await signOut(page);
   await visit(page, "/login", "Sign In", { authed: false });
-  await visit(page, "/register", "Create Account", { authed: false });
+  await visit(page, "/register", "Before you sign up", { authed: false });
+  await visit(page, "/privacy", "Privacy policy", { authed: false });
   await visit(page, "/forgot-password", "Reset Password", { authed: false });
   await visit(page, "/welcome", "Welcome to SwimSync", { authed: false });
   await visit(page, `/invoice/${TOKEN}`, "Amount due", { authed: false });

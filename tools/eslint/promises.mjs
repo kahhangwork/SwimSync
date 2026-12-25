@@ -16,6 +16,7 @@ const READ_RPCS = new Set([
   "unassigned_table", "unbilled_sealed_lessons",
   "coach_progress_due_count", "coach_progress_list", "my_new_progress", "progress_overdue", "progress_review_count", "repeated_misses", "missed_lesson_costs",
   "progress_review_queue", "progress_settings", "progress_update_history", "student_timeline",
+  "my_privacy_step",
 ]);
 const PAGE_STEPS = new Set([
   "check", "clear", "click", "close", "dblclick", "dispatchEvent", "evaluate", "fill", "focus", "goBack", "goto", "hover",

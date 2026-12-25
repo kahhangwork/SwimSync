@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { Button } from "@/components/ui/Button";
 import { useAcceptInvite } from "./domain/useAcceptInvite";
 
@@ -113,6 +114,7 @@ export default function AcceptInvitePage() {
               >
                 {loading ? "Saving…" : "Set Password & Continue"}
               </Button>
+              <PrivacyLink />
             </form>
           )}
         </div>

@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, tap, onTop, waitForAny, waitForNone, parentLoaded, EXPO, pollUntil } from "./lib.mjs";
+import { acceptPolicy, launch, loginExpo, tap, onTop, waitForAny, waitForNone, parentLoaded, EXPO, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-home-writes-${n}.png`;
@@ -61,6 +61,7 @@ try {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Register", { exact: true }), { timeout: 45000 });
     await tap(page.getByText("Register", { exact: true }), "register link");
+    await acceptPolicy(page);
     await waitForAny(page.getByPlaceholder("Sarah Tan"), { timeout: 30000 });
     await onTop(page.getByPlaceholder("Sarah Tan")).fill("Home Register");
     await onTop(page.getByPlaceholder("you@email.com")).fill(REGISTER);

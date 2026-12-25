@@ -7,7 +7,7 @@ describe("allowsNoSession — what a signed-out load may open", () => {
     expect(allowsNoSession(p)).toBe(true);
   });
 
-  it.each(["/welcome", "/invoice/abc123", "/package/abc123"])("still opens the public page %s", (p) => {
+  it.each(["/welcome", "/privacy", "/invoice/abc123", "/package/abc123"])("still opens the public page %s", (p) => {
     expect(allowsNoSession(p)).toBe(true);
   });
 
@@ -32,7 +32,7 @@ describe("isPublicPage — what a signed-in user stays on", () => {
     expect(isPublicPage("/invoice/abc123")).toBe(true);
   });
 
-  it.each(["/welcome", "/welcome/", "/invoice", "/invoice/abc123", "/package", "/package/abc123"])(
+  it.each(["/welcome", "/welcome/", "/privacy", "/privacy/", "/invoice", "/invoice/abc123", "/package", "/package/abc123"])(
     "matches %s on a segment boundary",
     (p) => {
       expect(isPublicPage(p)).toBe(true);

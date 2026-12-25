@@ -9,6 +9,7 @@ import type { Sheets } from "../domain/useSheets";
 import { homeNews } from "../domain/homeView";
 import { dayOf, daysUntil, formatTime, shortDay } from "../domain/format";
 import { LinkText, Problem } from "./bits";
+import { PrivacyNote } from "./PrivacyNote";
 
 const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
@@ -21,6 +22,7 @@ export function HomeNotes({ family, absence, sheets }: { family: Family; absence
   const { cancelled, away } = homeNews(family);
   return (
     <>
+      <PrivacyNote />
       {cancelled.map((l) => (
         <NoteBox
           key={l.key}

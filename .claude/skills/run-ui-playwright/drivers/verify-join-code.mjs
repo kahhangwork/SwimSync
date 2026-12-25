@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny, openParent } from "./lib.mjs";
+import { acceptPolicy, launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny, openParent } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -52,6 +52,7 @@ const childRows = () => sql(
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Register", { exact: true }), { timeout: 45000 });
     await tap(page.getByText("Register", { exact: true }), "register link");
+    await acceptPolicy(page);
     await untilText(page, "Create Account", { visible: true });
     await onTop(page.getByPlaceholder("Sarah Tan")).fill("Join Test Parent");
     await onTop(page.getByPlaceholder("you@email.com")).fill(EMAIL);

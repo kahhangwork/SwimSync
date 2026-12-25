@@ -118,7 +118,7 @@ runSql("demo-school.sql");
 
 await Promise.all([
 as("app", undefined, {
-  register: async ({ go, press, shot }) => { await go("/login"); await press("Register"); await shot("parent-register"); },
+  register: async ({ go, press, shot, page }) => { await go("/login"); await press("Register"); await page.getByRole("checkbox").click(); await press("Continue"); await shot("parent-register"); },
 }),
 
 as("admin", "jamie@example.com", {

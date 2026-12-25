@@ -32,10 +32,11 @@ beforeEach(() => {
   mockAddress.mockResolvedValue({ error: { message: "permission denied for table parents" } });
 });
 
-async function fillAndSubmit(session: unknown) {
+async function fillAndSubmit(session: unknown, accepted = true) {
   mockSignUp.mockResolvedValue({ data: { user: USER, session }, error: null });
   const { result } = renderHook(() => useRegister());
   act(() => {
+    if (accepted) result.current.accept();
     result.current.setName("Ava Parent");
     result.current.setEmail(USER.email);
     result.current.setPhone("91234567");
@@ -89,4 +90,14 @@ it("does not attempt authenticated contact writes before email confirmation", as
   expect(result.current.emailSent).toBe(true);
   expect(mockPhone).not.toHaveBeenCalled();
   expect(mockAddress).not.toHaveBeenCalled();
+});
+
+it("tells the database the policy was accepted", async () => {
+  await fillAndSubmit({ access_token: "t" });
+  expect(mockSignUp.mock.calls[0][0].options.data).toMatchObject({ role: "parent", privacy_accepted: true });
+});
+
+it("never signs anyone up who has not accepted the policy", async () => {
+  await fillAndSubmit({ access_token: "t" }, false);
+  expect(mockSignUp).not.toHaveBeenCalled();
 });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleHelp, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { CircleHelp, LogOut, Menu, ShieldCheck, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { NavBadge } from "@/components/NavBadge";
 import { useNav } from "@/components/NavContext";
@@ -12,7 +12,7 @@ import { usePermissions } from "@/components/PermissionsProvider";
 import { ReleaseVersion } from "@/components/ReleaseVersion";
 import { SETTINGS_SAVED } from "@/components/settings/useSettingsForm";
 import { sectionForPath, type VisibleSection } from "@/lib/adminNav";
-import { ADMIN_GUIDES_URL } from "@/lib/guides";
+import { ADMIN_GUIDES_URL, PRIVACY_URL } from "@/lib/guides";
 import { supabase } from "@/lib/supabase";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
 import { cn } from "@/lib/utils";
@@ -148,6 +148,15 @@ export function Sidebar() {
           <CircleHelp aria-hidden className="h-4 w-4" />
           Help
         </a>
+        <a
+          href={PRIVACY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn("flex w-full items-center gap-2 rounded-control px-3 py-2 text-body", QUIET)}
+        >
+          <ShieldCheck aria-hidden className="h-4 w-4" />
+          Privacy policy
+        </a>
         <button
           onClick={handleSignOut}
           className={cn("flex w-full items-center gap-2 rounded-control px-3 py-2 text-body", QUIET)}
@@ -183,6 +192,16 @@ export function Sidebar() {
             className={cn("flex justify-center border-t border-white/15 py-4", QUIET)}
           >
             <CircleHelp aria-hidden size={16} />
+          </a>
+          <a
+            href={PRIVACY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Privacy policy"
+            title="Privacy policy"
+            className={cn("flex justify-center py-4", QUIET)}
+          >
+            <ShieldCheck aria-hidden size={16} />
           </a>
           <button
             aria-label="Sign Out"

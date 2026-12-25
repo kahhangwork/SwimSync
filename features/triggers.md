@@ -40,3 +40,7 @@ lifecycle, class retirement), DEFINER functions carry the writes a client may no
    written in batches needs its own `ERRCODE`, mapped in both apps' `lib/attendanceSaveError.ts` (or the caller's
    equivalent), or the user sees a generic failure. One `.upsert()` fires the INSERT and the UPDATE triggers together,
    so their shared function must be idempotent.
+6. **A parent made by hand is never asked to accept the privacy policy.** `trg_record_privacy_at_sign_up` marks a `parents` row
+   inserted as `postgres` or `supabase_admin` as `made_by_hand`, so fixtures and the seed skip the step. To test the step or the
+   Home note, replace that row in `private.privacy_records`, as `fixtures-privacy.sql` does. On the live database, a parent you add
+   with SQL has accepted nothing and nobody asks them.

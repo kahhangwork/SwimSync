@@ -15,6 +15,7 @@ export function useRegister() {
   const [joinCode, setJoinCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const submitted = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function useRegister() {
   const setSession = useAppStore((s) => s.setSession);
 
   async function handleRegister() {
-    if (submitted.current) return;
+    if (submitted.current || !accepted) return;
     setError(null);
 
     if (!name || !email || !phone || !password || !confirm) {
@@ -57,6 +58,7 @@ export function useRegister() {
         data: {
           full_name: name.trim(),
           role: "parent",
+          privacy_accepted: true,
           join_code: joinCode.trim() || undefined,
         },
       },
@@ -102,6 +104,8 @@ export function useRegister() {
   }
 
   return {
+    accepted,
+    accept: () => setAccepted(true),
     name,
     setName,
     email,

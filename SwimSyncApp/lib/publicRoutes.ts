@@ -1,5 +1,5 @@
 
-const PUBLIC_PAGES = ["/welcome", "/invoice", "/package"];
+const PUBLIC_PAGES = ["/welcome", "/invoice", "/package", "/privacy"];
 
 const SIGNED_OUT_SCREENS = ["/register", "/forgot-password"];
 

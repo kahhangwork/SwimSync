@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, settles, waitForAny, openParent, pollUntil, sql } from "./lib.mjs";
+import { acceptPolicy, launch, tap, onTop, EXPO, settles, waitForAny, openParent, pollUntil, sql } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -15,6 +15,7 @@ try {
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
   await waitForAny(page.getByText("Register"), { timeout: 45000 });
   await tap(page.getByText("Register"), "Register link");
+  await acceptPolicy(page);
   await settles(page, () => !!document.querySelector('input[placeholder="Sarah Tan"]'));
 
   await page.getByPlaceholder("Sarah Tan").fill("Address Tester");

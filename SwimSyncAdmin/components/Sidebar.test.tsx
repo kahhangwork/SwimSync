@@ -80,16 +80,19 @@ describe("Sidebar", () => {
     expect(screen.getAllByTestId("menu-school")[0].textContent).toBe("Marlin Swim School");
   });
 
-  it("opens the admin guides in a new tab, from the full menu and the collapsed one", async () => {
+  it.each([
+    ["Help", "https://docs.swimsync.sg/admin/"],
+    ["Privacy policy", `${process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg"}/privacy`],
+  ])("opens %s in a new tab, from the full menu and the collapsed one", async (name, href) => {
     await mount();
-    const isHelp = () => {
-      const help = screen.getByRole("link", { name: "Help" });
-      expect(help.getAttribute("href")).toBe("https://docs.swimsync.sg/admin/");
-      expect(help.getAttribute("target")).toBe("_blank");
+    const opens = () => {
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.getAttribute("target")).toBe("_blank");
     };
-    isHelp();
+    opens();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    isHelp();
+    opens();
   });
 
   it("shows the eight sections and marks the one holding the open page", async () => {

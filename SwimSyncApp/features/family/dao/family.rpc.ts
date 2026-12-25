@@ -36,6 +36,8 @@ export const fetchNewProgress = () => supabase.rpc("my_new_progress");
 export const markProgressSeen = (studentId: string, updateIds: string[]) =>
   supabase.rpc("mark_progress_seen", { p_student_id: studentId, p_update_ids: updateIds });
 
+export const closePrivacyNote = () => supabase.rpc("record_my_privacy", { p_accepted: false });
+
 export type LiveBalanceRow = DataOf<typeof fetchLiveBalances>[number];
 export type ClassPriceRow = DataOf<typeof fetchClassPrices>[number];
 export type LessonCoachRow = DataOf<typeof fetchLessonCoaches>[number];

@@ -38,6 +38,7 @@ const PAGES: Page[] = [
   { page: "app/(parent)/profile/change-password.tsx", feature: "change-password" },
   { page: "app/(coach)/settings/change-password.tsx", feature: "change-password" },
   { page: "app/welcome.tsx", feature: null },
+  { page: "app/privacy.tsx", feature: "privacy" },
 ];
 
 const FEATURES = [...new Set(PAGES.flatMap((p) => (p.feature === null ? [] : [p.feature])))];

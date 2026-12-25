@@ -15,6 +15,7 @@ export function Account(p: Pick<ReturnType<typeof useCoachSettings>, "session" |
           onPress={() => router.push("/(coach)/settings/change-password")}
         />
         <ListRow icon="help" title="Help" onPress={p.openGuides} />
+        <ListRow icon="eye" title="Privacy policy" onPress={() => router.push("/privacy")} />
         <ListRow icon="out" title="Sign out" lines={[p.session?.email]} end={null} last onPress={p.confirmLogout} />
       </RowCard>
     </View>

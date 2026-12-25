@@ -10,6 +10,8 @@ interface UserSession {
   fullName: string;
 }
 
+export type PrivacyStep = "none" | "note" | "must_accept";
+
 export type ToastType = "success" | "error" | "info";
 
 interface ToastState {
@@ -31,12 +33,14 @@ interface AppStore {
   setUpdatesDue: (n: number) => void;
   paymentsDue: number;
   setPaymentsDue: (n: number) => void;
+  privacyStep: PrivacyStep;
+  setPrivacyStep: (step: PrivacyStep) => void;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
   session: null,
   setSession: (session) => set({ session }),
-  clearSession: () => set({ session: null, lessonsToMark: 0, updatesDue: 0, paymentsDue: 0 }),
+  clearSession: () => set({ session: null, lessonsToMark: 0, updatesDue: 0, paymentsDue: 0, privacyStep: "none" }),
   toast: null,
   showToast: (message, type = "info") =>
     set({ toast: { id: Date.now(), message, type } }),
@@ -47,4 +51,6 @@ export const useAppStore = create<AppStore>((set) => ({
   setUpdatesDue: (updatesDue) => set({ updatesDue }),
   paymentsDue: 0,
   setPaymentsDue: (paymentsDue) => set({ paymentsDue }),
+  privacyStep: "none",
+  setPrivacyStep: (privacyStep) => set({ privacyStep }),
 }));

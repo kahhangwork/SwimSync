@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog, tap, openParent } from "./lib.mjs";
+import { acceptPolicy, launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog, tap, openParent } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -242,6 +242,7 @@ try {
     try {
       const held = await holdProfilesRead(page);
       await page.goto(actionLink(data, `${EXPO}/accept-invite`), { waitUntil: "domcontentloaded" });
+      await acceptPolicy(page, "Before you set up your account");
       const form = await waitOk(page.getByPlaceholder("Sarah Lim").waitFor({ timeout: 45000 }));
       check("5: the invite link opens the Accept Invite form", form, page.url());
       if (form) {
@@ -258,6 +259,10 @@ try {
         );
         await pressByText(page, "Set Password");
         check("5: Set Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
+        check(
+          "5: accepting the policy on the invite is saved, so the app does not ask again",
+          psql(`SELECT string_agg(r.kind, ',' ORDER BY r.kind) FROM private.privacy_records r JOIN auth.users u ON u.id = r.profile_id WHERE u.email = '${INVITEE}'`) === "accepted,must_accept"
+        );
         check("5: the invited parent can sign in with the password they set", await anonSignIn(INVITEE, "password123"));
         const name = psql(`SELECT full_name FROM profiles p JOIN auth.users u ON u.id = p.id WHERE u.email = '${INVITEE}'`);
         check("5: profiles.full_name was written", name === "Invited Parent", name);

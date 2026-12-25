@@ -7,7 +7,7 @@ admin-look	10
 admin-reset-password	19
 admin-table-geometry	73
 admins	24
-app-auth	29
+app-auth	30
 app-coach-settings	6
 app-home-writes	10
 app-money	34
@@ -62,6 +62,7 @@ payment-collection	20
 paynow-fallback	21
 platform-admin-scope	33
 platform-controls	42
+privacy	24
 progress-admin	30
 progress-coach	30
 progress-flow	16

@@ -11,10 +11,14 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
+import { AcceptPolicy } from "@/components/AcceptPolicy";
 import { useAcceptInvite } from "@/features/accept-invite/domain/useAcceptInvite";
 
 export default function AcceptInviteScreen() {
   const {
+    accepted,
+    accept,
+    leave,
     fullName,
     setFullName,
     phone,
@@ -38,6 +42,8 @@ export default function AcceptInviteScreen() {
       </View>
     );
   }
+
+  if (!accepted) return <AcceptPolicy title="Before you set up your account" onAccept={accept} />;
 
   return (
     <KeyboardAvoidingView
@@ -119,10 +125,11 @@ export default function AcceptInviteScreen() {
           )}
 
           <Button
-            label={loading ? "Setting up..." : passwordSaved ? "Retry contact details" : "Set Password"}
+            label={loading ? "Setting up..." : passwordSaved ? "Try again" : "Set Password"}
             onPress={handleSetPassword}
             className="mt-1"
           />
+          {passwordSaved && !loading ? <Button variant="link" label="Go to Sign In" className="items-center" onPress={leave} /> : null}
         </Surface>
       </ScrollView>
     </KeyboardAvoidingView>

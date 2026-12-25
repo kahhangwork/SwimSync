@@ -48,7 +48,7 @@ export function AccountBody(p: {
   );
 }
 
-export function AccountYou(p: { onContact: () => void; onPassword: () => void; onHelp: () => void; onSignOut: () => void }) {
+export function AccountYou(p: { onContact: () => void; onPassword: () => void; onHelp: () => void; onPrivacy: () => void; onSignOut: () => void }) {
   return (
     <>
       <SectionHead title="You" />
@@ -56,6 +56,7 @@ export function AccountYou(p: { onContact: () => void; onPassword: () => void; o
         <ListRow icon="person" title="Phone and address" onPress={p.onContact} />
         <ListRow icon="lock" title="Change password" onPress={p.onPassword} />
         <ListRow icon="help" title="Help" onPress={p.onHelp} />
+        <ListRow icon="eye" title="Privacy policy" onPress={p.onPrivacy} />
         <ListRow icon="out" title="Sign out" end={null} last onPress={p.onSignOut} />
       </Card>
     </>

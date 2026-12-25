@@ -31,6 +31,7 @@ export default function AccountScreen() {
             onContact={() => router.push("/(parent)/profile/contact")}
             onPassword={() => router.push("/(parent)/profile/change-password")}
             onHelp={guides}
+            onPrivacy={() => router.push("/privacy")}
             onSignOut={askSignOut}
           />
           <ReleaseVersion />
