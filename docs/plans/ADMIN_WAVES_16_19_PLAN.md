@@ -77,7 +77,7 @@ Agreed with the user.
 | Marked absent early | A child marked absent before the notice deadline counts as notice given in time. |
 | Shared last credit | Lesson time decides, not marking order. The earlier lesson uses it, even when that is a charged miss and a sibling's later lesson then bills ad-hoc. At the same start time, the child who attended uses it and the miss is free. |
 | Used up packages | Judge per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. |
-| Credit returned by a correction | Do not redraw a later lesson automatically. Say the credit was returned and point to *Check marked lessons*, which can use it for a later lesson not yet invoiced. |
+| Credit returned by a correction | Do not redraw a later lesson automatically. Say the credit was returned and point to *Check marked lessons*, which can use it for a later lesson not yet invoiced. **Changed by the user 2026-12-25 for schools that charge for missed lessons:** the next lesson in order uses it by itself. See [Lesson order](LESSON_ORDER_PLAN.md). |
 
 **Alert details, agreed 2026-12-22**
 
@@ -94,7 +94,7 @@ Agreed with the user.
 - Siblings can share one last credit. Mark a 9am absence at 8am, then a sibling present at 11am, and check the bill is the same in either order.
 - Test the notice period with an increase, a decrease and several increases in a row.
 - Today's lesson can be marked before it starts. Decide the charge again if the setting changes before the lesson starts.
-- Marks can arrive out of order. When an earlier mark changes what would pay for a later miss, re-decide the later misses in lesson order in months still open. Include siblings who share the package. Test both directions. Returning a credit does not redraw a later attended lesson already marked ad-hoc, today or in B2 (settled above). Aim for the same balances and invoices whichever lesson is marked first. Closed months follow the table above.
+- Marks can arrive out of order. When an earlier mark changes what would pay for a later miss, re-decide the later misses in lesson order in months still open. Include siblings who share the package. Test both directions. Returning a credit does not redraw a later attended lesson already marked ad-hoc (settled above, and changed 2026-12-25 for schools that charge). Aim for the same balances and invoices whichever lesson is marked first. Closed months follow the table above.
 - No absence stores a charge decision or its package today. B2 needs one saved decision per absence. B3 needs its package.
 - Draw and credit note triggers act on a changed attendance status. Correcting a notice time leaves the status unchanged, so it needs its own path.
 - An active package must have an expiry, and comparisons with a null expiry drop the row. Check all 20 database functions that read `expires_on`.

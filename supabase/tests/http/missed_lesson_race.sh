@@ -54,7 +54,7 @@ race() {
 }
 
 mark() { echo "INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES ('${U}$1', '${U}41', '$2', '${U}02') ON CONFLICT (lesson_session_id, student_id) DO UPDATE SET status = EXCLUDED.status;"; }
-reset_marks() { sql "DELETE FROM credit_notes WHERE tenant_id = '$T'; DELETE FROM invoices WHERE tenant_id = '$T'; DELETE FROM absence_notices WHERE student_id = '${U}41'; DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM package_applications WHERE parent_package_id = '${U}61'; UPDATE parent_packages SET value_remaining = 30 WHERE id = '${U}61';"; }
+reset_marks() { sql "DELETE FROM credit_notes WHERE tenant_id = '$T'; DELETE FROM invoices WHERE tenant_id = '$T'; DELETE FROM absence_notices WHERE student_id = '${U}41'; DELETE FROM attendance WHERE student_id = '${U}41'; DELETE FROM package_applications WHERE parent_package_id = '${U}61'; DELETE FROM private.returned_lessons WHERE parent_package_id = '${U}61'; UPDATE parent_packages SET value_remaining = 30 WHERE id = '${U}61';"; }
 STATE="SELECT (SELECT string_agg(CASE WHEN d.lesson_session_id = '${U}51' THEN 'early:' ELSE 'late:' END || d.reason, ',' ORDER BY d.starts_at) FROM absence_decisions d WHERE d.student_id = '${U}41')
 || ' / ' || (SELECT string_agg(CASE WHEN lesson_session_id = '${U}51' THEN 'early' ELSE 'late' END, ',') FROM package_applications WHERE parent_package_id = '${U}61' AND reversed_at IS NULL)
 || ' / ' || (SELECT value_remaining::int FROM parent_packages WHERE id = '${U}61')"
@@ -108,6 +108,13 @@ race "$UNDO" "$UNDO"
 expect "two admins undoing one charge: the second waits" "$WAITED" yes
 matches "…then is told it is no longer charged" "$SECOND" "AB002"
 expect "…and the lesson went back once" "$(sql "SELECT value_remaining::int || '/' || (SELECT count(*) FROM package_applications WHERE parent_package_id = '${U}61' AND reversed_at IS NULL) FROM parent_packages WHERE id = '${U}61'")" 30/0
+
+reset_marks
+sql "$(mark 50 absent)"
+printf '%s\n' "$AS_OWNER" "SELECT undo_absence_charge('${U}50', '${U}41', 'Family emergency') \\g /dev/null" | run race_undo
+race "$(mark 52 absent)" "$(mark 51 present)"
+expect "after an undo, two later lessons marked at once: the second waits" "$WAITED" yes
+expect "…and the lesson that went back is used once, by the earlier one" "$(sql "$STATE")" "late:undone,late:package_ended / early / 0"
 
 reset_marks
 sql "INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at) VALUES ('${U}41', '${U}31', app_now() - interval '30 days');

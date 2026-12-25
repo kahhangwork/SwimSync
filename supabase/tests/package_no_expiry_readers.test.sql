@@ -303,8 +303,9 @@ SELECT throws_ok($$ DO $d$ BEGIN EXECUTE replace(pg_get_functiondef('package_bac
                     SELECT pg_temp.draw(pg_temp.page('2026-08-15', '2026-08-29')#>>'{summary,fingerprint}') $$, 'PK004',
   'The lessons changed since you opened this list. Nothing was drawn. Check marked lessons again.', 'draw: never pays for a lesson that is no longer marked present, even if it is on the list');
 SELECT is(pg_temp.draw((SELECT p#>>'{summary,fingerprint}' FROM shown)), 2, 'draw: draws exactly what was shown');
-SELECT is((SELECT count(*)::int FROM attendance WHERE student_id = pg_temp.kid(15) AND xmax::text = (pg_current_xact_id()::xid)::text
-             AND lesson_session_id IN (pg_temp.ses(15, '2026-08-18'), pg_temp.ses(15, '2026-08-25'))), 2,
+SELECT is((SELECT count(*)::int FROM attendance a CROSS JOIN LATERAL pg_get_multixact_members(a.xmax) m
+            WHERE a.student_id = pg_temp.kid(15) AND m.xid = pg_current_xact_id()::xid AND m.mode = 'fornokeyupd'
+             AND a.lesson_session_id IN (pg_temp.ses(15, '2026-08-18'), pg_temp.ses(15, '2026-08-25'))), 2,
   'draw: holds those lessons'' attendance, so a correction or an invoice waits for it');
 SELECT is((SELECT string_agg(pg_temp.paid(15, d::date), ',' ORDER BY d) FROM unnest(ARRAY['2026-08-04','2026-08-11','2026-08-18','2026-08-25','2026-09-01']) d),
   'ad-hoc,ad-hoc,Two weeks,Two weeks,ad-hoc', 'draw: lessons before and after those dates stay ad-hoc');

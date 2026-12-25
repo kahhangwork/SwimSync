@@ -469,8 +469,10 @@ the shape of the system changes:_
   a rate in place would change what a coach was owed in March because of a June decision —
   the same family as the UTC billing-month bug. Backdating a rate *does* produce back pay,
   deliberately.
-- **A MISSED LESSON HAS ONE SAVED DECISION, IN `absence_decisions`** (2026-12-25). `private.settle_absences()` writes it in the same save as the mark. The billing engine,
-  `missed_lesson_costs()` and the screens only read it. Never add `absent` to the charged statuses: that charges every absence. Saves and invoices take the school's absence lock only where charging has
+- **A MISSED LESSON HAS ONE SAVED DECISION, IN `absence_decisions`** (2026-12-25). `private.settle_absences()` writes it in the same save as the mark. The billing engine
+  and the screens only read it.
+  Which lesson pays is one rule in one place, `private.work_out_lessons()`: it goes down the family's lessons in date order and reads only. The save and the parent's forecast,
+  `missed_lesson_costs()`, both ask it, so a parent is never told one thing and charged another. See `docs/plans/LESSON_ORDER_PLAN.md`. Never add `absent` to the charged statuses: that charges every absence. Saves and invoices take the school's absence lock only where charging has
   been switched on, so other schools never wait for it.
 - **Expand / contract, and the deploy order flips with the direction.** Adding? Migrate
   first (the new UI queries the new tables). Dropping? Deploy the app first (the live app
