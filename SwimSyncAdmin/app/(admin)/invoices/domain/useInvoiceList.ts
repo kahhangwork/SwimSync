@@ -120,7 +120,7 @@ export function useInvoiceList() {
     if (error) return false;
     if (!data?.tenants?.referral_invoice_enabled) return true;
     const sent = await rpc.emailRewardEarnedBy(invoiceId);
-    return !sent.error && (sent.data?.sent !== false || sent.data.reason === "no reward earned");
+    return !sent.error && (sent.data?.sent !== false || ["no reward earned", "referrals are off"].includes(sent.data.reason ?? ""));
   }
 
   async function handleMarkPaid(invoiceId: string) {

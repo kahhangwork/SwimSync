@@ -263,6 +263,7 @@ describe("useInvoiceList.handleMarkPaid", () => {
     ["the email is refused", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { error: { message: "500" } }, true],
     ["the email service turned it down", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { data: { sent: false }, error: null }, true],
     ["the payment earned nobody a reward", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { data: { sent: false, reason: "no reward earned" }, error: null }, false],
+    ["the school has turned referrals off", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { data: { sent: false, reason: "referrals are off" }, error: null }, false],
     ["it was sent", { data: { tenants: { referral_invoice_enabled: true } }, error: null }, { error: null }, false],
     ["invoice discounts are off", { data: { tenants: { referral_invoice_enabled: false } }, error: null }, { error: { message: "500" } }, false],
   ])("the page says so when the reward email wasn't sent: %s", async (_name, answer, sent, failed) => {

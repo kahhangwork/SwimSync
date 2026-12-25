@@ -359,3 +359,41 @@ Deno.test("an earlier month whose missed lesson charges can't be read stops the 
     await s.teardown();
   }
 });
+
+Deno.test("missed lesson charges that can't be read for the month being billed refuse that school alone", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: `${M1}-01` });
+  try {
+    await seedBillable(s, M1);
+    await s.db.from("attendance").update({ status: "absent" }).eq("student_id", s.studentId).throwOnError();
+    const res = await generateInvoices(unreadable(s.db, "absence_decisions"), { tenant_id: s.tenantId, billing_month: M1, mode: "manual", now: CLOCK });
+    assertEquals([res.tenant_id, res.status], [s.tenantId, "missed_lessons_unreadable"]);
+    assertEquals(res.message, `Could not check ${M1} for missed lesson charges, so no invoices were made. Try again.`);
+    const { count } = await s.db.from("invoices").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId);
+    assertEquals(count, 0);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("a school whose missed lesson charges can't be read doesn't stop the schools after it", async () => {
+  const one = await newScenario({ price: 30, enrolledAt: `${M3}-01` });
+  try {
+    const two = await newScenario({ price: 30, enrolledAt: `${M3}-01` });
+    try {
+      const [first, second] = [one, two].sort((a, b) => a.tenantId.localeCompare(b.tenantId));
+      await seedBillable(first, M3);
+      await seedBillable(second, M3);
+      await first.db.from("attendance").update({ status: "absent" }).eq("student_id", first.studentId).throwOnError();
+      const res = await generateInvoices(unreadable(svcSeeingOnly([first.tenantId, second.tenantId]), "absence_decisions"), { mode: "auto", now: CLOCK });
+      assertEquals(res.per_tenant?.map((r) => [r.tenant_id, r.status]), [
+        [first.tenantId, "missed_lessons_unreadable"],
+        [second.tenantId, "complete — billing month sealed"],
+      ]);
+      assertEquals([await isSealed(first, M3), await isSealed(second, M3)], [false, true]);
+    } finally {
+      await two.teardown();
+    }
+  } finally {
+    await one.teardown();
+  }
+});

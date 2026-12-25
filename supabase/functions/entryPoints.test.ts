@@ -225,14 +225,14 @@ const packageRow = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-const packageEmail = (token: string | undefined, body: unknown, over: Record<string, unknown> = {}) =>
+const packageEmail = (token: string | undefined, body: unknown, over: Record<string, unknown> = {}, referralsOn = true) =>
   call("package-emails", { token, body }, {
     people: STAFF,
     tables: {
       parent_packages: [packageRow(over)],
       referral_rewards: [{
         id: "reward-a", kind: "referrer", referrals: { converted_invoice_id: "invoice-a" }, tenant_id: "tenant-a", parent_id: "parent-a", expires_at: null, parents: PARENT,
-        tenants: { ...SCHOOL, referral_discount_type: "percent", referral_discount_value: 10, referral_enabled: true, referral_invoice_enabled: true, referral_invoice_discount_type: "amount", referral_invoice_discount_value: 15 },
+        tenants: { ...SCHOOL, referral_discount_type: "percent", referral_discount_value: 10, referral_enabled: referralsOn, referral_invoice_enabled: true, referral_invoice_discount_type: "amount", referral_invoice_discount_value: 15 },
       }],
       profiles: Object.keys(STAFF).map((token) => ({
         id: `profile-${token}`,
@@ -283,6 +283,13 @@ Deno.test("package-emails: a reward earned by paying an invoice goes out from th
 Deno.test("package-emails: an invoice that earned nobody a reward is not a failure", async () => {
   const r = await packageEmail("billing-a", { type: "referral_reward", invoice_id: "invoice-z" });
   assertEquals([r.status, r.body, r.sent], [200, { sent: false, reason: "no reward earned" }, []]);
+});
+
+Deno.test("package-emails: no reward email goes out once the school has turned referrals off", async () => {
+  for (const [token, body] of [["packages-a", { reward_id: "reward-a" }], ["billing-a", { invoice_id: "invoice-a" }]] as const) {
+    const r = await packageEmail(token, { type: "referral_reward", ...body }, {}, false);
+    assertEquals([r.status, r.body, r.sent], [200, { sent: false, reason: "referrals are off" }, []]);
+  }
 });
 
 Deno.test("package-emails: signed out, malformed and unknown requests send nothing", async () => {

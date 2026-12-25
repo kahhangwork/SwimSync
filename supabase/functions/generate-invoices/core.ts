@@ -7,7 +7,8 @@ import {
   previousBillingMonth,
 } from "./dates.ts";
 import { runGuards } from "./domain/guards.ts";
-import { readPhase1 } from "./domain/phase1.ts";
+import { readPhase1, type Phase1 } from "./domain/phase1.ts";
+import { ChargesUnreadable } from "./orderingGuard.ts";
 import { tallyClasses } from "./domain/tally.ts";
 import { reduceUnclaimed } from "./domain/unclaimed.ts";
 import { incompleteAttendanceStop } from "./domain/hardStop.ts";
@@ -75,7 +76,13 @@ async function generateForTenant(
   const { billingMonth, monthStart, monthEnd } = guarded.go;
 
   const tGuards = performance.now();
-  const phase1 = await readPhase1(supabase, tenantId, monthStart, monthEnd);
+  let phase1: Phase1;
+  try {
+    phase1 = await readPhase1(supabase, tenantId, monthStart, monthEnd);
+  } catch (err) {
+    if (!(err instanceof ChargesUnreadable)) throw err;
+    return { tenant_id: tenantId, billing_month: billingMonth, status: "missed_lessons_unreadable", message: err.message };
+  }
 
   const log: unknown[] = [];
   const created: CreatedInvoice[] = [];

@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
 import * as repo from "../dao/billing.repo.ts";
+import { ChargesUnreadable } from "../orderingGuard.ts";
 import { groupBy } from "./groupBy.ts";
 
 export type Phase1 = Awaited<ReturnType<typeof readPhase1>>;
@@ -57,9 +58,11 @@ export async function readPhase1(
   ]);
   const missedSessionIds = [...attendanceBySession.values()].flat()
     .filter((a) => a.status === "absent").map((a) => a.lesson_session_id);
-  const chargedMisses = new Set(
-    (await repo.readChargedMissesIn(supabase, missedSessionIds)).map((d) => `${d.lesson_session_id}:${d.student_id}`)
-  );
+  const charged = await repo.readChargedMissesIn(supabase, missedSessionIds).catch((err) => {
+    console.error(`[phase1] missed lesson charges unreadable for tenant ${tenantId}: ${String(err)}`);
+    throw new ChargesUnreadable(`Could not check ${monthStart.slice(0, 7)} for missed lesson charges, so no invoices were made. Try again.`);
+  });
+  const chargedMisses = new Set(charged.map((d) => `${d.lesson_session_id}:${d.student_id}`));
   const parentStudentsByStudent = groupBy(allParentStudents, (ps) => ps.student_id);
   const studentNameById = new Map(allBilledStudents.map((s) => [s.id, s.full_name]));
 

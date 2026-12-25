@@ -77,6 +77,8 @@ Deno.serve(withCors(async (req) => {
         return respond({ sent: false, reason: "not allowed" }, 403);
       }
 
+      if (!reward.tenants?.referral_enabled) return respond({ sent: false, reason: "referrals are off" });
+
       const { to: rTo, data: rData } = referralRewardEmail(reward);
       const result = await sendPackageEmail({
         apiKey: Deno.env.get("RESEND_API_KEY"),
