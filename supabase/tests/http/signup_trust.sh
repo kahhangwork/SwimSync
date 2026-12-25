@@ -15,6 +15,7 @@ TENANT="$(sql "SELECT id FROM tenants ORDER BY created_at LIMIT 1;")"
 OTHER="$(sql "SELECT gen_random_uuid();")"
 
 cleanup() {
+  sql "ALTER TABLE private.privacy_records DROP CONSTRAINT IF EXISTS signup_trust_refuse;" >/dev/null || true
   sql "DELETE FROM auth.users WHERE email LIKE 'signup-trust-${RUN}-%@test.local';" >/dev/null || true
   sql "DELETE FROM staff_invitations WHERE email LIKE 'signup-trust-${RUN}-%@test.local';" >/dev/null || true
   sql "DELETE FROM audit_log WHERE tenant_id = '$OTHER';" >/dev/null || true
@@ -54,6 +55,38 @@ signup co "{\"role\":\"coach\",\"tenant_id\":\"$TENANT\",\"invitation_nonce\":\"
 code="$(signup pr '{"role":"parent","full_name":"Trust Parent"}')"
 [ "$code" = 200 ] && [ "$(role_of pr)" = parent ] && pass "a parent still signs up" \
   || fail "parent signUp returned $code / role $(role_of pr)"
+
+privacy_of() {
+  sql "SELECT COALESCE((SELECT string_agg(r.kind || ':' || (r.version = private.privacy_version()) || ':' || (r.recorded_at > now() - interval '5 minutes'), ',' ORDER BY r.kind)
+                          FROM private.privacy_records r JOIN profiles p ON p.id = r.profile_id
+                         WHERE p.email = 'signup-trust-${RUN}-$1@test.local'), 'none');"
+}
+step_of() {
+  local token
+  token="$(curl -s -X POST "$API/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"signup-trust-${RUN}-$1@test.local\",\"password\":\"Trust-123456\"}" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
+  curl -s -X POST "$API/rest/v1/rpc/my_privacy_step" -H "apikey: $ANON" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}'
+}
+
+[ "$(privacy_of pr)" = must_accept:true:true ] && [ "$(step_of pr)" = '"must_accept"' ] \
+  && pass "a parent who signs up without saying yes is asked to accept the policy" \
+  || fail "no yes at sign-up gave record $(privacy_of pr) and step $(step_of pr)"
+
+signup ys '{"role":"parent","privacy_accepted":true,"version":"2099-01-01","privacy_version":"2099-01-01","recorded_at":"2001-01-01"}' >/dev/null
+[ "$(privacy_of ys)" = accepted:true:true ] && [ "$(step_of ys)" = '"none"' ] \
+  && pass "a yes at sign-up is recorded with the database's own version and time" \
+  || fail "a yes at sign-up gave record $(privacy_of ys) and step $(step_of ys)"
+
+admin_invite iv '{"role":"parent"}' >/dev/null
+[ "$(privacy_of iv)" = must_accept:true:true ] && pass "an invited parent has not accepted yet" \
+  || fail "an invite gave record $(privacy_of iv)"
+
+sql "ALTER TABLE private.privacy_records ADD CONSTRAINT signup_trust_refuse CHECK (false) NOT VALID;" >/dev/null
+code="$(signup br '{"role":"parent","privacy_accepted":true}')"
+sql "ALTER TABLE private.privacy_records DROP CONSTRAINT signup_trust_refuse;" >/dev/null
+[ "$code" = 200 ] && [ "$(role_of br)" = parent ] && [ "$(privacy_of br)" = none ] && [ "$(step_of br)" = '"must_accept"' ] \
+  && pass "a privacy record that cannot be saved never stops a sign-up, and that parent is asked later" \
+  || fail "with no record possible, sign-up answered $code, role $(role_of br), record $(privacy_of br), step $(step_of br)"
 
 school_of() {
   sql "SELECT COALESCE((SELECT CASE tenant_id WHEN '$TENANT' THEN 'invited' WHEN '$OTHER' THEN 'other' ELSE 'none' END
