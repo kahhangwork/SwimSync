@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-25 — **v1.4.7 is live, and nothing waits for a release.** Missed lesson charges, referral discounts on monthly invoices and the coach question are live but
-switched off for every school. Next: the full run on 31 Dec, then bill December from 1 Jan (§9)._
+_Last updated: 2026-12-25 — **v1.4.8 is live, and nothing waits for a release.** Missed lesson charges, referral discounts on monthly invoices and the coach question are live but
+switched off for every school. Two pieces are being built on their own branches (§9). Next: the full run on 31 Dec, then bill December from 1 Jan._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,6 +345,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.260 (2026-12-25) — The phone app, before a store build
+
+**v1.4.8 is live** ([Deployment #201](docs/DEPLOYMENT.md)): on Android, headings sit below the clock and pop-up sheets end above the bottom buttons. The website looks the same.
+**Coach phone tests** run on an Android emulator and an iPhone simulator (TESTING, *phone tests*). The user also marked a lesson, signed out, added a child and saved the QR on their own iPhone, in Expo Go.
+**Store plan:** the user chose the name SwimChapter and settled what deleting an account keeps (BACKLOG, *Native store builds*). Nothing is renamed.
+**Not checked:** the headings on a real Android phone, because the user has only an iPhone.
+
 ## 8.259 (2026-12-25) — Six releases in one day
 
 **v1.4.2 to v1.4.7 are live** ([Deployment #195–200](docs/DEPLOYMENT.md)): backlog batches 1 to 5, the phone QR and birthday picker, then missed lesson charges, referral discounts on monthly invoices and the
@@ -353,12 +360,6 @@ coach question. The last three are switched off for every school. Three sessions
 **Parked:** some later changes give a missed lesson the wrong charge. Three rewrites failed review, so the live rule stays, switched off. **The user chose not to block the switch** (BACKLOG, *Fix which lesson pays for a
 missed lesson*).
 **Not checked:** nobody has opened the new screens signed in to the live sites, and no full browser run covers v1.4.6 or v1.4.7.
-
-## 8.258 (2026-12-24) — A price saved while invoices are being made
-
-**Live since v1.4.2** (#195). A family whose class price changed during the run is left out, and the next Generate bills the new price (PRD §7.7).
-Reproduced first with two database sessions, and reviewed by Codex and a separate verifier (ARCHITECTURE §6).
-Batches 3 to 5 then changed the same code, so read *Rare billing cases left after batches 3 to 5* in `BACKLOG.md` for what is open.
 
 ## 9. Next steps (pick with the user)
 
@@ -372,7 +373,7 @@ Batches 3 to 5 then changed the same code, so read *Rare billing cases left afte
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 and v1.4.7 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
+**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.4.8 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -391,14 +392,18 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. The small items are *Retake the guide picture of a class price change* and *Compare bills before and after a release in one command*.
+Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. Two branches are in progress, and neither may join `main` before the user says so:
+- `db/lesson-order`, local only: the missed lesson fix, built and under review.
+- `feat/store-build`: phone build settings and a privacy policy draft. It must not change the live website's title.
+
+The small items are *Retake the guide picture of a class price change* and *Compare bills before and after a release in one command*.
 
 ### Missed lesson charges · live, switched off
 
 ⚠ **Keep Settings → Missed lessons off in every school** until *Fix which lesson pays for a missed lesson* (BACKLOG) is live. Any admin with Billing and Packages edit can switch it on. Check:
-`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix waits for December to be billed and the user to delete `scripts/billing-freeze.txt`.
+`scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix is built on the local branch `db/lesson-order`. Release it after December is billed and the user has deleted `scripts/billing-freeze.txt`: follow *Before release* in the plan on that branch.
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
-**Local branches to keep, not on GitHub:** `db/returned-lessons-rule` (the unfinished fix, its tests and design note) and `feat/coach-question-on` (switches the coach question on; its draft SQL sets the first day of next month, so change it to the user's date).
+**Local branches to keep, not on GitHub:** `db/lesson-order` (that fix), `db/returned-lessons-rule` (the earlier try, its tests and design note) and `feat/coach-question-on` (switches the coach question on; its draft SQL sets the first day of next month, so change it to the user's date).
 
 ### Admin redesign · all five releases are live
 
@@ -413,7 +418,7 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commit on a billing path is `e49c6804` (v1.4.7). The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commit on a billing path is `0157d0b0` (v1.4.8, the space above headings only). The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 

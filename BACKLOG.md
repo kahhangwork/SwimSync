@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-25 — Open work after v1.4.7. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-25 — Open work after v1.4.8. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -68,10 +68,10 @@ Each needs an answer before any code: *Amounts some admins can still see*, *Admi
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
 1. *Switch on the coach question* (**S**), once the user picks the date.
-2. *Fix which lesson pays for a missed lesson* (**M**), before any school charges for a miss. It comes first because the next item reads the same saved decision.
+2. *Fix which lesson pays for a missed lesson* (**M**), built and not released, before any school charges for a miss. It comes first because the next item reads the same saved decision.
 3. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 4. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-5. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
+5. **Phone app:** *Native store builds* (**M**), then *Push notifications* (**M**). The build settings and the privacy policy draft are being prepared now. Deleting an account needs a migration, so it waits for item 2.
 
 **Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
@@ -109,7 +109,7 @@ for the verification status and HANDOVER §9 for the current verification workfl
 |---|---|---|
 | Does the duplicate-child guard also refuse a match with an INACTIVE child? | **Yes** — tell the admin to restore the child or add a birthday | Prod's one real duplicate (Little Orcas) was re-added two minutes after the first record was set inactive, so an active-only probe would have missed it |
 | Where does a new check on JS/TS code live? | **An ESLint rule in `tools/eslint`**, not another grep script | The home exists since 2026-12-16: `tools/eslint/lint.config.mjs` + `promises.mjs`, run by `scripts/check-lint.sh` |
-| Native builds? | **Still parked** | Keep the order in *Parked work* above. |
+| Native builds? | **Parked until 2026-12-25**, when the user started the preparation | See *Native store builds*. |
 
 ### Decisions from the older rankings that still bind
 
@@ -210,16 +210,12 @@ hardly anyone uses the app yet (2026-12-25). Best fixed before the first school 
 - **A billed miss turns free** when the class of an earlier lesson changes type.
 - **A corrected mark frees a package lesson, but the later miss stays free.** The family gains, and the lesson stays in their package.
 
-**Faults left in the unfinished rewrite,** which passes all 221 tests. Random histories found both, in 5 of 2,000:
+**Built 2026-12-25, not released.** It is on the local branch `db/lesson-order`, which is not on GitHub. The user chose the design: in a school that charges for missed lessons, every save works out again what pays for each
+of the family's lessons, in date order, in months that aren't closed. So the bill is the same whatever order lessons are marked in. A package lesson freed by a corrected mark is used again by itself, by the next lesson in
+order. This replaces the rule settled earlier the same day.
 
-- **A miss switches between free and billed** when someone else's mark is made and then corrected. Two of the three cases followed a new class type. The third followed a package moved to the other child and another bought midway. Not traced.
-- **Two misses swap packages** after many corrections with two packages. The number of lessons used from each package is right. Not traced.
-
-**Rule, settled 2026-12-25:** a decided miss keeps its answer and its package. It is decided again only when an earlier lesson takes the package lesson it was using, or when a corrected mark frees a lesson it was
-already using at the miss's latest answer. An undo, a message, a void, a restore, Holiday, a moved child or package and a new class type are not corrections.
-
-**Start from:** the local branch `db/returned-lessons-rule`. Keep it, because it is not on GitHub. It has the rewrite, the tests, the random test and `PACKAGE_LESSON_RULE.md`, which lists the failing histories and three simpler designs with
-what each gives up. Choose a design with the user first. Three versions of the current one failed review.
+**Left:** the second review, then the engine and browser tests with its migration on the local database. Release only after December is billed: the plan on that branch has the checklist. It has one migration, `20261226000900`,
+so no other migration may take that number.
 
 ### Switch on the coach question — **S** `[2026-12-25]`
 Ask coaches "Were you there for this lesson?" when no child came or it rained. It is built and switched off (PRD §7.13).
@@ -506,46 +502,47 @@ and TalkBack announce each help button and return to the right form field on a p
 **Notes** Follow the [information help plan](docs/plans/archive/INFORMATION_TOOLTIP_PLAN.md).
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
-### Phone build differences left by the new app — **S** `[2026-12-22]`
-The new parent and coach app is live on the web (v1.3.0). One thing still works differently on a phone build:
-- 20 files use React Native's `SafeAreaView`, which does nothing on Android. Android 16 draws under the status bar, so headings may sit beneath it. Seen on an Android 16 emulator on 2026-12-25: the titles of Payments and Add Child sit under the clock.
-
-**Why:** it is a rough edge the first store build would show.
-
-**Notes:** do it with *A native smoke test before the first store build*.
-
 ### Small parent app gaps — **S** `[2026-12-24]`
 - When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
 - *Balance after* in a package's used lessons follows lesson dates, not the order they were marked.
 
 **Why:** each can make a family's own sum disagree with the app.
 
-### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
-Every UI driver runs in a browser against RN-web, and only two parent flows run on a phone. The 2026-12-15 fence proofs
-showed nine rules held only by web drivers (`docs/plans/FENCE_RULINGS.tsv`, verdict `enforced`, `drivers/` in the
-note), so each is unproven on a phone.
-
-**Why:** native builds are coming (the user, 2026-12-15). Native runs device-local time and Hermes' own ICU, and
-`lib/confirm.ts` (`confirmAction`, `showNotice`) takes its `Alert.alert` branch only there — jest mocks it, nothing
-runs it on a device.
-
-**Notes:** Started 2026-12-25: `scripts/phone-tests.sh` runs two parent flows on an Android emulator and an iPhone simulator (`docs/TESTING.md`). Left: coach sign in, marking
-attendance and Schedule, the `confirmAction` pop-up, and one run on the user's own phone. The tests use Expo Go, so a real store build is still unproven, including its photo permission.
-
 ### Native store builds (iOS / Android) — **M** `[handover]`
-EAS builds → Android APK / iOS TestFlight → the stores.
+Put the parent and coach app on the App Store and Google Play, in Singapore only.
 
-**Why:** the app is currently a static web app used in Safari, which works but can't do
-push, can't be installed from a store, and feels like a website. This is the difference
-between "a link the coach sends parents" and "an app."
+**Why:** the app is a website opened in a browser. It can't send push notifications and parents can't find it in a store.
 
-**Notes:** deliberately deferred until the app "sticks" — iOS is **$99/yr** and the
-whole stack is $0 today. **Blocks push notifications.** Decision point is willingness to
-spend, not engineering.
-The new app design is live, so store screenshots can be taken from it. The $99 a year is still not approved.
-Apple also requires an app with sign-up to let people start deleting their account inside the app
-(https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/). Parents can register in ours and a search found no
-delete option. **Decide first:** what happens to invoices and attendance when a parent deletes their account.
+**Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. Any release needs the user's word.
+- **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Rename nothing yet: the rename needs its own plan. `swimsync.sg` stays, because bills already sent link to it.
+  `name` in `app.json` is also the live website's title, unless `web.name` is set.
+- **App ID:** `com.swimchapter.app`. It can never change after the first upload.
+- **Deleting an account**, which Apple requires inside the app ([rule 5.1.1](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)). Decided: bills, payments, packages and the attendance
+  behind them stay, with names, and everything else is erased. A request waits until nothing is owed, but finishes within 125 days. The parent can cancel while it waits. Coaches ask their school instead. It needs a
+  migration: don't start it until `db/lesson-order` is on `main`.
+- **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and starts only when the first iPhone build is ready.
+- **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
+
+### Schools can use their own web addresses — **M** `[2026-12-25, store build planning]`
+A school uses its own address for the parent and coach app, and another for the admin panel, such as `app.` and `admin.` in front of its own domain. Still one app of each kind, one database, and one phone app in the stores.
+
+**Why:** the user expects most swim schools to want their own web page or address.
+
+**Notes:** suggested order, not decided: after the store launch, and when a school agrees to pay for it.
+- **Build once:** store each school's addresses, show its name and logo, and send bills, package pages, invites, WhatsApp messages and emails to the right address.
+- Security stays with the login, never the address. Decide what a person from another school sees there.
+- **Fixed in code or settings today:** `ALLOWED_ORIGINS` in `public-invoice` and `public-package`, `APP_URL`, `NEXT_PUBLIC_APP_URL`, the allowed origins in the admin's `api/version/route.ts`, and `useGenerateOffers.ts`. That one
+  removes `admin.` from the current address, so it would leave out the `app.` part.
+- **For each school:** two addresses in Vercel, the school's DNS records and two entries in the Supabase redirect list. Then test sign-in, password reset, a bill link and an invite.
+- Password reset emails have one sender and design for all schools. Our own address must keep working, in case a school's domain expires.
+- A smaller idea, also not decided: a public page for each school on our own address, using the `slug` it already has.
+
+### A phone test that you stay signed in — **S** `[2026-12-25, phone tests]`
+Sign in on a phone, close the app and open it again. The person should still be signed in.
+
+**Why:** the phone tests prove that signing out lasts. Nothing proves that signing in does, and parents would have to sign in every time.
+
+**Notes:** add it to `SwimSyncApp/.maestro/`. `coach-week` already closes and opens the app again.
 
 ### ~~Multi-language support~~ — **REFUSED 2026-08-16** `[MVP-excluded]`
 Beyond English. **Refused with the user 2026-08-16:** low value for the customer base being

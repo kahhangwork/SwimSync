@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.258** | 2026-12-24 | A price saved while invoices are being made is billed at the next Generate, live as v1.4.2 | PRD §7.7 · ARCHITECTURE §6 · BACKLOG *Rare billing cases* · DEPLOYMENT #195 |
 | **8.257** | 2026-12-24 | Help opens the guides, live as v1.4.1 | PRD §14 · DEPLOYMENT #194 |
 | **8.256** | 2026-12-24 | Progress updates and the guide website, live as v1.3.2, v1.3.3 and v1.4.0 | PRD §7.15 · plans/archive/WAVE18_PROGRESS_PLAN.md · DEPLOYMENT #190–193 |
 | **8.255** | 2026-12-24 | Badges count after a save, Holidays search takes a day, slow-React test run, live as v1.3.1 | PRD §5.2, §7.16 · features/worktrees.md #8 · DEPLOYMENT #189 |
