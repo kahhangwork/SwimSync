@@ -387,7 +387,7 @@ which mutate shared seed state — are in the same section.
 ### Next
 
 1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-2. **The user, before 1 January:** tell every coach, Little Orcas and Epic Swim about "Were you there?". A coach who was there must press Yes to be paid when no child came or it rained.
+2. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
 3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
