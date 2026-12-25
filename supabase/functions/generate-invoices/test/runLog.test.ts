@@ -25,6 +25,7 @@ Deno.test("RISK 3: every non-attempt status writes ZERO rows", () => {
     "already_complete",
     "tenant_unreadable",
     "package_mode_unreadable",
+    "missed_lessons_unreadable",
   ];
   assertEquals([...NON_ATTEMPT_STATUSES].sort(), [...statuses].sort());
   for (const status of statuses) {

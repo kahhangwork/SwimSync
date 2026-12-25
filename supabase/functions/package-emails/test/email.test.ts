@@ -161,6 +161,9 @@ Deno.test("referral_reward: a school that also discounts invoices says both amou
   assertStringIncludes(text, "10% off your next package or S$15.00 off your next monthly invoice");
   const only = buildReferralRewardHtml({ ...d, discountType: null, discountValue: null }).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
   assertStringIncludes(only, "you've earned S$15.00 off your next monthly invoice.");
+  assertStringIncludes(text, "it waits for your next package");
+  assertEquals(only.includes("next package"), false, only);
+  assertStringIncludes(only, "it waits until they are used or have ended");
 });
 
 Deno.test("referral_reward authz: only an admin of the reward's tenant", () => {

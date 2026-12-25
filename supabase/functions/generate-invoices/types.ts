@@ -75,6 +75,7 @@ export const EARLY_RETURN_KIND = {
   already_complete: "refusal",
   tenant_unreadable: "refusal",
   package_mode_unreadable: "refusal",
+  missed_lessons_unreadable: "refusal",
   earlier_month_unbilled: "attempt",
   incomplete_attendance: "attempt",
   class_without_price: "attempt",

@@ -290,7 +290,11 @@ export function buildReferralRewardHtml(d: ReferralRewardEmailData): string {
      <p style="margin:0;font-size:14px;line-height:1.5;color:#525252;">
        ${
          both
-           ? "The discount comes off by itself. If you have package lessons left, it waits for your next package."
+           ? `The discount comes off by itself. ${
+             packagePart
+               ? "If you have package lessons left, it waits for your next package."
+               : "If you have package lessons left, it waits until they are used or have ended."
+           }`
            : `The discount is applied automatically to your next package —
        ${escapeHtml(d.businessName)} will sort it out when you renew.`
        }

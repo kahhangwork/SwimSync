@@ -265,7 +265,7 @@ export function shouldRetryTenantEmails(
 ): boolean {
   if (status === "tenant_suspended") return false;
   if (status === "tenant_unreadable") return false;
-  if (status === "package_mode_unreadable") return false;
+  if (status === "package_mode_unreadable" || status === "missed_lessons_unreadable") return false;
   if (status === "auto_disabled" && !isManual) return false;
   return true;
 }

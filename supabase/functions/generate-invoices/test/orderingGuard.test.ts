@@ -5,7 +5,7 @@ import {
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
 import { computeMarkableFloor, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
-import { newScenario, svcSeeingOnly, type Scenario } from "./helpers.ts";
+import { newScenario, svcSeeingOnly, type Scenario, unreadable } from "./helpers.ts";
 
 const CLOCK = new Date("2027-04-08T02:00:00Z");
 const M1 = "2027-01";
@@ -342,4 +342,20 @@ Deno.test("RISK 1: a guard that cannot decide resolves to null, never a throw", 
     await earliestBlockingEarlierMonth(broken, "11111111-1111-4111-8111-111111111111", M3, CLOCK),
     null,
   );
+});
+
+Deno.test("an earlier month whose missed lesson charges can't be read stops the run", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: `${M1}-01` });
+  try {
+    await seedAllCancelled(s, M1);
+    await s.db.from("attendance").update({ status: "absent" }).eq("student_id", s.studentId).throwOnError();
+    await seedBillable(s, M2);
+    const res = await generateInvoices(unreadable(s.db, "absence_decisions"), { tenant_id: s.tenantId, billing_month: M2, mode: "manual", force: true, now: CLOCK });
+    assertEquals(res.status, "missed_lessons_unreadable");
+    assertEquals(res.message, `Could not check ${M1} for missed lesson charges, so no invoices were made. Try again.`);
+    const { count } = await s.db.from("invoices").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId);
+    assertEquals(count, 0);
+  } finally {
+    await s.teardown();
+  }
 });

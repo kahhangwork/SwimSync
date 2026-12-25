@@ -6,7 +6,7 @@ import {
   dayOfMonthInTimeZone,
   previousBillingMonth,
 } from "../dates.ts";
-import { earliestBlockingEarlierMonth } from "../orderingGuard.ts";
+import { ChargesUnreadable, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
 import * as repo from "../dao/billing.repo.ts";
 import type { EarlyReturn, GenerateOptions } from "../types.ts";
 
@@ -101,12 +101,18 @@ export async function runGuards(
     }
   }
 
-  const blockingEarlier = await earliestBlockingEarlierMonth(
-    supabase,
-    tenantId,
-    billingMonth,
-    now
-  );
+  let blockingEarlier: string | null;
+  try {
+    blockingEarlier = await earliestBlockingEarlierMonth(supabase, tenantId, billingMonth, now);
+  } catch (err) {
+    if (!(err instanceof ChargesUnreadable)) throw err;
+    return { stop: {
+      tenant_id: tenantId,
+      billing_month: billingMonth,
+      status: "missed_lessons_unreadable",
+      message: err.message,
+    } };
+  }
   if (blockingEarlier) {
     return { stop: {
       tenant_id: tenantId,

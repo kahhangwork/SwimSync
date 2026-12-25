@@ -440,6 +440,7 @@ const RETRY_DECISION: Record<EarlyReturnStatus, { auto: boolean; manual: boolean
   already_complete: { auto: true, manual: true },
   tenant_unreadable: { auto: false, manual: false },
   package_mode_unreadable: { auto: false, manual: false },
+  missed_lessons_unreadable: { auto: false, manual: false },
   earlier_month_unbilled: { auto: true, manual: true },
   incomplete_attendance: { auto: true, manual: true },
   class_without_price: { auto: true, manual: true },

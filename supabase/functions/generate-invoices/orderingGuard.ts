@@ -16,6 +16,8 @@ import {
 import { BILLABLE } from "./constants.ts";
 import * as repo from "./dao/orderingGuard.repo.ts";
 
+export class ChargesUnreadable extends Error {}
+
 function firstOfMonth(month: string): string {
   return `${month}-01`;
 }
@@ -171,7 +173,10 @@ async function monthHasUnbilledLessons(
 
     if ((attRows ?? []).some((a) => a.status === "absent")) {
       const { data: misses, error: cErr } = await repo.readGuardChargedMisses(supabase, sessionIds);
-      if (cErr || !misses) throw new Error(cErr?.message ?? "missed lesson charges unreadable");
+      if (cErr || !misses) {
+        console.error(`[ordering-guard] missed lesson charges unreadable for ${month}: ${cErr?.message ?? "no answer"}`);
+        throw new ChargesUnreadable(`Could not check ${month} for missed lesson charges, so no invoices were made. Try again.`);
+      }
       if (misses.length) return true;
     }
 
@@ -299,6 +304,7 @@ export async function earliestBlockingEarlierMonth(
     }
     return null;
   } catch (err) {
+    if (err instanceof ChargesUnreadable) throw err;
     console.error(
       `[ordering-guard] tenant ${tenantId} billing ${billingMonth}: ` +
         `predicate error, failing skippable — ${String(err)}`
