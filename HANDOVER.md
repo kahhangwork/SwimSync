@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-25 — **v1.4.8 is live, and nothing waits for a release.** Missed lesson charges, referral discounts on monthly invoices and the coach question are live but
-switched off for every school. Two pieces are being built on their own branches (§9). Next: the full run on 31 Dec, then bill December from 1 Jan._
+_Last updated: 2026-12-25 — **v1.4.9 is live, and nothing waits for a release.** Coaches are asked "Were you there?" about lessons from 1 January 2027. Missed lesson charges and referral discounts on
+monthly invoices are live but switched off for every school. Two pieces are being built on their own branches (§9). Next: the full run on 31 Dec, then bill December from 1 Jan._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -165,7 +165,8 @@ first-firing trigger is what to watch for.
   family's marked lesson / first `Void lessons` / first offer.
   **Single-child packages (§8.146): 0 one-child products** — D11, Change child, per-child renewal rows and PK001's
   per-child count have fired only locally. First firing: a product flip.
-- **Missed lesson charges, packages with no end date, referral discounts on monthly invoices, the coach question** (§8.259) — **0 schools have any switched on**. First firing: the first school that does.
+- **Missed lesson charges, packages with no end date, referral discounts on monthly invoices** (§8.259) — **0 schools have any switched on**. First firing: the first school that does.
+- **The coach question** (§8.261) — on for lessons from 1 January 2027. First firing: the first lesson from that day where no child came or it rained.
 - **Billing a month LATE** — no late month billed, so `markable_floor`'s reopened window is unused
   insurance, shipped ahead of its own trigger.
 - **Retired classes** — **0** inactive classes on prod (re-confirmed 2026-08-10); none retired on real data.
@@ -345,21 +346,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.261 (2026-12-25) — Admin buttons ask first, and the user's three decisions
+
+**v1.4.9 is live** ([Deployment #202](docs/DEPLOYMENT.md)). Paid invoices, coach pay, deactivating an admin and a new join code ask first (PRD §7.21, §7.13). A settlement covers only its own lessons (PRD §7.17).
+Package money in the change history needs Billing or Packages. The coach question starts on 1 January 2027 for every school.
+**Built before December is billed, on the user's word.** They were first planned for after it.
+**Private facts have a home:** the repository is public, so where SwimSync is weakest is kept in Claude's private memory, not here. Pushing a branch publishes every commit under it.
+**Not checked:** nobody has opened the new windows signed in on the live site.
+
 ## 8.260 (2026-12-25) — The phone app, before a store build
 
 **v1.4.8 is live** ([Deployment #201](docs/DEPLOYMENT.md)): on Android, headings sit below the clock and pop-up sheets end above the bottom buttons. The website looks the same.
 **Coach phone tests** run on an Android emulator and an iPhone simulator (TESTING, *phone tests*). The user also marked a lesson, signed out, added a child and saved the QR on their own iPhone, in Expo Go.
 **Store plan:** the user chose the name SwimChapter and settled what deleting an account keeps (BACKLOG, *Native store builds*). Nothing is renamed.
 **Not checked:** the headings on a real Android phone, because the user has only an iPhone.
-
-## 8.259 (2026-12-25) — Six releases in one day
-
-**v1.4.2 to v1.4.7 are live** ([Deployment #195–200](docs/DEPLOYMENT.md)): backlog batches 1 to 5, the phone QR and birthday picker, then missed lesson charges, referral discounts on monthly invoices and the
-coach question. The last three are switched off for every school. Three sessions built them, and this one reviewed and released them.
-**Held once:** the first version of v1.4.6 would have let every school sell packages with no end date. Reviewers found it before anything went live.
-**Parked:** some later changes give a missed lesson the wrong charge. Three rewrites failed review, so the live rule stays, switched off. **The user chose not to block the switch** (BACKLOG, *Fix which lesson pays for a
-missed lesson*).
-**Not checked:** nobody has opened the new screens signed in to the live sites, and no full browser run covers v1.4.6 or v1.4.7.
 
 ## 9. Next steps (pick with the user)
 
@@ -373,7 +373,7 @@ missed lesson*).
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.4.8 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
+**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.4.9 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -387,7 +387,7 @@ which mutate shared seed state — are in the same section.
 ### Next
 
 1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-2. **The user, before any code:** the date the coach question starts, and the three decisions at the top of the BACKLOG build order.
+2. **The user, before 1 January:** tell every coach, Little Orcas and Epic Swim about "Were you there?". A coach who was there must press Yes to be paid when no child came or it rained.
 3. **The user, any time:** open the new screens on the live site, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
@@ -396,14 +396,14 @@ Nothing waits on local `main` for a release. A push before the 31 December run i
 - `db/lesson-order`, local only: the missed lesson fix, built and under review.
 - `feat/store-build`: phone build settings and a privacy policy draft. It must not change the live website's title.
 
-The small items are *Retake the guide picture of a class price change* and *Compare bills before and after a release in one command*.
+The small items are *A browser test for the coach question* and *Compare bills before and after a release in one command*.
 
 ### Missed lesson charges · live, switched off
 
 ⚠ **Keep Settings → Missed lessons off in every school** until *Fix which lesson pays for a missed lesson* (BACKLOG) is live. Any admin with Billing and Packages edit can switch it on. Check:
 `scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-25. That fix is built on the local branch `db/lesson-order`. Release it after December is billed and the user has deleted `scripts/billing-freeze.txt`: follow *Before release* in the plan on that branch.
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
-**Local branches to keep, not on GitHub:** `db/lesson-order` (that fix), `db/returned-lessons-rule` (the earlier try, its tests and design note) and `feat/coach-question-on` (switches the coach question on; its draft SQL sets the first day of next month, so change it to the user's date).
+**Local branches to keep, not on GitHub:** `db/lesson-order` (that fix) and `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
 ### Admin redesign · all five releases are live
 

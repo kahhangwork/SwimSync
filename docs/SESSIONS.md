@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.259** | 2026-12-25 | Six releases, v1.4.2 to v1.4.7: missed lesson charges and referral discounts, switched off | BACKLOG *Fix which lesson pays* · TESTING §8.259 · DEPLOYMENT #195–200 |
 | **8.258** | 2026-12-24 | A price saved while invoices are being made is billed at the next Generate, live as v1.4.2 | PRD §7.7 · ARCHITECTURE §6 · BACKLOG *Rare billing cases* · DEPLOYMENT #195 |
 | **8.257** | 2026-12-24 | Help opens the guides, live as v1.4.1 | PRD §14 · DEPLOYMENT #194 |
 | **8.256** | 2026-12-24 | Progress updates and the guide website, live as v1.3.2, v1.3.3 and v1.4.0 | PRD §7.15 · plans/archive/WAVE18_PROGRESS_PLAN.md · DEPLOYMENT #190–193 |

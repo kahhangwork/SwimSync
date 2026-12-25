@@ -803,7 +803,7 @@ the shape of the system changes:_
 | `SwimSyncApp/lib/creditNoteEmail.ts` | The coach app's bounded, awaited call after an attendance save, plus `mayHaveIssuedCreditNote` — the guard that skips it unless a lesson left `present`/`trial_paid` |
 | `SwimSyncAdmin/app/(admin)/credit-notes/domain/creditNoteEmailState.ts` | The Credit Notes page's Resend gate; mirrors `is_tenant_admin()` term for term |
 | `SwimSyncAdmin/components/WhatsAppQueue.tsx` | The shared "open next chat" `wa.me` queue shell; `ReminderQueue` (invoices) and the packages renewal queue are both thin wrappers over it — §8.60 |
-| `SwimSyncAdmin/components/ConfirmModal.tsx` | The question before a press that changes money or access: paid invoices, coach pay, deactivating an admin, a new join code |
+| `SwimSyncAdmin/components/ConfirmModal.tsx` | The question before a press that changes money or access: paid invoices, coach pay, deactivating an admin, a new join code. `useJoinCode` reads the code again first, in the browser only, so two admins pressing within the same second can still replace each other's code |
 | `SwimSyncAdmin/lib/packageOffers.ts` · `SwimSyncApp/app/package/[token].tsx` | Pure offer deciders (`defaultConfirmStart` RISK 3, `pickOfferProduct` Decision 5) · the parent public offer page — §8.60 |
 | `supabase/migrations/20260718000200_coach_close_enrolment.sql` | `close_student_enrolment()` RPC — remove-from-class / set-inactive for the tenant admin **and** the owning coach (§6, §8a) |
 | `supabase/migrations/20260718000100_…invoice_run_day` · `…000300_…invoice_block_notice` | `app_settings` seeds: automatic run day (default 7 — dead since 2026-09-24, the row DROPPED by `20260925000100`) + blocked-alert throttle state |

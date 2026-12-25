@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-25 — Open work after v1.4.8. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-25 — Open work after v1.4.9. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -451,6 +451,11 @@ The guide website is live and always describes the current version.
 **Why:** a school that wants to know what changed, or how a screen used to work, has nowhere to look.
 
 **Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
+
+### A browser test for the coach question — **S** `[2026-12-25]`
+Open a coach's Today with a lesson where no child came, press **Yes**, and check that the pay counts it and can then be marked paid.
+
+**Why:** the question starts on 1 January 2027, and only database and unit tests press it today.
 
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
