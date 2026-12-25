@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(28);
+SELECT plan(34);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE f AS
@@ -280,6 +280,37 @@ SET LOCAL ROLE authenticated;
 SELECT is(pg_temp.listed(), '2026-07 1 2026-07-25 2026-07-25', 'a lesson in a month still open when it was settled stays settled once that month is billed');
 SELECT pg_temp.settle('2026-07-25');
 SELECT is(pg_temp.listed(), 'none', 'and July is settled by its own line');
+RESET ROLE;
+SELECT pg_temp.mark('0c', 'absent');
+UPDATE student_settlements SET reversed_at = app_now(), reversed_by = '84100000-0000-0000-0000-0000000000a1'
+ WHERE student_id = '84500000-0000-0000-0000-000000000002' AND reversed_at IS NULL;
+DELETE FROM attendance WHERE student_id = '84500000-0000-0000-0000-000000000002'
+   AND lesson_session_id IN ('84400000-0000-0000-0000-000000000010','84400000-0000-0000-0000-000000000011');
+SELECT pg_temp.mark('0b', 'absent');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'only 1 August is left to decide');
+SELECT pg_temp.settle('2026-08-01');
+RESET ROLE;
+SELECT pg_temp.mark('0c', 'present');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.settle('2026-08-15');
+UPDATE student_settlements SET reversed_at = app_now(), reversed_by = '84100000-0000-0000-0000-0000000000a1'
+ WHERE student_id = '84500000-0000-0000-0000-000000000002' AND reversed_at IS NULL AND settled_through = '2026-08-01';
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'undoing the first of two settlements lists its lesson again, though the second reaches further');
+UPDATE student_settlements SET settled_through = '2026-08-15', note = 'corrected'
+ WHERE student_id = '84500000-0000-0000-0000-000000000002' AND reversed_at IS NULL;
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'correcting a settlement''s note does not take in a lesson nobody decided');
+RESET ROLE;
+DELETE FROM attendance WHERE student_id = '84500000-0000-0000-0000-000000000002' AND lesson_session_id = '84400000-0000-0000-0000-00000000000c';
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
+  ('84400000-0000-0000-0000-00000000000c','84500000-0000-0000-0000-000000000002','present','84100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.listed(), '2026-08 1 2026-08-01 2026-08-01', 'a settled lesson whose mark was removed and saved again stays settled');
+SELECT is((SELECT waiting_lessons FROM package_month_funding('84777777-0000-0000-0000-000000000001') WHERE billing_month = '2026-08'),
+  (SELECT sum(lessons)::int FROM unbilled_sealed_lessons('84777777-0000-0000-0000-000000000001')), 'the month card counts the same lessons as the list');
+UPDATE student_settlements SET settled_through = '2026-08-08'
+ WHERE student_id = '84500000-0000-0000-0000-000000000002' AND reversed_at IS NULL;
+SELECT is(pg_temp.listed(), '2026-08 2 2026-08-01 2026-08-15', 'moving a settlement to an earlier date lists what it no longer covers');
 SELECT throws_ok('SELECT * FROM private.settlement_lessons', '42501', NULL, 'nobody reads or changes which lessons a settlement covers');
 
 SELECT * FROM finish();
