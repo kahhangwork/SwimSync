@@ -9,3 +9,13 @@ export function readChargeTerms(tenantId: string) {
     .limit(1)
     .maybeSingle();
 }
+
+export function readEverCharged(tenantId: string) {
+  return supabase
+    .from("absence_charge_terms")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("enabled", true)
+    .limit(1)
+    .maybeSingle();
+}

@@ -233,6 +233,11 @@ describe("Wave 6 — Nothing to bill (all package-funded)", () => {
     expect(attentionSummary([aug])).toBeNull();
   });
 
+  it("in a school that charges for missed lessons, says that Generate locks the answers", () => {
+    const [aug] = deriveBillingMonths({ ...amber, funding: [fund("2026-08")], everCharged: true });
+    expect(aug).toMatchObject({ state: "package_funded", needsAttention: false, reason: "All package-funded. Generate to close this month and lock its answers." });
+  });
+
   it("an EMPTY month (absent from the funding rows) keeps today's text", () => {
     const [aug] = deriveBillingMonths({ ...amber, funding: [] });
     expect(aug).toMatchObject({ state: "not_billed", needsAttention: true });

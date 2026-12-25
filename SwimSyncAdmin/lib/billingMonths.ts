@@ -50,6 +50,8 @@ export type MonthFunding = {
 
 export const PACKAGE_FUNDED_REASON =
   "All package-funded. Generate to close it for Accounting (optional).";
+export const PACKAGE_FUNDED_LOCKS_REASON =
+  "All package-funded. Generate to close this month and lock its answers.";
 
 export function isPackageFunded(f: MonthFunding | undefined): boolean {
   if (!f) return false;
@@ -129,6 +131,7 @@ export type DeriveInput = {
   todaySg: string;
   runDay: number;
   funding?: MonthFunding[];
+  everCharged?: boolean;
 };
 
 export function deriveBillingMonths(input: DeriveInput): BillingMonthRow[] {
@@ -178,7 +181,10 @@ export function deriveBillingMonths(input: DeriveInput): BillingMonthRow[] {
         return [{ ...base, state: "closed", needsAttention: false, reason: null }];
       }
       if (isPackageFunded(fundingBy.get(month))) {
-        return [{ ...base, state: "package_funded", needsAttention: false, reason: PACKAGE_FUNDED_REASON }];
+        return [{
+          ...base, state: "package_funded", needsAttention: false,
+          reason: input.everCharged ? PACKAGE_FUNDED_LOCKS_REASON : PACKAGE_FUNDED_REASON,
+        }];
       }
       if (runs.length) {
         return [{ ...base, state: "open", needsAttention: true, reason: reasonFor(runs[0]) }];

@@ -4,7 +4,7 @@ import type { InvoicePage, InvoiceQuery, InvoiceRow } from "./types";
 
 const { h, through } = vi.hoisted(() => {
   type Mocks = Record<string, ReturnType<typeof vi.fn<(...args: any[]) => any>>>;
-  const h = { address: "", repo: {} as Mocks, rpc: {} as Mocks, api: {} as Mocks, lessons: {} as Mocks, levels: {} as Record<string, string>, fetchInvoicePage: vi.fn() };
+  const h = { address: "", repo: {} as Mocks, rpc: {} as Mocks, api: {} as Mocks, lessons: {} as Mocks, levels: {} as Record<string, string>, fetchInvoicePage: vi.fn(), everCharged: vi.fn() };
   const through = (of: "repo" | "rpc" | "api" | "lessons", names: string[]) =>
     Object.fromEntries(names.map((name) => [name, (...args: unknown[]) => h[of][name](...args)]));
   return { h, through };
@@ -29,6 +29,7 @@ vi.mock("./dao/invoicePage.rpc", () => ({
   fetchInvoicePage: (query: InvoiceQuery) => h.fetchInvoicePage(query),
   fetchInvoiceChoices: vi.fn(),
 }));
+vi.mock("@/lib/chargeTerms.repo", () => ({ readEverCharged: (tenantId: string) => h.everCharged(tenantId) }));
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: InvoicesPage test reached the real supabase client");
 });
@@ -90,6 +91,7 @@ beforeEach(() => {
   };
   h.api = { generateInvoices: vi.fn(async () => ({ ok: true, json: { invoices_created: 3, sealed: true } })), resendInvoiceEmail: vi.fn() };
   h.levels = { billing: "edit", operations: "edit" };
+  h.everCharged = vi.fn(ok(null));
   h.lessons = { fetchMarkableFloor: vi.fn(async () => null), loadCalendarData: vi.fn(async () => mondays(0, 0)) };
   h.fetchInvoicePage = vi.fn(async (query: InvoiceQuery): Promise<InvoicePage> => ({
     rows: [], total: 0, scopeTotal: 0, offset: query.offset, revision: "1",
@@ -385,6 +387,19 @@ describe("Generate is greyed out for two reasons only", () => {
     expect(generateButton().disabled).toBe(false);
     await press(generateButton());
     expect(screen.getByRole("heading", { name: "Generate invoices for Nov 2026?" })).toBeTruthy();
+  });
+
+  it.each([
+    ["has charged for missed lessons", ok({ id: 1 }), "Generate to close this month and lock its answers."],
+    ["never charged", ok(null), "Generate to close it for Accounting (optional)."],
+    ["could not be asked", refused, "Generate to close this month and lock its answers."],
+    ["could not be reached", async () => { throw new Error("offline"); }, "Generate to close this month and lock its answers."],
+  ])("a month paid from packages says what Generate does in a school that %s", async (_why, charged, says) => {
+    h.everCharged.mockImplementation(charged);
+    h.rpc.packageMonthFunding.mockImplementation(ok([{ billing_month: "2026-11", drawn_lessons: 4, waiting_lessons: 0, unmarked_lessons: 0 }]));
+    await open();
+    expect(screen.getByTestId("billing-month-2026-11").textContent).toContain(`All package-funded. ${says}`);
+    expect(h.everCharged).toHaveBeenCalledWith("tenant-A");
   });
 
   it("a closed month can be asked for again", async () => {

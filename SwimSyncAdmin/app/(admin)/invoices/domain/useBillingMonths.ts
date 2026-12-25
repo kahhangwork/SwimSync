@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { readEverCharged } from "@/lib/chargeTerms.repo";
 import { previousBillingMonth, todayInSg } from "@/lib/lessonDates";
 import {
   INVOICE_MONTH_WINDOW,
@@ -83,7 +84,7 @@ export function useBillingMonths() {
     setStaleNote(null);
     void loadUndelivered(tenantId);
     const latestBillableMonth = previousBillingMonth();
-    const [tenant, periods, runs, invoices, funding] = await Promise.all([
+    const [tenant, periods, runs, invoices, funding, charged] = await Promise.all([
       repo.fetchTenant(tenantId),
       repo.fetchBillingPeriods(tenantId),
       repo.fetchBillingRuns(tenantId),
@@ -92,6 +93,7 @@ export function useBillingMonths() {
         monthsBefore(latestBillableMonth, INVOICE_MONTH_WINDOW)
       ),
       rpc.packageMonthFunding(tenantId),
+      Promise.resolve(readEverCharged(tenantId)).catch(() => null),
     ]);
     const error = tenant.error ?? periods.error ?? runs.error ?? invoices.error;
     if (error) {
@@ -111,6 +113,7 @@ export function useBillingMonths() {
         todaySg: todayInSg(),
         runDay: runDayOf(tenant.data?.invoice_run_day),
         funding: funding.error ? [] : ((funding.data ?? []) as MonthFunding[]),
+        everCharged: !charged || !!charged.error || !!charged.data,
       })
     );
     setLoaded(true);

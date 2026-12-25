@@ -31,13 +31,21 @@ Parents see the new rule in the app as soon as you save.
 | Pays by the lesson | One lesson, on the monthly invoice |
 | Package with no end date | One lesson from the package |
 | Package with an end date | Nothing. The end date is their limit |
-| Package used up | Nothing, until the child comes to a lesson they pay for |
+| Package used up | Nothing, until the child comes to a lesson of that class type that they pay for |
 
-Trials, rained-off lessons and lessons you cancel are never charged. A miss in a make-up follows the same rule as any other lesson.
+Missed trials, rained-off lessons and lessons you cancel are never charged. A paid trial doesn't count as a lesson they pay for. A miss in a make-up follows the same rule as any other lesson.
 
 If the time to give notice has already passed when you save, that lesson stays free to miss.
 
 You can sell [packages with no end date](/admin/money/sell-packages/) only while this is on. If you turn it off, they come off sale and families keep the ones they have.
+
+## Which lessons a package pays for
+
+A package pays for the family's lessons in date order, whatever order you mark them in. If you correct a mark, SwimSync works out the later lessons again.
+
+For example, a package has 1 lesson left. The child comes on 1 Sep, so the package pays for that day, and 8 Sep waits for the next invoice. You then correct 1 Sep to **Cancelled**. Now the package pays for 8 Sep instead.
+
+Once a family has its invoice for a month, or the month is closed, only the lesson you correct changes in that month. To [close a month](/admin/money/monthly-invoices/), generate its invoices, even if packages paid for every lesson.
 
 ## A parent messaged you instead
 
@@ -45,7 +53,7 @@ Open the lesson and press **Message time** beside the child. Enter when the mess
 
 ## Take a charge away
 
-Open the lesson, press **Undo charge** beside the child and give a reason. A package lesson goes back to the package. If the lesson is already on an invoice, the family gets a [credit note](/admin/money/credit-notes/).
+Open the lesson, press **Undo charge** beside the child and give a reason. A package lesson goes back to the package, for lessons you mark after that. If the lesson is already on an invoice, the family gets a [credit note](/admin/money/credit-notes/).
 
 ## Children who keep missing lessons
 
