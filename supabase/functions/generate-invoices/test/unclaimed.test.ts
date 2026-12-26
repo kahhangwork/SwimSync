@@ -1,5 +1,5 @@
 
-import { assertEquals, assert, assertRejects } from "https://deno.land/std@0.208.0/assert/mod.ts";
+import { assertEquals, assert } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
 import { newScenario, monthEnded, getInvoice, unreadable } from "./helpers.ts";
 
@@ -297,13 +297,12 @@ Deno.test("settlements that cannot be read stop the run before anything is invoi
     await s.mark(sess, "present");
     await s.completeMonth("2027-09");
 
-    await assertRejects(
-      () => generateInvoices(unreadable(s.db, "student_settlements"), {
-        tenant_id: s.tenantId, mode: "manual", billing_month: "2027-09", now: s.now,
-      }),
-      Error,
-      "student_settlements",
-    );
+    const stopped = await generateInvoices(unreadable(s.db, "student_settlements"), {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-09", now: s.now,
+    });
+    assertEquals(stopped.status, "tenant_unreadable");
+    assert(stopped.message?.includes("Try again"));
+    assertEquals(stopped.sealed, false);
     assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null);
   } finally {
     await s.teardown();

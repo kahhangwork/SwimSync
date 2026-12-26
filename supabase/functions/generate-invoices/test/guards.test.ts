@@ -13,6 +13,7 @@ import {
   getInvoice,
   checkInvariants,
   svc,
+  unreadable,
 } from "./helpers.ts";
 
 
@@ -235,6 +236,42 @@ Deno.test("run day: auto run for an unreadable business skips, never defaults", 
     .select("billing_month")
     .eq("tenant_id", ghost);
   assertEquals(sealed ?? [], []);
+});
+
+Deno.test("a forced manual run refuses a missing business", async () => {
+  const res = await generateInvoices(svc(), {
+    tenant_id: crypto.randomUUID(), mode: "manual", force: true,
+    billing_month: "2026-05", now: monthEnded("2026-05").now,
+  });
+  assertEquals(res.status, "tenant_unreadable");
+  assertStringIncludes(res.message ?? "", "Try again.");
+});
+
+Deno.test("a failed billing period read stops generation before an invoice is written", async () => {
+  const month = "2026-05";
+  const s = await newScenario({ price: 30, billing: monthEnded(month) });
+  try {
+    await s.mark(await s.addSession("2026-05-02"), "present");
+    await s.completeMonth(month);
+    const res = await generateInvoices(unreadable(s.db, "billing_periods"), {
+      tenant_id: s.tenantId, mode: "manual", billing_month: month, now: s.now,
+    });
+    assertEquals(res.status, "tenant_unreadable");
+    assertStringIncludes(res.message ?? "", "Could not check whether 2026-05 was already closed");
+    assertStringIncludes(res.message ?? "", "Try again.");
+    const forced = await generateInvoices(unreadable(s.db, "billing_periods"), {
+      tenant_id: s.tenantId, mode: "manual", billing_month: month, now: s.now, force: true,
+    });
+    assertEquals(forced.status, "tenant_unreadable");
+    assertStringIncludes(forced.message ?? "", "Could not check the months before 2026-05");
+    assertStringIncludes(forced.message ?? "", "Try again.");
+    assertEquals(await getInvoice(s.db, s.parentId, month), null);
+    const { data } = await s.db.from("billing_periods").select("billing_month")
+      .eq("tenant_id", s.tenantId).eq("billing_month", month).throwOnError();
+    assertEquals(data, []);
+  } finally {
+    await s.teardown();
+  }
 });
 
 Deno.test("an IN-PROGRESS month is refused outright, and nothing is sealed", async () => {

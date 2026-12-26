@@ -18,6 +18,7 @@ import { unpricedClasses, unpricedStop } from "./domain/unpriced.ts";
 import { writeInvoices } from "./domain/invoices.ts";
 import { sealAndReport } from "./domain/seal.ts";
 import * as repo from "./dao/billing.repo.ts";
+import { BillingReadError } from "./dao/paging.ts";
 import type {
   CreatedInvoice,
   GenerateOptions,
@@ -33,16 +34,24 @@ export async function generateInvoices(
       ? opts.billing_month
       : previousBillingMonth(opts.now instanceof Date ? opts.now : new Date());
 
-  if (opts.tenant_id) {
-    return await generateForTenant(supabase, opts.tenant_id, opts);
-  }
-
-  const { data: tenantRows, error: tErr } = await repo.listTenantIds(supabase);
-  if (tErr) throw new Error(tErr.message);
+  const run = async (tenantId: string): Promise<GenerateResult> => {
+    try {
+      return await generateForTenant(supabase, tenantId, opts);
+    } catch (error) {
+      if (!(error instanceof BillingReadError)) throw error;
+      console.error("[billing] school read failed", tenantId, error);
+      return {
+        tenant_id: tenantId, billing_month: billingMonthForResult, status: "tenant_unreadable",
+        invoices_created: 0, sealed: false,
+        message: "Could not confirm all lesson and payment records. No invoices were made for this school. Try again.",
+      };
+    }
+  };
+  if (opts.tenant_id) return await run(opts.tenant_id);
 
   const perTenant: GenerateResult[] = [];
-  for (const t of tenantRows ?? []) {
-    perTenant.push(await generateForTenant(supabase, t.id as string, opts));
+  for (const t of await repo.listTenantIds(supabase)) {
+    perTenant.push(await run(t.id));
   }
 
   const created = perTenant.flatMap((r) => r.created ?? []);

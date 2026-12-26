@@ -13,8 +13,10 @@ import {
   expectedStudentsOn,
   studentsEnrolledOn,
 } from "./attendanceCompleteness.ts";
-import { BILLABLE } from "./constants.ts";
+import * as billing from "./dao/billing.repo.ts";
 import * as repo from "./dao/orderingGuard.repo.ts";
+import { readLessonDecisions } from "./domain/decisions.ts";
+import { groupBy } from "./domain/groupBy.ts";
 
 export class ChargesUnreadable extends Error {}
 
@@ -41,7 +43,7 @@ function monthsInclusive(from: string, to: string): string[] {
   while (cur <= to) {
     out.push(cur);
     cur = addMonth(cur);
-    if (out.length > 600) break;
+    if (out.length > 600) throw new Error("Earlier billing months exceed the supported range");
   }
   return out;
 }
@@ -64,6 +66,7 @@ export function computeMarkableFloor(
 
 async function monthHasUnbilledLessons(
   supabase: SupabaseClient<Database>,
+  tenantId: string,
   classes: ReadonlyArray<{
     id: string;
     day_of_week: string;
@@ -79,32 +82,39 @@ async function monthHasUnbilledLessons(
 ): Promise<boolean> {
   const monthStart = firstOfMonth(month);
   const monthEnd = lastOfMonth(month);
+  const classIds = classes.map((c) => c.id);
+  const [allSessions, trials, makeups] = await Promise.all([
+    billing.readSessionsIn(supabase, classIds, monthStart, monthEnd),
+    billing.readBookingsIn(supabase, classIds, monthStart, monthEnd),
+    billing.readMakeups(supabase, tenantId, monthStart, monthEnd),
+  ]);
+  const marks = await billing.readAttendanceIn(supabase, allSessions.map((s) => s.id));
+  const decisions = await readLessonDecisions(supabase, tenantId, marks).catch((err) => {
+    throw new ChargesUnreadable(`Could not check ${month} for lesson charges, so no invoices were made. Try again.`, { cause: err });
+  });
+  for (const { disposition } of decisions.values()) {
+    if (["invoice", "invoiced", "unclaimed", "reported_late"].includes(disposition)) return true;
+  }
+
+  const sessionsByClass = groupBy(allSessions, (s) => s.class_id);
+  const bookingsByClass = groupBy([...trials, ...makeups], (b) => b.class_id);
+  const marksBySession = groupBy(marks, (m) => m.lesson_session_id);
 
   for (const cls of classes) {
-    const { data: sessions, error: sErr } = await repo.readGuardSessions(supabase, cls, monthStart, monthEnd);
-    if (sErr) throw new Error(sErr.message);
-
-    const sessionIds = (sessions ?? []).map((s) => s.id as string);
+    const sessions = sessionsByClass.get(cls.id) ?? [];
+    const sessionIds = sessions.map((s) => s.id);
     const sessionByDate = new Map<string, string>(
-      (sessions ?? []).map((s) => [s.session_date as string, s.id as string])
+      sessions.map((s) => [s.session_date, s.id])
     );
     const cancelledDates = new Set<string>(
-      (sessions ?? [])
-        .filter((s) => s.cancelled_at !== null && s.cancelled_at !== undefined)
-        .map((s) => s.session_date as string)
+      sessions.filter((s) => s.cancelled_at != null).map((s) => s.session_date)
     );
 
-    const { data: trialRows, error: tErr } = await repo.readGuardTrials(supabase, cls, monthStart, monthEnd);
-    if (tErr) throw new Error(tErr.message);
-
-    const { data: makeupRows, error: mErr } = await repo.readGuardMakeups(supabase, cls, monthStart, monthEnd);
-    if (mErr) throw new Error(mErr.message);
-
     const bookingsByDate = new Map<string, string[]>();
-    for (const b of [...(trialRows ?? []), ...(makeupRows ?? [])]) {
-      const d = b.session_date as string;
+    for (const b of bookingsByClass.get(cls.id) ?? []) {
+      const d = b.session_date;
       const list = bookingsByDate.get(d) ?? [];
-      list.push(b.student_id as string);
+      list.push(b.student_id);
       bookingsByDate.set(d, list);
     }
 
@@ -138,19 +148,8 @@ async function monthHasUnbilledLessons(
       continue;
     }
 
-    const { data: attRows, error: aErr } = sessionIds.length
-      ? await repo.readGuardAttendance(supabase, sessionIds)
-      : {
-          data: [] as {
-            lesson_session_id: string;
-            student_id: string;
-            status: string;
-          }[],
-          error: null,
-        };
-    if (aErr) throw new Error(aErr.message);
-
-    const attendedStudentIds = (attRows ?? []).map((a) => a.student_id as string);
+    const attRows = sessionIds.flatMap((id) => marksBySession.get(id) ?? []);
+    const attendedStudentIds = attRows.map((a) => a.student_id);
     const billableStudentIds = [
       ...new Set([...activeStudentIds, ...attendedStudentIds]),
     ];
@@ -161,27 +160,8 @@ async function monthHasUnbilledLessons(
       !expectedDates.some((d) => studentsEnrolledOn(d, enrolmentSpans).length > 0)
     ) continue;
 
-    const billableRows = (attRows ?? []).filter((a) => BILLABLE.has(a.status as string));
-    if (billableRows.length) {
-      const { data: drawnRows, error: dErr } = await repo.readGuardDrawn(supabase, sessionIds);
-      if (dErr || !drawnRows) throw new Error(dErr?.message ?? "package draws unreadable");
-      const drawn = new Set(drawnRows.map((r) => `${r.lesson_session_id}:${r.student_id}`));
-      if (billableRows.some((a) => !drawn.has(`${a.lesson_session_id}:${a.student_id}`))) {
-        return true;
-      }
-    }
-
-    if ((attRows ?? []).some((a) => a.status === "absent")) {
-      const { data: misses, error: cErr } = await repo.readGuardChargedMisses(supabase, sessionIds);
-      if (cErr || !misses) {
-        console.error(`[ordering-guard] missed lesson charges unreadable for ${month}: ${cErr?.message ?? "no answer"}`);
-        throw new ChargesUnreadable(`Could not check ${month} for missed lesson charges, so no invoices were made. Try again.`);
-      }
-      if (misses.length) return true;
-    }
-
     const attSet = new Set(
-      (attRows ?? []).map((a) => `${a.lesson_session_id}:${a.student_id}`)
+      attRows.map((a) => `${a.lesson_session_id}:${a.student_id}`)
     );
     const datesToCheck = [
       ...new Set<string>([
@@ -216,13 +196,12 @@ export async function earliestBlockingEarlierMonth(
   try {
     const todayDate = dateInTimeZone(now, APP_TIMEZONE);
 
-    const { data: sealedRows, error: bpErr } = await repo.readSealedMonths(supabase, tenantId);
-    if (bpErr) throw new Error(bpErr.message);
-    const sealed = new Set((sealedRows ?? []).map((r) => r.billing_month as string));
+    const sealedRows = await repo.readSealedMonths(supabase, tenantId);
+    const sealed = new Set(sealedRows.map((r) => r.billing_month));
 
     const { data: tenantRow, error: tErr } = await repo.readTenantCreatedAt(supabase, tenantId);
     if (tErr) throw new Error(tErr.message);
-    if (!tenantRow?.created_at) return null;
+    if (!tenantRow?.created_at) throw new Error("Missing business creation date");
     const createdAtSg = dateInTimeZone(
       new Date(String(tenantRow.created_at)),
       APP_TIMEZONE
@@ -230,17 +209,13 @@ export async function earliestBlockingEarlierMonth(
 
     const floor = computeMarkableFloor(now, [...sealed], createdAtSg);
 
-    const { data: classes, error: cErr } = await repo.readGuardClasses(supabase, tenantId);
-    if (cErr) throw new Error(cErr.message);
-    if (!classes || !classes.length) return null;
-    const classIds = classes.map((c) => c.id as string);
+    const classes = await repo.readGuardClasses(supabase, tenantId);
+    if (!classes.length) return null;
+    const classIds = classes.map((c) => c.id);
 
-    const { data: firstSession, error: fsErr } = await repo.readFirstSession(supabase, classIds);
-    if (fsErr) throw new Error(fsErr.message);
+    const firstSessionDate = await repo.readFirstSessionDate(supabase, tenantId);
     const floorMonth = floor.slice(0, 7);
-    const earliestSessionMonth = firstSession?.session_date
-      ? String(firstSession.session_date).slice(0, 7)
-      : null;
+    const earliestSessionMonth = firstSessionDate?.slice(0, 7);
     const lowerMonth =
       earliestSessionMonth && earliestSessionMonth < floorMonth
         ? earliestSessionMonth
@@ -251,13 +226,12 @@ export async function earliestBlockingEarlierMonth(
     );
     if (!candidates.length) return null;
 
-    const { data: enrolments, error: eErr } = await repo.readGuardEnrolments(supabase, classIds);
-    if (eErr) throw new Error(eErr.message);
+    const enrolments = await billing.readEnrolmentsIn(supabase, classIds);
 
     const enrolmentsByClass = new Map<string, EnrolmentSpan[]>();
     const activeByClass = new Map<string, Set<string>>();
     const earliestEnrolmentByClass = new Map<string, string | undefined>();
-    for (const e of enrolments ?? []) {
+    for (const e of enrolments) {
       const cid = e.class_id as string;
       const from = dateInTimeZone(new Date(String(e.enrolled_at)), APP_TIMEZONE);
       const span: EnrolmentSpan = {
@@ -282,17 +256,11 @@ export async function earliestBlockingEarlierMonth(
       }
     }
 
-    const typedClasses = classes.map((c) => ({
-      id: c.id as string,
-      day_of_week: c.day_of_week as string,
-      is_active: c.is_active as boolean,
-      deactivated_at: (c.deactivated_at as string | null) ?? null,
-    }));
-
     for (const month of candidates) {
       const blocks = await monthHasUnbilledLessons(
         supabase,
-        typedClasses,
+        tenantId,
+        classes,
         enrolmentsByClass,
         activeByClass,
         earliestEnrolmentByClass,
@@ -305,11 +273,7 @@ export async function earliestBlockingEarlierMonth(
     return null;
   } catch (err) {
     if (err instanceof ChargesUnreadable) throw err;
-    console.error(
-      `[ordering-guard] tenant ${tenantId} billing ${billingMonth}: ` +
-        `predicate error, failing skippable — ${String(err)}`
-    );
-    return null;
+    throw new Error(`Could not check the months before ${billingMonth}, so no invoices were made. Try again.`, { cause: err });
   }
 }
 

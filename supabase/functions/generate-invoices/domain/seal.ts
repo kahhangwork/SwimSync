@@ -59,16 +59,15 @@ export async function sealAndReport(
     tTally,
   } = c;
 
-  const monthFinished =
+  const ready =
     classesComplete > 0 &&
     classesIncomplete === 0 &&
     deferredParents.size === 0 &&
     unclaimedBillable === 0 &&
     invoiceWritesFailed === 0;
 
-  if (monthFinished) {
-    await repo.sealBillingMonth(supabase, tenantId, billingMonth, invoicesCreated);
-  }
+  const monthFinished = ready && await repo.sealBillingMonth(supabase, tenantId, billingMonth, invoicesCreated)
+    .catch(() => false);
 
   return {
     tenant_id: tenantId,
@@ -83,7 +82,7 @@ export async function sealAndReport(
     sealed: monthFinished,
     status: monthFinished
       ? "complete — billing month sealed"
-      : invoiceWritesFailed > 0
+      : ready || invoiceWritesFailed > 0
       ? "invoice_write_failed"
       :
       classesIncomplete === 0 && deferredParents.size === 0 && unclaimedBillable > 0
@@ -104,6 +103,9 @@ export async function sealAndReport(
         }
       : {}),
     ...(invoiceWritesFailed > 0 ? { message: writeFailedMessage(invoiceWritesFailed, pricesChanged, marksChanged) } : {}),
+    ...(ready && !monthFinished ? {
+      message: "Could not confirm month closure. Existing invoices are saved. Press Generate again.",
+    } : {}),
     results: log,
     created,
     timings_ms: timingsSince(tStart, tGuards, tTally, performance.now()),

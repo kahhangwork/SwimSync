@@ -50,21 +50,25 @@ export async function runGuards(
   const lastDay = new Date(by, bm, 0).getDate();
   const monthEnd = `${billingMonth}-${String(lastDay).padStart(2, "0")}`;
 
-  const { data: tenantRow, error: tenantErr } = await repo.readTenantSettings(supabase, tenantId);
-
-  if (mode === "auto" && (tenantErr || !tenantRow)) {
-    return { stop: {
+  const unreadable = (message: string): GuardOutcome => ({
+    stop: {
       tenant_id: tenantId,
       billing_month: billingMonth,
       status: "tenant_unreadable",
-      message:
-        `Could not read this business's billing settings` +
-        (tenantErr ? `: ${tenantErr.message}` : " (no such business)") +
-        `. Automatic generation skipped; it will retry on the next run.`,
-    } };
+      message,
+    },
+  });
+  const settingsFailure = "Could not read this business's billing settings, so no invoices were made. Try again.";
+  let tenantRow;
+  try {
+    const { data, error } = await repo.readTenantSettings(supabase, tenantId);
+    if (error || !data) return unreadable(settingsFailure);
+    tenantRow = data;
+  } catch {
+    return unreadable(settingsFailure);
   }
 
-  if (tenantRow?.suspended_at) {
+  if (tenantRow.suspended_at) {
     return { stop: {
       tenant_id: tenantId,
       billing_month: billingMonth,
@@ -75,7 +79,7 @@ export async function runGuards(
   }
 
   if (mode === "auto") {
-    const enabled = tenantRow?.auto_invoice_enabled !== false;
+    const enabled = tenantRow.auto_invoice_enabled !== false;
     if (!enabled) {
       return { stop: {
         tenant_id: tenantId,
@@ -88,16 +92,21 @@ export async function runGuards(
   }
 
   if (!force) {
-    const { data: billingPeriod } = await repo.readBillingPeriod(supabase, billingMonth, tenantId);
-
-    if (billingPeriod) {
-      return { stop: {
-        tenant_id: tenantId,
-        billing_month: billingMonth,
-        status: "already_complete",
-        message:
-          "Invoices for this billing month were previously finalised. Skipping.",
-      } };
+    const periodFailure = `Could not check whether ${billingMonth} was already closed, so no invoices were made. Try again.`;
+    try {
+      const { data, error } = await repo.readBillingPeriod(supabase, billingMonth, tenantId);
+      if (error) return unreadable(periodFailure);
+      if (data) {
+        return { stop: {
+          tenant_id: tenantId,
+          billing_month: billingMonth,
+          status: "already_complete",
+          message:
+            "Invoices for this billing month were previously finalised. Skipping.",
+        } };
+      }
+    } catch {
+      return unreadable(periodFailure);
     }
   }
 
@@ -105,7 +114,10 @@ export async function runGuards(
   try {
     blockingEarlier = await earliestBlockingEarlierMonth(supabase, tenantId, billingMonth, now);
   } catch (err) {
-    if (!(err instanceof ChargesUnreadable)) throw err;
+    console.error("[billing] earlier month check failed", tenantId, err);
+    if (!(err instanceof ChargesUnreadable)) {
+      return unreadable(`Could not check the months before ${billingMonth}, so no invoices were made. Try again.`);
+    }
     return { stop: {
       tenant_id: tenantId,
       billing_month: billingMonth,
@@ -128,7 +140,7 @@ export async function runGuards(
   }
 
   if (mode === "auto" && !force) {
-    const runDay = clampRunDay(tenantRow?.invoice_run_day);
+    const runDay = clampRunDay(tenantRow.invoice_run_day);
     const today = dayOfMonthInTimeZone(now);
 
     if (today < runDay) {

@@ -6,10 +6,7 @@ import { readAllIn, readPaged } from "./paging.ts";
 type Db = SupabaseClient<Database>;
 
 export function listTenantIds(supabase: Db) {
-  return supabase
-    .from("tenants")
-    .select("id")
-    .order("id");
+  return readPaged(() => supabase.from("tenants").select("id", { count: "exact" }), "id", "tenants");
 }
 
 export function readTenantSettings(supabase: Db, tenantId: string) {
@@ -29,14 +26,11 @@ export function readBillingPeriod(supabase: Db, billingMonth: string, tenantId: 
       .maybeSingle();
 }
 
-export function readClasses(supabase: Db, tenantId: string) {
-  return supabase
-    .from("classes")
-    .select(
-      "id, title, price_per_lesson, day_of_week, start_time, is_active, deactivated_at, coaches(profiles(full_name))"
-    )
-    .eq("tenant_id", tenantId)
-    .order("id");
+export async function readClasses(supabase: Db, tenantId: string) {
+  const data = await readPaged(() => supabase.from("classes")
+    .select("id, title, price_per_lesson, day_of_week, start_time, is_active, deactivated_at, coaches(profiles(full_name))", { count: "exact" })
+    .eq("tenant_id", tenantId), "id", "classes");
+  return { data, error: null as { message: string } | null };
 }
 
 export function readMakeups(supabase: Db, tenantId: string, monthStart: string, monthEnd: string) {
@@ -66,11 +60,11 @@ export function readClassRates(supabase: Db, classes: readonly { id: string }[] 
     );
 }
 
-export function readTrialRates(supabase: Db, tenantId: string) {
-  return supabase
-    .from("trial_rates")
-    .select("category_id, rate, effective_from")
-    .eq("tenant_id", tenantId);
+export async function readTrialRates(supabase: Db, tenantId: string) {
+  const data = await readPaged(() => supabase.from("trial_rates")
+    .select("id, category_id, rate, effective_from", { count: "exact" })
+    .eq("tenant_id", tenantId), "id", "trial_rates");
+  return { data, error: null as { message: string } | null };
 }
 
 export function readSessionsIn(supabase: Db, classIds: string[], monthStart: string, monthEnd: string) {
@@ -126,17 +120,8 @@ export function readAttendanceIn(supabase: Db, sessionIds: string[]) {
     );
 }
 
-export function readChargedMissesIn(supabase: Db, sessionIds: string[]) {
-  return readAllIn(
-      sessionIds,
-      (ids) =>
-        supabase
-          .from("absence_decisions")
-          .select("id, lesson_session_id, student_id", { count: "exact" })
-          .in("lesson_session_id", ids)
-          .eq("reason", "charged_adhoc"),
-      "absence_decisions"
-    );
+export function readDecisionsIn(supabase: Db, tenantId: string, ids: string[]) {
+  return supabase.rpc("billing_lesson_decisions", { p_tenant_id: tenantId, p_attendance_ids: ids }, { count: "exact" });
 }
 
 export function readParentStudentsIn(supabase: Db, studentIds: string[]) {
@@ -174,19 +159,19 @@ export function readSettlementsIn(supabase: Db, tenantId: string, studentIds: st
     );
 }
 
-export function readUnsettledNames(supabase: Db, unsettled: readonly { student_id: string }[]) {
-  return supabase
-        .from("students")
-        .select("id, full_name")
-        .in("id", [...new Set(unsettled.map((u) => u.student_id))]);
+export async function readUnsettledNames(supabase: Db, unsettled: readonly { student_id: string }[]) {
+  return { data: await readStudentNamesIn(supabase, unsettled.map((u) => u.student_id)) };
 }
 
-export function readDrawnChunk(supabase: Db, itemSessionIds: string[], i: number) {
-  return supabase
-      .from("package_applications")
-      .select("lesson_session_id, student_id")
-      .in("lesson_session_id", itemSessionIds.slice(i, i + 200))
-      .is("reversed_at", null);
+export async function readDrawnChunk(supabase: Db, itemSessionIds: string[], i: number) {
+  try {
+    const data = await readAllIn(itemSessionIds.slice(i, i + 200), (ids) =>
+      supabase.from("package_applications").select("id, lesson_session_id, student_id", { count: "exact" })
+        .in("lesson_session_id", ids).is("reversed_at", null), "package_applications");
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error: { message: String(error) } };
+  }
 }
 
 export function readExistingInvoices(supabase: Db, tenantId: string, billingMonth: string) {
@@ -202,8 +187,14 @@ export function readExistingInvoices(supabase: Db, tenantId: string, billingMont
         );
 }
 
-export function sealBillingMonth(supabase: Db, tenantId: string, billingMonth: string, invoicesCreated: number) {
-  return supabase.from("billing_periods").upsert(
+export async function sealBillingMonth(supabase: Db, tenantId: string, billingMonth: string, invoicesCreated: number) {
+  const mode = await supabase.rpc("lesson_billing_enabled");
+  if (mode.error || typeof mode.data !== "boolean") return false;
+  if (mode.data) {
+    const { data, error } = await supabase.rpc("seal_billing_month", { p_tenant_id: tenantId, p_billing_month: billingMonth });
+    return !error && data === true;
+  }
+  const result = await supabase.from("billing_periods").upsert(
       {
         tenant_id: tenantId,
         billing_month: billingMonth,
@@ -215,4 +206,7 @@ export function sealBillingMonth(supabase: Db, tenantId: string, billingMonth: s
       },
       { onConflict: "tenant_id,billing_month", ignoreDuplicates: true }
     );
+  if (result.error) return false;
+  const { data, error } = await readBillingPeriod(supabase, billingMonth, tenantId);
+  return !error && data?.billing_month === billingMonth;
 }

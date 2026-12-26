@@ -870,6 +870,7 @@ export async function checkInvariants(db: SupabaseClient, parentId: string) {
 export function unreadable(
   db: SupabaseClient,
   table: string,
+  onlyTenantId?: string,
 ): SupabaseClient {
   const failure = { data: null, error: { message: "stubbed failure" }, count: null };
   const chain: Record<string, unknown> = {
@@ -881,6 +882,10 @@ export function unreadable(
   }
   return new Proxy(db, {
     get(target, prop, receiver) {
+      if (prop === "rpc" && table === "absence_decisions") {
+        return (fn: string, args: Record<string, unknown>, options?: { count: "exact" }) =>
+          fn === "billing_lesson_decisions" && (!onlyTenantId || args.p_tenant_id === onlyTenantId) ? chain : target.rpc(fn, args, options);
+      }
       if (prop !== "from") return Reflect.get(target, prop, receiver);
       return (name: string) => {
         const real = target.from(name);
@@ -901,8 +906,8 @@ export function withBadLineItem(db: SupabaseClient): SupabaseClient {
   return new Proxy(db, {
     get(target, prop, receiver) {
       if (prop !== "rpc") return Reflect.get(target, prop, receiver);
-      return (fn: string, args: Record<string, unknown>) => {
-        if (fn !== "create_invoice_with_items") return target.rpc(fn, args);
+      return (fn: string, args: Record<string, unknown>, options?: { count: "exact" }) => {
+        if (fn !== "create_invoice_with_items") return target.rpc(fn, args, options);
         const items = args.p_items as Record<string, unknown>[];
         return target.rpc(fn, {
           ...args,
@@ -919,11 +924,11 @@ export function withPriceSavedMidRun(db: SupabaseClient, classId: string, price:
   return new Proxy(db, {
     get(target, prop, receiver) {
       if (prop !== "rpc") return Reflect.get(target, prop, receiver);
-      return async (fn: string, args: Record<string, unknown>) => {
+      return async (fn: string, args: Record<string, unknown>, options?: { count: "exact" }) => {
         if (fn === "create_invoice_with_items") {
           await target.from("class_rates").update({ price_per_lesson: price }).eq("class_id", classId).throwOnError();
         }
-        return await target.rpc(fn, args);
+        return await target.rpc(fn, args, options);
       };
     },
   }) as SupabaseClient;
@@ -933,11 +938,11 @@ export function withMarkSavedMidRun(db: SupabaseClient, sessionId: string, statu
   return new Proxy(db, {
     get(target, prop, receiver) {
       if (prop !== "rpc") return Reflect.get(target, prop, receiver);
-      return async (fn: string, args: Record<string, unknown>) => {
+      return async (fn: string, args: Record<string, unknown>, options?: { count: "exact" }) => {
         if (fn === "create_invoice_with_items") {
           await target.from("attendance").update({ status }).eq("lesson_session_id", sessionId).throwOnError();
         }
-        return await target.rpc(fn, args);
+        return await target.rpc(fn, args, options);
       };
     },
   }) as SupabaseClient;

@@ -2,6 +2,7 @@
 import {
   assert,
   assertEquals,
+  assertRejects,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
 import { computeMarkableFloor, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
@@ -332,16 +333,30 @@ Deno.test("§7.415: an advance-cancelled lesson in an earlier unsealed month doe
   }
 });
 
-Deno.test("RISK 1: a guard that cannot decide resolves to null, never a throw", async () => {
+Deno.test("an earlier-month guard outage refuses billing with a retry message", async () => {
   const broken = {
     from: () => {
       throw new Error("stubbed outage");
     },
   } as unknown as Scenario["db"];
-  assertEquals(
-    await earliestBlockingEarlierMonth(broken, "11111111-1111-4111-8111-111111111111", M3, CLOCK),
-    null,
+  await assertRejects(
+    () => earliestBlockingEarlierMonth(broken, "11111111-1111-4111-8111-111111111111", M3, CLOCK),
+    Error,
+    "Try again.",
   );
+});
+
+Deno.test("an earlier month stops blocking after its only charge is settled outside", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: `${M1}-01` });
+  try {
+    await seedBillable(s, M1);
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), M1);
+    await s.settle(s.studentId, { through: PRESENT_DATE[M1] });
+    assertEquals(await isSealed(s, M1), false);
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), null);
+  } finally {
+    await s.teardown();
+  }
 });
 
 Deno.test("an earlier month whose missed lesson charges can't be read stops the run", async () => {
@@ -352,7 +367,7 @@ Deno.test("an earlier month whose missed lesson charges can't be read stops the 
     await seedBillable(s, M2);
     const res = await generateInvoices(unreadable(s.db, "absence_decisions"), { tenant_id: s.tenantId, billing_month: M2, mode: "manual", force: true, now: CLOCK });
     assertEquals(res.status, "missed_lessons_unreadable");
-    assertEquals(res.message, `Could not check ${M1} for missed lesson charges, so no invoices were made. Try again.`);
+    assertEquals(res.message, `Could not check ${M1} for lesson charges, so no invoices were made. Try again.`);
     const { count } = await s.db.from("invoices").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId);
     assertEquals(count, 0);
   } finally {
@@ -367,7 +382,7 @@ Deno.test("missed lesson charges that can't be read for the month being billed r
     await s.db.from("attendance").update({ status: "absent" }).eq("student_id", s.studentId).throwOnError();
     const res = await generateInvoices(unreadable(s.db, "absence_decisions"), { tenant_id: s.tenantId, billing_month: M1, mode: "manual", now: CLOCK });
     assertEquals([res.tenant_id, res.status], [s.tenantId, "missed_lessons_unreadable"]);
-    assertEquals(res.message, `Could not check ${M1} for missed lesson charges, so no invoices were made. Try again.`);
+    assertEquals(res.message, `Could not check ${M1} for lesson charges, so no invoices were made. Try again.`);
     const { count } = await s.db.from("invoices").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId);
     assertEquals(count, 0);
   } finally {
@@ -384,7 +399,8 @@ Deno.test("a school whose missed lesson charges can't be read doesn't stop the s
       await seedBillable(first, M3);
       await seedBillable(second, M3);
       await first.db.from("attendance").update({ status: "absent" }).eq("student_id", first.studentId).throwOnError();
-      const res = await generateInvoices(unreadable(svcSeeingOnly([first.tenantId, second.tenantId]), "absence_decisions"), { mode: "auto", now: CLOCK });
+      const db = svcSeeingOnly([first.tenantId, second.tenantId]);
+      const res = await generateInvoices(unreadable(db, "absence_decisions", first.tenantId), { mode: "auto", now: CLOCK });
       assertEquals(res.per_tenant?.map((r) => [r.tenant_id, r.status]), [
         [first.tenantId, "missed_lessons_unreadable"],
         [second.tenantId, "complete — billing month sealed"],
@@ -395,5 +411,63 @@ Deno.test("a school whose missed lesson charges can't be read doesn't stop the s
     }
   } finally {
     await one.teardown();
+  }
+});
+
+Deno.test("an open month with a late line must reach recovery before later billing", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: M1 + "-01" });
+  try {
+    const day = PRESENT_DATE[M1];
+    const sess = await s.addSession(day);
+    await s.mark(sess, "present");
+    const guest = await s.addUnclaimedStudent({ name: "Joining sibling", enrolment: "trial", on: day });
+    await s.mark(sess, "trial_paid", guest);
+    await s.completeMonth(M1, undefined, CLOCK);
+    const partial = await bill(s, M1);
+    assertEquals([partial.invoices_created, partial.sealed], [1, false]);
+    await s.db.from("parent_students").insert({ parent_id: s.parentId, student_id: guest }).throwOnError();
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), M1);
+    assertEquals((await bill(s, M1)).sealed, true);
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), null);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("a settlement read failure stops only the school needing that read", async () => {
+  const one = await newScenario({ price: 30, enrolledAt: M3 + "-01" });
+  try {
+    const two = await newScenario({ price: 30, enrolledAt: M3 + "-01" });
+    try {
+      const [first, second] = [one, two].sort((a, b) => a.tenantId.localeCompare(b.tenantId));
+      await seedBillable(first, M3);
+      await seedAllCancelled(second, M3);
+      const db = svcSeeingOnly([first.tenantId, second.tenantId]);
+      const res = await generateInvoices(unreadable(db, "student_settlements"), { mode: "auto", now: CLOCK });
+      assertEquals(res.per_tenant?.map((r) => [r.tenant_id, r.status]), [
+        [first.tenantId, "tenant_unreadable"],
+        [second.tenantId, "complete — billing month sealed"],
+      ]);
+      assertEquals([await isSealed(first, M3), await isSealed(second, M3)], [false, true]);
+    } finally {
+      await two.teardown();
+    }
+  } finally {
+    await one.teardown();
+  }
+});
+
+Deno.test("an earlier invoice without a confirmed seal must be closed before later billing", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: M1 + "-01" });
+  try {
+    await seedBillable(s, M1);
+    const done = await bill(s, M1);
+    assertEquals([done.invoices_created, done.sealed], [1, true]);
+    await s.db.from("billing_periods").delete().eq("tenant_id", s.tenantId).eq("billing_month", M1).throwOnError();
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), M1);
+    assertEquals((await bill(s, M1)).sealed, true);
+    assertEquals(await earliestBlockingEarlierMonth(s.db, s.tenantId, M2, CLOCK), null);
+  } finally {
+    await s.teardown();
   }
 });

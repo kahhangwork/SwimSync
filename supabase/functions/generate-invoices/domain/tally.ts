@@ -1,5 +1,4 @@
 
-import { BILLABLE } from "../constants.ts";
 import {
   APP_TIMEZONE,
   dateInTimeZone,
@@ -12,7 +11,6 @@ import {
   expectedStudentsOn,
   studentsEnrolledOn,
 } from "../attendanceCompleteness.ts";
-import type { Database } from "../../_shared/database.overrides.ts";
 import type { BlockingLesson, InvoiceItem } from "../types.ts";
 import type { Phase1 } from "./phase1.ts";
 import type { UnpricedLesson } from "./unpriced.ts";
@@ -37,7 +35,7 @@ export function tallyClasses(input: TallyInput) {
     attendanceBySession,
     parentStudentsByStudent,
     studentNameById,
-    chargedMisses,
+    lessonDecisions,
     tenantId,
     monthStart,
     monthEnd,
@@ -270,18 +268,23 @@ export function tallyClasses(input: TallyInput) {
       return classPrice;
     };
 
-    const attByKey: Record<string, Database["public"]["Enums"]["attendance_status"]> = Object.fromEntries(
-      (attRows ?? []).map((a) => [
-        `${a.lesson_session_id}:${a.student_id}`,
-        a.status,
-      ])
-    );
+    const invoiceByKey = new Map<string, InvoiceItem["attendance_status"]>();
+    for (const a of attRows) {
+      const key = `${a.lesson_session_id}:${a.student_id}`;
+      const decision = lessonDecisions.get(key)!;
+      if (decision.disposition === "invoice") invoiceByKey.set(key, a.status);
+      if (decision.disposition === "unclaimed") {
+        unclaimedAttendance.push({
+          student_id: a.student_id,
+          session_date: sessionDateMap[a.lesson_session_id],
+        });
+      }
+    }
 
     for (const ps of parentStudents ?? []) {
       for (const sessId of sessionIds) {
-        const status = attByKey[`${sessId}:${ps.student_id}`];
-        const missed = status === "absent" && chargedMisses.has(`${sessId}:${ps.student_id}`);
-        if (status && (BILLABLE.has(status) || missed)) {
+        const status = invoiceByKey.get(`${sessId}:${ps.student_id}`);
+        if (status) {
           let items = parentItems.get(ps.parent_id);
           if (!items) {
             items = [];
@@ -315,18 +318,6 @@ export function tallyClasses(input: TallyInput) {
           });
         }
       }
-    }
-
-    const claimedStudentIds = new Set(
-      (parentStudents ?? []).map((ps) => ps.student_id as string)
-    );
-    for (const a of attRows ?? []) {
-      if (!BILLABLE.has(a.status)) continue;
-      if (claimedStudentIds.has(a.student_id)) continue;
-      unclaimedAttendance.push({
-        student_id: a.student_id,
-        session_date: sessionDateMap[a.lesson_session_id],
-      });
     }
   }
 

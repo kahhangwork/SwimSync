@@ -242,3 +242,36 @@ Deno.test("speed: keyset paging against REAL PostgREST returns every row exactly
     await s.teardown();
   }
 });
+
+Deno.test("an inconsistent count cannot hide additional billing rows", async () => {
+  await assertRejects(() => readPaged(cappedQuery(3, 3, { count: 2 }), "id", "fake"));
+});
+
+Deno.test("lesson decisions validate each mark and reject incomplete or stale batches", async () => {
+  const { readLessonDecisions } = await import("../domain/decisions.ts");
+  const marks = Array.from({ length: 1203 }, (_, i) => ({
+    id: String(i), student_id: "ava", lesson_session_id: "s" + i, status: "present",
+  }));
+  const client = (fault = "") => ({
+    rpc(name: string, args: { p_attendance_ids: string[] }, opts: { count: string }) {
+      assertEquals(name, "billing_lesson_decisions");
+      assertEquals(opts.count, "exact");
+      assert(args.p_attendance_ids.length <= 100);
+      const data = args.p_attendance_ids.map((id) => ({
+        ...marks[Number(id)], parent_id: "family" as string | null, disposition: "invoice",
+      }));
+      const count = data.length;
+      if (fault === "missing") data.pop();
+      if (fault === "duplicate") data[1] = data[0];
+      if (fault === "status") data[0].status = "absent";
+      if (fault === "unknown") data[0].disposition = "pending";
+      if (fault === "family") data[0].parent_id = null;
+      if (fault === "key") data[0].student_id = "ben";
+      return { data, count: fault === "count" ? null : count, error: fault === "read" ? { message: "busy" } : null };
+    },
+  }) as unknown as Parameters<typeof readLessonDecisions>[0];
+  assertEquals((await readLessonDecisions(client(), "school", marks)).size, marks.length);
+  for (const fault of ["missing", "duplicate", "status", "unknown", "family", "key", "count", "read"]) {
+    await assertRejects(() => readLessonDecisions(client(fault), "school", marks), Error);
+  }
+});

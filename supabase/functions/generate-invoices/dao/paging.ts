@@ -8,7 +8,19 @@ type CountedQuery<R> = {
   order(column: string): { limit(count: number): PromiseLike<PageResult<R>> };
 };
 
+export class BillingReadError extends Error {}
+
 export async function readPaged<T>(
+  build: () => CountedQuery<T>, orderKey: string, what: string, pageSize: number = PAGE
+): Promise<T[]> {
+  try {
+    return await pages(build, orderKey, what, pageSize);
+  } catch (cause) {
+    throw new BillingReadError(what + ": " + (cause instanceof Error ? cause.message : "read failed"), { cause });
+  }
+}
+
+async function pages<T>(
   build: () => CountedQuery<T>,
   orderKey: string,
   what: string,
@@ -16,6 +28,7 @@ export async function readPaged<T>(
 ): Promise<T[]> {
   const out: T[] = [];
   let last: string | null = null;
+  let total: number | undefined;
   for (;;) {
     let q = build();
     if (last !== null) q = q.gt(orderKey, last);
@@ -24,13 +37,19 @@ export async function readPaged<T>(
     if (count === null || count === undefined) {
       throw new Error(`${what}: no row count returned`);
     }
-    const rows = (data ?? []) as Record<string, unknown>[];
+    total ??= count;
+    if (!data || !Number.isSafeInteger(count) || data.length > count || count + out.length !== total) {
+      throw new Error(what + ": inconsistent row count");
+    }
+    const rows = data as Record<string, unknown>[];
+    for (const row of rows) {
+      const key = row[orderKey];
+      if (typeof key !== "string" || (last !== null && key <= last)) throw new Error(what + ": invalid page order");
+      last = key;
+    }
     out.push(...(rows as T[]));
-    if (rows.length >= count) return out;
+    if (rows.length === count) return out;
     if (rows.length === 0) throw new Error(`${what}: ${count} rows reported but none returned`);
-    const key = rows[rows.length - 1][orderKey];
-    if (typeof key !== "string") throw new Error(`${what}: page key ${orderKey} not selected`);
-    last = key;
   }
 }
 

@@ -316,3 +316,28 @@ for (const [status, lines] of [["absent", ["2027-09-11:present"]], ["trial_paid"
     }
   });
 }
+
+Deno.test("a refused seal keeps the month open and preserves the issued count", async () => {
+  const { sealAndReport } = await import("../domain/seal.ts");
+  for (const rejected of [false, null, "error"]) {
+    const db = {
+      rpc(name: string) {
+        return name === "lesson_billing_enabled"
+          ? { data: true, error: null }
+          : { data: rejected, error: rejected === "error" ? { message: "busy" } : null };
+      },
+      from: () => ({ upsert: () => ({ error: { message: "busy" } }) }),
+    } as unknown as Parameters<typeof sealAndReport>[0];
+    const result = await sealAndReport(db, {
+      tenantId: "school", billingMonth: "2026-09", mode: "manual", force: true,
+      classesComplete: 1, classesIncomplete: 0, deferredParents: new Set(),
+      unclaimedBillable: 0, unclaimedStudents: [], invoicesCreated: 1,
+      invoiceWritesFailed: 0, pricesChanged: 0, marksChanged: 0,
+      created: [], log: [], tStart: 0, tGuards: 0, tTally: 0,
+    });
+    assertEquals(result.invoices_created, 1);
+    assertEquals(result.sealed, false);
+    assertEquals(result.status, "invoice_write_failed");
+    assertStringIncludes(result.message ?? "", "Generate again");
+  }
+});
