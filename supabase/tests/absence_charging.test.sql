@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(531);
+SELECT plan(543);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -726,6 +726,59 @@ CREATE FUNCTION pg_temp.waive(who text, lesson_day date, undo boolean) RETURNS v
      AND lesson_session_id=pg_temp.s('nine',lesson_day) AND reversed_at IS NULL) END)
 $$;
 SAVEPOINT enabled;
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('dee');
+INSERT INTO parent_students(parent_id,student_id,created_at) VALUES(pg_temp.id('P1'),pg_temp.id('dee'),'2026-09-02 09:00+08');
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+SELECT is(pg_temp.left(1),1,'hold late attendance with a link only after transfer for review');
+ROLLBACK TO enabled;
+DELETE FROM parent_students WHERE student_id=pg_temp.id('ben');
+UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('ava');
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT is(pg_temp.left(1),0,'backdating at the original school covers its transferred child');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.waive('ava','2026-09-01',false);
+SELECT is(pg_temp.left(1),1,'the original school still controls its own waiver');
+SELECT pg_temp.waive('ava','2026-09-01',true);
+SELECT is(pg_temp.left(1),0,'reversal is confined to the original school');
+ROLLBACK TO enabled;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('ava');
+SELECT pg_temp.mark('nine','2026-09-01','ava','cancelled_rain');
+SELECT is(pg_temp.left(1),1,'original school returns the credit');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is(pg_temp.left(1),0,'original school can fund its corrected lesson again');
+SELECT is((SELECT disposition FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000a0',NULL,'2026-09-01','2026-09-02')
+ WHERE student_id=pg_temp.id('ava')),'funded','never bill a transferred child twice');
+ROLLBACK TO enabled;
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('ava');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-01','ava'),'dated_package','late marking respects coverage at the school that ran the class');
+ROLLBACK TO enabled;
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('dee');
+INSERT INTO parent_students(parent_id,student_id) VALUES(pg_temp.id('P1'),pg_temp.id('dee'));
+SELECT is((SELECT disposition FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000a0',NULL,'2026-09-01','2026-09-02')
+ WHERE student_id=pg_temp.id('dee')),'unresolved','a new school cannot claim an unlinked historical lesson');
+ROLLBACK TO enabled;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
+UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('ava');
+SELECT is((SELECT disposition FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000a0',NULL,'2026-09-01','2026-09-02')
+ WHERE student_id=pg_temp.id('ava')),'invoice','the original school keeps its unbilled lesson after a transfer');
+SELECT is((SELECT count(*)::int FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000b0',NULL,'2026-09-01','2026-09-02')
+ WHERE student_id=pg_temp.id('ava')),0,'the destination does not inherit the old school charge');
+UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ava');
+SELECT is((SELECT disposition FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000a0',NULL,'2026-09-01','2026-09-02')
+ WHERE student_id=pg_temp.id('ava')),'unresolved','a change of family still requires review after transfer');
+ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','dee','cancelled_rain');
 SELECT pg_temp.mark('nine','2026-09-01','dee','present');
 INSERT INTO parent_students(parent_id,student_id,created_at) SELECT pg_temp.id('P1'),pg_temp.id('dee'),marked_at + interval '1 day' FROM attendance WHERE student_id=pg_temp.id('dee');
