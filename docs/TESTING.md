@@ -2372,28 +2372,31 @@ All three in CI; every case was red on the code before its fix.
 - **Browser:** `verify-coach-question` (own fixture, `9b000000-`): a coach answers Yes to one lesson and No to another on Today, then the admin's pay counts only the Yes and can be marked paid. It moves `coach_question_from`
   while it runs and puts it back.
 - **Browser:** `verify-package-no-expiry` covers packages with no end date. No driver opens Settings → Missed lessons.
-- **Which lesson pays for a miss** was rewritten right after ([plan](plans/LESSON_ORDER_PLAN.md)). `absence_charging` tests the new rule. `docs/plans/lesson-order/compare.py` plays random histories and compares the database with a second version of the rule. CI doesn't run that one.
+- [Lesson order](plans/LESSON_ORDER_PLAN.md) has two sets of 60 repeatable database histories in `absence_charging`.
+  The first compares 12 marks and two corrections with marking the final answers in order. The second checks
+  forecasts, changes to earlier answers, package totals and closed months. Each of eight promises must be exercised at least 20 times.
 
-### Three months of family billing · local pilot
+### Three months of family billing
 
-Run `supabase/tests/http/missed_lesson_billing.sh --pilot` against the local stack.
-This runs the usual five billing tests and adds six fictional families. Without the flag the CI suite stays the same.
-Use `FAMILY_SEED=118 supabase/tests/http/missed_lesson_billing.sh --pilot` to change the weeks.
-Seed 27 is the default. Seed 118 puts a miss after the last lesson of the extended package was used.
+Run `supabase/tests/http/missed_lesson_billing.sh` on the local stack. CI calls the same script. It keeps the five
+billing tests and runs the [six family calendars](../supabase/tests/http/family_billing.ts) twice, with 102 lessons per pass.
 
-The [family calendars](../supabase/tests/http/family_billing.ts) run from September through November 2026.
-They cover monthly billing, a dated package, an open package, siblings sharing, one child taking two classes
-and a child joining mid-month at a school with missed lesson charges off.
-The test changes the clock for each lesson in its own database transaction and gives the invoice engine the start of the next month.
-It checks the reason for each miss and package use as marks change, then reconciles invoice lines, package balances,
-credit notes and the amount due each month. A package lesson costs S$25 and a monthly lesson costs S$30.
+1. Seed 27 keeps the original September to November 2026 pilot calendars.
+2. A fresh seed varies the dates and event counts within each family’s monthly schedule. Copy the printed command,
+   for example `FAMILY_SEED=158293585 supabase/tests/http/missed_lesson_billing.sh`, to repeat the variable pass alongside seed 27.
+   A seed identifies the calendar at that revision. The old `--pilot` flag also runs both passes.
 
-**How to add a scenario.** Start from an ordinary week. Pick an event a school actually sees, especially a parent
-asking for a waiver or a coach correcting attendance. Shuffle the dates within the month while keeping the actions in order.
-Allow up to two exceptions affecting the same decision, such as a waiver followed by a correction to Present.
-Separate events in other weeks are fine. The event counts give these cases regular coverage and do not estimate customer behaviour.
-Keep rare combinations in the separate stress tests. Before changing billing logic for one, check how a school could reach it,
-what it costs the family and how the school can correct it.
+Each pass covers monthly billing, dated and open packages, siblings sharing, one child taking two classes and
+a mid-month join at a school with missed lesson charges off. Charges are S$25 per package lesson or S$30 per monthly lesson.
+Before each absence the parent asks what it would cost. The test checks the forecast including timely notice against
+the initial decision, then checks draws, returns, invoices, credits and monthly totals. It gives the invoice engine the
+start of the next month. Each lesson uses a transaction-local Singapore clock.
 
-For a failure check, omit the post-invoice waiver and the on-time notice insert in a temporary copy.
-Seed 27 should report S$0 credit instead of S$30 for the monthly family and a package deduction for a miss with notice.
+Both passes require at least four timely notices, six misses without notice, three rain cancellations, four waivers,
+three attendance corrections, a waiver and a correction after invoicing, a waiver followed by correction, an extension
+and a renewal. Counts can overlap. Each calendar reserves events before shuffling. Optional changes preserve enough
+lessons to reach renewal. The frequencies are coverage choices, not estimates from customer data.
+
+Limit new scenarios to two unusual changes affecting one decision. Separate events in different weeks are fine.
+See the [review of existing scenarios](plans/MISSED_LESSON_TEST_PLAN.md) for exceptions and
+[historical comparisons](plans/LESSON_ORDER_PLAN.md#how-to-run-the-comparison) for archived replay and benchmarks.

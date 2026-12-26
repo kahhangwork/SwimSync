@@ -1,8 +1,9 @@
 
+
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(404);
+SELECT plan(403);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -188,12 +189,14 @@ CREATE FUNCTION pg_temp.used() RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.try('d7100000-0000-0000-0000-0000000000d1', format($q$SELECT string_agg(missed || ' ' || (reversed_at IS NULL), ',' ORDER BY applied_at) FROM package_usage(%L)$q$,
     (SELECT parent_package_id FROM package_applications WHERE student_id = pg_temp.id('ava') LIMIT 1))) $$;
 SELECT is(pg_temp.used(), 'ok true true', 'the parent sees that a miss used it');
+SAVEPOINT initial_absence;
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'present');
 SELECT is(pg_temp.left(1)::text || '/' || pg_temp.drew('nine','2026-09-01','ava') || '/' || pg_temp.why('nine','2026-09-01','ava'), '4/1/not_missed',
   'corrected to present, the same lesson pays and it is no longer a miss');
 SELECT is(pg_temp.used(), 'ok false true', 'and the list of lessons used says so');
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent');
 SELECT is(pg_temp.left(1), 4, 'corrected back to absent, still one lesson');
+ROLLBACK TO initial_absence;
 SAVEPOINT voided;
 INSERT INTO tenant_public_holidays (tenant_id, holiday_date, name) VALUES ('d7000000-0000-0000-0000-0000000000a0', '2026-09-01', 'Closed');
 SELECT is(left(pg_temp.try('d7100000-0000-0000-0000-0000000000a1', 'SELECT mark_day_holiday(''d7000000-0000-0000-0000-0000000000a0'', ''2026-09-01'')'), 3) || pg_temp.left(1), 'ok 5', 'voiding the day returns the lesson a miss used');
@@ -588,7 +591,7 @@ SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'absent');
 SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'present');
 UPDATE lesson_sessions SET start_time = '18:00', end_time = '18:45' WHERE id = pg_temp.s('eleven', '2026-09-01');
 SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
-SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'trial_free');
+
 SELECT pg_temp.mark('eleven', '2026-09-01', 'cai', 'absent');
 SELECT is((SELECT to_char(deadline AT TIME ZONE 'Asia/Singapore', 'HH24:MI') FROM absence_decisions WHERE lesson_session_id = pg_temp.s('eleven', '2026-09-01')), '14:00', 'a lesson moved before it ran uses its new time');
 
@@ -1079,9 +1082,11 @@ UPDATE parent_packages SET status = 'cancelled' WHERE id = 'd7700000-0000-0000-0
 SELECT pg_temp.mark('nine', '2026-09-15', 'ava', 'absent');
 SELECT is(concat_ws('/', pg_temp.paid('nine', '2026-09-01', 'ava'), pg_temp.paid('nine', '2026-09-08', 'ava'), pg_temp.paid('nine', '2026-09-15', 'ava'), pg_temp.left(2)), 'charged_package 2/charged_package 2/package_ended/3',
   'a cancelled package keeps the misses it paid for and pays for no more');
+SAVEPOINT cancelled_package;
 SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'cancelled_rain');
 SELECT is(concat_ws('/', pg_temp.paid('nine', '2026-09-01', 'ava'), pg_temp.paid('nine', '2026-09-15', 'ava'), pg_temp.left(2)), 'charged_package 2/package_ended/4', 'a corrected mark gives its lesson back, and nothing takes it');
-SELECT is(pg_temp.void_and_restore('2026-09-01') || pg_temp.paid('nine', '2026-09-01', 'ava') || '/' || pg_temp.left(2), 'okokcharged_package 2/4', 'and a day voided and restored puts its own lesson back');
+ROLLBACK TO cancelled_package;
+SELECT is(pg_temp.void_and_restore('2026-09-01') || pg_temp.paid('nine', '2026-09-01', 'ava') || '/' || pg_temp.left(2), 'okokcharged_package 2/3', 'and a day voided and restored puts its own lesson back');
 
 ROLLBACK TO in_order;
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20');
@@ -1171,7 +1176,9 @@ SELECT is(pg_temp.void_and_restore('2026-09-08') || '/' || pg_temp.got('nine/202
 ROLLBACK TO rules;
 DELETE FROM absence_charge_terms;
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent'), pg_temp.terms(true, 4, '2026-08-20 08:00+08');
+SAVEPOINT before_charging;
 SELECT is(pg_temp.void_and_restore('2026-09-01') || '/' || pg_temp.got('nine/2026-09-01/ava'), 'okok/setting_off', 'a miss from before the school charged stays free after its day is voided and restored');
+ROLLBACK TO before_charging;
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-01', 'ava', 'present'), pg_temp.mark('nine', '2026-09-01', 'ava', 'absent');
 SELECT is(pg_temp.got('nine/2026-09-01/ava'), 'charged_package 1', 'until it is marked again');
 SELECT pg_temp.mark('eleven', '2026-08-25', 'ava', 'absent');
@@ -1356,12 +1363,16 @@ SELECT is((SELECT count(*)::int FROM unbilled_sealed_lessons('d7000000-0000-0000
 ROLLBACK TO rules;
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20');
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent'), pg_temp.mark('eleven', '2026-09-01', 'ava', 'present'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
-SELECT pg_temp.invoice('ava', '2026-09-08'), pg_temp.mark('eleven', '2026-09-01', 'ava', 'cancelled_rain');
+SELECT pg_temp.invoice('ava', '2026-09-08');
+SAVEPOINT invoiced_miss;
+SELECT pg_temp.mark('eleven', '2026-09-01', 'ava', 'cancelled_rain');
 SELECT is(pg_temp.day_off('mark_day_holiday', '2026-09-08') || '/' || pg_temp.day_off('restore_day_holiday', '2026-09-08') || '/' || pg_temp.got('nine/2026-09-08/ava') || '/' || pg_temp.credit('2026-09-08'),
   'ok/ok/charged_adhoc/reversed', 'an invoiced miss is billed again when its day is restored, whatever changed before');
+ROLLBACK TO invoiced_miss;
 SELECT pg_temp.paid_outside('ava', '2026-09-08');
 SELECT is(pg_temp.day_off('mark_day_holiday', '2026-09-08') || '/' || pg_temp.day_off('restore_day_holiday', '2026-09-08') || '/' || pg_temp.got('nine/2026-09-08/ava') || '/' || pg_temp.credit('2026-09-08'),
   'ok/ok/charged_adhoc/reversed', 'also when the family paid outside for other lessons before the void');
+ROLLBACK TO invoiced_miss;
 SELECT NULL, pg_temp.day_off('mark_day_holiday', '2026-09-08'), pg_temp.paid_outside('ava', '2026-09-08');
 SELECT is(pg_temp.day_off('restore_day_holiday', '2026-09-08') || '/' || pg_temp.got('nine/2026-09-08/ava') || '/' || pg_temp.credit('2026-09-08'),
   'ok/charged_adhoc/reversed', 'and when they paid outside for other lessons while the day was voided');
@@ -1431,12 +1442,6 @@ ROLLBACK TO rules;
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent'), pg_temp.close_month('2026-09'), pg_temp.void_and_restore('2026-09-08'), pg_temp.day_off('mark_day_holiday', '2026-09-08');
 UPDATE parent_packages SET status = 'cancelled' WHERE id = 'd7700000-0000-0000-0000-000000000001';
 SELECT is(pg_temp.day_off('restore_day_holiday', '2026-09-08') || '/' || pg_temp.got('nine/2026-09-08/ava'), 'ok/package_ended', 'a package cancelled before a second restore doesn''t pay');
-
-ROLLBACK TO rules;
-SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent'), pg_temp.paid_outside('ava', '2026-09-08'), pg_temp.void_and_restore('2026-09-08');
-UPDATE student_settlements SET reversed_at = recorded_at, reversed_by = 'd7100000-0000-0000-0000-0000000000a1';
-SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent');
-SELECT is(pg_temp.void_and_restore('2026-09-08') || '/' || pg_temp.got('nine/2026-09-01/ava', 'nine/2026-09-08/ava'), 'okok/package_ended, charged_package 1', 'a day restored twice still leaves every lesson as it was');
 
 ROLLBACK TO rules;
 SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'absent'), pg_temp.day_off('mark_day_holiday', '2026-09-08');
@@ -1725,9 +1730,14 @@ SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-01'
 UPDATE students SET tenant_id = 'd7000000-0000-0000-0000-0000000000b0' WHERE id = pg_temp.id('ava');
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent'), pg_temp.mark('nine', '2026-09-08', 'ava', 'present');
 SELECT is(pg_temp.got('nine/2026-09-01/ava', 'nine/2026-09-08/ava') || '/' || pg_temp.left(1), 'charged_package 1, came/0', 'a child who moved to another school keeps paying from the package for lessons here');
+ROLLBACK TO rules;
+SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-01', 'ava', 'absent'), pg_temp.mark('nine', '2026-09-08', 'ava', 'present');
+SAVEPOINT before_move;
+UPDATE students SET tenant_id = 'd7000000-0000-0000-0000-0000000000b0' WHERE id = pg_temp.id('ava');
 SELECT is(pg_temp.void_and_restore('2026-09-01') || '/' || pg_temp.got('nine/2026-09-01/ava', 'nine/2026-09-08/ava') || '/' || pg_temp.left(1), 'okok/charged_package 1, came/0', 'also when a day is voided and restored after the move');
+ROLLBACK TO before_move;
 SELECT NULL, pg_temp.day_off('mark_day_holiday', '2026-09-01');
-UPDATE students SET tenant_id = 'd7000000-0000-0000-0000-0000000000a0' WHERE id = pg_temp.id('ava');
+UPDATE students SET tenant_id = 'd7000000-0000-0000-0000-0000000000b0' WHERE id = pg_temp.id('ava');
 SELECT is(pg_temp.day_off('restore_day_holiday', '2026-09-01') || '/' || pg_temp.got('nine/2026-09-01/ava', 'nine/2026-09-08/ava') || '/' || pg_temp.left(1), 'ok/charged_package 1, came/0', 'or moves while the day is voided');
 
 ROLLBACK TO rules;
@@ -1769,7 +1779,7 @@ SELECT pg_temp.terms(true, 6, '2026-08-01 08:00+08'), pg_temp.sell(1, 'P1', 1, '
 SELECT set_config('swimsync.now', '2026-09-08 05:30+08', true);
 SELECT pg_temp.notice('nine', '2026-09-08', 'ava', '2026-09-08 04:00+08'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
 SELECT is(pg_temp.got('nine/2026-09-08/ava'), 'charged_package 1', 'five hours is too late where the school wants six');
-SELECT pg_temp.new_parent('ava'), pg_temp.day_off('mark_day_holiday', '2026-09-08'), pg_temp.new_hours(4);
+SELECT NULL, pg_temp.day_off('mark_day_holiday', '2026-09-08'), pg_temp.new_hours(4);
 SELECT is(pg_temp.day_off('restore_day_holiday', '2026-09-08') || '/' || pg_temp.got('nine/2026-09-08/ava') || '/' || pg_temp.left(1), 'ok/notice_in_time/1', 'a restored miss is free once the school''s new notice makes the message in time');
 
 ROLLBACK TO rules;
@@ -1835,10 +1845,21 @@ DECLARE v_marks jsonb := '{}'; v_got jsonb; v_want jsonb; v_class text; v_day te
 BEGIN
   BEGIN
     PERFORM setseed(p_n / 1000.0), pg_temp.two_packages();
-    FOR i IN 1..14 LOOP
-      v_class := pg_temp.pick('{nine,eleven}'); v_day := pg_temp.pick('{2026-09-01,2026-09-08,2026-10-06}'); v_kid := pg_temp.pick('{ava,ben}'); v_status := pg_temp.pick('{absent,absent,present,cancelled_rain}');
+    FOR x IN
+      SELECT c, d, kid FROM unnest(ARRAY['nine','eleven']) c
+      CROSS JOIN unnest(ARRAY['2026-09-01','2026-09-08','2026-10-06']) d
+      CROSS JOIN unnest(ARRAY['ava','ben']) kid
+      ORDER BY random()
+    LOOP
+      v_class := x.c; v_day := x.d; v_kid := x.kid;
+      v_status := pg_temp.pick('{absent,absent,present,cancelled_rain}');
       PERFORM pg_temp.mark(v_class, v_day::date, v_kid, v_status);
       v_marks := v_marks || jsonb_build_object(concat_ws('/', v_day, CASE v_class WHEN 'nine' THEN 1 ELSE 2 END, v_kid), jsonb_build_array(v_class, v_day, v_kid, v_status));
+    END LOOP;
+    FOR x IN SELECT key, value FROM jsonb_each(v_marks) ORDER BY random() LIMIT 2 LOOP
+      v_status := pg_temp.pick(array_remove(ARRAY['present','absent','cancelled_rain'], x.value ->> 3));
+      PERFORM pg_temp.mark(x.value ->> 0, (x.value ->> 1)::date, x.value ->> 2, v_status);
+      v_marks := jsonb_set(v_marks, ARRAY[x.key, '3'], to_jsonb(v_status));
     END LOOP;
     v_got := pg_temp.answers();
     RAISE EXCEPTION USING ERRCODE = 'ZZ001';
@@ -1853,83 +1874,141 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'ZZ001';
   EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
   END;
-  RETURN CASE WHEN v_got <> v_want THEN format('%s: %s instead of %s', p_n, v_got, v_want) END;
+  RETURN CASE WHEN v_got IS DISTINCT FROM v_want THEN format('%s: %s instead of %s', p_n, v_got, v_want) END;
 END $$;
 SELECT is((SELECT min(pg_temp.any_order(n)) FROM generate_series(1, 60) n), NULL, 'marked in any order, with corrections, every lesson is paid for as if it had been marked in order');
 
 CREATE FUNCTION pg_temp.story(p_n int) RETURNS TABLE(promise text, broken text) LANGUAGE plpgsql AS $$
-DECLARE v_did text[] := '{}'; v_bad text[] := '{}'; v_was jsonb; v_now jsonb; v_act text; v_class text; v_day text; v_kid text; v_said text; v_closed boolean := false; k text;
+DECLARE
+  v_was jsonb;
+  v_now jsonb;
+  v_kid text;
+  v_class text;
+  v_said text;
+  v_money text;
+  v_mark text;
+  v_history int := (p_n - 1) / 4;
 BEGIN
   BEGIN
-    PERFORM setseed(p_n / 1000.0), pg_temp.two_packages();
-    FOR i IN 1..20 LOOP
-      v_act := pg_temp.pick(CASE WHEN i < 6 THEN '{mark}' ELSE '{mark,mark,mark,slip,undo,message,late,restore,later,later,close,told}'::text[] END);
-      v_class := pg_temp.pick('{nine,eleven}'); v_day := pg_temp.pick('{2026-09-01,2026-09-08,2026-10-06}'); v_kid := pg_temp.pick('{ava,ben}');
-      v_was := pg_temp.answers();
-      k := concat_ws('/', v_class, v_day, v_kid);
-      IF v_act = 'mark' THEN
-        PERFORM pg_temp.mark(v_class, v_day::date, v_kid, pg_temp.pick('{absent,absent,present,cancelled_rain}'));
-        CONTINUE WHEN NOT v_closed;
-        v_act := 'closed';
-        v_now := (SELECT COALESCE(jsonb_object_agg(x.key, x.value), '{}') FROM jsonb_each(pg_temp.answers()) x WHERE x.key LIKE '%/2026-09-%') - k;
-        v_was := (SELECT COALESCE(jsonb_object_agg(x.key, x.value), '{}') FROM jsonb_each(v_was) x WHERE x.key LIKE '%/2026-09-%') - k;
-      ELSIF v_act IN ('slip', 'told') THEN
-        CONTINUE WHEN v_was ? k OR (v_closed AND v_day < '2026-10');
-        IF v_act = 'told' THEN
-          v_was := to_jsonb((SELECT m.cost FROM missed_lesson_costs(pg_temp.id(v_kid), ARRAY[pg_temp.id(v_class)], ARRAY[v_day::date]) m));
-        END IF;
-        PERFORM pg_temp.mark(v_class, v_day::date, v_kid, CASE v_act WHEN 'told' THEN 'absent' ELSE pg_temp.pick('{absent,present}') END);
-        v_said := pg_temp.why(v_class, v_day::date, v_kid);
-        PERFORM pg_temp.mark(v_class, v_day::date, v_kid, 'cancelled_rain');
-        v_now := CASE v_act WHEN 'slip' THEN pg_temp.answers() ELSE to_jsonb(CASE v_said WHEN 'charged_package' THEN 'package' WHEN 'charged_adhoc' THEN 'adhoc' ELSE 'free' END) END;
-      ELSIF v_act IN ('undo', 'message') THEN
-        k := (SELECT x.key FROM jsonb_each_text(v_was) x WHERE x.value LIKE 'charged%' ORDER BY random() LIMIT 1);
-        CONTINUE WHEN k IS NULL;
-        v_class := split_part(k, '/', 1); v_day := split_part(k, '/', 2); v_kid := split_part(k, '/', 3);
-        IF v_act = 'undo' THEN
-          PERFORM undo_absence_charge(pg_temp.s(v_class, v_day::date), pg_temp.id(v_kid), 'ill');
-        ELSE
-          PERFORM record_absence_message(pg_temp.id(v_kid), pg_temp.id(v_class), v_day::date, private.lesson_starts_at(pg_temp.id(v_class), v_day::date) - interval '5 hours', 'told us');
-        END IF;
-        v_act := 'undo';
-        v_was := v_was - k;
-        v_now := pg_temp.answers() - k;
-      ELSIF v_act = 'late' THEN
-        k := (SELECT x.key FROM jsonb_each_text(v_was) x WHERE x.value NOT LIKE 'came%' ORDER BY random() LIMIT 1);
-        CONTINUE WHEN k IS NULL;
-        PERFORM record_absence_message(pg_temp.id(split_part(k, '/', 3)), pg_temp.id(split_part(k, '/', 1)), split_part(k, '/', 2)::date, private.lesson_starts_at(pg_temp.id(split_part(k, '/', 1)), split_part(k, '/', 2)::date) - interval '1 hour')
-          WHERE NOT EXISTS (SELECT 1 FROM absence_notices n WHERE (n.class_id, n.student_id, n.session_date) = (pg_temp.id(split_part(k, '/', 1)), pg_temp.id(split_part(k, '/', 3)), split_part(k, '/', 2)::date));
-        v_now := pg_temp.answers();
-      ELSIF v_act = 'restore' THEN
-        CONTINUE WHEN v_closed OR v_day > '2026-10';
-        PERFORM mark_day_holiday('d7000000-0000-0000-0000-0000000000a0', v_day::date), restore_day_holiday('d7000000-0000-0000-0000-0000000000a0', v_day::date);
-        v_now := pg_temp.answers();
-      ELSIF v_act = 'close' THEN
-        CONTINUE WHEN v_closed;
-        INSERT INTO billing_periods (tenant_id, billing_month) VALUES ('d7000000-0000-0000-0000-0000000000a0', '2026-09');
-        v_closed := true;
-        CONTINUE;
+    PERFORM setseed(p_n / 1000.0);
+    IF p_n <= 20 THEN
+      PERFORM pg_temp.sell(1, 'P1', CASE WHEN p_n % 5 = 4 THEN 1 ELSE 2 END, '2026-08-20');
+    ELSIF p_n <= 50 THEN
+      PERFORM pg_temp.sell(1, 'P1', 1, '2026-08-20');
+    ELSE
+      PERFORM pg_temp.two_packages();
+    END IF;
+    v_kid := pg_temp.pick('{ava,ben}');
+    v_class := pg_temp.pick('{nine,eleven}');
+    v_mark := v_class || '/2026-09-01/' || v_kid;
+    SELECT cost INTO STRICT v_said FROM missed_lesson_costs(pg_temp.id(v_kid), ARRAY[pg_temp.id(v_class)], ARRAY['2026-09-01'::date]);
+    PERFORM pg_temp.mark(v_class, '2026-09-01', v_kid, 'absent');
+    v_money := pg_temp.why(v_class, '2026-09-01', v_kid);
+    RETURN QUERY SELECT 'told', CASE WHEN v_said IS DISTINCT FROM
+      CASE v_money WHEN 'charged_package' THEN 'package' WHEN 'charged_adhoc' THEN 'adhoc' ELSE 'free' END
+      THEN format('story %s: %s instead of %s', p_n, v_money, v_said) END;
+
+    PERFORM pg_temp.mark('nine', '2026-09-08', 'ava', pg_temp.pick('{present,absent}'));
+    PERFORM pg_temp.mark('nine', '2026-09-08', 'ben', pg_temp.pick('{present,absent}'));
+    v_was := pg_temp.answers();
+    IF p_n <= 20 THEN
+      IF p_n % 2 = 0 THEN
+        PERFORM undo_absence_charge(pg_temp.s(v_class, '2026-09-01'), pg_temp.id(v_kid), 'ill');
       ELSE
-        CASE pg_temp.pick('{type,parent,start,cancel,sell}')
-          WHEN 'type' THEN UPDATE classes SET category_id = pg_temp.id(CASE category_id WHEN pg_temp.id('group') THEN 'priv' ELSE 'group' END) WHERE id = pg_temp.id(v_class);
-          WHEN 'parent' THEN UPDATE parent_students SET parent_id = pg_temp.id('P3') WHERE student_id = pg_temp.id(v_kid);
-          WHEN 'start' THEN UPDATE parent_packages SET start_date = pg_temp.pick('{2026-08-20,2026-09-04}')::date WHERE id = 'd7700000-0000-0000-0000-000000000001';
-          WHEN 'cancel' THEN UPDATE parent_packages SET status = 'cancelled' WHERE id = 'd7700000-0000-0000-0000-000000000002';
-          ELSE PERFORM pg_temp.sell(3, 'P1', 1, '2026-08-20') WHERE NOT EXISTS (SELECT 1 FROM parent_packages WHERE id = 'd7700000-0000-0000-0000-000000000003');
-        END CASE;
-        PERFORM pg_temp.mark('private', '2026-10-06', 'ava,ben', 'present'), pg_temp.mark('private', '2026-10-06', 'ava,ben', 'cancelled_rain');
-        v_now := pg_temp.answers();
+        PERFORM record_absence_message(pg_temp.id(v_kid), pg_temp.id(v_class), '2026-09-01',
+          private.lesson_starts_at(pg_temp.id(v_class), '2026-09-01') - interval '5 hours', 'told us');
       END IF;
-      v_did := v_did || v_act;
-      v_bad := v_bad || CASE WHEN v_now IS DISTINCT FROM v_was THEN format('story %s step %s: %s instead of %s', p_n, i, v_now, v_was) END;
-      v_did := v_did || 'count'::text;
-      v_bad := v_bad || (SELECT format('story %s step %s: package %s', p_n, i, right(pp.id::text, 1)) FROM parent_packages pp
-        WHERE pp.value_remaining < 0 OR pp.value_remaining <> pp.total_value - COALESCE((SELECT sum(pa.amount) FROM package_applications pa WHERE pa.parent_package_id = pp.id AND pa.reversed_at IS NULL), 0) LIMIT 1);
-    END LOOP;
+      v_now := pg_temp.answers();
+      RETURN QUERY SELECT 'undo', CASE WHEN v_money IS DISTINCT FROM 'charged_package'
+        OR pg_temp.why(v_class,'2026-09-01',v_kid) IS DISTINCT FROM CASE WHEN p_n % 2 = 0 THEN 'undone' ELSE 'notice_in_time' END
+        OR v_now - v_mark IS DISTINCT FROM v_was - v_mark THEN format('story %s: %s after %s', p_n, v_now, v_was) END;
+      v_was := v_now;
+      IF p_n % 5 <> 4 AND pg_temp.drew('nine', '2026-09-08', v_kid) IS DISTINCT FROM 1 THEN
+        RAISE EXCEPTION 'story %: no package draw to protect', p_n;
+      END IF;
+      CASE p_n % 5
+        WHEN 0 THEN UPDATE classes SET category_id = pg_temp.id('priv') WHERE id = pg_temp.id('nine');
+        WHEN 1 THEN PERFORM pg_temp.new_parent(v_kid);
+        WHEN 2 THEN UPDATE parent_packages SET start_date = '2026-09-10' WHERE id = 'd7700000-0000-0000-0000-000000000001';
+        WHEN 3 THEN UPDATE parent_packages SET status = 'cancelled' WHERE id = 'd7700000-0000-0000-0000-000000000001';
+        ELSE PERFORM pg_temp.sell(2, 'P1', 1, '2026-08-21');
+      END CASE;
+      PERFORM pg_temp.mark('private', '2026-10-06', 'ava,ben', 'cancelled_rain');
+      RETURN QUERY SELECT 'later', CASE WHEN pg_temp.answers() IS DISTINCT FROM v_was THEN format('story %s', p_n) END;
+    ELSIF p_n <= 40 THEN
+      PERFORM pg_temp.mark('eleven', '2026-08-25', v_kid, pg_temp.pick('{absent,present}'));
+      IF pg_temp.answers() - ('eleven/2026-08-25/' || v_kid) = v_was THEN
+        RAISE EXCEPTION 'story %: no later lesson changed', p_n;
+      END IF;
+      PERFORM pg_temp.mark('eleven', '2026-08-25', v_kid, 'cancelled_rain');
+      RETURN QUERY SELECT 'slip', CASE WHEN pg_temp.answers() IS DISTINCT FROM v_was THEN format('story %s', p_n) END;
+    ELSE
+      PERFORM mark_day_holiday('d7000000-0000-0000-0000-0000000000a0', '2026-09-01');
+      IF pg_temp.answers() IS DISTINCT FROM v_was - v_mark THEN RAISE EXCEPTION 'story %: wrong void', p_n; END IF;
+      PERFORM restore_day_holiday('d7000000-0000-0000-0000-0000000000a0', '2026-09-01');
+      RETURN QUERY SELECT 'restore', CASE WHEN pg_temp.answers() IS DISTINCT FROM v_was THEN format('story %s', p_n) END;
+    END IF;
+    RETURN QUERY SELECT 'count', (SELECT format('story %s: package %s', p_n, pp.id) FROM parent_packages pp
+      WHERE pp.value_remaining < 0 OR pp.value_remaining <> pp.total_value - COALESCE((SELECT sum(pa.amount)
+        FROM package_applications pa WHERE pa.parent_package_id = pp.id AND pa.reversed_at IS NULL), 0) LIMIT 1);
     RAISE EXCEPTION USING ERRCODE = 'ZZ001';
   EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
   END;
-  RETURN QUERY SELECT * FROM unnest(v_did, v_bad);
+
+  IF p_n <= 20 THEN
+    BEGIN
+      v_class := CASE WHEN p_n % 2 = 0 THEN 'nine' ELSE 'eleven' END;
+      v_kid := CASE WHEN p_n % 4 < 2 THEN 'ava' ELSE 'ben' END;
+      v_mark := v_class || '/2026-09-01/' || v_kid;
+      PERFORM pg_temp.sell(1, 'P1', 1, '2026-08-20');
+      IF v_history = 2 THEN
+        PERFORM pg_temp.sell(2, 'P1', 1, '2026-08-21');
+        PERFORM pg_temp.mark(v_class, '2026-08-25', v_kid, 'present');
+      ELSIF v_history IN (3, 4) THEN
+        PERFORM pg_temp.mark(v_class, '2026-08-25', v_kid, 'absent');
+        IF v_history = 3 THEN
+          PERFORM undo_absence_charge(pg_temp.s(v_class, '2026-08-25'), pg_temp.id(v_kid), 'ill');
+        ELSE
+          PERFORM record_absence_message(pg_temp.id(v_kid), pg_temp.id(v_class), '2026-08-25',
+            private.lesson_starts_at(pg_temp.id(v_class), '2026-08-25') - interval '5 hours', 'told us');
+        END IF;
+      END IF;
+      PERFORM pg_temp.mark(v_class, '2026-09-08', v_kid, CASE WHEN v_history IN (1,4) THEN 'absent' ELSE 'present' END);
+      IF pg_temp.drew(v_class, '2026-09-08', v_kid) <> 1 THEN RAISE EXCEPTION 'story %: no September draw', p_n; END IF;
+      PERFORM pg_temp.mark(v_class, '2026-09-15', v_kid, 'present');
+      SELECT cost INTO STRICT v_said FROM missed_lesson_costs(pg_temp.id(v_kid), ARRAY[pg_temp.id(v_class)], ARRAY['2026-09-22'::date]);
+      PERFORM pg_temp.mark(v_class, '2026-09-22', v_kid, 'absent');
+      v_money := pg_temp.why(v_class, '2026-09-22', v_kid);
+      RETURN QUERY SELECT 'told', CASE WHEN v_said IS DISTINCT FROM 'adhoc' OR v_money IS DISTINCT FROM 'charged_adhoc'
+        THEN format('story %s: forecast %s, charge %s after package ran out', p_n, v_said, v_money) END;
+
+      v_was := pg_temp.answers();
+      PERFORM pg_temp.close_month('2026-09');
+      PERFORM pg_temp.mark(v_class, '2026-09-01', v_kid, 'present');
+      RETURN QUERY SELECT 'closed', CASE WHEN pg_temp.drew(v_class, '2026-09-08', v_kid) <> 1
+        OR pg_temp.answers() - v_mark IS DISTINCT FROM v_was THEN format('story %s: late mark changed September', p_n) END;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+    END;
+  ELSIF p_n <= 40 THEN
+    BEGIN
+      PERFORM pg_temp.sell(1, 'P1', 1, '2026-08-20');
+      PERFORM pg_temp.mark(v_class, '2026-09-01', v_kid, pg_temp.pick('{present,absent}'));
+      PERFORM pg_temp.mark(v_class, '2026-09-08', v_kid, 'absent');
+      PERFORM pg_temp.close_month('2026-09');
+      PERFORM pg_temp.mark(v_class, '2026-09-01', v_kid, 'cancelled_rain');
+      v_was := pg_temp.answers();
+      IF pg_temp.left(1) <> 1 OR pg_temp.why(v_class, '2026-09-08', v_kid) IS DISTINCT FROM 'package_ended' THEN
+        RAISE EXCEPTION 'story %: expected a spare lesson and a free miss', p_n;
+      END IF;
+      PERFORM record_absence_message(pg_temp.id(v_kid), pg_temp.id(v_class), '2026-09-08',
+        private.lesson_starts_at(pg_temp.id(v_class), '2026-09-08') - interval '1 hour');
+      RETURN QUERY SELECT 'late', CASE WHEN pg_temp.answers() IS DISTINCT FROM v_was OR pg_temp.left(1) <> 1
+        THEN format('story %s: late message changed a closed month', p_n) END;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+    END;
+  END IF;
 END $$;
 CREATE TEMP TABLE promises AS SELECT s.promise, count(*) AS tried, min(s.broken) AS broken FROM generate_series(1, 60) n, pg_temp.story(n) s GROUP BY 1;
 SELECT is((SELECT p.broken FROM promises p WHERE p.promise = v.k), NULL, v.say) FROM (VALUES

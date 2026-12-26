@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from rule import DATE, HOUR, MONTH, Family, when
+from .rule import DATE, HOUR, MONTH, Family, when
 
 DAYS, CLS, KIDS = (1, 2, 3, 4), ("nine", "eleven"), ("ava", "ben")
 STATUS = {"T": "trial_paid", "P": "present", "A": "absent", "R": "cancelled_rain", "H": "holiday"}

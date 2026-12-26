@@ -377,6 +377,12 @@ Keep settings-dependent referral and renewal wording accurate when the business 
 Review dashboard and Students links that suggest edits to Packages View users.
 Role changes in another session require a refresh for updated controls. Server permissions still apply.
 
+### Investigate simpler missed lesson billing — **M** `[2026-12-26]`
+Review package allocation, saved mark details and returned lessons against [the current rules](docs/plans/LESSON_ORDER_PLAN.md).
+Separate changes that preserve bills from proposals that change what families pay. Show a concrete family example
+and recovery options for each rule change. Keep the current implementation as an option. Investigation only.
+Any production change needs a separate decision.
+
 ### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
 None was seen happening. Each was found by reading the code.
 

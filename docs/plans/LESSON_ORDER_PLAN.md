@@ -112,13 +112,17 @@ Tests:
   3. The school extends the package or removes its end date. A later lesson uses its last lesson.
   4. That later lesson's day is voided, or its charge undone.
 
-  The miss is then charged, until the day is restored. *Undo charge* takes the charge away. `compare.py` counts how often it meets this: twice in those 48,000 histories.
+  The miss is then charged, until the day is restored. *Undo charge* takes the charge away. The archived comparison counts how often it meets this: twice in those 48,000 histories.
 - Closing old months by themselves in a school that never presses Generate. Ask the user first.
 - A *Paid outside* record that someone moves to a later date straight in the database, while that day is voided. No screen can do this.
 - When a *Paid outside* record is reversed, a miss it covered stays free until the family's next save. Today's version does the same.
 
 ## How to run the comparison
-`docs/plans/lesson-order/compare.py [histories] [seed]` makes private copies of the local database, runs random histories through both versions of the rule and prints every difference. `compare.py speed` builds a school with 350 children and times every action before and after, 9 times each and in turns (about 5 minutes). It prints SLOWER from 3% up: smaller differences come and go between runs. Both only read the shared database. Set `SOURCE_DATABASE` to copy another one.
+For current coverage run [the family simulations](../TESTING.md#three-months-of-family-billing).
+The old four-mode comparison is archived. To reproduce a historical run, from `docs/plans/lesson-order` run
+`python3 -B -m archive.replay <histories-per-mode> <seed>`. It compares the database with the second version of the rule in private local copies.
+
+From the same directory, `python3 compare.py speed` builds a school with 350 children and times every action before and after, 9 times each and in turns (about 5 minutes). It prints SLOWER from 3% up: smaller differences come and go between runs. Both only read the shared database. Set `SOURCE_DATABASE` to copy another one.
 
 `never_charged.py [histories] [seed]` is for schools that never charged. It plays the same random marks, packages, voided days and invoices on today's version and on this one, and compares every answer and every table. Add `halfway` to run the undo file in the middle of each history.
 

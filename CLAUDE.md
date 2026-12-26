@@ -151,6 +151,11 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   merge to consume it. No worktree edits `HANDOVER.md` / `PRD.md` / `BACKLOG.md`; findings
   are collected and written from `main` at close. Never `supabase db reset` while a sibling
   is running. Full sequence and two worked examples: `docs/WORKTREES.md`.
+- **Missed lesson billing tests** — use real school workflows. Limit new simulations to two interacting unusual
+  events per billing decision. Independent issues in other weeks do not count together. Keep useful regression
+  cases. For more complex combinations, justify new work with a real incident, material financial harm, data loss
+  or a lack of recovery. Never weaken a money or access safeguard to meet an event limit.
+  See [family billing tests](docs/TESTING.md#three-months-of-family-billing).
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
 - **Billing-path pushes freeze from 2027-01-01** (user, 2026-12-22) until the user deletes `scripts/billing-freeze.txt`
   (`scripts/check-billing-freeze.sh`).

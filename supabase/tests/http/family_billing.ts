@@ -7,8 +7,15 @@ import {
   type Scenario,
 } from "../../functions/generate-invoices/test/helpers.ts";
 
-const seed = Number(Deno.env.get("FAMILY_SEED") ?? 27);
-assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
+const supplied = Deno.env.get("FAMILY_SEED");
+const fresh = supplied === undefined ? crypto.getRandomValues(new Uint32Array(1))[0] : Number(supplied);
+assert(
+  supplied === undefined || (/^\d+$/.test(supplied) && fresh <= 0xffffffff),
+  "FAMILY_SEED must be an unsigned 32-bit integer",
+);
+console.log(
+  `Fixed calendar 27. Replay variable calendar with FAMILY_SEED=${fresh} supabase/tests/http/missed_lesson_billing.sh`,
+);
 assert(/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(Deno.env.get("SUPABASE_URL") ?? ""));
 
 const months = ["2026-09", "2026-10", "2026-11"];
@@ -31,43 +38,55 @@ type Family = {
   second?: "sibling" | "same child";
   midMonth?: boolean;
   events: [Event[], Event[], Event[]];
+  extra: [Event[], Event[], Event[]];
 };
 
 const families: Family[] = [
   {
     name: "monthly",
     events: [["waiveAfterBill", "rain"], ["waive", "correct"], ["notice", "miss", "waiveThenCorrect"]],
+    extra: [["miss", "notice"], ["rain", "notice"], []],
   },
   {
     name: "dated package extended then renewed",
     pack: { lessons: 6, dated: true, renew: true },
     events: [["rain", "miss"], ["miss"], ["correct"]],
+    extra: [[], [], ["miss", "rain", "notice"]],
   },
   {
     name: "open package renewed",
     pack: { lessons: 8, renew: true },
     events: [["waive"], ["miss", "correct"], ["waive", "notice"]],
+    extra: [["miss", "correct"], ["miss"], ["miss", "rain", "correct"]],
   },
   {
     name: "siblings sharing",
     pack: { lessons: 24 },
     second: "sibling",
     events: [["waive", "notice"], ["rain", "miss"], ["correct", "waive"]],
+    extra: [["correct", "miss"], ["notice", "waive"], ["miss", "rain"]],
   },
   {
     name: "one child in two classes",
     second: "same child",
     events: [["waive", "rain"], ["waiveAfterBill", "notice"], ["waive", "correct"]],
+    extra: [["notice", "correct"], ["miss", "rain"], ["notice", "rain", "miss"]],
   },
   {
     name: "mid-month join, charging off",
     midMonth: true,
     events: [["miss"], ["rainAfterBill"], ["miss", "rain"]],
+    extra: [[], ["miss", "rain"], []],
   },
 ];
 
-function calendar(f: Family, s: Scenario) {
-  let state = seed;
+type Run = { seed: number; variable: boolean };
+function calendar(f: Family, s: Scenario, run: Run) {
+  let state = run.variable ? (run.seed ^ Math.imul(families.indexOf(f) + 1, 2654435761)) >>> 0 : run.seed;
+  function random() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  }
   return months.map((month, i) => {
     const slots = saturdays[i].filter((day) => !f.midMonth || i !== 0 || day >= "15")
       .map((day) => ({ date: month + "-" + day, group: s.classId, child: s.studentId }));
@@ -81,11 +100,18 @@ function calendar(f: Family, s: Scenario) {
       }
     }
     const events = [...f.events[i]];
+    if (run.variable) {
+      if (f.second && random() < 0.5) {
+        const optional = events.findIndex((e) => e === "waive" || e === "correct" || e === "waiveAfterBill");
+        if (optional >= 0) events.splice(optional, 1);
+      }
+      const choices = f.extra[i];
+      if (choices.length && random() < 0.55) events.push(choices[Math.floor(random() * choices.length)]);
+    }
     assert(events.length <= slots.length);
     while (events.length < slots.length) events.push("present");
     for (let j = events.length - 1; j > 0; j--) {
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      const k = Math.floor(state / 2 ** 32 * (j + 1));
+      const k = Math.floor(random() * (j + 1));
       [events[j], events[k]] = [events[k], events[j]];
     }
     return slots.map((slot, j) => ({ ...slot, event: events[j], session: crypto.randomUUID() }))
@@ -138,7 +164,7 @@ async function setup(s: Scenario, owner: string, f: Family) {
   }
 }
 
-async function removePilotData(s: Scenario, owner: string) {
+async function removeFamilyData(s: Scenario, owner: string) {
   await sql(`
     DELETE FROM absence_charge_terms WHERE tenant_id = '${s.tenantId}';
     DELETE FROM absence_notices WHERE tenant_id = '${s.tenantId}';
@@ -151,13 +177,13 @@ async function removePilotData(s: Scenario, owner: string) {
   `);
 }
 
-function asOwner(owner: string, statement: string) {
-  return `SET LOCAL request.jwt.claims = '{"sub":"${owner}","role":"authenticated"}';
-          SET LOCAL ROLE authenticated; ${statement}; RESET ROLE;`;
+function asUser(profile: string, statement: string) {
+  return `SET LOCAL request.jwt.claims = '{"sub":"${profile}","role":"authenticated"}';
+          SET LOCAL ROLE authenticated; ${statement}; RESET ROLE; SET LOCAL request.jwt.claims = '{}';`;
 }
 
 function waive(owner: string, l: Lesson) {
-  return asOwner(owner, `SELECT undo_absence_charge('${l.session}','${l.child}','Goodwill at parent request')`);
+  return asUser(owner, `SELECT undo_absence_charge('${l.session}','${l.child}','Goodwill at parent request')`);
 }
 
 function mark(s: Scenario, l: Lesson, status: string) {
@@ -187,6 +213,13 @@ async function lesson(s: Scenario, owner: string, f: Family, l: Lesson, balance?
                   WHERE lesson_session_id = '${session}' AND student_id = '${child}' AND reversed_at IS NULL;`;
   const waived = event === "waive" || event === "waiveThenCorrect";
   const corrected = event === "correct" || event === "waiveThenCorrect";
+  const forecast = asUser(
+    s.parentProfileId,
+    `
+    SELECT 'forecast=' || cost || '/' || coalesce(told_in_time::text, 'none')
+    FROM missed_lesson_costs('${child}', ARRAY['${group}'::uuid], ARRAY['${date}'::date])
+    WHERE class_id = '${group}' AND session_date = '${date}'`,
+  );
   const actual = await sql(`
     ${
     event === "notice"
@@ -195,6 +228,8 @@ async function lesson(s: Scenario, owner: string, f: Family, l: Lesson, balance?
       VALUES ('${s.tenantId}','${child}','${group}','${date}','${date} 10:00+08','parent',app_now(),'${s.parentProfileId}');`
       : ""
   }
+    SET LOCAL swimsync.now = '${date} 09:00+08';
+    ${status === "absent" ? forecast : ""}
     SET LOCAL swimsync.now = '${date} 11:00+08';
     INSERT INTO lesson_sessions(id,class_id,session_date,start_time,end_time,status)
     VALUES ('${session}','${group}','${date}','10:00','11:00','completed');
@@ -207,7 +242,19 @@ async function lesson(s: Scenario, owner: string, f: Family, l: Lesson, balance?
     ${corrected ? mark(s, l, "present") + decision + draw : ""}
   `);
   const expected = status === "absent" ? missReason(f, event, balance) : "";
-  assertEquals(actual.split(/\n+/), [
+  const rows = actual.split(/\n+/);
+  if (status === "absent") {
+    const prediction = rows.shift();
+    assert(
+      prediction && /^forecast=(package|adhoc|free)\/(true|none)$/.test(prediction),
+      date + " missing forecast",
+    );
+    const [cost, timely] = prediction.slice(9).split("/");
+    assertEquals(timely, event === "notice" ? "true" : "none", date);
+    const initial = rows[0] === "charged_package" ? "package" : rows[0] === "charged_adhoc" ? "adhoc" : "free";
+    assertEquals(timely === "true" ? "free" : cost, initial, date + " forecast before " + event);
+  }
+  assertEquals(rows, [
     ...(expected ? [expected] : []),
     expected === "charged_package" || (balance && status === "present") ? "draw=1" : "draw=0",
     ...(waived ? ["undone", "draw=0"] : []),
@@ -232,8 +279,10 @@ async function purchase(s: Scenario, pack: NonNullable<Family["pack"]>, month: s
   return id;
 }
 
-async function simulate(s: Scenario, owner: string, f: Family) {
-  const schedule = calendar(f, s);
+type Coverage = Array<Event | "renewal" | "extension">;
+
+async function simulate(s: Scenario, owner: string, f: Family, run: Run, done: Coverage) {
+  const schedule = calendar(f, s, run);
   const draws: string[] = [];
   const bills: string[] = [];
   const items: string[] = [];
@@ -243,12 +292,20 @@ async function simulate(s: Scenario, owner: string, f: Family) {
   let credit = 0;
   for (const [i, month] of months.entries()) {
     if (f.pack && (i === 0 || (i === 2 && f.pack.renew))) {
+      if (pack) assertEquals(remaining.get(pack), 0, "renew only after using the old package");
       pack = await purchase(s, f.pack, month);
+      if (i > 0) done.push("renewal");
       remaining.set(pack, f.pack.lessons * 25);
     }
     let gross = 0;
     for (const l of schedule[i]) {
-      const charge = await lesson(s, owner, f, l, remaining.get(pack));
+      let charge;
+      try {
+        charge = await lesson(s, owner, f, l, remaining.get(pack));
+      } catch (cause) {
+        throw new Error(`${l.date} ${l.event} with ${remaining.get(pack) ?? "monthly"} balance`, { cause });
+      }
+      if (l.event !== "waiveAfterBill" && l.event !== "rainAfterBill") done.push(l.event);
       if (!charge) continue;
       if (pack) {
         draws.push([pack, l.session, l.child, 25].join("/"));
@@ -262,12 +319,13 @@ async function simulate(s: Scenario, owner: string, f: Family) {
     if (f.pack?.dated && i === 0) {
       const end = await sql(`SET LOCAL swimsync.now = '2026-09-27 10:00+08';
         ${
-        asOwner(
+        asUser(
           owner,
           `SELECT extend_package_to('${pack}','2026-09-29','2026-10-31','Time for remaining lessons')`,
         )
       }`);
       assertEquals(end, "2026-10-31");
+      done.push("extension");
     }
     const { now } = monthEnded(month, { at: "first-instant" });
     const result = await generateInvoices(s.db, {
@@ -277,6 +335,9 @@ async function simulate(s: Scenario, owner: string, f: Family) {
       now,
     });
     assertEquals(result.status, "complete — billing month sealed", month);
+    const { data: periods } = await s.db.from("billing_periods").select("billing_month")
+      .eq("tenant_id", s.tenantId).order("billing_month").throwOnError();
+    assertEquals(periods!.map((p) => p.billing_month), months.slice(0, i + 1), "saved month seals");
     if (gross) bills.push([month, gross, credit, gross - credit].join("/"));
     credit = 0;
     assertEquals(await s.tenantCreditBalance(), 0);
@@ -288,6 +349,7 @@ async function simulate(s: Scenario, owner: string, f: Family) {
       credit += 30;
       notes.push(l.session + "/30");
       assertEquals(await s.tenantCreditBalance(), credit);
+      done.push(l.event);
     }
     const { data: invoices } = await s.db.from("invoices")
       .select(
@@ -334,25 +396,62 @@ async function simulate(s: Scenario, owner: string, f: Family) {
   assert(checks.ok, checks.problems.join(", "));
 }
 
-for (const f of families) {
-  Deno.test(`three months • ${f.name} • seed ${seed}`, async () => {
-    const s = await newScenario({
-      price: 30,
-      billing: monthEnded(months[0]),
-      enrolledAt: f.midMonth ? "2026-09-15" : "2026-09-01",
-      secondClass: f.second ? { price: 30 } : undefined,
-    });
-    const owner = crypto.randomUUID();
-    const errors: unknown[] = [];
-    try {
-      await setup(s, owner, f);
-      await simulate(s, owner, f);
-    } catch (error) {
-      errors.push(error);
+for (const run of [{ seed: 27, variable: false }, { seed: fresh, variable: true }]) {
+  Deno.test(`three months • ${run.variable ? "variable" : "fixed"} seed ${run.seed}`, async (t) => {
+    const done: Coverage = [];
+    for (const f of families) {
+      const passed = await t.step(f.name, async () => {
+        const s = await newScenario({
+          price: 30,
+          billing: monthEnded(months[0]),
+          enrolledAt: f.midMonth ? "2026-09-15" : "2026-09-01",
+          secondClass: f.second ? { price: 30 } : undefined,
+        });
+        const owner = crypto.randomUUID();
+        const errors: unknown[] = [];
+        try {
+          await setup(s, owner, f);
+          await simulate(s, owner, f, run, done);
+        } catch (error) {
+          errors.push(error);
+        }
+        await removeFamilyData(s, owner).catch((error) => errors.push(error));
+        await s.teardown().catch((error) => errors.push(error));
+        if (errors.length === 1) throw errors[0];
+        if (errors.length > 1) {
+          throw new AggregateError(errors, `Family simulation failed for tenant ${s.tenantId}`);
+        }
+      });
+      assert(passed, f.name + " did not complete");
     }
-    await removePilotData(s, owner).catch((error) => errors.push(error));
-    await s.teardown().catch((error) => errors.push(error));
-    if (errors.length === 1) throw errors[0];
-    if (errors.length > 1) throw new AggregateError(errors, `Pilot failed for tenant ${s.tenantId}`);
+    const count = (...keys: Coverage) => done.filter((event) => keys.includes(event)).length;
+    const counts = {
+      timely: count("notice"),
+      misses: count("miss"),
+      rain: count("rain"),
+      waivers: count("waive", "waiveThenCorrect", "waiveAfterBill"),
+      corrections: count("correct", "waiveThenCorrect", "rainAfterBill"),
+      lateWaiver: count("waiveAfterBill"),
+      lateCorrection: count("rainAfterBill"),
+      double: count("waiveThenCorrect"),
+      extension: count("extension"),
+      renewal: count("renewal"),
+    };
+    console.log(counts);
+    const minimum = {
+      timely: 4,
+      misses: 6,
+      rain: 3,
+      waivers: 4,
+      corrections: 3,
+      lateWaiver: 1,
+      lateCorrection: 1,
+      double: 1,
+      extension: 1,
+      renewal: 1,
+    };
+    for (const key of Object.keys(minimum) as (keyof typeof minimum)[]) {
+      assert(counts[key] >= minimum[key], `${key}: expected at least ${minimum[key]}, saw ${counts[key]}`);
+    }
   });
 }
