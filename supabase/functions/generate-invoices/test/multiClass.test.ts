@@ -117,38 +117,38 @@ Deno.test("multi-class parent: auto run defers the parent while any of their cla
 
 Deno.test("multi-class parent: credit draws against the COMBINED gross", async () => {
   const s = await newScenario({
-    price: 30, secondClass: { price: 20 }, billing: monthEnded("2026-12"),
+    price: 30, secondClass: { price: 20 }, billing: monthEnded("2015-12"),
   });
   try {
-    const m1 = await s.addSession("2026-11-07");
+    const m1 = await s.addSession("2015-11-07");
     await s.mark(m1, "present");
-    await s.completeMonth("2026-11");
-    await s.completeMonth("2026-11", s.classId2);
+    await s.completeMonth("2015-11");
+    await s.completeMonth("2015-11", s.classId2);
     await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2026-11",
+      billing_month: "2015-11",
       now: s.now,
     });
     await s.mark(m1, "absent");
     assertEquals(await s.creditBalance(), 30);
 
-    const c1 = await s.addSession("2026-12-05");
+    const c1 = await s.addSession("2015-12-05");
     await s.mark(c1, "present");
-    const c2 = await s.addSession("2026-12-12", s.classId2);
+    const c2 = await s.addSession("2015-12-12", s.classId2);
     await s.mark(c2, "present", s.studentId2);
-    await s.completeMonth("2026-12");
-    await s.completeMonth("2026-12", s.classId2);
+    await s.completeMonth("2015-12");
+    await s.completeMonth("2015-12", s.classId2);
     await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2026-12",
+      billing_month: "2015-12",
       now: s.now,
     });
 
-    const inv = await getInvoice(s.db, s.parentId, "2026-12");
+    const inv = await getInvoice(s.db, s.parentId, "2015-12");
     assertEquals(inv!.gross, 50);
     assertEquals(inv!.credit_applied, 30);
     assertEquals(inv!.net, 20);
@@ -164,39 +164,39 @@ Deno.test("multi-class parent: credit draws against the COMBINED gross", async (
 
 Deno.test("multi-class parent: force does NOT bypass the block; marking clears it", async () => {
   const s = await newScenario({
-    price: 30, secondClass: { price: 20 }, billing: monthEnded("2027-01"),
+    price: 30, secondClass: { price: 20 }, billing: monthEnded("2021-01"),
   });
   try {
-    const a = await s.addSession("2027-01-09");
+    const a = await s.addSession("2021-01-09");
     await s.mark(a, "present");
-    const b = await s.addSession("2027-01-16", s.classId2);
-    await s.completeMonth("2027-01");
-    await s.completeMonth("2027-01", s.classId2);
+    const b = await s.addSession("2021-01-16", s.classId2);
+    await s.completeMonth("2021-01");
+    await s.completeMonth("2021-01", s.classId2);
 
     const blocked = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2027-01",
+      billing_month: "2021-01",
       now: s.now,
     });
     assertEquals(blocked.status, "incomplete_attendance");
     assertEquals(blocked.invoices_created, 0);
-    assertEquals(await getInvoice(s.db, s.parentId, "2027-01"), null);
-    assertEquals(blocked.blocking![0].session_date, "2027-01-16");
+    assertEquals(await getInvoice(s.db, s.parentId, "2021-01"), null);
+    assertEquals(blocked.blocking![0].session_date, "2021-01-16");
 
     await s.mark(b, "present", s.studentId2);
     const ok = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2027-01",
+      billing_month: "2021-01",
       now: s.now,
     });
     assertEquals(ok.invoices_created, 1);
     assertEquals(ok.parents_deferred, 0);
 
-    const inv = await getInvoice(s.db, s.parentId, "2027-01");
+    const inv = await getInvoice(s.db, s.parentId, "2021-01");
     assertEquals(inv!.gross, 50);
     assertEquals(inv!.status, "outstanding");
   } finally {
@@ -205,15 +205,15 @@ Deno.test("multi-class parent: force does NOT bypass the block; marking clears i
 });
 
 Deno.test("deferral is reported even when NO class was tallied", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-02") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-02") });
   try {
-    await s.addSession("2027-02-06");
-    await s.completeMonth("2027-02");
+    await s.addSession("2021-02-06");
+    await s.completeMonth("2021-02");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2027-02",
+      billing_month: "2021-02",
       now: s.now,
     });
 

@@ -5,10 +5,10 @@ import { toRunRows } from "../runLog.ts";
 import type { InvoiceItem } from "../types.ts";
 import { getInvoice, monthEnded, newScenario, type Scenario } from "./helpers.ts";
 
-const MONTH = "2027-10";
-const SAT_1 = "2027-10-02";
-const SAT_2 = "2027-10-09";
-const SUN_1 = "2027-10-03";
+const MONTH = "2021-10";
+const SAT_1 = "2021-10-02";
+const SAT_2 = "2021-10-09";
+const SUN_1 = "2021-10-03";
 
 const run = (s: Scenario, extra: { force?: boolean; mode?: "auto" | "manual" } = {}) =>
   generateInvoices(s.db, { tenant_id: s.tenantId, mode: "manual", billing_month: MONTH, now: s.now, ...extra });
@@ -120,7 +120,7 @@ Deno.test("a lesson a package already paid for does not stop the month in a S$0 
     }).select("id").single().throwOnError();
     await s.db.from("parent_packages").insert({
       tenant_id: s.tenantId, parent_id: s.parentId, product_id: prod!.id, status: "active",
-      confirmed_at: "2027-10-01T04:00:00Z", start_date: "2027-10-01",
+      confirmed_at: "2021-10-01T04:00:00Z", start_date: "2021-10-01",
     }).throwOnError();
     const session = await s.addSession(SAT_1);
     await s.mark(session, "present");
@@ -146,7 +146,7 @@ Deno.test("a paid trial stops the month only when it falls back to a S$0 class p
 
     assertEquals((await run(s)).status, "class_without_price");
 
-    await s.setTrialRate(s.categoryId, 12, "2027-01-01");
+    await s.setTrialRate(s.categoryId, 12, "2021-01-01");
     const res = await run(s);
     assertEquals(res.sealed, true);
     assertEquals((await getInvoice(s.db, s.parentId, MONTH))!.gross, 12);

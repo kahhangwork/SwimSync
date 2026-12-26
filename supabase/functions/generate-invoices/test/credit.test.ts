@@ -187,6 +187,8 @@ Deno.test("a child moved to another business is still invoiced there for lessons
   let dest: Awaited<ReturnType<typeof newScenario>> | undefined;
   try {
     dest = await newScenario({ billing: monthEnded("2026-06") });
+    await s.db.from("parent_students").update({ created_at: "2026-05-01T00:00:00+08:00" })
+      .eq("parent_id", s.parentId).eq("student_id", s.studentId).throwOnError();
     const may = await s.addSession("2026-05-02"); await s.mark(may, "present");
     await s.completeMonth("2026-05");
     await generateInvoices(s.db, {

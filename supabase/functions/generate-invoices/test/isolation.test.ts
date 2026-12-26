@@ -128,11 +128,11 @@ Deno.test("credit earned in one tenant is NOT spendable in another", async () =>
 });
 
 Deno.test("a parent with children in TWO tenants gets TWO invoices that month", async () => {
-  const a = await newScenario({ price: 30, billing: monthEnded("2026-12") });
-  const b = await newScenario({ price: 45, billing: monthEnded("2026-12") });
+  const a = await newScenario({ price: 30, billing: monthEnded("2015-12") });
+  const b = await newScenario({ price: 45, billing: monthEnded("2015-12") });
   try {
-    const s1 = await a.addSession("2026-12-05"); await a.mark(s1, "present");
-    await a.completeMonth("2026-12");
+    const s1 = await a.addSession("2015-12-05"); await a.mark(s1, "present");
+    await a.completeMonth("2015-12");
 
     await b.db.from("parent_tenants")
       .insert({ parent_id: a.parentId, tenant_id: b.tenantId }).throwOnError();
@@ -143,22 +143,22 @@ Deno.test("a parent with children in TWO tenants gets TWO invoices that month", 
       .insert({ parent_id: a.parentId, student_id: stu.data!.id }).throwOnError();
     await b.db.from("student_class_enrolments")
       .insert({ student_id: stu.data!.id, class_id: b.classId, is_active: true,
-                enrolled_at: "2026-12-01" }).throwOnError();
-    const s2 = await b.addSession("2026-12-06");
+                enrolled_at: "2015-12-01" }).throwOnError();
+    const s2 = await b.addSession("2015-12-06");
     await b.mark(s2, "present", stu.data!.id);
     await b.mark(s2, "cancelled_rain");
-    await b.completeMonth("2026-12");
+    await b.completeMonth("2015-12");
 
     await generateInvoices(a.db, {
-      tenant_id: a.tenantId, mode: "manual", force: true, billing_month: "2026-12", now: a.now });
+      tenant_id: a.tenantId, mode: "manual", force: true, billing_month: "2015-12", now: a.now });
     await generateInvoices(b.db, {
-      tenant_id: b.tenantId, mode: "manual", force: true, billing_month: "2026-12", now: b.now });
+      tenant_id: b.tenantId, mode: "manual", force: true, billing_month: "2015-12", now: b.now });
 
     const { data: invs } = await a.db
       .from("invoices")
       .select("tenant_id, gross_amount")
       .eq("parent_id", a.parentId)
-      .eq("billing_month", "2026-12");
+      .eq("billing_month", "2015-12");
 
     assertEquals(invs!.length, 2, "one invoice per business, not one in total");
     const byTenant = Object.fromEntries(
@@ -173,15 +173,15 @@ Deno.test("a parent with children in TWO tenants gets TWO invoices that month", 
 });
 
 Deno.test("credit note references are numbered PER TENANT, both from 0001", async () => {
-  const a = await newScenario({ price: 30, billing: monthEnded("2027-02") });
-  const b = await newScenario({ price: 30, billing: monthEnded("2027-02") });
+  const a = await newScenario({ price: 30, billing: monthEnded("2021-02") });
+  const b = await newScenario({ price: 30, billing: monthEnded("2021-02") });
   try {
     for (const s of [a, b]) {
-      const sess = await s.addSession("2027-02-06");
+      const sess = await s.addSession("2021-02-06");
       await s.mark(sess, "present");
-      await s.completeMonth("2027-02");
+      await s.completeMonth("2021-02");
       await generateInvoices(s.db, {
-        tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2027-02", now: s.now });
+        tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2021-02", now: s.now });
       await s.mark(sess, "absent");
     }
 

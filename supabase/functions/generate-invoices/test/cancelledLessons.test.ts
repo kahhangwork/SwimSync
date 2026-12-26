@@ -8,9 +8,9 @@ import {
   type Scenario,
 } from "./helpers.ts";
 
-const MONTH = "2029-02";
-const SATS = ["2029-02-03", "2029-02-10", "2029-02-17"] as const;
-const CANCELLED = "2029-02-24";
+const MONTH = "2018-02";
+const SATS = ["2018-02-03", "2018-02-10", "2018-02-17"] as const;
+const CANCELLED = "2018-02-24";
 
 async function cancelSession(
   s: Scenario,

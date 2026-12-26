@@ -167,7 +167,7 @@ FROM (VALUES (10, 'the owner is told what a leaving family owes', ' of 40.00 '),
   (17, 'an assistant is told that they owe, not how much', ' '), (18, 'and so is Front desk', ' ')) v(n, who, amount);
 
 SELECT pg_temp.as_user(18);
-SELECT throws_ok('SELECT * FROM lesson_family_reviews(pg_temp.sid(1))','42501',NULL,
+SELECT throws_ok('SELECT * FROM lesson_family_reviews(pg_temp.sid(1))','42501','Financial access required.',
   'Front desk cannot read the finance review list');
 SELECT is(pg_get_function_result('public.lesson_family_reviews(uuid)'::regprocedure),
  'TABLE(student_id uuid, student_name text, lesson_session_id uuid, lesson_day date, parent_id uuid, parent_name text)',

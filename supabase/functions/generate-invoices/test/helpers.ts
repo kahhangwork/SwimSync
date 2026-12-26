@@ -912,7 +912,7 @@ export function withBadLineItem(db: SupabaseClient): SupabaseClient {
         return target.rpc(fn, {
           ...args,
           p_items: items.map((i, n) =>
-            n === items.length - 1 ? { ...i, student_id: "00000000-0000-4000-8000-000000000000" } : i
+            n === items.length - 1 ? { ...i, class_title: null } : i
           ),
         });
       };

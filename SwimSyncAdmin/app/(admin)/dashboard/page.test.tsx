@@ -79,10 +79,10 @@ const READY = {
 };
 
 beforeEach(() => {
-  h.enabled.mockReset().mockResolvedValue(false);
-  h.gaps.mockReset().mockResolvedValue([]);
-  h.holidays.mockReset().mockResolvedValue(null);
-  h.confirm.mockReset().mockResolvedValue(undefined);
+  h.enabled = vi.fn().mockResolvedValue(false);
+  h.gaps = vi.fn().mockResolvedValue([]);
+  h.holidays = vi.fn().mockResolvedValue(null);
+  h.confirm = vi.fn().mockResolvedValue(undefined);
   signIn({ billing: "view", pricing: "view", packages: "view" });
   h.calendar = vi.fn().mockResolvedValue(day([]));
   h.claims.current = { count: 0, error: null };

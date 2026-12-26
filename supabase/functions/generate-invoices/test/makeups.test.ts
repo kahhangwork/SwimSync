@@ -47,25 +47,25 @@ async function addGuestKid(s: Scenario, classId: string): Promise<string> {
 
 
 Deno.test("TRIPWIRE (⚠ RISK 1): with NO make-up bookings the invoice is byte-identical to the pre-makeup engine", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2029-01") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2018-01") });
   try {
-    const a = await s.addSession("2029-01-06");
+    const a = await s.addSession("2018-01-06");
     await s.mark(a, "present");
-    const b = await s.addSession("2029-01-13");
+    const b = await s.addSession("2018-01-13");
     await s.mark(b, "present");
-    await s.completeMonth("2029-01");
+    await s.completeMonth("2018-01");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2029-01",
+      billing_month: "2018-01",
       now: s.now,
     });
     assertEquals(res.invoices_created, 1);
     assertEquals(res.sealed, true);
 
-    const inv = await getInvoice(s.db, s.parentId, "2029-01");
+    const inv = await getInvoice(s.db, s.parentId, "2018-01");
     assertEquals(inv!.gross, 60, "2 lessons × the class's own $30 — nothing repriced");
     assertEquals(inv!.package_applied, 0);
     assertEquals(inv!.credit_applied, 0);
@@ -94,16 +94,16 @@ Deno.test("TRIPWIRE (⚠ RISK 1): with NO make-up bookings the invoice is byte-i
 
 
 Deno.test("an unmarked make-up blocks the month, exactly like a trial", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-02") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-02") });
   try {
-    const sess = await s.addSession("2029-02-03");
+    const sess = await s.addSession("2018-02-03");
     await s.mark(sess, "present");
     const kid = await s.addUnclaimedStudent({ name: "Mk Block", enrolment: "none" });
-    await s.bookMakeup(kid, "2029-02-03", { homeClassId: s.classId });
-    await s.completeMonth("2029-02");
+    await s.bookMakeup(kid, "2018-02-03", { homeClassId: s.classId });
+    await s.completeMonth("2018-02");
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-02", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-02", now: s.now,
     });
 
     assertEquals(res.sealed, false, "an unmarked make-up holds the month open");
@@ -114,20 +114,20 @@ Deno.test("an unmarked make-up blocks the month, exactly like a trial", async ()
 });
 
 Deno.test("a CANCELLED make-up expects nobody — the month seals normally", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-03") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-03") });
   try {
-    const sess = await s.addSession("2029-03-03");
+    const sess = await s.addSession("2018-03-03");
     await s.mark(sess, "present");
     const kid = await s.addUnclaimedStudent({ name: "Mk Cancelled", enrolment: "none" });
-    const booking = await s.bookMakeup(kid, "2029-03-03", { homeClassId: s.classId });
+    const booking = await s.bookMakeup(kid, "2018-03-03", { homeClassId: s.classId });
     await s.db
       .from("makeup_bookings")
       .update({ cancelled_at: new Date(0).toISOString(), cancelled_by: s.coachProfileId })
       .eq("id", booking).throwOnError();
-    await s.completeMonth("2029-03");
+    await s.completeMonth("2018-03");
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-03", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-03", now: s.now,
     });
 
     assertEquals(res.sealed, true, "a cancelled booking does not hold the month open");
@@ -137,16 +137,16 @@ Deno.test("a CANCELLED make-up expects nobody — the month seals normally", asy
 });
 
 Deno.test("a make-up on a date with NO session still blocks (the datesToCheck union)", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-04") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-04") });
   try {
-    const sess = await s.addSession("2029-04-07");
+    const sess = await s.addSession("2018-04-07");
     await s.mark(sess, "present");
     const kid = await s.addUnclaimedStudent({ name: "Mk NoSession", enrolment: "none" });
-    await s.bookMakeup(kid, "2029-04-08", { homeClassId: s.classId });
-    await s.completeMonth("2029-04");
+    await s.bookMakeup(kid, "2018-04-08", { homeClassId: s.classId });
+    await s.completeMonth("2018-04");
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-04", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-04", now: s.now,
     });
 
     assertEquals(res.sealed, false, "a booking on a session-less date must still block");
@@ -158,23 +158,23 @@ Deno.test("a make-up on a date with NO session still blocks (the datesToCheck un
 
 
 Deno.test("an ad-hoc guest bills at their HOME class's rate, and the line says (make-up)", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-05") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-05") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    const sess = await s.addSession("2029-05-05");
+    const sess = await s.addSession("2018-05-05");
     await s.mark(sess, "present");
     await s.mark(sess, "present", kid);
-    await s.bookMakeup(kid, "2029-05-05", { homeClassId: home });
-    await s.completeMonth("2029-05");
-    await s.completeMonth("2029-05", home);
+    await s.bookMakeup(kid, "2018-05-05", { homeClassId: home });
+    await s.completeMonth("2018-05");
+    await s.completeMonth("2018-05", home);
 
     await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-05", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-05", now: s.now,
     });
 
-    const inv = await getInvoice(s.db, s.parentId, "2029-05");
+    const inv = await getInvoice(s.db, s.parentId, "2018-05");
     assertEquals(inv!.gross, 75, "40 (member) + 35 (guest at the HOME rate, not 40)");
 
     const { data: items } = await s.db
@@ -198,25 +198,25 @@ Deno.test("an ad-hoc guest bills at their HOME class's rate, and the line says (
 });
 
 Deno.test("the home rate is EFFECTIVE-DATED: a raise after the make-up date does not touch it", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    await s.setRate({ from: "2029-06-20", price: 99, classId: home });
+    await s.setRate({ from: "2018-06-20", price: 99, classId: home });
 
-    const sess = await s.addSession("2029-06-02");
+    const sess = await s.addSession("2018-06-02");
     await s.mark(sess, "present");
     await s.mark(sess, "present", kid);
-    await s.bookMakeup(kid, "2029-06-02", { homeClassId: home });
-    await s.completeMonth("2029-06");
-    await s.completeMonth("2029-06", home);
+    await s.bookMakeup(kid, "2018-06-02", { homeClassId: home });
+    await s.completeMonth("2018-06");
+    await s.completeMonth("2018-06", home);
 
     await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-06", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-06", now: s.now,
     });
 
-    const inv = await getInvoice(s.db, s.parentId, "2029-06");
+    const inv = await getInvoice(s.db, s.parentId, "2018-06");
     assertEquals(inv!.gross, 75, "the rate in force ON THE LESSON'S DATE — 35, not 99");
   } finally {
     await s.teardown();
@@ -224,24 +224,24 @@ Deno.test("the home rate is EFFECTIVE-DATED: a raise after the make-up date does
 });
 
 Deno.test("a guest who does not turn up bills NOTHING, and the month closes", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-08") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-08") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    const sess = await s.addSession("2029-08-04");
+    const sess = await s.addSession("2018-08-04");
     await s.mark(sess, "present");
     await s.mark(sess, "absent", kid);
-    await s.bookMakeup(kid, "2029-08-04", { homeClassId: home });
-    await s.completeMonth("2029-08");
-    await s.completeMonth("2029-08", home);
+    await s.bookMakeup(kid, "2018-08-04", { homeClassId: home });
+    await s.completeMonth("2018-08");
+    await s.completeMonth("2018-08", home);
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-08", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-08", now: s.now,
     });
 
     assertEquals(res.sealed, true, "a marked no-show satisfies the gate");
-    const inv = await getInvoice(s.db, s.parentId, "2029-08");
+    const inv = await getInvoice(s.db, s.parentId, "2018-08");
     assertEquals(inv!.gross, 40, "only the member's lesson — an absent guest is $0");
   } finally {
     await s.teardown();
@@ -249,34 +249,34 @@ Deno.test("a guest who does not turn up bills NOTHING, and the month closes", as
 });
 
 Deno.test("unenrolled after booking + home class DEACTIVATED: still bills at the snapshot home rate", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-09") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-09") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    const sess = await s.addSession("2029-09-01");
+    const sess = await s.addSession("2018-09-01");
     await s.mark(sess, "present");
     await s.mark(sess, "present", kid);
-    await s.bookMakeup(kid, "2029-09-01", { homeClassId: home });
-    await s.completeMonth("2029-09");
-    await s.completeMonth("2029-09", home);
+    await s.bookMakeup(kid, "2018-09-01", { homeClassId: home });
+    await s.completeMonth("2018-09");
+    await s.completeMonth("2018-09", home);
 
     await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: "2029-09-30T12:00:00+08:00" })
+      .update({ is_active: false, unenrolled_at: "2018-09-30T12:00:00+08:00" })
       .eq("student_id", kid).throwOnError();
     const { error: retireErr } = await s.db
       .from("classes")
-      .update({ is_active: false, deactivated_at: "2029-09-30T12:00:00+08:00" })
+      .update({ is_active: false, deactivated_at: "2018-09-30T12:00:00+08:00" })
       .eq("id", home);
     assertEquals(retireErr, null, "fixture: the home class is really retired");
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-09", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-09", now: s.now,
     });
 
     assertEquals(res.sealed, true, "the run survives a deactivated home class");
-    const inv = await getInvoice(s.db, s.parentId, "2029-09");
+    const inv = await getInvoice(s.db, s.parentId, "2018-09");
     assertEquals(inv!.gross, 75, "40 (member) + 35 (guest, snapshot home rate)");
   } finally {
     await s.teardown();
@@ -284,7 +284,7 @@ Deno.test("unenrolled after booking + home class DEACTIVATED: still bills at the
 });
 
 Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gates", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-10") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-10") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
@@ -293,7 +293,7 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
       .from("lesson_sessions")
       .insert({
         class_id: s.classId,
-        session_date: "2029-10-03",
+        session_date: "2018-10-03",
         status: "completed",
         off_schedule_reason: "holiday shift",
       })
@@ -303,16 +303,16 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
 
     await s.mark(extra.id as string, "present");
     await s.mark(extra.id as string, "present", kid);
-    await s.bookMakeup(kid, "2029-10-03", { homeClassId: home });
-    await s.completeMonth("2029-10");
-    await s.completeMonth("2029-10", home);
+    await s.bookMakeup(kid, "2018-10-03", { homeClassId: home });
+    await s.completeMonth("2018-10");
+    await s.completeMonth("2018-10", home);
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-10", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-10", now: s.now,
     });
 
     assertEquals(res.sealed, true);
-    const inv = await getInvoice(s.db, s.parentId, "2029-10");
+    const inv = await getInvoice(s.db, s.parentId, "2018-10");
     assertEquals(inv!.gross, 75, "40 (member, extra lesson) + 35 (guest at home rate)");
   } finally {
     await s.teardown();
@@ -320,19 +320,19 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
 });
 
 Deno.test("a child ENROLLED in the host class prices as a member despite a stray booking", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-12") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-12") });
   try {
     const home = await addHomeClass(s, { price: 35 });
-    const sess = await s.addSession("2029-12-01");
+    const sess = await s.addSession("2018-12-01");
     await s.mark(sess, "present");
-    await s.bookMakeup(s.studentId, "2029-12-01", { homeClassId: home });
-    await s.completeMonth("2029-12");
+    await s.bookMakeup(s.studentId, "2018-12-01", { homeClassId: home });
+    await s.completeMonth("2018-12");
 
     await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", billing_month: "2029-12", now: s.now,
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2018-12", now: s.now,
     });
 
-    const inv = await getInvoice(s.db, s.parentId, "2029-12");
+    const inv = await getInvoice(s.db, s.parentId, "2018-12");
     assertEquals(inv!.gross, 40, "the HOST rate — enrolment wins over the booking");
 
     const { data: items } = await s.db

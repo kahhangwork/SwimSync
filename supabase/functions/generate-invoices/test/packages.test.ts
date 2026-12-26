@@ -113,23 +113,23 @@ async function pkgRemaining(s: Scenario, pkgId: string): Promise<number> {
 
 
 Deno.test("TRIPWIRE (⚠ RISK 1): a parent with NO package gets exactly the pre-package invoice", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-01") });
   try {
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
-    const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
-    await s.completeMonth("2027-01");
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2021-01-09"); await s.mark(b, "present");
+    await s.completeMonth("2021-01");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2027-01",
+      billing_month: "2021-01",
       now: s.now,
     });
     assertEquals(res.invoices_created, 1);
     assertEquals(res.created![0].package, 0);
 
-    const inv = await getInvoice(s.db, s.parentId, "2027-01");
+    const inv = await getInvoice(s.db, s.parentId, "2021-01");
     assertEquals(inv!.gross, 60);
     assertEquals(inv!.package_applied, 0);
     assertEquals(inv!.credit_applied, 0);
@@ -158,20 +158,20 @@ const run = (s: Scenario, month: string) =>
   });
 
 Deno.test("a drawn lesson costs the PACKAGE rate, not the class's walk-in price; fully drawn ⇒ no invoice", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2026-12-01T04:00:00Z");
+    const pkgId = await buyPackage(s, productId, "2020-12-01T04:00:00Z");
 
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
-    const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2021-01-09"); await s.mark(b, "present");
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`, `${b}:40`].sort(), "2 × $40 locked — NOT 2 × $50");
     assertEquals(await pkgRemaining(s, pkgId), 320);
-    await s.completeMonth("2027-01");
+    await s.completeMonth("2021-01");
 
-    const res = await run(s, "2027-01");
+    const res = await run(s, "2021-01");
     assertEquals(res.invoices_created, 0);
-    assertEquals(await getInvoice(s.db, s.parentId, "2027-01"), null, "nothing left to bill");
+    assertEquals(await getInvoice(s.db, s.parentId, "2021-01"), null, "nothing left to bill");
     assertEquals(await pkgRemaining(s, pkgId), 320, "the engine never draws again");
 
     const chk = await checkInvariants(s.db, s.parentId);
@@ -182,20 +182,20 @@ Deno.test("a drawn lesson costs the PACKAGE rate, not the class's walk-in price;
 });
 
 Deno.test("exhaustion cuts over CHRONOLOGICALLY: earliest lessons draw, the rest bill at class rate", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const productId = await addProduct(s, { lessons: 1, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2026-12-01T04:00:00Z");
+    const pkgId = await buyPackage(s, productId, "2020-12-01T04:00:00Z");
 
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
-    const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
-    await s.completeMonth("2027-01");
-    await run(s, "2027-01");
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2021-01-09"); await s.mark(b, "present");
+    await s.completeMonth("2021-01");
+    await run(s, "2021-01");
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`]);
     assertEquals(await pkgRemaining(s, pkgId), 0);
-    const inv = await getInvoice(s.db, s.parentId, "2027-01");
-    assertEquals(await invoiceLines(s, inv!.id), ["2027-01-09:50"]);
+    const inv = await getInvoice(s.db, s.parentId, "2021-01");
+    assertEquals(await invoiceLines(s, inv!.id), ["2021-01-09:50"]);
     assertEquals(inv!.package_applied, 0);
     assertEquals(inv!.net, 50);
   } finally {
@@ -204,18 +204,18 @@ Deno.test("exhaustion cuts over CHRONOLOGICALLY: earliest lessons draw, the rest
 });
 
 Deno.test("two packages: the one expiring FIRST draws first, whatever the purchase order", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const late = await buyPackage(
       s, await addProduct(s, { lessons: 1, rate: 40, months: 24 }),
-      "2026-12-01T04:00:00Z"
+      "2020-12-01T04:00:00Z"
     );
     const soon = await buyPackage(
       s, await addProduct(s, { lessons: 1, rate: 40, months: 12 }),
-      "2026-12-02T04:00:00Z"
+      "2020-12-02T04:00:00Z"
     );
 
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
 
     assertEquals(await pkgRemaining(s, soon), 0);
     assertEquals(await pkgRemaining(s, late), 40);
@@ -225,40 +225,40 @@ Deno.test("two packages: the one expiring FIRST draws first, whatever the purcha
 });
 
 Deno.test("expiry boundary: a lesson ON expires_on draws; one after it bills ad-hoc despite remaining value", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-07") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-07") });
   try {
     const productId = await addProduct(s, { lessons: 2, rate: 40, months: 12 });
-    const pkgId = await buyPackage(s, productId, "2026-07-10T04:00:00Z", "2026-07-11");
+    const pkgId = await buyPackage(s, productId, "2020-07-10T04:00:00Z", "2020-07-11");
 
-    const a = await s.addSession("2027-07-10"); await s.mark(a, "present");
-    const b = await s.addSession("2027-07-17"); await s.mark(b, "present");
-    await s.completeMonth("2027-07");
-    await run(s, "2027-07");
+    const a = await s.addSession("2021-07-10"); await s.mark(a, "present");
+    const b = await s.addSession("2021-07-17"); await s.mark(b, "present");
+    await s.completeMonth("2021-07");
+    await run(s, "2021-07");
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`], "only the on-expiry lesson drew");
     assertEquals(await pkgRemaining(s, pkgId), 40);
-    const inv = await getInvoice(s.db, s.parentId, "2027-07");
-    assertEquals(await invoiceLines(s, inv!.id), ["2027-07-17:50"]);
+    const inv = await getInvoice(s.db, s.parentId, "2021-07");
+    assertEquals(await invoiceLines(s, inv!.id), ["2021-07-17:50"]);
   } finally {
     await s.teardown();
   }
 });
 
 Deno.test("coverage starts at confirmation: a lesson BEFORE the purchase bills ad-hoc", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-03") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-03") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2027-03-14T20:00:00Z");
+    const pkgId = await buyPackage(s, productId, "2021-03-14T20:00:00Z");
 
-    const a = await s.addSession("2027-03-06"); await s.mark(a, "present");
-    const b = await s.addSession("2027-03-20"); await s.mark(b, "present");
-    await s.completeMonth("2027-03");
-    await run(s, "2027-03");
+    const a = await s.addSession("2021-03-06"); await s.mark(a, "present");
+    const b = await s.addSession("2021-03-20"); await s.mark(b, "present");
+    await s.completeMonth("2021-03");
+    await run(s, "2021-03");
 
     assertEquals(await liveDraws(s, pkgId), [`${b}:40`]);
     assertEquals(await pkgRemaining(s, pkgId), 360);
-    const inv = await getInvoice(s.db, s.parentId, "2027-03");
-    assertEquals(await invoiceLines(s, inv!.id), ["2027-03-06:50"]);
+    const inv = await getInvoice(s.db, s.parentId, "2021-03");
+    assertEquals(await invoiceLines(s, inv!.id), ["2021-03-06:50"]);
   } finally {
     await s.teardown();
   }
@@ -268,49 +268,49 @@ Deno.test("category scope: only classes IN the category draw; others bill ad-hoc
   const s = await newScenario({
     price: 30,
     secondClass: { price: 30 },
-    billing: monthEnded("2027-01"),
+    billing: monthEnded("2021-01"),
   });
   try {
     const groupCat = await addCategory(s, "Group");
     await setClassCategory(s, s.classId, groupCat);
 
     const productId = await addProduct(s, { lessons: 10, rate: 25, categoryId: groupCat });
-    const pkgId = await buyPackage(s, productId, "2026-12-01T04:00:00Z");
+    const pkgId = await buyPackage(s, productId, "2020-12-01T04:00:00Z");
 
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
-    const b = await s.addSession("2027-01-03", s.classId2);
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2021-01-03", s.classId2);
     await s.mark(b, "present", s.studentId2);
-    await s.completeMonth("2027-01");
-    await s.completeMonth("2027-01", s.classId2);
-    await run(s, "2027-01");
+    await s.completeMonth("2021-01");
+    await s.completeMonth("2021-01", s.classId2);
+    await run(s, "2021-01");
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:25`]);
     assertEquals(await pkgRemaining(s, pkgId), 225);
-    const inv = await getInvoice(s.db, s.parentId, "2027-01");
-    assertEquals(await invoiceLines(s, inv!.id), ["2027-01-03:30"]);
+    const inv = await getInvoice(s.db, s.parentId, "2021-01");
+    assertEquals(await invoiceLines(s, inv!.id), ["2021-01-03:30"]);
   } finally {
     await s.teardown();
   }
 });
 
 Deno.test("precedence: the package pays its lessons at marking; credit notes cover the CASH remainder", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-06") });
   try {
-    const m1 = await s.addSession("2027-05-01"); await s.mark(m1, "present");
-    await s.completeMonth("2027-05");
-    await run(s, "2027-05");
+    const m1 = await s.addSession("2021-05-01"); await s.mark(m1, "present");
+    await s.completeMonth("2021-05");
+    await run(s, "2021-05");
     await s.mark(m1, "absent");
     assertEquals(await s.tenantCreditBalance(), 30);
 
     const productId = await addProduct(s, { lessons: 1, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2027-06-01T04:00:00Z");
-    const a = await s.addSession("2027-06-05"); await s.mark(a, "present");
-    const b = await s.addSession("2027-06-12"); await s.mark(b, "present");
-    await s.completeMonth("2027-06");
-    await run(s, "2027-06");
+    const pkgId = await buyPackage(s, productId, "2021-06-01T04:00:00Z");
+    const a = await s.addSession("2021-06-05"); await s.mark(a, "present");
+    const b = await s.addSession("2021-06-12"); await s.mark(b, "present");
+    await s.completeMonth("2021-06");
+    await run(s, "2021-06");
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`], "the package pays ITS lesson");
-    const inv = await getInvoice(s.db, s.parentId, "2027-06");
+    const inv = await getInvoice(s.db, s.parentId, "2021-06");
     assertEquals(inv!.gross, 30);
     assertEquals(inv!.package_applied, 0);
     assertEquals(inv!.credit_applied, 30);
@@ -326,13 +326,13 @@ Deno.test("precedence: the package pays its lessons at marking; credit notes cov
 });
 
 Deno.test("package_live_balances() reports the STORED balance — the draw already moved it", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2026-12-01T04:00:00Z");
+    const pkgId = await buyPackage(s, productId, "2020-12-01T04:00:00Z");
 
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
-    const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
+    const a = await s.addSession("2021-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2021-01-09"); await s.mark(b, "present");
 
     const { data: liveRows, error: rpcErr } = await s.db.rpc("package_live_balances");
     if (rpcErr) throw new Error(`rpc: ${rpcErr.message}`);
@@ -350,20 +350,20 @@ Deno.test("package_live_balances() reports the STORED balance — the draw alrea
 
 
 Deno.test("start_date AFTER confirmation: a lesson between confirm and start is NOT funded", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-03") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-03") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2027-03-01T04:00:00Z", "2027-03-15");
+    const pkgId = await buyPackage(s, productId, "2021-03-01T04:00:00Z", "2021-03-15");
 
-    const gap = await s.addSession("2027-03-13"); await s.mark(gap, "present");
-    const inWin = await s.addSession("2027-03-20"); await s.mark(inWin, "present");
-    await s.completeMonth("2027-03");
-    await run(s, "2027-03");
+    const gap = await s.addSession("2021-03-13"); await s.mark(gap, "present");
+    const inWin = await s.addSession("2021-03-20"); await s.mark(inWin, "present");
+    await s.completeMonth("2021-03");
+    await run(s, "2021-03");
 
     assertEquals(await liveDraws(s, pkgId), [`${inWin}:40`]);
     assertEquals(await pkgRemaining(s, pkgId), 360);
-    const inv = await getInvoice(s.db, s.parentId, "2027-03");
-    assertEquals(await invoiceLines(s, inv!.id), ["2027-03-13:50"]);
+    const inv = await getInvoice(s.db, s.parentId, "2021-03");
+    assertEquals(await invoiceLines(s, inv!.id), ["2021-03-13:50"]);
   } finally {
     await s.teardown();
   }
@@ -371,23 +371,23 @@ Deno.test("start_date AFTER confirmation: a lesson between confirm and start is 
 
 
 Deno.test("a holiday extension funds a lesson in the tail that would otherwise bill ad-hoc", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 30, weeks: 2 });
-    const pkgId = await buyPackage(s, productId, "2027-01-01T04:00:00Z", "2027-01-02");
+    const pkgId = await buyPackage(s, productId, "2021-01-01T04:00:00Z", "2021-01-02");
 
-    const hol = await s.addSession("2027-01-09"); await s.mark(hol, "holiday");
+    const hol = await s.addSession("2021-01-09"); await s.mark(hol, "holiday");
     const { data: extd } = await s.db.from("parent_packages")
       .select("holiday_extension_days").eq("id", pkgId).single();
     assertEquals(extd!.holiday_extension_days, 7, "the holiday extended the package by 7 days");
 
-    const tail = await s.addSession("2027-01-23"); await s.mark(tail, "present");
+    const tail = await s.addSession("2021-01-23"); await s.mark(tail, "present");
     assertEquals(await liveDraws(s, pkgId), [`${tail}:30`], "the tail lesson was funded by the extension");
     assertEquals(await pkgRemaining(s, pkgId), 270);
 
-    await s.completeMonth("2027-01");
-    await run(s, "2027-01");
-    assertEquals(await getInvoice(s.db, s.parentId, "2027-01"), null, "nothing left to bill");
+    await s.completeMonth("2021-01");
+    await run(s, "2021-01");
+    assertEquals(await getInvoice(s.db, s.parentId, "2021-01"), null, "nothing left to bill");
   } finally {
     await s.teardown();
   }
@@ -395,19 +395,19 @@ Deno.test("a holiday extension funds a lesson in the tail that would otherwise b
 
 
 Deno.test("extending a package after a month is sealed changes no balance, and a re-run bills nothing", async () => {
-  const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
+  const s = await newScenario({ price: 50, billing: monthEnded("2021-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 30 });
-    const pkgId = await buyPackage(s, productId, "2027-01-01T04:00:00Z", "2027-01-01");
+    const pkgId = await buyPackage(s, productId, "2021-01-01T04:00:00Z", "2021-01-01");
 
-    const jan = await s.addSession("2027-01-09"); await s.mark(jan, "present");
-    await s.completeMonth("2027-01");
-    const res = await run(s, "2027-01");
+    const jan = await s.addSession("2021-01-09"); await s.mark(jan, "present");
+    await s.completeMonth("2021-01");
+    const res = await run(s, "2021-01");
     assertEquals(res.sealed, true);
     assertEquals(await pkgRemaining(s, pkgId), 270);
 
     const { data: sat16 } = await s.db.from("lesson_sessions")
-      .select("id").eq("class_id", s.classId).eq("session_date", "2027-01-16").single();
+      .select("id").eq("class_id", s.classId).eq("session_date", "2021-01-16").single();
     await s.mark(sat16!.id, "holiday");
     const { data: pkg } = await s.db
       .from("parent_packages")
@@ -417,9 +417,9 @@ Deno.test("extending a package after a month is sealed changes no balance, and a
     assertEquals(pkg!.holiday_extension_days, 7, "extended by 7 days");
     assertEquals(Number(pkg!.value_remaining), 270, "balance unchanged by the extension");
 
-    const res2 = await run(s, "2027-01");
+    const res2 = await run(s, "2021-01");
     assertEquals(res2.invoices_created ?? 0, 0);
-    assertEquals(await getInvoice(s.db, s.parentId, "2027-01"), null, "still nothing billed");
+    assertEquals(await getInvoice(s.db, s.parentId, "2021-01"), null, "still nothing billed");
     assertEquals(await liveDraws(s, pkgId), [`${jan}:30`], "no second draw");
   } finally {
     await s.teardown();

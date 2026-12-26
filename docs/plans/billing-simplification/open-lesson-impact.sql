@@ -90,5 +90,15 @@ SELECT d.tenant_id,i.parent_id,d.student_id,d.lesson_session_id,ii.session_date,
   JOIN invoice_items ii ON ii.lesson_session_id=d.lesson_session_id AND ii.student_id=d.student_id
   JOIN invoices i ON i.id=ii.invoice_id
  WHERE d.undone_at IS NOT NULL AND (d.reason IS DISTINCT FROM 'undone' OR ii.attendance_status IS DISTINCT FROM 'absent')
+UNION ALL
+SELECT d.tenant_id,pp.parent_id,d.student_id,d.lesson_session_id,ls.session_date,'funded',
+       'Stop and verify the protected package deduction and previous waiver'
+  FROM absence_decisions d
+  JOIN lesson_sessions ls ON ls.id=d.lesson_session_id
+  JOIN package_applications pa ON pa.lesson_session_id=d.lesson_session_id AND pa.student_id=d.student_id
+  JOIN parent_packages pp ON pp.id=pa.parent_package_id
+ WHERE d.undone_at IS NOT NULL AND pa.reversed_at IS NULL
+   AND NOT EXISTS (SELECT 1 FROM private.open_lesson_marks(d.tenant_id,ARRAY[d.student_id]) m
+                    WHERE m.mark=d.attendance_id AND NOT m.review_family)
  ORDER BY school,session_date,student_id,lesson_session_id;
 ROLLBACK;

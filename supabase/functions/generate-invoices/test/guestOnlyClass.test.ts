@@ -15,16 +15,16 @@ Deno.test("an unmarked guest in a class with no active enrolments BLOCKS the mon
   const s = await newScenario({
     price: 40,
     secondClass: { price: 50 },
-    billing: monthEnded("2029-06"),
+    billing: monthEnded("2018-06"),
   });
   try {
-    await emptyTheClass(s, "2029-05-20");
+    await emptyTheClass(s, "2018-05-20");
 
-    const sess2 = await s.addSession("2029-06-02", s.classId2!);
+    const sess2 = await s.addSession("2018-06-02", s.classId2!);
     await s.mark(sess2, "present", s.studentId2!);
-    await s.completeMonth("2029-06", s.classId2!, s.now);
+    await s.completeMonth("2018-06", s.classId2!, s.now);
 
-    await s.bookMakeup(s.studentId2!, "2029-06-09", {
+    await s.bookMakeup(s.studentId2!, "2018-06-09", {
       homeClassId: s.classId2!,
       classId: s.classId,
     });
@@ -32,7 +32,7 @@ Deno.test("an unmarked guest in a class with no active enrolments BLOCKS the mon
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
@@ -52,7 +52,7 @@ Deno.test("an unmarked guest in a class with no active enrolments BLOCKS the mon
     );
     assertEquals(
       blockedHere[0].session_date,
-      "2029-06-09",
+      "2018-06-09",
       "and it names the guest's own lesson date",
     );
   } finally {
@@ -61,10 +61,10 @@ Deno.test("an unmarked guest in a class with no active enrolments BLOCKS the mon
 });
 
 Deno.test("a guest-only class blocks even when it is the only class with anything in it", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    await emptyTheClass(s, "2029-05-20");
-    await s.bookMakeup(s.studentId, "2029-06-09", {
+    await emptyTheClass(s, "2018-05-20");
+    await s.bookMakeup(s.studentId, "2018-06-09", {
       homeClassId: s.classId,
       classId: s.classId,
     });
@@ -72,13 +72,13 @@ Deno.test("a guest-only class blocks even when it is the only class with anythin
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
     assertEquals(res.sealed, false, "an unmarked guest holds the month open");
     assertEquals(
-      (res.blocking ?? []).some((b) => b.session_date === "2029-06-09"),
+      (res.blocking ?? []).some((b) => b.session_date === "2018-06-09"),
       true,
       "and the date is reported, so the admin can act on it",
     );
@@ -91,19 +91,19 @@ Deno.test("a class with nothing at all — no enrolments, no sessions, no bookin
   const s = await newScenario({
     price: 40,
     secondClass: { price: 50 },
-    billing: monthEnded("2029-06"),
+    billing: monthEnded("2018-06"),
   });
   try {
-    await emptyTheClass(s, "2029-05-20");
+    await emptyTheClass(s, "2018-05-20");
 
-    const sess2 = await s.addSession("2029-06-02", s.classId2!);
+    const sess2 = await s.addSession("2018-06-02", s.classId2!);
     await s.mark(sess2, "present", s.studentId2!);
-    await s.completeMonth("2029-06", s.classId2!, s.now);
+    await s.completeMonth("2018-06", s.classId2!, s.now);
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
@@ -119,26 +119,26 @@ Deno.test("a class with nothing at all — no enrolments, no sessions, no bookin
 });
 
 Deno.test("a MARKED guest in a class with no active enrolments is billed", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    await emptyTheClass(s, "2029-05-20");
-    await s.bookMakeup(s.studentId, "2029-06-09", {
+    await emptyTheClass(s, "2018-05-20");
+    await s.bookMakeup(s.studentId, "2018-06-09", {
       homeClassId: s.classId,
       classId: s.classId,
     });
 
-    const sess = await s.addSession("2029-06-09");
+    const sess = await s.addSession("2018-06-09");
     await s.mark(sess, "present");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
     assertEquals(res.sealed, true, "nothing is owed a mark any more");
-    const inv = await getInvoice(s.db, s.parentId, "2029-06");
+    const inv = await getInvoice(s.db, s.parentId, "2018-06");
     assertEquals(
       inv!.gross,
       40,

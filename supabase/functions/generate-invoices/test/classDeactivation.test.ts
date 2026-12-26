@@ -17,14 +17,14 @@ async function retire(s: Scenario, on: string, classId?: string) {
 }
 
 Deno.test("inactive class with a live enrolment and NO sessions does not block the month", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    await retire(s, "2029-05-20");
+    await retire(s, "2018-05-20");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
@@ -40,23 +40,23 @@ Deno.test("inactive class with a live enrolment and NO sessions does not block t
 });
 
 Deno.test("a class retired at month end still bills the lessons it taught", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    const sess = await s.addSession("2029-06-02");
+    const sess = await s.addSession("2018-06-02");
     await s.mark(sess, "present");
-    await s.completeMonth("2029-06");
+    await s.completeMonth("2018-06");
 
-    await retire(s, "2029-06-30");
+    await retire(s, "2018-06-30");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
     assertEquals(res.sealed, true, "the month still seals");
-    const inv = await getInvoice(s.db, s.parentId, "2029-06");
+    const inv = await getInvoice(s.db, s.parentId, "2018-06");
     assertEquals(inv!.gross, 40, "the taught lesson bills — this is the underbill BACKLOG #6 filed");
   } finally {
     await s.teardown();
@@ -64,16 +64,16 @@ Deno.test("a class retired at month end still bills the lessons it taught", asyn
 });
 
 Deno.test("a lesson unmarked BEFORE deactivation still blocks the month", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    const sess = await s.addSession("2029-06-02");
+    const sess = await s.addSession("2018-06-02");
     await s.mark(sess, "present");
-    await retire(s, "2029-06-20");
+    await retire(s, "2018-06-20");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
@@ -89,23 +89,23 @@ Deno.test("a lesson unmarked BEFORE deactivation still blocks the month", async 
 });
 
 Deno.test("a lesson date after deactivation is not expected", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    for (const d of ["2029-06-02", "2029-06-09"]) {
+    for (const d of ["2018-06-02", "2018-06-09"]) {
       const sess = await s.addSession(d);
       await s.mark(sess, "present");
     }
-    await retire(s, "2029-06-12");
+    await retire(s, "2018-06-12");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
     assertEquals(res.sealed, true, "the weeks it was not running are not gaps");
-    const inv = await getInvoice(s.db, s.parentId, "2029-06");
+    const inv = await getInvoice(s.db, s.parentId, "2018-06");
     assertEquals(inv!.gross, 80, "two taught lessons, and only two");
   } finally {
     await s.teardown();
@@ -113,9 +113,9 @@ Deno.test("a lesson date after deactivation is not expected", async () => {
 });
 
 Deno.test("the legacy inactive-with-no-date shape cannot be created at all", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    const sess = await s.addSession("2029-06-02");
+    const sess = await s.addSession("2018-06-02");
     await s.mark(sess, "present");
 
     const { error } = await s.db
@@ -142,30 +142,30 @@ Deno.test("the legacy inactive-with-no-date shape cannot be created at all", asy
 });
 
 Deno.test("a class retired after its only child LEFT mid-month still bills the lesson they attended, and seals", async () => {
-  const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
+  const s = await newScenario({ price: 40, billing: monthEnded("2018-06") });
   try {
-    const sat1 = await s.addSession("2029-06-02");
+    const sat1 = await s.addSession("2018-06-02");
     await s.mark(sat1, "present");
-    const sat2 = await s.addSession("2029-06-09");
+    const sat2 = await s.addSession("2018-06-09");
     await s.mark(sat2, "absent");
 
     const { error } = await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: "2029-06-10T12:00:00+08:00" })
+      .update({ is_active: false, unenrolled_at: "2018-06-10T12:00:00+08:00" })
       .eq("student_id", s.studentId)
       .eq("class_id", s.classId);
     if (error) throw new Error(error.message);
-    await retire(s, "2029-06-12");
+    await retire(s, "2018-06-12");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2029-06",
+      billing_month: "2018-06",
       now: s.now,
     });
 
     assertEquals(res.sealed, true, "nothing is owed a mark, so the month seals");
-    const inv = await getInvoice(s.db, s.parentId, "2029-06");
+    const inv = await getInvoice(s.db, s.parentId, "2018-06");
     assertEquals(inv?.gross, 40, "the attended lesson bills; the absent one does not");
   } finally {
     await s.teardown();

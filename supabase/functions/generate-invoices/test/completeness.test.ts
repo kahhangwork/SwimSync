@@ -49,36 +49,36 @@ Deno.test("completeness gate: an unmarked lesson blocks BOTH auto and manual", a
 });
 
 Deno.test("unenrolling a child clears the block their unmarked lesson caused", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-11") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-11") });
   try {
-    const a = await s.addSession("2027-11-06"); await s.mark(a, "present");
-    const b = await s.addSession("2027-11-13");
+    const a = await s.addSession("2021-11-06"); await s.mark(a, "present");
+    const b = await s.addSession("2021-11-13");
     void b;
 
     const blocked = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2027-11",
+      billing_month: "2021-11",
       now: s.now,
     });
     assertEquals(blocked.status, "incomplete_attendance");
 
     await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: "2027-11-10T12:00:00+08:00" })
+      .update({ is_active: false, unenrolled_at: "2021-11-10T12:00:00+08:00" })
       .eq("student_id", s.studentId).throwOnError();
 
     const ok = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
       force: true,
-      billing_month: "2027-11",
+      billing_month: "2021-11",
       now: s.now,
     });
     assertEquals(ok.status, "complete — billing month sealed");
     assertEquals(ok.invoices_created, 1);
-    assertEquals((await getInvoice(s.db, s.parentId, "2027-11"))!.gross, 30);
+    assertEquals((await getInvoice(s.db, s.parentId, "2021-11"))!.gross, 30);
   } finally {
     await s.teardown();
   }

@@ -142,16 +142,16 @@ Deno.test("duration_ms: a scoped run stores its whole generation time; a cron ru
 
 
 Deno.test("RISK 1: an unclaimed-open run is WRITTEN and names the child", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-06") });
   try {
-    const d = "2027-06-05";
+    const d = "2021-06-05";
     const sess = await s.addSession(d);
     await s.mark(sess, "present");
     const walkIn = await s.addUnclaimedStudent({ name: "Walk In", enrolment: "trial", on: d });
     await s.mark(sess, "trial_paid", walkIn);
-    await s.completeMonth("2027-06");
+    await s.completeMonth("2021-06");
 
-    const opts = { tenant_id: s.tenantId, mode: "manual", billing_month: "2027-06", now: s.now };
+    const opts = { tenant_id: s.tenantId, mode: "manual", billing_month: "2021-06", now: s.now };
     const res = await generateInvoices(s.db, opts);
     const { recorded } = await recordRuns(s.db, toRunRows(res, opts, 321));
     assertEquals(recorded, 1, "the write must SUCCEED — a 0 here is RISK 1");
@@ -175,20 +175,20 @@ Deno.test("RISK 1: an unclaimed-open run is WRITTEN and names the child", async 
 });
 
 Deno.test("a failed log write never throws and leaves billing intact", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-07") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-07") });
   try {
-    const sess = await s.addSession("2027-07-03");
+    const sess = await s.addSession("2021-07-03");
     await s.mark(sess, "present");
-    await s.completeMonth("2027-07");
+    await s.completeMonth("2021-07");
 
-    const opts = { tenant_id: s.tenantId, mode: "manual", billing_month: "2027-07", now: s.now };
+    const opts = { tenant_id: s.tenantId, mode: "manual", billing_month: "2021-07", now: s.now };
     const res = await generateInvoices(s.db, opts);
     const bad = toRunRows(res, opts).map((r) => ({ ...r, billing_month: "bad" }));
     const { recorded } = await recordRuns(s.db, bad);
     assertEquals(recorded, 0);
 
     assertEquals(res.sealed, true);
-    const inv = await getInvoice(s.db, s.parentId, "2027-07");
+    const inv = await getInvoice(s.db, s.parentId, "2021-07");
     assertEquals(inv!.gross, 30, "the invoice stands");
   } finally {
     await s.teardown();
@@ -196,10 +196,10 @@ Deno.test("a failed log write never throws and leaves billing intact", async () 
 });
 
 Deno.test("RISK 5: a scenario's runs are gone with its tenant", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-08") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-08") });
   const tenantId = s.tenantId;
   try {
-    const opts = { tenant_id: tenantId, mode: "manual", billing_month: "2027-08", now: s.now };
+    const opts = { tenant_id: tenantId, mode: "manual", billing_month: "2021-08", now: s.now };
     const res = await generateInvoices(s.db, opts);
     assertEquals((await recordRuns(s.db, toRunRows(res, opts))).recorded, 1);
   } finally {

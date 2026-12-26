@@ -406,6 +406,13 @@ jobs:
           docker exec supabase_db_SwimSync psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "INSERT INTO private.billing_release VALUES (true)"
           BILLING_TEST_MODE=reviewed supabase/tests/http/missed_lesson_billing.sh
 
+      - name: Engine tests twice with reviewed lesson billing
+        env:
+          BILLING_TEST_MODE: reviewed
+        run: |
+          supabase/functions/generate-invoices/test.sh
+          supabase/functions/generate-invoices/test.sh
+
       - name: Stop Supabase stack
         if: always()
         run: supabase stop

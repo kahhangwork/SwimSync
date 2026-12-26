@@ -3,8 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import { generateInvoices } from "../core.ts";
 import { checkInvariants, getInvoice, monthEnded, newScenario, type Scenario } from "./helpers.ts";
 
-const MONTH = monthEnded("2027-01");
-const LESSONS = ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30"];
+const MONTH = monthEnded("2021-01");
+const LESSONS = ["2021-01-02", "2021-01-09", "2021-01-16", "2021-01-23", "2021-01-30"];
 
 async function billingAdmin(s: Scenario, onTeardown: (remove: () => Promise<void>) => void) {
   const email = `tag-owner-${s.tag}@test.local`;
@@ -40,7 +40,7 @@ async function billWith(tag: "monthly" | "package", packageLessons: number) {
         tenant_id: s.tenantId, name: `Tagged ${s.tag}`, lesson_count: packageLessons, rate_per_lesson: 25, validity_weeks: 26,
       }).select("id").single().throwOnError();
       await s.db.from("parent_packages").insert({
-        tenant_id: s.tenantId, parent_id: s.parentId, product_id: product.id, status: "active", confirmed_at: "2026-12-01T04:00:00Z",
+        tenant_id: s.tenantId, parent_id: s.parentId, product_id: product.id, status: "active", confirmed_at: "2020-12-01T04:00:00Z",
       }).throwOnError();
     }
     await admin.rpc("set_student_payment_tag", { p_student_id: s.studentId, p_tag: tag === "monthly" ? "package" : "monthly" }).throwOnError();

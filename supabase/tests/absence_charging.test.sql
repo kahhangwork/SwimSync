@@ -348,7 +348,7 @@ SAVEPOINT billed;
 INSERT INTO private.billing_release VALUES(true);
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e2');
 SELECT throws_ok($q$SELECT private.change_lesson_waiver('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'),pg_temp.id('cai'),'staff detail',NULL)$q$,
- '42501',NULL,'Packages alone cannot waive an invoice line');
+ '42501','removing this charge needs edit access to Billing','Packages alone cannot waive an invoice line');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.mark('nine', '2026-09-01', 'cai', 'absent');
 SELECT is(pg_temp.why('nine','2026-09-01','cai') || ' ' || pg_temp.credit(), 'charged_adhoc none/0', 'an invoiced lesson corrected to a chargeable miss retains its charge');
@@ -361,7 +361,7 @@ SELECT pg_temp.mark('nine','2026-09-01','cai','absent');
 SELECT pg_temp.mark('nine','2026-09-01','cai','present');
 SELECT is(pg_temp.credit(),'available:35.00:present:present/35.00','attendance corrections retain the single credit note');
 SELECT throws_ok($q$SELECT private.change_lesson_waiver('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'),pg_temp.id('cai'),'reverse',
-  (SELECT id FROM private.lesson_waivers WHERE student_id=pg_temp.id('cai')))$q$,'AB002',NULL,'cannot reverse a billed waiver');
+  (SELECT id FROM private.lesson_waivers WHERE student_id=pg_temp.id('cai')))$q$,'AB002','Only open lessons can have a waiver reversed.','cannot reverse a billed waiver');
 ROLLBACK TO billed;
 SELECT pg_temp.mark('nine', '2026-09-01', 'cai', 'absent');
 SELECT is(pg_temp.why('nine','2026-09-01','cai') || ' ' || pg_temp.credit(), 'charged_adhoc none/0', 'present corrected to a charged miss after invoicing gives no credit');
@@ -662,7 +662,7 @@ CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
          coalesce(reason, CASE WHEN paid IS NULL THEN 'individual' ELSE 'paid' END)), ',' ORDER BY lesson_date, student)
   FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
 SAVEPOINT allocation;
-SELECT set_config('swimsync.now','2026-12-31 10:00+08',true);
+SELECT set_config('swimsync.now', '2026-12-31 10:00+08', true);
 
 DELETE FROM student_class_enrolments WHERE student_id IN (SELECT v FROM ids WHERE k IN ('ava','ben','cai','dee'));
 SELECT pg_temp.sell(1,'P1',1,'2026-12-01');
@@ -689,8 +689,8 @@ CREATE FUNCTION pg_temp.post(VARIADIC days date[]) RETURNS uuid LANGUAGE sql AS 
     'class_title','nine','session_date',day,'amount',35,'attendance_status','present','price_class_id',pg_temp.id('nine')))
     FROM unnest(days) day))
 $$;
-SELECT set_config('swimsync.now','2027-01-01 01:00+08',true);
-SELECT throws_ok($q$SELECT pg_temp.post('2026-12-01','2026-12-15')$q$,'MK001',NULL,'the waived lesson cannot be added to the valid bill');
+SELECT set_config('swimsync.now', '2027-01-01 01:00+08', true);
+SELECT throws_ok($q$SELECT pg_temp.post('2026-12-01','2026-12-15')$q$,'MK001','a mark changed after this invoice was worked out','the waived lesson cannot be added to the valid bill');
 SELECT is((SELECT count(*)::int FROM invoices WHERE parent_id=pg_temp.id('P1')),0,'failed attempt did not post an invoice');
 SELECT lives_ok($q$SELECT pg_temp.post('2026-12-15')$q$,'retry posts only the outstanding lesson');
 SELECT is((SELECT gross_amount FROM invoices WHERE parent_id=pg_temp.id('P1')),35.00,'one S$35 invoice');
@@ -704,7 +704,7 @@ SELECT is((SELECT count(*)::int FROM package_applications WHERE parent_package_i
 ROLLBACK TO allocation;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT throws_ok($q$SELECT * FROM lesson_review_history('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('nine'))$q$,
- '42501',NULL,'review reasons stay unavailable before activation');
+ '42501','insufficient_privilege','review reasons stay unavailable before activation');
 ROLLBACK TO allocation;
 SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -825,7 +825,7 @@ SELECT pg_temp.notice('nine','2026-10-06','ava','2026-09-29 16:00+08');
 UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ava');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
 SELECT throws_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
- '42501',NULL,'a former parent cannot withdraw after a link change');
+ '42501','only this child''s parent or their school can take this back','a former parent cannot withdraw after a link change');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d3');
 SELECT lives_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
  'the current parent can withdraw a notice made by a former account at this school before class');
@@ -833,7 +833,7 @@ ROLLBACK TO enabled;
 SELECT pg_temp.notice('nine','2026-10-06','ava','2026-09-29 16:00+08');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT throws_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
- '42501',NULL,'staff cannot take a parent’s notice back on their behalf');
+ '42501','insufficient_privilege','staff cannot take a parent’s notice back on their behalf');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
 SELECT lives_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
  'the parent can still withdraw their app notice before class');
@@ -869,7 +869,7 @@ DELETE FROM private.mark_facts WHERE attendance_id IN (SELECT id FROM attendance
 UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ava');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d3');
 SELECT throws_ok($q$SELECT my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-01'))$q$,
- '42501',NULL,'a new parent cannot see a previous family’s individual funding without mark facts');
+ '42501','insufficient_privilege','a new parent cannot see a previous family’s individual funding without mark facts');
 ROLLBACK TO enabled;
 SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -882,7 +882,7 @@ DELETE FROM private.mark_facts WHERE attendance_id IN (SELECT id FROM attendance
 UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ava');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d3');
 SELECT throws_ok($q$SELECT my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-01'))$q$,
- '42501',NULL,'a new parent cannot see a previous family’s historical funding without mark facts');
+ '42501','insufficient_privilege','a new parent cannot see a previous family’s historical funding without mark facts');
 ROLLBACK TO enabled;
 
 SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
@@ -912,11 +912,11 @@ SELECT is((SELECT string_agg(coalesce(credit_id::text,price::text),',' ORDER BY 
 SELECT is(pg_temp.left(1),1,'estimates never spend a credit');
 SELECT throws_ok($q$SELECT * FROM family_lesson_estimates('d7000000-0000-0000-0000-0000000000a0',
  jsonb_build_array(jsonb_build_object('student',pg_temp.id('cai'),'class',pg_temp.id('nine'),'day','2026-10-06')))$q$,
- '42501',NULL,'no forecast for another family');
+ '42501','insufficient_privilege','no forecast for another family');
 SELECT throws_ok($q$SELECT * FROM missed_lesson_costs(pg_temp.id('ava'),array_fill(pg_temp.id('nine'),ARRAY[501]),
- array_fill('2026-10-06'::date,ARRAY[501]))$q$,'22023',NULL,'reject an oversized miss forecast');
+ array_fill('2026-10-06'::date,ARRAY[501]))$q$,'22023','Choose up to 500 distinct lessons.','reject an oversized miss forecast');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT is((SELECT count(*)::int FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')),0,'one usable shared credit still covers the family');
+SELECT is((SELECT count(*)::int FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')),0,'one usable shared credit covers both siblings');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT is((SELECT count(*)::int FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')),2,'last credit prompts follow-up for both siblings once per class type');
 SELECT lives_ok($q$SELECT confirm_individual_payment('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),pg_temp.id('nine'),
@@ -936,32 +936,32 @@ SELECT pg_temp.waive('ava','2026-09-01',false);
 SELECT is((SELECT reason FROM lesson_review_history('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'))),
  'shortened lesson','authorised reviewer can recover a waiver reason');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
-SELECT throws_ok($q$SELECT * FROM lesson_review_history('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'))$q$,'42501',NULL,'private reasons stay out of the parent account');
+SELECT throws_ok($q$SELECT * FROM lesson_review_history('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'))$q$,'42501','insufficient_privilege','private reasons stay out of the parent account');
 SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-01')),'waived','parent sees only the actual funding');
-SELECT throws_ok($q$SELECT * FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')$q$,'42501',NULL,'parents cannot see the follow-up list');
+SELECT throws_ok($q$SELECT * FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')$q$,'42501','insufficient_privilege','parents cannot see the follow-up list');
 ROLLBACK TO enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT set_config('swimsync.now','2026-12-31 23:59:59+08',true);
+SELECT set_config('swimsync.now', '2026-12-31 23:59:59+08', true);
 SELECT is(holiday_review_year('d7000000-0000-0000-0000-0000000000a0'),2026,'last second of the school year');
 SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000a0',2026);
 SELECT is(holiday_review_year('d7000000-0000-0000-0000-0000000000a0'),NULL,'year acknowledged');
-SELECT set_config('swimsync.now','2027-01-01 00:00+08',true);
+SELECT set_config('swimsync.now', '2027-01-01 00:00+08', true);
 SELECT is(holiday_review_year('d7000000-0000-0000-0000-0000000000a0'),2027,'new Singapore year requires fresh confirmation');
-SELECT throws_ok($q$SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000a0',2026)$q$,'22023',NULL,'stale year refused');
+SELECT throws_ok($q$SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000a0',2026)$q$,'22023','invalid_parameter_value','stale year refused');
 SELECT is((SELECT count(*)::int FROM tenant_public_holidays WHERE tenant_id='d7000000-0000-0000-0000-0000000000a0'),2,'confirmation leaves holidays alone');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.review_day('void') IS NOT NULL;
 SELECT throws_ok($q$SELECT pg_temp.review('correct',pg_temp.waive_request()||'{"status":"trial_free"}'::jsonb)$q$,
- 'TR003',NULL,'a holiday correction cannot turn an enrolled child into a free trial');
+ 'TR003','Check the trial booking before correcting the lesson.','a holiday correction cannot turn an enrolled child into a free trial');
 ROLLBACK TO enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT * FROM family_lesson_estimates('d7000000-0000-0000-0000-0000000000a0','[]')$q$,'42501',NULL,'staff cannot query prices through a parent forecast');
-SELECT throws_ok($q$SELECT * FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000b0')$q$,'42501',NULL,'school boundaries apply to reminders');
-SELECT throws_ok($q$SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000b0',2026)$q$,'42501',NULL,'a school cannot confirm another school’s holidays');
+SELECT throws_ok($q$SELECT * FROM family_lesson_estimates('d7000000-0000-0000-0000-0000000000a0','[]')$q$,'42501','insufficient_privilege','staff cannot query prices through a parent forecast');
+SELECT throws_ok($q$SELECT * FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000b0')$q$,'42501','insufficient_privilege','school boundaries apply to reminders');
+SELECT throws_ok($q$SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000b0',2026)$q$,'42501','insufficient_privilege','a school cannot confirm another school’s holidays');
 SELECT confirm_holiday_year('d7000000-0000-0000-0000-0000000000a0',2026);
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000b1');
-SELECT is(holiday_review_year('d7000000-0000-0000-0000-0000000000b0'),2026,'operating on holidays still requires a separate confirmation');
+SELECT is(holiday_review_year('d7000000-0000-0000-0000-0000000000b0'),2026,'each school confirms its own holiday calendar even when it runs lessons on holidays');
 ROLLBACK TO enabled;
 SELECT pg_temp.sell(1,'P1',4,'2026-08-20');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
@@ -975,7 +975,7 @@ ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','trial_paid');
 UPDATE class_rates SET price_per_lesson=0 WHERE class_id=pg_temp.id('nine');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005',NULL,'a paid trial cannot fall back to a zero class price');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005','Set the missing lesson price before reviewing charges.','a paid trial cannot fall back to a zero class price');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.review_day('void') IS NOT NULL;
@@ -986,7 +986,7 @@ ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 DELETE FROM class_rates WHERE class_id=pg_temp.id('nine');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005',NULL,'a waiver must also price the original charge');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005','Set the missing lesson price before reviewing charges.','a waiver must also price the original charge');
 SELECT is((SELECT count(*)::int FROM private.lesson_waivers WHERE student_id=pg_temp.id('ava')),0,'no waiver for an unknown amount');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -1019,13 +1019,13 @@ SELECT pg_temp.review_day('void') IS NOT NULL;
 INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
 DELETE FROM class_rates WHERE class_id=pg_temp.id('nine');
 SELECT throws_ok($q$SELECT pg_temp.review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)$q$,
- 'PV005',NULL,'an unknown price never looks like a zero late charge');
+ 'PV005','Set the missing lesson price before reviewing charges.','an unknown price never looks like a zero late charge');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.mark('eleven','2026-09-08','ava','present');
 DELETE FROM class_rates WHERE class_id=pg_temp.id('eleven');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005',NULL,'a mixed invoice cannot skip an unpriced lesson');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'PV005','Set the missing lesson price before reviewing charges.','a mixed invoice cannot skip an unpriced lesson');
 ROLLBACK TO enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e3');
 SELECT lives_ok($q$SELECT pg_temp.review('void','{"date":"2026-09-01"}')$q$,'operations can review an unmarked day with no financial change');
@@ -1035,7 +1035,7 @@ SELECT is(pg_temp.review_day('void'),'ok','day voided before the financial acces
 INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e3');
 SELECT throws_ok($q$SELECT pg_temp.review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)$q$,
-  '42501',NULL,'front desk cannot restore a late charge');
+  '42501','Ask an admin with Billing and Packages edit access to review this change.','front desk cannot restore a late charge');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT is((SELECT (e#>>'{after,amount}')::numeric FROM jsonb_array_elements(
  pg_temp.review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)->'changes') e
@@ -1047,7 +1047,7 @@ ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT is(pg_temp.review_day('void'),'ok','day voided before testing individual recovery');
 INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
-SELECT throws_ok($q$SELECT pg_temp.review_day('restore')$q$,'HD004',NULL,'closed restore refuses the whole day');
+SELECT throws_ok($q$SELECT pg_temp.review_day('restore')$q$,'HD004','This day includes billed or settled lessons. Review the lessons individually.','closed restore refuses the whole day');
 SELECT is((SELECT previous_status::text FROM holiday_recovery_cases('d7000000-0000-0000-0000-0000000000a0','2026-09-01')
  WHERE student_id=pg_temp.id('ava') AND class_id=pg_temp.id('nine')),'present','refused day identifies the original attendance');
 SELECT lives_ok($q$SELECT pg_temp.confirm_review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)$q$,'individual reviewed correction remains possible');
@@ -1061,22 +1061,22 @@ SELECT is((SELECT (e#>>'{before,due}')::numeric FROM proposal,jsonb_array_elemen
   WHERE e#>>'{before,kind}'='invoice'),35.00,'preview shows the 35 removed from the family invoice');
 SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'review preserves the live draw');
 SELECT is((SELECT count(*)::integer FROM private.lesson_waivers),0,'review does not post a waiver');
-SELECT throws_ok($q$SELECT reassign_package_child('d7700000-0000-0000-0000-000000000001',pg_temp.id('ben'))$q$,'PV003',NULL,'reassignment cannot bypass financial review');
+SELECT throws_ok($q$SELECT reassign_package_child('d7700000-0000-0000-0000-000000000001',pg_temp.id('ben'))$q$,'PV003','Review the change of child before confirming.','reassignment cannot bypass financial review');
 SELECT is((SELECT count(*)::integer FROM audit_log WHERE action='lesson_waived'),0,'review does not post an audit');
 SELECT is((SELECT count(*)::integer FROM proposal,jsonb_array_elements(view->'changes') e WHERE e#>>'{before,kind}'='lesson'),2,'review includes both children');
 SELECT ok((SELECT (pg_temp.review('waive',pg_temp.waive_request(),view->>'proof')->>'confirmed')::boolean FROM proposal),'confirmation completes');
 SELECT is(pg_temp.drew('nine','2026-09-08','ben'),1,'Ben receives the credit on confirmation');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'AB002',NULL,'repeated confirmation refused');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'AB002','This lesson is no longer charged.','repeated confirmation refused');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 CREATE TEMP TABLE proposal AS SELECT pg_temp.review('waive',pg_temp.waive_request()) AS view;
 SAVEPOINT changing_price;
 UPDATE class_rates SET price_per_lesson=40 WHERE class_id=pg_temp.id('nine');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'PV002',NULL,'a different individual price invalidates the review');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'PV002','The result has changed. Review the updated amounts.','a different individual price invalidates the review');
 ROLLBACK TO changing_price;
 SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'PV002',NULL,'changed funding prevents confirmation');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request(),view->>'proof') FROM proposal$q$,'PV002','The result has changed. Review the updated amounts.','changed funding prevents confirmation');
 SELECT is(pg_temp.left(1),0,'stale refusal rolls back the release');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -1086,24 +1086,24 @@ SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'confirmed sale funds earlie
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000c1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501',NULL,'a coach cannot preview charges');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501','Admin access required.','a coach cannot preview charges');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501',NULL,'a parent cannot preview a waiver');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501','Admin access required.','a parent cannot preview a waiver');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000b1');
-SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501',NULL,'another school cannot preview a waiver');
+SELECT throws_ok($q$SELECT pg_temp.review('waive',pg_temp.waive_request())$q$,'42501','Admin access required.','another school cannot preview a waiver');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-01')$q$,'PV003',NULL,'holiday changes require review');
-SELECT throws_ok($q$SELECT record_absence_message(pg_temp.id('ava'),pg_temp.id('nine'),'2026-09-01','2026-09-01 04:00+08','chat')$q$,'PV003',NULL,'staff cannot backdate an external message');
-SELECT throws_ok($q$SELECT record_absence_notice(pg_temp.id('ava'),pg_temp.id('nine'),'2026-09-29')$q$,'42501',NULL,'the school cannot use parent notice');
-SELECT throws_ok($q$SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',true)$q$,'PV003',NULL,'expiry type cannot be changed');
+SELECT throws_ok($q$SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-01')$q$,'PV003','Review the change before confirming.','holiday changes require review');
+SELECT throws_ok($q$SELECT record_absence_message(pg_temp.id('ava'),pg_temp.id('nine'),'2026-09-01','2026-09-01 04:00+08','chat')$q$,'PV003','This action is no longer available. Refresh the page.','staff cannot backdate an external message');
+SELECT throws_ok($q$SELECT record_absence_notice(pg_temp.id('ava'),pg_temp.id('nine'),'2026-09-29')$q$,'42501','Only the parent can submit notice. Staff can mark attendance on lesson day.','the school cannot use parent notice');
+SELECT throws_ok($q$SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',true)$q$,'PV003','This action is no longer available. Refresh the page.','expiry type cannot be changed');
 SELECT is((pg_temp.review('void','{"date":"2026-09-01"}')->'recorded_by'->>0),'AB Coach','a holiday preview identifies the coach to verify with');
 SELECT is((SELECT status::text FROM attendance WHERE student_id=pg_temp.id('ava')),'present','holiday preview leaves attendance alone');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
-SELECT throws_ok($q$SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free')$q$,'TR004',NULL,'no trial after regular attendance');
+SELECT throws_ok($q$SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free')$q$,'TR004','This student has attended a regular or paid trial lesson here. Cancel the trial or record regular attendance.','no trial after regular attendance');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','trial_paid');
-SELECT throws_ok($q$SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free')$q$,'TR004',NULL,'no trial after paid trial');
+SELECT throws_ok($q$SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free')$q$,'TR004','This student has attended a regular or paid trial lesson here. Cancel the trial or record regular attendance.','no trial after paid trial');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','trial_free');
 SELECT lives_ok($q$SELECT pg_temp.mark('nine','2026-09-08','ava','trial_free')$q$,'repeated free trials remain possible');
@@ -1112,7 +1112,7 @@ SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT is((SELECT count(*)::int FROM parent_packages WHERE parent_id=pg_temp.id('P1')),0,'before the bypass attempt there is no package');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($q$INSERT INTO parent_packages(tenant_id,parent_id,product_id,status,start_date)
- VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('P1'),'d7600000-0000-0000-0000-000000000003','active','2026-09-01')$q$,'PV003',NULL,'even the owner cannot insert an active sale directly');
+ VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('P1'),'d7600000-0000-0000-0000-000000000003','active','2026-09-01')$q$,'PV003','Review the effects before confirming this package.','even the owner cannot insert an active sale directly');
 RESET ROLE;
 ROLLBACK TO enabled;
 UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('dee');
@@ -1182,7 +1182,7 @@ ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
 DELETE FROM absence_decisions WHERE student_id=pg_temp.id('ava');
 SELECT throws_ok($q$SELECT * FROM billing_lesson_decisions('d7000000-0000-0000-0000-0000000000a0',
- ARRAY(SELECT id FROM attendance WHERE student_id=pg_temp.id('ava')))$q$,'MK001',NULL,'a genuinely missing decision stops billing');
+ ARRAY(SELECT id FROM attendance WHERE student_id=pg_temp.id('ava')))$q$,'MK001','Could not confirm every lesson charge. Refresh and try again.','a genuinely missing decision stops billing');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava,ben','present');
 SELECT set_config('swimsync.now', '2026-10-02 08:00+08', true);
@@ -1193,35 +1193,35 @@ CREATE FUNCTION pg_temp.issue(who text, price numeric) RETURNS uuid LANGUAGE sql
 $$;
 SAVEPOINT payable;
 DELETE FROM student_class_enrolments WHERE student_id IN (SELECT v FROM ids WHERE k IN ('ava','ben','cai','dee'));
-SELECT throws_ok($q$SELECT pg_temp.issue('ava',35)$q$,'MK001',NULL,'a sibling charge cannot be omitted');
+SELECT throws_ok($q$SELECT pg_temp.issue('ava',35)$q$,'MK001','a mark changed after this invoice was worked out','a sibling charge cannot be omitted');
 ROLLBACK TO payable;
 DELETE FROM student_class_enrolments WHERE student_id IN (SELECT v FROM ids WHERE k IN ('ava','ben','cai','dee'));
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT private.change_lesson_waiver('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'),pg_temp.id('ben'),'short lesson',NULL);
-SELECT throws_ok($q$SELECT pg_temp.issue('ben',35)$q$,'MK001',NULL,'a waived attendance cannot be invoiced');
+SELECT throws_ok($q$SELECT pg_temp.issue('ben',35)$q$,'MK001','a mark changed after this invoice was worked out','a waived attendance cannot be invoiced');
 SELECT throws_ok($q$SELECT create_invoice_with_items(pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0','2026-09',
   (SELECT jsonb_agg(jsonb_build_object('lesson_session_id',pg_temp.s('nine','2026-09-01'),'student_id',pg_temp.id(who),
     'class_title','nine','session_date','2026-09-01','amount',35,'attendance_status','present','price_class_id',pg_temp.id('nine')))
-   FROM unnest(ARRAY['ava','ben']) who))$q$,'MK001',NULL,'reject an extra waived lesson even when the other items are complete');
+   FROM unnest(ARRAY['ava','ben']) who))$q$,'MK001','a mark changed after this invoice was worked out','reject an extra waived lesson even when the other items are complete');
 ROLLBACK TO payable;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT private.change_lesson_waiver('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'),pg_temp.id('ben'),'private note',NULL);
 SELECT is((SELECT string_agg(disposition,',' ORDER BY student_id) FROM billing_lesson_decisions('d7000000-0000-0000-0000-0000000000a0',
  ARRAY(SELECT id FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-01')))),'invoice,waived','effective decisions keep the real mark but exclude a waiver');
 SELECT throws_ok($q$SELECT * FROM billing_lesson_decisions('d7000000-0000-0000-0000-0000000000b0',
- ARRAY(SELECT id FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-01')))$q$,'MK001',NULL,'a foreign school cannot produce an incomplete answer');
+ ARRAY(SELECT id FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-01')))$q$,'MK001','Could not confirm every lesson charge. Refresh and try again.','a foreign school cannot produce an incomplete answer');
 SELECT throws_ok($q$SELECT * FROM billing_lesson_decisions('d7000000-0000-0000-0000-0000000000a0',
- ARRAY[pg_temp.id('ava'),pg_temp.id('ava')])$q$,'22023',NULL,'duplicate request refused');
+ ARRAY[pg_temp.id('ava'),pg_temp.id('ava')])$q$,'22023','Request a unique batch of up to 500 marks.','duplicate request refused');
 SELECT ok(NOT has_function_privilege('authenticated','billing_lesson_decisions(uuid,uuid[])','execute')
   AND NOT has_function_privilege('authenticated','seal_billing_month(uuid,text)','execute')
   AND NOT has_function_privilege('anon','seal_billing_month(uuid,text)','execute')
   AND has_function_privilege('service_role','billing_lesson_decisions(uuid,uuid[])','execute')
   AND has_function_privilege('service_role','seal_billing_month(uuid,text)','execute'),'only the invoice service can read all decisions and close');
-SELECT throws_ok($q$SELECT pg_temp.issue('ava',35)$q$,'MK001',NULL,'unmarked attendance also blocks invoice creation');
+SELECT throws_ok($q$SELECT pg_temp.issue('ava',35)$q$,'MK001','Check attendance and earlier billing before invoicing.','unmarked attendance also blocks invoice creation');
 SELECT is(seal_billing_month('d7000000-0000-0000-0000-0000000000a0','2026-09'),false,'attendance incomplete');
 DELETE FROM student_class_enrolments WHERE student_id IN (SELECT v FROM ids WHERE k IN ('ava','ben','cai','dee'));
-SELECT throws_ok($q$SELECT pg_temp.issue('ava',25)$q$,'PR001',NULL,'incorrect price is rejected');
-SELECT is(seal_billing_month('d7000000-0000-0000-0000-0000000000a0','2026-09'),false,'one charge still due');
+SELECT throws_ok($q$SELECT pg_temp.issue('ava',25)$q$,'PR001','a class price changed after this invoice was worked out','incorrect price is rejected');
+SELECT is(seal_billing_month('d7000000-0000-0000-0000-0000000000a0','2026-09'),false,'an unpaid lesson prevents the month from sealing');
 SELECT isnt(pg_temp.issue('ava',35),NULL,'only the correct complete set is accepted');
 SELECT is((SELECT gross_amount FROM invoices WHERE parent_id=pg_temp.id('P1')),35.00,'Ava pays 35 and Ben is waived');
 SAVEPOINT late;
@@ -1252,15 +1252,15 @@ SELECT pg_temp.mark('nine','2026-09-01','ben','present');
 SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
 UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ben');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT pg_temp.waive('ben','2026-09-01',false)$q$,'AB002',NULL,'a transfer requires separate recovery');
+SELECT throws_ok($q$SELECT pg_temp.waive('ben','2026-09-01',false)$q$,'AB002','Review the original family before changing this charge.','a transfer requires separate recovery');
 UPDATE parent_packages SET status='cancelled' WHERE parent_id=pg_temp.id('P1');
-SELECT throws_ok($q$SELECT pg_temp.waive('ben','2026-09-01',false)$q$,'AB002',NULL,'transfer refusal survives package cancellation');
+SELECT throws_ok($q$SELECT pg_temp.waive('ben','2026-09-01',false)$q$,'AB002','Review the original family before changing this charge.','transfer refusal survives package cancellation');
 ROLLBACK TO enabled;
 SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
 SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
 UPDATE parent_packages SET status='cancelled' WHERE id='d7700000-0000-0000-0000-000000000001';
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
-SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'a cancelled package still paid for its original charge');
+SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'a cancelled package retains its original deduction on correction');
 ROLLBACK TO enabled;
 SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
 SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
@@ -1366,9 +1366,9 @@ SELECT is(pg_temp.allocation(),'2026-09-01/A/individual','reversal without a pac
 SELECT pg_temp.waive('ava','2026-09-01',false);
 SELECT is((SELECT gross FROM generate_coach_payouts('d7000000-0000-0000-0000-0000000000a0','2026-10') WHERE coach_id=pg_temp.id('coach')),0.00,'no adjustment to paid wages after changing a waiver');
 SELECT is((SELECT count(*)::int FROM audit_log WHERE action IN ('lesson_waived','lesson_waiver_reversed') AND entity_id=pg_temp.s('nine','2026-09-01')),3,'each waiver and reversal records the actor');
-SELECT throws_ok($q$SELECT pg_temp.waive('ava','2026-09-01',false)$q$,'AB002',NULL,'duplicate waiver refused');
+SELECT throws_ok($q$SELECT pg_temp.waive('ava','2026-09-01',false)$q$,'AB002','This lesson is no longer charged.','duplicate waiver refused');
 SELECT throws_ok($q$SELECT private.change_lesson_waiver('d7000000-0000-0000-0000-0000000000a0',pg_temp.s('nine','2026-09-01'),pg_temp.id('ava'),'reversal',
-  (SELECT id FROM private.lesson_waivers WHERE student_id=pg_temp.id('ava') AND reversed_at IS NOT NULL))$q$,'AB002',NULL,'cannot reverse the wrong waiver');
+  (SELECT id FROM private.lesson_waivers WHERE student_id=pg_temp.id('ava') AND reversed_at IS NOT NULL))$q$,'AB002','Reload the waiver.','cannot reverse the wrong waiver');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
@@ -1388,7 +1388,7 @@ SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT is(pg_temp.review_day('void'),'ok','void before closing');
 INSERT INTO billing_periods(tenant_id,billing_month) VALUES ('d7000000-0000-0000-0000-0000000000a0','2026-09');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT throws_ok($q$SELECT pg_temp.review_day('restore')$q$,'HD004',NULL,'a closed day stays void');
+SELECT throws_ok($q$SELECT pg_temp.review_day('restore')$q$,'HD004','This day includes billed or settled lessons. Review the lessons individually.','a closed day stays void');
 SELECT is((SELECT status::text FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-01') AND student_id=pg_temp.id('ava')),'holiday','refusal changes no mark');
 ROLLBACK TO enabled;
 INSERT INTO package_products (id,tenant_id,name,category_id,lesson_count,rate_per_lesson,validity_weeks,no_expiry)
@@ -1427,7 +1427,7 @@ SELECT invoice_id FROM create_invoice_with_items(pg_temp.id('P1'),'d7000000-0000
 SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW001',
   'Review invoiced corrections to old waivers before enabling lesson billing.','old undo conflicts with the later billed correction');
 SELECT pg_temp.mark('nine','2026-09-01','ava','cancelled_rain');
-SELECT is((SELECT sum(amount) FROM credit_notes WHERE parent_id=pg_temp.id('P1') AND status='available'),35.00,'rain still returns the billed correction');
+SELECT is((SELECT sum(amount) FROM credit_notes WHERE parent_id=pg_temp.id('P1') AND status='available'),35.00,'marking rain issues credit for the billed correction');
 SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW001',
   'Review invoiced corrections to old waivers before enabling lesson billing.','a rain credit cannot establish the purpose of the old waiver');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');

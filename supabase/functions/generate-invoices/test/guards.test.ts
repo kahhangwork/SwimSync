@@ -66,25 +66,25 @@ Deno.test("a suspended tenant gets no invoicing — auto AND manual, even forced
 
 
 Deno.test("run day: auto run before the configured day generates nothing", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2027-03-01" });
+  const s = await newScenario({ price: 30, enrolledAt: "2021-03-01" });
   try {
-    const a = await s.addSession("2027-03-06"); await s.mark(a, "present");
+    const a = await s.addSession("2021-03-06"); await s.mark(a, "present");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2027-03",
-      now: new Date("2027-04-03T02:00:00Z"),
+      billing_month: "2021-03",
+      now: new Date("2021-04-03T02:00:00Z"),
     });
 
     assertEquals(res.status, "before_run_day");
-    assertEquals(await getInvoice(s.db, s.parentId, "2027-03"), null);
+    assertEquals(await getInvoice(s.db, s.parentId, "2021-03"), null);
 
     const { data: sealed } = await s.db
       .from("billing_periods")
       .select("billing_month")
       .eq("tenant_id", s.tenantId)
-      .eq("billing_month", "2027-03")
+      .eq("billing_month", "2021-03")
       .maybeSingle();
     assertEquals(sealed, null);
   } finally {
@@ -93,50 +93,50 @@ Deno.test("run day: auto run before the configured day generates nothing", async
 });
 
 Deno.test("run day: auto run on the configured day generates normally", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2027-04-01" });
+  const s = await newScenario({ price: 30, enrolledAt: "2021-04-01" });
   try {
-    const a = await s.addSession("2027-04-03"); await s.mark(a, "present");
-    await s.completeMonth("2027-04", undefined, new Date("2027-05-07T02:00:00Z"));
+    const a = await s.addSession("2021-04-03"); await s.mark(a, "present");
+    await s.completeMonth("2021-04", undefined, new Date("2021-05-07T02:00:00Z"));
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2027-04",
-      now: new Date("2027-05-07T02:00:00Z"),
+      billing_month: "2021-04",
+      now: new Date("2021-05-07T02:00:00Z"),
     });
 
     assertEquals(res.invoices_created, 1);
-    assertEquals((await getInvoice(s.db, s.parentId, "2027-04"))!.gross, 30);
+    assertEquals((await getInvoice(s.db, s.parentId, "2021-04"))!.gross, 30);
   } finally {
     await s.teardown();
   }
 });
 
 Deno.test("run day: a MANUAL run before the day generates anyway", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2027-05-01" });
+  const s = await newScenario({ price: 30, enrolledAt: "2021-05-01" });
   try {
-    const a = await s.addSession("2027-05-01"); await s.mark(a, "present");
-    await s.completeMonth("2027-05", undefined, new Date("2027-06-01T02:00:00Z"));
+    const a = await s.addSession("2021-05-01"); await s.mark(a, "present");
+    await s.completeMonth("2021-05", undefined, new Date("2021-06-01T02:00:00Z"));
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      billing_month: "2027-05",
-      now: new Date("2027-06-01T02:00:00Z"),
+      billing_month: "2021-05",
+      now: new Date("2021-06-01T02:00:00Z"),
     });
 
     assertEquals(res.invoices_created, 1);
-    assertEquals((await getInvoice(s.db, s.parentId, "2027-05"))!.gross, 30);
+    assertEquals((await getInvoice(s.db, s.parentId, "2021-05"))!.gross, 30);
   } finally {
     await s.teardown();
   }
 });
 
 Deno.test("run day: honours a changed setting, and SGT decides the day", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2027-06-01" });
+  const s = await newScenario({ price: 30, enrolledAt: "2021-06-01" });
   try {
-    const a = await s.addSession("2027-06-05"); await s.mark(a, "present");
-    await s.completeMonth("2027-06", undefined, new Date("2027-07-14T17:00:00Z"));
+    const a = await s.addSession("2021-06-05"); await s.mark(a, "present");
+    await s.completeMonth("2021-06", undefined, new Date("2021-07-14T17:00:00Z"));
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 15 })
@@ -145,16 +145,16 @@ Deno.test("run day: honours a changed setting, and SGT decides the day", async (
     const early = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2027-06",
-      now: new Date("2027-07-14T02:00:00Z"),
+      billing_month: "2021-06",
+      now: new Date("2021-07-14T02:00:00Z"),
     });
     assertEquals(early.status, "before_run_day");
 
     const due = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2027-06",
-      now: new Date("2027-07-14T17:00:00Z"),
+      billing_month: "2021-06",
+      now: new Date("2021-07-14T17:00:00Z"),
     });
     assertEquals(due.invoices_created, 1);
   } finally {
@@ -164,11 +164,11 @@ Deno.test("run day: honours a changed setting, and SGT decides the day", async (
 
 
 Deno.test("run day: reads the BUSINESS's run day — later than the global one", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2028-05-01" });
-  const now = new Date("2028-06-10T02:00:00Z");
+  const s = await newScenario({ price: 30, enrolledAt: "2023-05-01" });
+  const now = new Date("2023-06-10T02:00:00Z");
   try {
-    const a = await s.addSession("2028-05-06"); await s.mark(a, "present");
-    await s.completeMonth("2028-05", undefined, now);
+    const a = await s.addSession("2023-05-06"); await s.mark(a, "present");
+    await s.completeMonth("2023-05", undefined, now);
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 15 })
@@ -177,17 +177,17 @@ Deno.test("run day: reads the BUSINESS's run day — later than the global one",
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2028-05",
+      billing_month: "2023-05",
       now,
     });
 
     assertEquals(res.status, "before_run_day");
-    assertEquals(await getInvoice(s.db, s.parentId, "2028-05"), null);
+    assertEquals(await getInvoice(s.db, s.parentId, "2023-05"), null);
     const { data: sealed } = await s.db
       .from("billing_periods")
       .select("billing_month")
       .eq("tenant_id", s.tenantId)
-      .eq("billing_month", "2028-05")
+      .eq("billing_month", "2023-05")
       .maybeSingle();
     assertEquals(sealed, null);
   } finally {
@@ -196,11 +196,11 @@ Deno.test("run day: reads the BUSINESS's run day — later than the global one",
 });
 
 Deno.test("run day: reads the BUSINESS's run day — earlier than the global one", async () => {
-  const s = await newScenario({ price: 30, enrolledAt: "2028-06-01" });
-  const now = new Date("2028-07-05T02:00:00Z");
+  const s = await newScenario({ price: 30, enrolledAt: "2023-06-01" });
+  const now = new Date("2023-07-05T02:00:00Z");
   try {
-    const a = await s.addSession("2028-06-03"); await s.mark(a, "present");
-    await s.completeMonth("2028-06", undefined, now);
+    const a = await s.addSession("2023-06-03"); await s.mark(a, "present");
+    await s.completeMonth("2023-06", undefined, now);
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 3 })
@@ -209,12 +209,12 @@ Deno.test("run day: reads the BUSINESS's run day — earlier than the global one
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "auto",
-      billing_month: "2028-06",
+      billing_month: "2023-06",
       now,
     });
 
     assertEquals(res.invoices_created, 1);
-    assertEquals((await getInvoice(s.db, s.parentId, "2028-06"))!.gross, 30);
+    assertEquals((await getInvoice(s.db, s.parentId, "2023-06"))!.gross, 30);
   } finally {
     await s.teardown();
   }
@@ -226,8 +226,8 @@ Deno.test("run day: auto run for an unreadable business skips, never defaults", 
   const res = await generateInvoices(db, {
     tenant_id: ghost,
     mode: "auto",
-    billing_month: "2028-05",
-    now: new Date("2028-06-20T02:00:00Z"),
+    billing_month: "2023-05",
+    now: new Date("2023-06-20T02:00:00Z"),
   });
 
   assertEquals(res.status, "tenant_unreadable");
@@ -304,9 +304,9 @@ Deno.test("an IN-PROGRESS month is refused outright, and nothing is sealed", asy
 
 
 Deno.test("guard: the current month is refused, in BOTH modes and under force", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-05") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-05") });
   try {
-    const mid = new Date("2027-05-15T02:00:00Z");
+    const mid = new Date("2021-05-15T02:00:00Z");
     for (const opts of [
       { mode: "manual", force: false },
       { mode: "manual", force: true },
@@ -314,7 +314,7 @@ Deno.test("guard: the current month is refused, in BOTH modes and under force", 
       { mode: "auto", force: true },
     ]) {
       const res = await generateInvoices(s.db, {
-        tenant_id: s.tenantId, billing_month: "2027-05", now: mid, ...opts,
+        tenant_id: s.tenantId, billing_month: "2021-05", now: mid, ...opts,
       });
       assertEquals(
         res.status,
@@ -329,11 +329,11 @@ Deno.test("guard: the current month is refused, in BOTH modes and under force", 
 });
 
 Deno.test("guard: a FUTURE month is refused", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2027-05") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2021-05") });
   try {
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId, mode: "manual", force: true,
-      billing_month: "2028-01", now: new Date("2027-05-15T02:00:00Z"),
+      billing_month: "2022-01", now: new Date("2021-05-15T02:00:00Z"),
     });
     assertEquals(res.status, "month_not_ended");
   } finally {
@@ -367,14 +367,14 @@ Deno.test("guard: THE BOUNDARY — July is refused at 23:59 SGT on 31 Jul, allow
 });
 
 Deno.test("guard: the year rollover — December is billable at 00:00 SGT on 1 January", async () => {
-  const s = await newScenario({ price: 30, billing: monthEnded("2026-12") });
+  const s = await newScenario({ price: 30, billing: monthEnded("2015-12") });
   try {
-    const a = await s.addSession("2026-12-05"); await s.mark(a, "present");
-    await s.completeMonth("2026-12");
+    const a = await s.addSession("2015-12-05"); await s.mark(a, "present");
+    await s.completeMonth("2015-12");
 
     const res = await generateInvoices(s.db, {
-      tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2026-12",
-      now: monthEnded("2026-12", { at: "first-instant" }).now,
+      tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2015-12",
+      now: monthEnded("2015-12", { at: "first-instant" }).now,
     });
     assertEquals(res.invoices_created, 1);
   } finally {

@@ -8,14 +8,14 @@ import { generateInvoices } from "../core.ts";
 import { computeMarkableFloor, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
 import { newScenario, svcSeeingOnly, type Scenario, unreadable } from "./helpers.ts";
 
-const CLOCK = new Date("2027-04-08T02:00:00Z");
-const M1 = "2027-01";
-const M2 = "2027-02";
-const M3 = "2027-03";
+const CLOCK = new Date("2021-04-08T02:00:00Z");
+const M1 = "2021-01";
+const M2 = "2021-02";
+const M3 = "2021-03";
 const PRESENT_DATE: Record<string, string> = {
-  [M1]: "2027-01-02",
-  [M2]: "2027-02-06",
-  [M3]: "2027-03-06",
+  [M1]: "2021-01-02",
+  [M2]: "2021-02-06",
+  [M3]: "2021-03-06",
 };
 
 async function seedBillable(s: Scenario, month: string): Promise<void> {
@@ -54,17 +54,17 @@ async function isSealed(s: Scenario, month: string): Promise<boolean> {
 
 
 Deno.test("floor: nothing sealed → LEAST(calendar floor, created_at)", () => {
-  assertEquals(computeMarkableFloor(CLOCK, [], "2026-08-01"), "2026-08-01");
-  assertEquals(computeMarkableFloor(CLOCK, [], "2027-03-20"), "2027-03-01");
+  assertEquals(computeMarkableFloor(CLOCK, [], "2020-08-01"), "2020-08-01");
+  assertEquals(computeMarkableFloor(CLOCK, [], "2021-03-20"), "2021-03-01");
 });
 
 Deno.test("floor: one seal → month after it, when earlier than the calendar", () => {
-  assertEquals(computeMarkableFloor(CLOCK, ["2027-01"], "2026-08-01"), "2027-02-01");
+  assertEquals(computeMarkableFloor(CLOCK, ["2021-01"], "2020-08-01"), "2021-02-01");
 });
 
 Deno.test("floor: seal term never exceeds the calendar floor (LEAST)", () => {
-  assertEquals(computeMarkableFloor(CLOCK, ["2027-01", "2027-02"], "2026-08-01"), "2027-03-01");
-  assertEquals(computeMarkableFloor(CLOCK, ["2027-03"], "2026-08-01"), "2027-03-01");
+  assertEquals(computeMarkableFloor(CLOCK, ["2021-01", "2021-02"], "2020-08-01"), "2021-03-01");
+  assertEquals(computeMarkableFloor(CLOCK, ["2021-03"], "2020-08-01"), "2021-03-01");
 });
 
 
@@ -119,6 +119,8 @@ Deno.test("P2: an earlier ALL-CANCELLED month does NOT block (skippable)", async
 Deno.test("P2: an EMPTY month before the enrolment does not block", async () => {
   const s = await newScenario({ price: 30, enrolledAt: `${M2}-01` });
   try {
+    await s.db.from("tenants").update({ created_at: `${M1}-01T00:00:00+08:00` })
+      .eq("id", s.tenantId).throwOnError();
     await seedBillable(s, M2);
     await bill(s, M2, { force: true });
     assertEquals(await isSealed(s, M2), true);
@@ -309,7 +311,7 @@ Deno.test("§7.415: an advance-cancelled lesson in an earlier unsealed month doe
   try {
     await seedBillable(s, M1);
     await bill(s, M1, { force: true });
-    cancelled = await cancelInAdvance(s, "2027-02-20");
+    cancelled = await cancelInAdvance(s, "2021-02-20");
     await seedAllCancelled(s, M2);
 
     const engineOnM2 = await bill(s, M2, { force: true });
