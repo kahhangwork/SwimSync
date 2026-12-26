@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
 import { fetchBacklogPage } from "../dao/backlogPage.rpc";
@@ -28,6 +29,7 @@ async function readEnd(id: string) {
 }
 
 export function useExtend({ setBusy, reload, onCovered }: Shared) {
+  const { enabled, review } = useLessonReview();
   const [extending, setExtending] = useState<Purchase | null>(null);
   const [mode, setMode] = useState<ExtendMode>("weeks");
   const [extendWeeks, setExtendWeeks] = useState("1");
@@ -64,6 +66,23 @@ export function useExtend({ setBusy, reload, onCovered }: Shared) {
     const seenEnd = target.expires_on;
     if ("error" in plan || !seenEnd) {
       setExtendError("error" in plan ? plan.error : "This package has no end date to extend.");
+      return;
+    }
+    if (enabled) {
+      const response = await review("extend", {
+        package: target.id, seen_end: seenEnd, end: plan.end, reason: extendReason.trim(),
+      });
+      if (!response.confirmed) {
+        if (response.code === "PK003") {
+          reload();
+          const now = await readEnd(target.id);
+          if (now) setExtending({ ...target, expires_on: now.expires_on });
+        }
+        setExtendError(response.error);
+        return;
+      }
+      closeExtend();
+      reload();
       return;
     }
     const { data, error, status } = await Promise.resolve(

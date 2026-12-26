@@ -1,7 +1,8 @@
 "use client";
 
 
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import type { MarkNowRow } from "../dao/lessonDetail.repo";
 import type { LessonNow } from "./useLessonDetail";
 import { supabaseSaveDeps } from "../dao/lessonDetail.save";
@@ -36,6 +37,8 @@ export function useAttendanceSave(input: {
 }) {
   const { classId, date, cls, actorId, sessionId, roster, labels, notices, refreshLesson, fillsAbsent, draft, setDraft, newRowsAllowed, reload } = input;
   const [saving, setSaving] = useState(false);
+  const writing = useRef(false);
+  const { enabled } = useLessonReview();
   const [saveMsg, setSaveMsg] = useState<SaveMsg>(null);
   const [confirmHoliday, setConfirmHoliday] = useState<number | null>(null);
 
@@ -70,19 +73,32 @@ export function useAttendanceSave(input: {
   }
 
   async function doSave() {
-    if (!cls || !actorId) return;
+    if (!cls || !actorId || writing.current) return;
+    if (enabled && roster.some((r) => (r.prev === "holiday") !== (draft[r.studentId] === "holiday"))) {
+      setSaveMsg({ kind: "error", text: "Undo the holiday edit and save your other marks. Review each holiday correction separately." });
+      return;
+    }
+    writing.current = true;
     setSaving(true);
     setSaveMsg(null);
+    try {
+      await saveMarks(actorId);
+    } finally {
+      writing.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function saveMarks(actorId: string) {
     const entries: SaveEntry[] = roster
+      .filter((r) => !enabled || r.prev !== "holiday")
       .filter((r) => draft[r.studentId] !== null && draft[r.studentId] !== undefined)
       .map((r) => ({ studentId: r.studentId, status: draft[r.studentId] as DbStatus, prevStatus: r.prev, notice: notices.get(r.studentId)?.id ?? null }));
     const res = await saveAdminAttendance({ deps: supabaseSaveDeps(), classId, date, actorProfileId: actorId, knownSessionId: sessionId, entries });
     if (!res.ok && res.step === "changed") {
       setSaveMsg({ kind: "error", text: await whatChanged(res.sessionId, res.message) });
-      setSaving(false);
       return;
     }
-    setSaving(false);
     if (res.ok) {
       setSaveMsg({ kind: "ok", text: res.sent === 0 ? "Nothing to save." : `Saved ${res.sent} mark${res.sent === 1 ? "" : "s"}.${res.emailed ? " A credit-note email was requested." : ""}` });
       reload();
@@ -94,14 +110,16 @@ export function useAttendanceSave(input: {
 
   function requestSave() {
     const n = holidayTransitions(roster.map((r) => ({ studentId: r.studentId, kind: r.kind, prev: r.prev, next: draft[r.studentId] ?? null })));
-    if (n > 0) setConfirmHoliday(n);
+    if (!enabled && n > 0) setConfirmHoliday(n);
     else void doSave();
   }
 
   function setAll(status: DbStatus) {
+    if (enabled && status === "holiday") return;
     setDraft((d) => {
       const next = { ...d };
       for (const r of roster) {
+        if (enabled && r.prev === "holiday") continue;
         if (!rowEditable(r.prev !== null, newRowsAllowed)) continue;
         if (!optionsForKind(r.kind).includes(status)) continue;
         const stays = status === "present" && notices.has(r.studentId) && draft[r.studentId] !== "present";

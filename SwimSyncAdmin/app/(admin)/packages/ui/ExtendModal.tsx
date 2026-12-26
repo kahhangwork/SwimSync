@@ -1,4 +1,5 @@
 import { Modal } from "@/components/Modal";
+import { useLessonReview } from "@/components/LessonReview";
 import { Button } from "@/components/Button";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
 import { DMY } from "../constants";
@@ -54,6 +55,7 @@ function Result({ result, busy, onCheck, onClose }: {
 }
 
 export function ExtendModal({ form, busy }: { form: ExtendForm; busy: boolean }) {
+  const { enabled } = useLessonReview();
   const { extending, closeExtend, mode, setMode, extendWeeks, setExtendWeeks, extendDate,
     setExtendDate, extendReason, setExtendReason, extendError, plan, result, submitExtend, checkAgain } = form;
   if (!extending) return null;
@@ -122,7 +124,7 @@ export function ExtendModal({ form, busy }: { form: ExtendForm; busy: boolean })
               Cancel
             </Button>
             <Button onClick={submitExtend} disabled={busy}>
-              {busy ? "Extending…" : "Extend package"}
+              {enabled ? (busy ? "Reviewing…" : "Review extension") : busy ? "Extending…" : "Extend package"}
             </Button>
           </div>
         </div>

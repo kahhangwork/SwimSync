@@ -2,6 +2,7 @@
 
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
+import { useLessonReview } from "@/components/LessonReview";
 import { can } from "@/lib/permissions";
 import { recordAbsenceNotice, withdrawAbsenceNotice } from "../dao/lessonDetail.rpc";
 import type { LessonDetail } from "./useLessonDetail";
@@ -20,11 +21,12 @@ export function useAbsenceNotices(input: {
 }) {
   const { classId, date, ld, setSaveMsg } = input;
   const { perms } = usePermissions();
-  const canRecord = can(perms, "operations", "edit");
+  const { enabled } = useLessonReview();
+  const canRecord = !enabled && can(perms, "operations", "edit");
   const [noticeBusy, setNoticeBusy] = useState(false);
 
   async function send(row: RosterRow, call: () => PromiseLike<Reply>, saved: string) {
-    if (noticeBusy) return;
+    if (!canRecord || noticeBusy) return;
     setNoticeBusy(true);
     setSaveMsg(null);
     let failure: string | null = null;

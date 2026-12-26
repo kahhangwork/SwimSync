@@ -1,8 +1,10 @@
 import { supabase } from "@/lib/supabase";
 import type { Rpc } from "@/lib/database.overrides";
 import { storedDayTerm } from "@/lib/longDay";
+import { STATUS_LABELS } from "@/lib/attendanceLabels";
+import { readTableRows } from "@/lib/readTableRows";
 import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
-import type { Holiday, HolidayColumn, HolidayQuery } from "../types";
+import type { Holiday, HolidayColumn, HolidayQuery, RecoveryCase } from "../types";
 
 export type { Holiday };
 
@@ -92,6 +94,16 @@ export async function restoreDayHoliday(
   const { data, error } = await supabase.rpc("restore_day_holiday", { p_tenant: tenant, p_date: date });
   if (error) return { day: null, error: error.message?.trim() || "Could not restore that day." };
   return { day: data as RestoredDay, error: null };
+}
+
+export function fetchHolidayRecovery(tenant: string, date: string): Promise<RecoveryCase[]> {
+  return readTableRows((from, to) => supabase.rpc("holiday_recovery_cases",
+    { p_school: tenant, p_day: date }, { count: "exact" }).range(from, to), row => {
+    if (!row || !uuid(row.student_id) || !uuid(row.lesson_session_id) || !uuid(row.class_id) ||
+      typeof row.title !== "string" || !row.title.trim() || typeof row.child !== "string" || !row.child.trim() ||
+      (row.previous_status !== null && !Object.hasOwn(STATUS_LABELS, row.previous_status))) incomplete();
+    return row.lesson_session_id + ":" + row.student_id;
+  });
 }
 
 export async function insertHoliday(

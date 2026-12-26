@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import * as rpc from "../dao/packages.rpc";
 import type { ChildOption, Purchase } from "../types";
 
@@ -10,6 +11,7 @@ type Shared = {
 };
 
 export function useChangeChild({ setBusy, reload, childOptions }: Shared) {
+  const { enabled, review } = useLessonReview();
   const [target, setTarget] = useState<Purchase | null>(null);
   const [childId, setChildId] = useState("");
   const [changeError, setChangeError] = useState<string | null>(null);
@@ -34,11 +36,14 @@ export function useChangeChild({ setBusy, reload, childOptions }: Shared) {
     if (!target || !childId) return;
     setBusy(true);
     setChangeError(null);
-    const { error } = await rpc.reassignPackageChild({ p_package: target.id, p_student: childId });
-    setBusy(false);
-    if (error) {
-      setChangeError(error.message || "Could not change the child.");
-      return;
+    if (enabled) {
+      const result = await review("reassign", { package: target.id, student: childId });
+      setBusy(false);
+      if (!result.confirmed) return setChangeError(result.error);
+    } else {
+      const { error } = await rpc.reassignPackageChild({ p_package: target.id, p_student: childId });
+      setBusy(false);
+      if (error) return setChangeError(error.message || "Could not change the child.");
     }
     setTarget(null);
     reload();

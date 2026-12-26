@@ -4,12 +4,13 @@ import type { InvoicePage, InvoiceQuery, InvoiceRow } from "./types";
 
 const { h, through } = vi.hoisted(() => {
   type Mocks = Record<string, ReturnType<typeof vi.fn<(...args: any[]) => any>>>;
-  const h = { address: "", repo: {} as Mocks, rpc: {} as Mocks, api: {} as Mocks, lessons: {} as Mocks, levels: {} as Record<string, string>, fetchInvoicePage: vi.fn(), everCharged: vi.fn() };
+  const h = { active: false, address: "", repo: {} as Mocks, rpc: {} as Mocks, api: {} as Mocks, lessons: {} as Mocks, levels: {} as Record<string, string>, fetchInvoicePage: vi.fn(), everCharged: vi.fn() };
   const through = (of: "repo" | "rpc" | "api" | "lessons", names: string[]) =>
     Object.fromEntries(names.map((name) => [name, (...args: unknown[]) => h[of][name](...args)]));
   return { h, through };
 });
 
+vi.mock("@/components/LessonReview", () => ({ useLessonReview: () => ({ enabled: h.active }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/invoices",
@@ -68,6 +69,7 @@ const refused = async () => ({ data: null, error: { message: "offline" } });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T10:00:00+08:00") });
+  h.active = false;
   h.address = "";
   h.repo = {
     getUser: vi.fn(async () => ({ data: { user: { id: "u1" } } })),
@@ -710,4 +712,11 @@ it("clears a claim from its own row, with the claim time that row showed", async
   h.levels = { billing: "view", operations: "edit" };
   await open();
   expect(screen.queryByRole("button", { name: "Not received" })).toBeNull();
+});
+
+it("directs limited billing editors to an authorised reviewer without disclosing family details", async () => {
+  h.active = true;
+  h.levels = { ...h.levels, billing: "edit", packages: "view" };
+  await open();
+  expect(screen.getByText(/family reviews require/i)).toBeTruthy();
 });

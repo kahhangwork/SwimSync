@@ -1,6 +1,7 @@
 
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
+import { useLessonReview } from "@/components/LessonReview";
 import { Button } from "@/components/Button";
 import { money } from "../constants";
 import { todayInSg } from "@/lib/lessonDates";
@@ -23,6 +24,7 @@ export function SaleModal({
   unavailable?: boolean;
   pending?: Purchase[];
 }) {
+  const { enabled } = useLessonReview();
   const {
     saleModal,
     setSaleModal,
@@ -62,6 +64,7 @@ export function SaleModal({
   return (
     <Modal
       open={saleModal}
+      dismissDisabled={enabled && busy}
       onClose={() => setSaleModal(false)}
       title="Record a sale"
     >
@@ -70,7 +73,13 @@ export function SaleModal({
           ? "For a package the family bought before you started using SwimSync. Nothing is charged and it adds nothing to Revenue — the family already paid."
           : "For a purchase arranged outside the app. The package becomes active immediately — record it only once the money has arrived."}
       </p>
-      <div className="space-y-4">
+      {enabled && (
+        <p className="mb-4 text-body text-ink-secondary">
+          The child keeps their place when the package ends. Lessons can then be charged individually.
+          If the child stops, close the enrolment in Students.
+        </p>
+      )}
+      <fieldset className="min-w-0 space-y-4" disabled={enabled && busy}>
         <label className="flex items-start gap-2 text-body text-ink-secondary">
           <input
             type="checkbox"
@@ -258,18 +267,18 @@ export function SaleModal({
               onClick={recordCarried}
               disabled={busy || unavailable || !saleParent || !saleProduct || (needsChild && !saleChild) || !carriedStart || !carriedLessons}
             >
-              {busy ? "Saving…" : "Bring in package"}
+              {enabled ? (busy ? "Reviewing…" : "Review carried-over package") : busy ? "Saving…" : "Bring in package"}
             </Button>
           ) : (
             <Button
               onClick={recordSale}
               disabled={busy || unavailable || !saleParent || !saleProduct || !saleStart || (needsChild && !saleChild)}
             >
-              {busy ? "Saving…" : "Record sale"}
+              {enabled ? (busy ? "Reviewing…" : "Review sale") : busy ? "Saving…" : "Record sale"}
             </Button>
           )}
         </div>
-      </div>
+      </fieldset>
     </Modal>
   );
 }

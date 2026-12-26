@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import type { HolidayColumn, HolidayQuery } from "../types";
-import { fetchHolidayChoices, fetchHolidayPage } from "./holidays.repo";
+import { fetchHolidayChoices, fetchHolidayPage, fetchHolidayRecovery } from "./holidays.repo";
 
 let rpc: Mock;
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...args: unknown[]) => rpc(...args) } }));
@@ -16,6 +16,24 @@ const query: HolidayQuery = {
   sort: { key: "void_count", dir: "desc" }, offset: 0, limit: 50,
 };
 const page = { offset: 0, total: 1, scopeTotal: 52, rows: [row], revision: "a".repeat(64) };
+
+it("reads all recovery cases including placeholders, refusing partial or duplicate results", async () => {
+  const mark = { child: "Former student", title: "Saturday", class_id: id, student_id: id,
+    lesson_session_id: id, previous_status: null };
+  const range = vi.fn().mockResolvedValueOnce({ data: [mark], count: 1 })
+    .mockResolvedValueOnce({ data: [mark], count: 2 })
+    .mockResolvedValueOnce({ data: [mark, mark], count: 2 })
+    .mockResolvedValueOnce({ data: [{ ...mark, previous_status: "unknown" }], count: 1 });
+  rpc.mockReturnValue({ range });
+  const read = () => fetchHolidayRecovery("school", row.holiday_date);
+  expect(await read()).toEqual([mark]);
+  expect(rpc).toHaveBeenCalledWith("holiday_recovery_cases",
+    { p_school: "school", p_day: row.holiday_date }, { count: "exact" });
+  expect(range).toHaveBeenCalledWith(0, 999);
+  await expect(read()).rejects.toThrow();
+  await expect(read()).rejects.toThrow();
+  await expect(read()).rejects.toThrow();
+});
 
 it("sends literal criteria and preserves the scope and attendance count", async () => {
   rpc.mockResolvedValueOnce({ data: page });

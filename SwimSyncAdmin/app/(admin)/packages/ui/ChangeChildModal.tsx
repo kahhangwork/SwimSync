@@ -1,13 +1,15 @@
 
 import { Modal } from "@/components/Modal";
+import { useLessonReview } from "@/components/LessonReview";
 import { Button } from "@/components/Button";
 import type { ChangeChildForm } from "../domain/useChangeChild";
 
 export function ChangeChildModal({ form, busy }: { form: ChangeChildForm; busy: boolean }) {
+  const { enabled } = useLessonReview();
   const { target, options, childId, setChildId, changeError, closeChangeChild, saveChangeChild } = form;
 
   return (
-    <Modal open={target !== null} onClose={closeChangeChild} title="Change child">
+    <Modal open={target !== null} onClose={closeChangeChild} dismissDisabled={enabled && busy} title="Change child">
       {target && (
         <div className="space-y-4">
           <p className="text-body text-ink-secondary">
@@ -24,6 +26,7 @@ export function ChangeChildModal({ form, busy }: { form: ChangeChildForm; busy: 
               <label className="mb-1 block text-body font-medium text-ink-secondary">New child</label>
               <select
                 value={childId}
+                disabled={enabled && busy}
                 onChange={(e) => setChildId(e.target.value)}
                 className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
               >
@@ -46,7 +49,7 @@ export function ChangeChildModal({ form, busy }: { form: ChangeChildForm; busy: 
               Cancel
             </Button>
             <Button onClick={saveChangeChild} disabled={busy || !childId}>
-              {busy ? "Saving…" : "Change child"}
+              {enabled ? (busy ? "Reviewing…" : "Review change") : busy ? "Saving…" : "Change child"}
             </Button>
           </div>
         </div>

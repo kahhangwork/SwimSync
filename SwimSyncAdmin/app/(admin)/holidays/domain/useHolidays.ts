@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
+import { useLessonReview } from "@/components/LessonReview";
+import { longDay } from "@/lib/longDay";
 import { parseHolidaysCsv } from "./holidaysCsv";
 import { restoredMessage } from "./restoredMessage";
 import {
@@ -7,6 +9,7 @@ import {
   insertHoliday,
   fetchHolidayPage,
   fetchHolidayChoices,
+  fetchHolidayRecovery,
   markDayHoliday,
   myTenantId,
   restoreDayHoliday,
@@ -15,13 +18,16 @@ import {
 } from "../dao/holidays.repo";
 
 import { useServerTable } from "@/components/useServerTable";
-import type { HolidayColumn, HolidayQuery } from "../types";
+import type { CorrectionStatus, HolidayColumn, HolidayQuery, RecoveryCase } from "../types";
 
 const initial: HolidayQuery = {
   search: "", searchField: "all", filters: {}, sort: { key: "holiday_date", dir: "asc" }, offset: 0, limit: 50,
 };
 
-export function useHolidays() {
+export function useHolidays(canRecover = false) {
+  const { enabled, review } = useLessonReview();
+  const [recovery, setRecovery] = useState<{ date: string; cases: RecoveryCase[]; revision: number } | null>(null);
+  const [correctionSaved, setCorrectionSaved] = useState(false);
   const table = useServerTable<Holiday, HolidayColumn, HolidayColumn, "all">(
     initial, fetchHolidayPage, fetchHolidayChoices,
   );
@@ -59,8 +65,64 @@ export function useHolidays() {
     return () => { active = false; };
   }, []);
 
+  async function loadRecovery(date: string, refusal: string | null = null) {
+    if (!tenantId || !canRecover) return;
+    try {
+      const cases = await fetchHolidayRecovery(tenantId, date);
+      setRecovery(current => cases.length ? { date, cases, revision: (current?.revision ?? 0) + 1 } : null);
+      if (refusal) setError(cases.length ? refusal : "No individual lessons remain to correct. Refresh the page.");
+    } catch {
+      setRecovery(null);
+      setError("Could not load individual lessons. Refresh the page and try Restore again.");
+    }
+  }
+
+  async function reviewDay(action: "void" | "restore", date: string) {
+    setBusy(true);
+    setError(null);
+    setVoidMsg(null);
+    setCorrectionSaved(false);
+    try {
+      const result = await review(action, { date });
+      if (result.confirmed) {
+        setVoidMsg(`${action === "void" ? "Voided" : "Restored"} lessons on ${longDay(date)}.`);
+        table.reload();
+      } else if (action === "restore" && result.code === "HD004") {
+        if (!canRecover) {
+          setError("The whole day cannot be restored. Ask an administrator with Operations and Billing edit access to review individual lessons.");
+          return;
+        }
+        await loadRecovery(date, result.error ?? "The whole day cannot be restored.");
+      } else {
+        setError(result.error);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function correctLesson(row: RecoveryCase, status: CorrectionStatus, reason: string) {
+    if (!enabled || !canRecover || !tenantId || !recovery || !reason.trim()) return;
+    setBusy(true);
+    setVoidMsg(null);
+    setError(null);
+    try {
+      const result = await review("correct", {
+        student: row.student_id, session: row.lesson_session_id, status, reason: reason.trim(),
+      });
+      if (!result.confirmed) return result;
+      setVoidMsg(`Corrected attendance for ${row.title} on ${longDay(recovery.date)}.`);
+      setCorrectionSaved(true);
+      await loadRecovery(recovery.date);
+      table.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function voidDay(h: Holiday) {
     if (!tenantId) return;
+    if (enabled) return reviewDay("void", h.holiday_date);
     setBusy(true);
     setError(null);
     setVoidMsg(null);
@@ -76,6 +138,7 @@ export function useHolidays() {
 
   async function unvoidDay(h: Holiday) {
     if (!tenantId) return;
+    if (enabled) return reviewDay("restore", h.holiday_date);
     setBusy(true);
     setError(null);
     setVoidMsg(null);
@@ -183,6 +246,10 @@ export function useHolidays() {
     setAddModal,
     voidDay,
     unvoidDay,
+    recovery,
+    correctionSaved,
+    closeRecovery: () => { setRecovery(null); setError(null); },
+    correctLesson,
     addHoliday,
     removeHoliday,
     onCsvChosen,

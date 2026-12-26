@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const { access, repo, rpc, loadAllProducts, held } = vi.hoisted(() => ({
-  held: { count: 0 },
+  held: { count: 0, rows: [] as object[], enabled: false },
   access: { status: "ready", tenantId: "tenant", perms: { levels: { packages: "edit", operations: "edit" } } },
   repo: {
     loadTenantSettings: vi.fn(), loadParentOptions: vi.fn(), loadChildren: vi.fn(),
@@ -12,6 +12,7 @@ const { access, repo, rpc, loadAllProducts, held } = vi.hoisted(() => ({
   loadAllProducts: vi.fn(),
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => access }));
+vi.mock("@/components/LessonReview", () => ({ useLessonReview: () => ({ enabled: held.enabled, review: vi.fn() }) }));
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: reached the real supabase client");
 });
@@ -24,8 +25,9 @@ vi.mock("./dao/productPage.rpc", () => ({ loadAllProducts }));
 vi.mock("./dao/purchasePage.rpc", () => ({
   loadAllPending: async () => [],
   fetchPurchaseChoices: vi.fn(),
-  fetchPurchasePage: async () => ({
-    rows: [], offset: 0, total: 0, scopeTotal: held.count, revision: "a".repeat(64), summary: { pending: 0, superseded: 0 },
+  fetchPurchasePage: async (_query: unknown, panel: string) => ({
+    rows: panel === "held" ? held.rows : [], offset: 0, total: panel === "held" ? held.rows.length : 0,
+    scopeTotal: held.count, revision: "a".repeat(64), summary: { pending: 0, superseded: 0 },
   }),
 }));
 
@@ -57,6 +59,8 @@ async function open() {
 
 beforeEach(() => {
   held.count = 0;
+  held.rows = [];
+  held.enabled = false;
   vi.clearAllMocks();
   access.perms.levels = { packages: "edit", operations: "edit" };
   repo.loadTenantSettings.mockResolvedValue({ data: { display_name: "Bluefin" }, error: null });
@@ -101,6 +105,36 @@ it("lists every active package across a family's and a child's renewal offers", 
   fireEvent.click(screen.getByRole("button", { name: "Generate renewal offers" }));
   await act(async () => {});
   expect(screen.getAllByRole("combobox").map(offered)).toEqual([FAMILY, ONE_CHILD]);
+});
+
+it.each([false, true])("keeps Check marked lessons but retires expiry changes only after activation (%s)", async enabled => {
+  held.enabled = enabled;
+  held.count = 2;
+  held.rows = [false, true].map(no_expiry => ({
+    id: String(no_expiry), parent_id: "mum", parent_name: "Mum", name: "Family", product_id: "Any class",
+    status: "active", no_expiry, expires_on: no_expiry ? null : "2099-03-01", children: ["Ava"],
+    lesson_count: 10, lessons_remaining: 3, value_remaining: 90, manual_extension_days: 0,
+  }));
+  await open();
+  const menus = screen.getAllByRole("button", { name: "More actions" });
+  expect(menus).toHaveLength(2);
+  for (const [index, menu] of menus.entries()) {
+    fireEvent.click(menu);
+    const row = within(menu.closest("tr")!);
+    expect(row.getByText("Check marked lessons")).toBeTruthy();
+    expect(!!row.queryByText(index ? "Restore end date" : "Remove end date")).toBe(!enabled);
+  }
+  expect(screen.getAllByRole("button", { name: "Extend" })).toHaveLength(1);
+});
+
+it("explains how to stop future charges before reviewing a sale", async () => {
+  held.enabled = true;
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Record a sale" }));
+  expect(screen.getByRole("button", { name: "Review sale" })).toBeTruthy();
+  expect(screen.getByText(/close the enrolment/i)).toBeTruthy();
+  fireEvent.click(screen.getByTestId("sale-carried-toggle"));
+  expect(screen.getByRole("button", { name: "Review carried-over package" })).toBeTruthy();
 });
 
 it("discards an open sale when the role drops to view", async () => {

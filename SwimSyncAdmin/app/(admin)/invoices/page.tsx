@@ -19,6 +19,8 @@ import { OutstandingCards } from "./ui/OutstandingCards";
 import { InvoiceToolbar } from "./ui/InvoiceToolbar";
 import { InvoiceTable } from "./ui/InvoiceTable";
 import { UnclaimedModal } from "./ui/UnclaimedModal";
+import { useLessonReview } from "@/components/LessonReview";
+import { FamilyReviews } from "./ui/FamilyReviews";
 import { OrphanReport } from "./ui/OrphanReport";
 import { PendingDebits } from "./ui/PendingDebits";
 import { CloseMonthCard } from "./ui/CloseMonthCard";
@@ -41,10 +43,11 @@ export default function InvoicesPage() {
 
 function InvoicesInner() {
   const asked = useSearchParams().get("status")?.toLowerCase();
+  const { enabled } = useLessonReview();
   const list = useInvoiceList();
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
-  const { canChangeDue, canMarkNotReceived, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
+  const { canReviewFamilies, canChangeDue, canMarkNotReceived, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
   const unclaimed = useUnclaimed(tenantId);
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
@@ -153,6 +156,15 @@ function InvoicesInner() {
         pendingDebitError={debits.pendingDebitError}
         onWriteOff={debits.handleWriteOff}
       />
+
+      {enabled && canChangeDue && !canReviewFamilies && (
+        <p className="mb-3 text-body">Family reviews require Billing and Packages edit access. Ask an administrator with both permissions to check any unresolved lessons.</p>
+      )}
+      {canReviewFamilies && tenantId && (
+        <FamilyReviews key={tenantId} school={tenantId} onChanged={async () => {
+          await Promise.all([months.load(tenantId), orphans.loadOrphans(tenantId)]);
+        }} />
+      )}
 
       <OrphanReport
         orphans={orphans.orphans}

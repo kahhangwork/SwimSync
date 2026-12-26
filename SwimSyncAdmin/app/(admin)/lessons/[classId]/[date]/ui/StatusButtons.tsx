@@ -24,15 +24,17 @@ export function StatusButtons({
   kind,
   value,
   disabled,
+  reviewHolidays = false,
   onChange,
 }: {
   name: string;
   kind: RosterKind;
   value: DbStatus | null;
   disabled: boolean;
+  reviewHolidays?: boolean;
   onChange: (next: DbStatus) => void;
 }) {
-  const allowed = optionsForKind(kind);
+  const allowed = optionsForKind(kind).filter((status) => !reviewHolidays || status !== "holiday");
   const tops: Top[] = (["present", "absent", "cancelled", "trial", "holiday"] as Top[]).filter((t) =>
     t === "cancelled" ? allowed.includes("cancelled_rain") : t === "trial" ? allowed.includes("trial_paid") : allowed.includes(t as DbStatus)
   );

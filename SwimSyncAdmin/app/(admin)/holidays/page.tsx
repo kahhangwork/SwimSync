@@ -10,6 +10,7 @@ import { useHolidays } from "./domain/useHolidays";
 import { HolidaysActions } from "./ui/HolidaysActions";
 import { HolidaysTable } from "./ui/HolidaysTable";
 import { AddHolidayModal } from "./ui/AddHolidayModal";
+import { HolidayRecovery } from "./ui/HolidayRecovery";
 
 const DATA_GOV_SG_URL =
   "https://data.gov.sg/datasets?query=public+holidays&resultId=d_3751791452397f1b1c80c451447e40b7";
@@ -17,19 +18,25 @@ const DATA_GOV_SG_URL =
 export default function HolidaysPage() {
   const { perms } = usePermissions();
   const readOnly = perms.levels.operations !== "edit";
-  const h = useHolidays();
+  const canRecover = !readOnly && perms.levels.billing === "edit";
+  const h = useHolidays(canRecover);
   const count = usePageCount(h.table.page?.scopeTotal ?? 0, { loading: h.loading, failed: h.loadFailed });
 
   return (
     <div>
       <PageHeader title="Holidays" />
 
-      {h.voidMsg && (
-        <p className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">{h.voidMsg}</p>
+      {h.voidMsg && !h.recovery && (
+        <p role="status" className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">
+          {h.voidMsg}
+          {canRecover && h.correctionSaved && <>
+            {" "}Check Recorded after billing in <Link href="/invoices" className="underline">Monthly invoices</Link> for any outstanding charge.
+          </>}
+        </p>
       )}
 
-      {h.error && (
-        <p className="mb-4 rounded-card bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">{h.error}</p>
+      {h.error && !h.recovery && (
+        <p role="alert" className="mb-4 rounded-card bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">{h.error}</p>
       )}
 
       {h.importResult && (
@@ -80,6 +87,18 @@ export default function HolidaysPage() {
         onUnvoid={h.unvoidDay}
         onRemove={h.removeHoliday}
       />
+
+      {canRecover && h.recovery && (
+        <HolidayRecovery
+          key={h.recovery.revision}
+          {...h.recovery}
+          busy={h.busy}
+          message={h.voidMsg}
+          error={h.error}
+          onClose={h.closeRecovery}
+          onCorrect={h.correctLesson}
+        />
+      )}
 
       <AddHolidayModal
         open={!readOnly && h.addModal}

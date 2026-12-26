@@ -1,3 +1,4 @@
+import { BillingRoutes } from "@/components/BillingRoutes";
 import { Sidebar } from "@/components/Sidebar";
 import { AuthGuard } from "@/components/AuthGuard";
 import { RequiresTenant } from "@/components/RequiresTenant";
@@ -16,7 +17,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <SettingsNav />
             <main className="flex-1 overflow-y-auto p-4 min-[800px]:p-8">
               <PaymentTagFailures>
-                <RequiresTenant>{children}</RequiresTenant>
+                <RequiresTenant>
+                  <BillingRoutes>{children}</BillingRoutes>
+                </RequiresTenant>
               </PaymentTagFailures>
             </main>
           </div>

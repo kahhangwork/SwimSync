@@ -6,6 +6,8 @@ import { Button } from "@/components/Button";
 import { formatCount } from "@/lib/calendarLessons";
 import { cn } from "@/lib/utils";
 import { Tag } from "@/components/ui/Tag";
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import Link from "next/link";
 import { STATUS_LABEL, SET_ALL_OPTIONS, rowEditable, type DbStatus } from "../domain/lessonMarking";
 import type { LessonDetail } from "../domain/useLessonDetail";
 import type { AttendanceSaveState } from "../domain/useAttendanceSave";
@@ -50,7 +52,7 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
             }}
           >
             <option value="">Set all to…</option>
-            {SET_ALL_OPTIONS.map((s) => (
+            {SET_ALL_OPTIONS.filter((s) => !ml.enabled || s !== "holiday").map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABEL[s]}
               </option>
@@ -58,6 +60,14 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
           </select>
         </div>
       </div>
+
+      {ml.enabled && (
+        <p className="px-4 pt-3 text-body text-ink-secondary">
+          {dirty || saving || ml.busy || ml.asking
+            ? "Save or undo your changes before reviewing a holiday."
+            : <>For a whole day, check with the staff who marked attendance, then open <Link href="/holidays" className="text-primary underline">Holidays</Link>.</>}
+        </p>
+      )}
 
       {markability && !markability.ok && (
         <div data-testid="markability" className={cn("mx-4 mt-3 rounded-control px-3 py-2 text-body", isFuture ? "bg-status-info-bg text-status-info-text" : "bg-status-warning-bg text-status-warning-text")}>
@@ -107,6 +117,8 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
                 const notice = notices.get(r.studentId);
                 const name = table.labels.get(r.studentId) ?? r.name;
                 const tellable = an.canRecord && r.prev === null && !cancelled;
+                const holiday = ml.enabled && r.prev === "holiday";
+                const correctable = ml.canCorrect && r.prev !== null && editable && !changed;
                 return (
                   <tr key={r.studentId} data-testid="roster-row" data-student={r.studentId} className={cn("border-t border-border", notice && "bg-status-info-bg", changed && "bg-status-warning-bg")}>
                     <td className="px-4 py-2">
@@ -120,13 +132,14 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
                       <MissedLessonTag row={r} ml={ml} />
                     </td>
                     <td className="px-4 py-2">
-                      <StatusButtons
+                      {holiday ? <Tag tone="neutral">Public holiday</Tag> : <StatusButtons
+                        reviewHolidays={ml.enabled}
                         name={table.labels.get(r.studentId) ?? r.name}
                         kind={r.kind}
                         value={draft[r.studentId] ?? null}
                         disabled={saving || !editable}
                         onChange={(next) => setDraft((d) => ({ ...d, [r.studentId]: next }))}
-                      />
+                      />}
                     </td>
                     <td className="px-4 py-2 text-right">
                       {changed && (
@@ -148,6 +161,14 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
                         </Button>
                       )}
                       {!changed && <MissedLessonActions row={r} name={name} cancelled={!!cancelled} disabled={saving || dirty} ml={ml} />}
+                      {correctable && (holiday ? (
+                        <Button size="sm" variant="outline" aria-label={`Correct holiday: ${name}`}
+                          disabled={saving || dirty} onClick={() => ml.ask("correct", r)}>Correct holiday</Button>
+                      ) : (
+                        <RowMenu label={`More actions for ${name}`}>
+                          <RowMenuItem disabled={saving || dirty} onClick={() => ml.ask("correct", r)}>Change to public holiday</RowMenuItem>
+                        </RowMenu>
+                      ))}
                       {r.bookingId && (
                         <button type="button" disabled={saving || dirty} onClick={() => cancelBooking(r)} className="ml-2 text-status-danger-text hover:underline disabled:opacity-50">
                           Cancel booking
@@ -165,7 +186,10 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
       {dirty && roster.some(row => row.bookingId) && (
         <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before cancelling a booking.</p>
       )}
-      {dirty && ml.charging && (
+      {dirty && ml.waivers && (
+        <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before changing a waiver.</p>
+      )}
+      {dirty && !ml.enabled && ml.charging && (
         <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before entering a message time or undoing a charge.</p>
       )}
       {hidden > 0 && (

@@ -2,6 +2,7 @@
 
 
 import { usePermissions } from "@/components/PermissionsProvider";
+import { useLessonReview } from "@/components/LessonReview";
 import { NotReceivedModal, NotReceivedSaved } from "@/components/NotReceived";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
@@ -30,11 +31,12 @@ import { EndDateModal } from "./ui/EndDateModal";
 
 export default function PackagesPage() {
   const { status, tenantId, perms } = usePermissions();
+  const { enabled } = useLessonReview();
   if (status !== "ready" || !tenantId || !["view", "edit"].includes(perms.levels.packages)) return null;
-  return <Packages key={[tenantId, perms.levels.packages].join("/")} />;
+  return <Packages key={[tenantId, perms.levels.packages, perms.levels.billing, enabled].join("/")} reviewEnabled={enabled} />;
 }
 
-function Packages() {
+function Packages({ reviewEnabled }: { reviewEnabled: boolean }) {
   const {
     products,
     catalogueFailed,
@@ -64,6 +66,7 @@ function Packages() {
     openNotReceived,
     confirming,
     setConfirming,
+    confirmError,
     cancelling,
     setCancelling,
     confirmStart,
@@ -138,7 +141,7 @@ function Packages() {
         checkBacklog={(p) => backlog.check(p.id, p.name)}
         checking={backlog.checking}
         openChangeChild={openChangeChild}
-        endDate={endDate}
+        endDate={reviewEnabled ? undefined : endDate}
         action={
           <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>
             {genBusy ? "Loading…" : "Generate renewal offers"}
@@ -158,6 +161,7 @@ function Packages() {
 
       <ConfirmPaymentModal
         confirming={confirming}
+        confirmError={confirmError}
         confirmStart={confirmStart}
         setConfirmStart={setConfirmStart}
         busy={busy}
@@ -167,7 +171,7 @@ function Packages() {
 
       <NotReceivedModal form={notReceived} after="The package doesn’t start." />
 
-      <BacklogDrawModal form={backlog} />
+      {!reviewEnabled && <BacklogDrawModal form={backlog} />}
 
       <CancelModal
         cancelling={cancelling}
@@ -178,7 +182,7 @@ function Packages() {
 
       <ChangeChildModal form={changeChild} busy={busy} />
 
-      <EndDateModal form={endDate} busy={busy} charging={charging} />
+      {!reviewEnabled && <EndDateModal form={endDate} busy={busy} charging={charging} />}
 
       <RefundModal form={refund} busy={busy} />
       <ReverseRefundModal form={refund} busy={busy} />

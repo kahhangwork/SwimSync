@@ -1,5 +1,6 @@
 
 import { useRef, useState } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import * as rpc from "../dao/packages.rpc";
 import { fetchBacklogPage } from "../dao/backlogPage.rpc";
 import { initialBacklogQuery, LESSONS_CHANGED, WHOLE_PACKAGE, type BacklogPage, type BacklogWindow } from "./backlogDraw";
@@ -37,6 +38,7 @@ const UNKNOWN_DRAW =
   "The connection failed while drawing, so these lessons may or may not have been drawn. Check again before drawing.";
 
 export function useBacklogDraw({ setError, reload }: Shared) {
+  const { enabled, review } = useLessonReview();
   const [backlog, setBacklog] = useState<Backlog | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
@@ -77,6 +79,14 @@ export function useBacklogDraw({ setError, reload }: Shared) {
   async function check(packageId: string, packageName: string) {
     if (active.current || saving.current) return;
     setError(null);
+    if (enabled) {
+      setChecking(packageId);
+      const result = await review("reconcile", { package: packageId });
+      setChecking(null);
+      if (result.confirmed) reload();
+      else if (result.error) setError(result.error);
+      return;
+    }
     queue.current.push({ packageId, packageName, source: "check", window: WHOLE_PACKAGE });
     await next();
   }
@@ -98,7 +108,7 @@ export function useBacklogDraw({ setError, reload }: Shared) {
   }
 
   async function draw() {
-    if (!backlog?.initialPage.scopeTotal || saving.current || backlog.drawn !== null || backlog.stale) return;
+    if (enabled || !backlog?.initialPage.scopeTotal || saving.current || backlog.drawn !== null || backlog.stale) return;
     const { packageId, window, initialPage } = backlog;
     await whileSaving(async () => {
       const { data, error, status } = await Promise.resolve(rpc.drawPreviewedLessons({

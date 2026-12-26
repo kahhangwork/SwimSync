@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import { todayInSg } from "@/lib/lessonDates";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
@@ -25,6 +26,7 @@ export function useSale({
   products = [],
   childOptions = new Map(),
 }: Shared) {
+  const { enabled, review } = useLessonReview();
   const [saleModal, setSaleModal] = useState(false);
   const [saleParent, setSaleParent] = useState("");
   const [saleProduct, setSaleProduct] = useState("");
@@ -63,6 +65,15 @@ export function useSale({
     };
   }, [saleModal, saleParent, saleProduct, studentId]);
 
+  function finishSale() {
+    setSaleModal(false);
+    setSaleParent("");
+    setSaleProduct("");
+    setSaleStart("");
+    setSaleChild("");
+    reload();
+  }
+
   async function recordSale() {
     if (!saleParent || !saleProduct) return;
     if (needsChild && !studentId) {
@@ -71,6 +82,15 @@ export function useSale({
     }
     setBusy(true);
     setSaleError(null);
+    if (enabled) {
+      const result = await review("sale", {
+        parent: saleParent, product: saleProduct, student: studentId, start: saleStart,
+      });
+      setBusy(false);
+      if (!result.confirmed) return setSaleError(result.error);
+      finishSale();
+      return;
+    }
     const { data: created, error: err } = await repo.insertPurchase({
       parent_id: saleParent,
       product_id: saleProduct,
@@ -85,14 +105,8 @@ export function useSale({
       else setError("Could not record the sale.");
       return;
     }
-    const soldProduct = saleProduct;
-    setSaleModal(false);
-    setSaleParent("");
-    setSaleProduct("");
-    setSaleStart("");
-    setSaleChild("");
-    reload();
-    if (created?.id) onActivated?.(created.id, productName?.(soldProduct) ?? "The package");
+    finishSale();
+    if (created?.id) onActivated?.(created.id, productName?.(saleProduct) ?? "The package");
   }
 
   async function recordCarried() {
@@ -112,30 +126,34 @@ export function useSale({
     }
     setBusy(true);
     setSaleError(null);
-    const { data: createdId, error: err } = await rpc.recordCarriedOverPackage({
-      p_parent: saleParent,
-      p_product: saleProduct,
-      p_original_start: carriedStart,
-      p_lessons_remaining: lessons,
-      p_student: studentId,
-    });
-    setBusy(false);
-    if (err) {
-      if (err.code === "23514") setSaleError(err.message);
-      else setError("Could not bring the package in.");
-      return;
+    let createdId;
+    if (enabled) {
+      const result = await review("carry", {
+        parent: saleParent, product: saleProduct, student: studentId, start: carriedStart, remaining: lessons,
+      });
+      setBusy(false);
+      if (!result.confirmed) return setSaleError(result.error);
+    } else {
+      const { data, error: err } = await rpc.recordCarriedOverPackage({
+        p_parent: saleParent,
+        p_product: saleProduct,
+        p_original_start: carriedStart,
+        p_lessons_remaining: lessons,
+        p_student: studentId,
+      });
+      setBusy(false);
+      if (err) {
+        if (err.code === "23514") setSaleError(err.message);
+        else setError("Could not bring the package in.");
+        return;
+      }
+      createdId = data;
     }
-    const soldProduct = saleProduct;
-    setSaleModal(false);
-    setSaleParent("");
-    setSaleProduct("");
-    setSaleStart("");
-    setSaleChild("");
+    finishSale();
     setCarried(false);
     setCarriedStart("");
     setCarriedLessons("");
-    reload();
-    if (createdId) onActivated?.(String(createdId), productName?.(soldProduct) ?? "The package");
+    if (createdId) onActivated?.(String(createdId), productName?.(saleProduct) ?? "The package");
   }
 
   return {

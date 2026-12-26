@@ -12,7 +12,8 @@ const roster: RosterRow[] = [
   { studentId: "c", name: "Gamma", kind: "makeup", prev: null, expected: true, bookingId: "other" },
 ];
 
-function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancelled = false, unsaved = {} as Props["ld"]["draft"] } = {}) {
+function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancelled = false, enabled = false, unsaved = {} as Props["ld"]["draft"] } = {}) {
+  const ask = vi.fn();
   const save = vi.fn();
   const setAll = vi.fn();
   const cancelBooking = vi.fn();
@@ -31,10 +32,10 @@ function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancell
     const sv = { requestSave: () => save(draft), setAll, saving: false, saveMsg: null } as unknown as Props["sv"];
     return <AttendancePanel cls={{ capacity: null, is_active: true } as Props["cls"]} ld={ld} sv={sv}
       gb={{ cancelBooking } as unknown as Props["gb"]} an={{ canRecord: false } as Props["an"]}
-      ml={{ charging: false, decisions: new Map(), failed: false } as unknown as Props["ml"]} />;
+      ml={{ enabled, canCorrect: enabled, ask, charging: false, decisions: new Map(), failed: false } as unknown as Props["ml"]} />;
   }
   render(<Controlled />);
-  return { save, setAll, cancelBooking };
+  return { save, setAll, cancelBooking, ask };
 }
 
 const search = (value: string) => fireEvent.change(screen.getByLabelText("Search roster"), { target: { value } });
@@ -43,6 +44,30 @@ const mark = (student: string, name: string) =>
   within(screen.getByRole("group", { name: "Status for " + student })).getByRole("button", { name });
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const setAll = () => screen.getByLabelText("Set all to");
+
+it("holiday corrections are separate from ordinary marks and the whole day goes through Holidays", () => {
+  const rows: RosterRow[] = [{ ...roster[0], prev: "holiday" }, roster[1], roster[2]];
+  const { ask, save } = panel(rows, { enabled: true });
+  expect(screen.queryByRole("option", { name: "Public holiday" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Holiday" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Status for Alpha" })).toBeNull();
+  expect(screen.getByText("Public holiday")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Holidays" }).getAttribute("href")).toBe("/holidays");
+  click("Correct holiday: Alpha");
+  expect(ask.mock.calls).toEqual([["correct", rows[0]]]);
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(mark("Beta", "Present"));
+  expect(screen.getByRole("button", { name: "Correct holiday: Alpha" })).toHaveProperty("disabled", true);
+  expect(screen.queryByRole("link", { name: "Holidays" })).toBeNull();
+});
+
+it("an ordinary saved mark can be reviewed for one child, an unmarked row cannot", () => {
+  const { ask } = panel(roster, { enabled: true });
+  expect(screen.queryByRole("button", { name: "More actions for Gamma" })).toBeNull();
+  click("More actions for Alpha");
+  click("Change to public holiday");
+  expect(ask.mock.calls).toEqual([["correct", roster[0]]]);
+});
 
 it("searches names, guest kind and saved marks without hiding newly edited rows", () => {
   const { cancelBooking } = panel();

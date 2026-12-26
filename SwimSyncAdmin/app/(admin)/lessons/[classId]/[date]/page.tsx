@@ -58,7 +58,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
   const cx = useCancelLesson(classId, date, reload, sv.setSaveMsg);
   const an = useAbsenceNotices({ classId, date, ld, setSaveMsg: sv.setSaveMsg });
   const ml = useMissedLessons({ classId, date, ld, setSaveMsg: sv.setSaveMsg });
-  const busy = sv.saving || an.noticeBusy || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
+  const busy = sv.saving || an.noticeBusy || ml.busy || !!(ml.enabled && ml.asking) || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
   const nav = useLessonNav({
     classId,
     date,
@@ -97,7 +97,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
       </fieldset>
 
       <CancelLessonModal date={date} cls={cls} cx={cx} />
-      <HolidayConfirmModal ld={ld} sv={sv} />
+      {!ml.enabled && <HolidayConfirmModal ld={ld} sv={sv} />}
       <MissedLessonModal ml={ml} labels={ld.table.labels} />
       <BookGuestModal date={date} cls={cls} ld={ld} gb={gb} />
       <LeaveConfirmModal nav={nav} />

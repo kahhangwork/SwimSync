@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useLessonReview } from "@/components/LessonReview";
 import { useNotReceived } from "@/components/useNotReceived";
 import { todayInSg } from "@/lib/lessonDates";
 import * as repo from "../dao/packages.repo";
@@ -15,6 +16,8 @@ type Shared = {
 };
 
 export function usePurchaseActions({ setBusy, setError, reload, onActivated }: Shared) {
+  const { enabled, review } = useLessonReview();
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Purchase | null>(null);
   const [cancelling, setCancelling] = useState<Purchase | null>(null);
   const [confirmStart, setConfirmStart] = useState("");
@@ -26,6 +29,7 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
   }
 
   useEffect(() => {
+    setConfirmError(null);
     setConfirmStart("");
     if (!confirming) return;
     let stale = false;
@@ -42,15 +46,20 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
 
   async function confirmPurchase(p: Purchase) {
     setBusy(true);
-    const { error: err } = await repo.activatePendingPurchase(
-      p.id,
-      confirmStart || todayInSg()
-    );
-    setBusy(false);
-    setConfirming(null);
-    if (err) {
-      setError("Could not confirm that purchase.");
-      return;
+    if (enabled) {
+      setConfirmError(null);
+      const result = await review("activate", { package: p.id, start: confirmStart });
+      setBusy(false);
+      if (!result.confirmed) return setConfirmError(result.error);
+      setConfirming(null);
+    } else {
+      const { error: err } = await repo.activatePendingPurchase(p.id, confirmStart || todayInSg());
+      setBusy(false);
+      setConfirming(null);
+      if (err) {
+        setError("Could not confirm that purchase.");
+        return;
+      }
     }
     rpc
       .invokePackageEmail({ type: "confirmed", package_id: p.id })
@@ -67,7 +76,7 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
     })().catch(() => {});
 
     reload();
-    onActivated?.(p.id, p.name);
+    if (!enabled) onActivated?.(p.id, p.name);
   }
 
   async function cancelPurchase(p: Purchase) {
@@ -90,6 +99,7 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
     cancelling,
     setCancelling,
     confirmStart,
+    confirmError,
     setConfirmStart,
     confirmPurchase,
     cancelPurchase,
