@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(652);
+SELECT plan(662);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -1403,8 +1403,40 @@ SELECT is((SELECT paid = held FROM private.allocate_open_lessons('d7000000-0000-
 ROLLBACK TO enabled;
 ROLLBACK TO allocation;
 SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SAVEPOINT legacy_miss;
+SELECT set_config('swimsync.now', '2026-10-02 10:00+08', true);
+SELECT invoice_id FROM create_invoice_with_items(pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0','2026-09',
+  jsonb_build_array(jsonb_build_object('lesson_session_id',pg_temp.s('nine','2026-09-01'),'student_id',pg_temp.id('ava'),
+    'class_title','nine','session_date','2026-09-01','amount',35,'attendance_status','absent','price_class_id',pg_temp.id('nine'))));
+SELECT is(pg_temp.undo('nine','2026-09-01','ava'),'ok ','a billed absence is waived');
+SELECT is((SELECT amount FROM credit_notes WHERE parent_id=pg_temp.id('P1') AND status='available'),35.00,'the waiver already credited the invoice');
+INSERT INTO private.billing_release VALUES(true);
+SELECT pg_temp.mark('nine','2026-09-01','ava','cancelled_rain');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-01','ava'),'undone','import preserves the credited waiver across rain');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is((SELECT amount FROM credit_notes WHERE parent_id=pg_temp.id('P1') AND status='available'),35.00,'the credited waiver still applies after correction');
+ROLLBACK TO legacy_miss;
 SELECT is(pg_temp.undo('nine','2026-09-01','ava'),'ok ','undo recorded before changeover');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SAVEPOINT previously_waived;
+SELECT set_config('swimsync.now', '2026-10-02 10:00+08', true);
+SELECT invoice_id FROM create_invoice_with_items(pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0','2026-09',
+  jsonb_build_array(jsonb_build_object('lesson_session_id',pg_temp.s('nine','2026-09-01'),'student_id',pg_temp.id('ava'),
+    'class_title','nine','session_date','2026-09-01','amount',35,'attendance_status','present','price_class_id',pg_temp.id('nine'))));
+SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW001',
+  'Review invoiced corrections to old waivers before enabling lesson billing.','old undo conflicts with the later billed correction');
+SELECT pg_temp.mark('nine','2026-09-01','ava','cancelled_rain');
+SELECT is((SELECT sum(amount) FROM credit_notes WHERE parent_id=pg_temp.id('P1') AND status='available'),35.00,'rain still returns the billed correction');
+SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW001',
+  'Review invoiced corrections to old waivers before enabling lesson billing.','a rain credit cannot establish the purpose of the old waiver');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is((SELECT status::text FROM credit_notes WHERE parent_id=pg_temp.id('P1')),'reversed','correcting the rain mark reverses that credit');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-01','ava'),'undone','a subsequent absence can revive the old decision');
+SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW001',
+  'Review invoiced corrections to old waivers before enabling lesson billing.','the original invoice is evidence even after another absence');
+ROLLBACK TO previously_waived;
 INSERT INTO private.billing_release VALUES(true);
 SELECT is(pg_temp.allocation(),'2026-09-01/A/undone','old waiver survives correction before import');
 SELECT is((SELECT count(*)::int FROM private.lesson_waivers WHERE student_id=pg_temp.id('ava')),1,'imported once with original evidence');

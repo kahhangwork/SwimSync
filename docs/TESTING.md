@@ -2391,6 +2391,15 @@ database tests assume an empty release table and exercise the switch inside thei
 These runs start with new families. The switch alone leaves earlier allocations in place.
 For an authorised changeover, block competing writes, inspect both result sets of the
 [impact report](plans/billing-simplification/open-lesson-impact.sql) and stop on any unresolved row.
+
+The switch covers all schools. A stop in any school means defer the entire changeover and keep
+billing under the current rules. An owner should check the original invoice, attendance, waiver
+history and credit notes against the family's account. Use existing financial correction procedures
+only for a confirmed mistake. Never change attendance to clear a warning. The new family review
+screen is unavailable before activation. If the evidence conflicts or a correct history still
+triggers `BW001`, leave it in place. A reviewed, case-specific migration and a new rehearsal
+on a copy are required before another attempt. There is no operator override.
+
 In one transaction enable the release and run `private.redistribute_open_lessons` for each school
 with every affected student. Reconcile actual results against the approved preview before committing.
 After new financial writes, use the approved recovery procedure instead of clearing the switch.

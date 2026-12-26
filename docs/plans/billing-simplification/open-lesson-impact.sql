@@ -83,5 +83,12 @@ SELECT t.id AS school,l.parent_id,l.student_id,l.lesson_session_id,l.session_dat
      AND NOT EXISTS (SELECT 1 FROM absence_decisions d WHERE d.tenant_id=t.id AND d.attendance_id=l.id)
      AND EXISTS (SELECT 1 FROM private.absence_terms_for(t.id,coalesce(f.starts_at,
        (ls.session_date+ls.start_time) AT TIME ZONE 'Asia/Singapore')) a WHERE a.applies))
- ORDER BY school,l.session_date,l.student_id,l.lesson_session_id;
+UNION ALL
+SELECT d.tenant_id,i.parent_id,d.student_id,d.lesson_session_id,ii.session_date,'invoiced',
+       'Stop and verify the billed correction and previous waiver'
+  FROM absence_decisions d
+  JOIN invoice_items ii ON ii.lesson_session_id=d.lesson_session_id AND ii.student_id=d.student_id
+  JOIN invoices i ON i.id=ii.invoice_id
+ WHERE d.undone_at IS NOT NULL AND (d.reason IS DISTINCT FROM 'undone' OR ii.attendance_status IS DISTINCT FROM 'absent')
+ ORDER BY school,session_date,student_id,lesson_session_id;
 ROLLBACK;
