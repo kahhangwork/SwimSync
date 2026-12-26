@@ -2293,6 +2293,14 @@ isOneToOne: false
 "audit_log_tenant_of":
 { Args: { "p_entity_id": string,"p_entity_type": string }; Returns: string
                            },
+"billing_lesson_decisions":
+{ Args: { "p_attendance_ids": (string)[],"p_tenant_id": string }; Returns: {
+              "disposition": string,"id": string,"lesson_session_id": string,"parent_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+            }[]
+                           },
+"billing_month_ready":
+{ Args: { "p_billing_month": string,"p_tenant_id": string }; Returns: boolean
+                           },
 "book_makeup":
 { Args: { "p_class_id": string,"p_home_class_id"?: string,"p_session_date": string,"p_student_id": string }; Returns: string
                            },
@@ -2588,6 +2596,9 @@ isOneToOne: false
               "billed": number,"billing_month": string,"collected": number
             }[]
                            },
+"lesson_billing_enabled":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "level_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
                            },
@@ -2880,6 +2891,9 @@ isOneToOne: false
               "class_id": string,"class_title": string,"last_missed": string,"misses": number,"student_id": string,"student_name": string
             }[]
                            },
+"require_invoice_lines":
+{ Args: { "p_items": Json,"p_month": string,"p_parent": string,"p_school": string }; Returns: undefined
+                           },
 "restore_day_holiday":
 { Args: { "p_date": string,"p_tenant": string }; Returns: Json
                            },
@@ -2894,6 +2908,9 @@ isOneToOne: false
                            },
 "schedule_extra_lesson":
 { Args: { "p_class_id": string,"p_date": string,"p_reason": string }; Returns: string
+                           },
+"seal_billing_month":
+{ Args: { "p_billing_month": string,"p_tenant_id": string }; Returns: boolean
                            },
 "seed_standard_roles":
 { Args: { "p_tenant": string }; Returns: undefined
