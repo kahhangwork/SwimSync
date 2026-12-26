@@ -1,7 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-26 — **v1.5.1 is live, and no code waits for a release.** In a school that charges for missed lessons, a package now pays for lessons in date order. Every school still has that setting off, and referral
-discounts on monthly invoices too. New parents accept the privacy policy before they sign up. Next: the full run on 31 Dec, then bill December from 1 Jan._
+_Last updated: 2026-12-26 — **v1.5.1 is live. The billing changes are local and switched off.**
+Phase 7 recovery and release checks remain open. No push or deployment authorised.
+Keep the current release for December billing unless the gates in §9 are cleared before the 31 December full run._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -346,19 +347,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.264 (2026-12-26) — Lesson billing built locally
+
+The [plan and local verification record](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#local-verification-on-26-december-2026) separate the approved rules from the live PRD.
+The old engine refused a synthetic family invoice after an attended waiver. A compatible local engine billed it once.
+No deployed recovery version has been demonstrated. Never clear the release switch to undo money.
+The shared local test stack is seeded and the release table is empty. No production or remote CI changes were run.
+
 ## 8.263 (2026-12-26) — A package pays for lessons in date order
 
 **v1.5.1 is live** ([Deployment #204](docs/DEPLOYMENT.md)). The rule is in PRD §7.6, and why it is built this way is in the [plan](docs/plans/LESSON_ORDER_PLAN.md). It acts only in a school that charges for missed lessons, or once did. None has.
 **Released before December is billed, on the user's word** of 2026-12-25, which replaced waiting until after it. A full test month gave the same bills with the setting off.
 **Two new tests** (TESTING): a browser test for "Were you there?", and a phone test that a coach stays signed in.
 **Not checked on the live site:** a signed-in admin marking a lesson after the release.
-
-## 8.262 (2026-12-25) — The privacy policy, and the phone app's setup
-
-**v1.5.0 is live** ([Deployment #203](docs/DEPLOYMENT.md)). What a parent sees is in PRD §5.1. The user approved the screens and every word of the policy.
-**The phone app has its setup** (name, App ID, photo permission and build file) on `main`. No store build was made and nothing was sent to a store. What is left is in BACKLOG, *Native store builds*.
-**By hand for now:** the policy promises to delete an account on request within 125 days. The checklist and its script are kept outside this project, in the user's own folder. They passed on a copy of the database and have never run on the live one.
-**Not checked on the live site:** an existing family's note on Home, and a real invite. Both passed in the browser tests.
 
 ## 9. Next steps (pick with the user)
 
@@ -386,13 +387,17 @@ which mutate shared seed state — are in the same section.
 ### Next
 
 1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+   Local main contains unreleased billing changes. Rehearse the confirmed live checkout on a separate
+   machine or VM before 31 December. A second worktree shares the same database. See [S1](docs/plans/COMMENT_PURGE_PLAN.md).
+   Branch any urgent fix from the confirmed live revision while local main carries unreleased changes.
 2. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
-3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, and choose how often updates are due at Settings, *Update schedule*.
+3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, check a real invite and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
-The [billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) is underway locally in the root checkout.
-Coordinate database and test work with its owner. The target is 30 December. No push or deployment authorised.
+The [billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) is at Phase 7 locally.
+Before the 30 December target, prove recovery through the active admin workflows and an authorised compatible revert.
+Reconcile all affected families on an authorised copy. No push, deployment or activation authorised.
 Keep the current release for December if verification is incomplete. The 31 December hold below still applies.
 
 The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.

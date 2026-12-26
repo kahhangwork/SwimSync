@@ -2392,6 +2392,11 @@ These runs start with new families. The switch alone leaves earlier allocations 
 For an authorised changeover, block competing writes, inspect both result sets of the
 [impact report](plans/billing-simplification/open-lesson-impact.sql) and stop on any unresolved row.
 
+The engine suite uses finished calendar months so both the engine and database can verify the dates.
+Set `BILLING_TEST_MODE` explicitly to the same value for `supabase/functions/generate-invoices/test.sh`
+as for the calendars. The engine test expects legacy behaviour when unset and does not check the switch first.
+CI runs the engine twice before activation and twice after it on its disposable stack.
+
 The switch covers all schools. A stop in any school means defer the entire changeover and keep
 billing under the current rules. An owner should check the original invoice, attendance, waiver
 history and credit notes against the family's account. Use existing financial correction procedures

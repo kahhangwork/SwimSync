@@ -71,7 +71,20 @@ for the one live tenant.
     single-driver run never counts. If it is red, billing waits.
   - Prohibition: nothing on the billing path ships between that run and the end of the December run, except a revert with
     the user's yes.
-- **Step, after that nightly and before billing (R2-2):** on main, run `supabase/functions/generate-invoices/test.sh` **twice** and
+- **Check the revision first.** Confirm which commit and migrations are live. If v1.5.1 is still live,
+  use `2492a291` with migrations through `20261226000900` (deployment 204). While local main contains
+  unreleased billing work, use a clean machine or disposable VM with its own Docker daemon,
+  loopback network and checkout of the live revision. Run the CLI, apps, browser and tests
+  inside that environment. Do not mount the development Docker socket or forward development
+  ports into it. A second checkout on the same Docker host shares the database that the drivers reset.
+  Leave `project_id` and the standard ports unchanged.
+- **Rehearse isolation before 31 December.** This fallback has not been rehearsed yet.
+  Check that the guest has no existing SwimSync containers or listeners. Start the local stack
+  from the live checkout using test data only. Confirm `supabase_db_SwimSync` belongs to that guest,
+  the API answers on its own `127.0.0.1:54321` and the migration list matches the verified release.
+  Confirm the development stack is unaffected. Stop and report a blocker if any check fails.
+  Keep the separate authorisation below for browser resets.
+- **Step, after that nightly and before billing (R2-2):** on the verified revision, run `supabase/functions/generate-invoices/test.sh` **twice** and
   `supabase test db`, then **ask the user to confirm** `run-all-drivers.sh --only` (each resets the local DB, R2-15)
   for verify-invoice-admin, verify-invoice-controls, verify-invoice-overdue, verify-attendance-guard, verify-packages,
   verify-package-draw-at-marking, verify-carried-over-package, verify-coach-wages. All green, or report to the user

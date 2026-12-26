@@ -208,6 +208,95 @@ Use ordered expand/contract migrations, one at a time on root `db/…` branches.
 - Respect the billing freeze and December hold. Only an authorised `$deploy` may ship compatible migrations, engine and apps in that order. Verify deployed behaviour and grants. During the authorised quiet window block competing writes, recheck the impact report and atomically apply all eligible open decisions. Keep missed-lesson settings unchanged. Roll back before new writes if required. After new decisions, pause affected writes and use only the rehearsed, authorised recovery during the hold.
 - Retire unused interfaces separately. Update guides, feature maps, PRD, backlog and plan index with delivered behaviour. No unapproved nightly or production changes.
 
+## Local verification on 26 December 2026
+
+The implementation through Phase 6 is on local main. **Phase 7 remains open.**
+Production remains on v1.5.1. The expansion keeps `private.billing_release` empty.
+That switch selects the allocation model. Each school’s missed-lesson charging setting is separate.
+Keep both unchanged until release and changeover are authorised.
+
+- Ava’s attended waiver, Ben’s redistributed credit and a rejected stale December invoice are covered in
+  `supabase/tests/absence_charging.test.sql`. The retry bills the single remaining S$35 lesson, seals the
+  month and preserves both the waiver and the credit. This tests a failed invoice attempt using the new
+  engine. A separate September rehearsal ran the previous engine (91d9fc04) against an
+  attended waiver, Ben’s redistributed credit and an unpaid S$35 lesson. It refused the bill.
+  The compatible engine at 1c9f4340 posted S$35, sealed the month and posted nothing on retry.
+  The waiver, its audit entry and Ben’s one draw survived. Only the TypeScript engine was
+  taken from those revisions. Both ran against the same synthetic database through migration
+  `20261226001700`, before the two import guards. Repeat the rehearsal with the exact release
+  and recovery builds and their intended database versions. No deployed rollback target is proven.
+- On separate local databases the five HTTP cases and both sets of six three-month calendars passed in
+  both modes at seeds 27 and 1310118701. The active run exercises the reviewed waiver, the correction
+  to Present and a package extension. The existing two sets of 60 database histories remain compatibility
+  checks. The active cases have separate assertions. Remote CI has not run on this branch.
+  Check the 25-minute backend job limit on the first authorised run. It now includes two more engine passes.
+- Four active two-session checks on synthetic families covered the last shared credit, a waiver racing an
+  invoice, a seal racing a restore, and package activation racing attendance. A stale bill was refused,
+  a sealed holiday stayed intact and the single-credit examples ended with one live draw each.
+  These active concurrency checks and the report fixtures ran locally. CI does not repeat them.
+  Repeat all four races on the frozen release candidate and retain the commands and outcomes before release.
+- On the 350-child timing sample, saving ten marks took about 158 ms compared with 55 ms before.
+  Forecasting 16 misses took 22 ms compared with 2 ms. A waiver preview took 66 ms, the coverage list
+  360 ms and a whole-day void preview 3.46 s. The old void alone took 0.62 s. The new preview includes
+  calculating and undoing the change. Confirmation repeats the calculation. Check larger histories and
+  authenticated timeouts before enabling whole-day changes.
+- Local checks passed across 5,601 database assertions in 162 files, permission checks for 170 app RPCs, both
+  app type checks, Admin (4,550 including the slow test) and the parent and coach app (1,523).
+  All 478 engine tests passed twice in each mode. Historical fixtures keep the same weekdays
+  and the leap-day boundary while allowing the database to reject unfinished months.
+- Five selected Mac browser tests passed with the switch off. Lesson detail passed 32 checks,
+  package draws 38, package administration 66, parent attendance 9 and trials 18.
+  The existing trials floor is 16. These checks do not exercise active recovery screens.
+  A local backup preceded the tests and the stack was returned to its seeded state.
+
+### Changeover evidence still needed
+
+Use the [read-only open lesson report](billing-simplification/open-lesson-impact.sql) on an authorised
+isolated local copy before changeover. Apply the candidate migrations to the copy first and
+verify `private.billing_release` is empty. The live v1.5.1 schema lacks the required functions.
+On the dedicated machine with the standard local container, run
+`docker exec -i supabase_db_SwimSync psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < docs/plans/billing-simplification/open-lesson-impact.sql`
+from the candidate checkout. Confirm both result tables printed, even if either has zero rows.
+The first returns identifiers and gross lesson amounts. Check projected discounts,
+credits, debits and net invoices separately. Keep its output private. Any stop row, missing charge,
+unexplained change or difference in protected records blocks activation.
+
+**Live recheck outstanding.** The Docker command above is for local rehearsal only.
+`scripts/prod-query-ro.sh` does not accept this transaction. Before release, establish and
+rehearse an authorised read-only execution method with the required private function permissions
+and capture both results. Recheck in the live quiet window. If the method is unavailable or the
+results differ from the approved figures, stop. Never rely on an earlier copy for activation.
+
+The ordinary local database had no eligible lessons. Four synthetic lessons totalled S$70 before and
+S$105 afterwards. One uncovered missed lesson accounted for the S$35 increase. All four predictions
+matched the allocations. In the never-enabled example all four stayed unchanged. A disputed family
+kept its package deduction and showed zero returned value pending review.
+
+The second result lists unresolved, unclaimed and late records, including those outside the
+allocation list. A missing applicable absence decision stops review even without a parent link.
+Review both outputs. A release row alone does not redistribute existing lessons. Follow the
+[changeover checks](../TESTING.md#three-months-of-family-billing) in one quiet window.
+
+The activation trigger rejects conflicting invoiced waivers with `BW001`. It also rejects
+a protected package deduction with an old waiver using `BW002`. Both conflicts appear in the second
+report. The old import labelled a closed package lesson waived and lost the deduction when
+a rain correction was reversed. Resolve each conflict and rehearse on a copy before retrying.
+A correct history may require a separate reviewed migration.
+
+An authenticated synthetic administrator confirmed a holiday, received `HD004` on restoring
+after closure, reviewed two individual corrections to Present and recorded one S$35 payment
+outside SwimSync and one write-off. The two lessons read as settled with the confirmations
+logged. This verified the API. A walkthrough of the active screens including a spent credit
+remains outstanding.
+
+Before release, demonstrate a compatible authorised revert after new writes, complete the recovery
+checks in Phase 6 through the active admin screens, review every affected school’s actual totals and
+obtain release approval. An unresolved family with no local parent cannot simply be reassigned.
+A sealed lesson with a missing price cannot be repriced through ordinary class settings. Keep these
+cases on hold for individual financial review. If the gates remain open, use the current release for
+December billing. Rehearse [S1](COMMENT_PURGE_PLAN.md) on a separate machine or VM using the
+confirmed live revision and its migrations. Never clear the switch to undo new financial history.
+
 ### Pre-commit gate
 
 **Highest-value checks**

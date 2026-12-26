@@ -400,7 +400,8 @@ package follow-up and annual holiday review.
 
 The [13 agreed business decisions and implementation plan](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) cover package allocation at
 every school, notice, waivers, holiday review and restoration, expiry, renewals, siblings and trial eligibility.
-The user approved the plan and local build on 2026-12-26. See the plan for scope.
+The local implementation is awaiting the Phase 7 recovery, changeover and release checks.
+Keep the live billing rules until those checks pass and the release is authorised.
 
 **Why** Staff need to see which families will pay more before confirming a change. Families need to know
 when individual billing resumes. Keep [Home's priority list](#prioritise-homes-to-do-list) as separate deferred work.
@@ -513,7 +514,13 @@ Change the name in the app, the admin panel, the guides and the emails.
 ### Delete an account — **L** `[2026-12-25, store build planning]`
 A parent asks to delete their account in the app or on a web page, and it finishes by itself.
 
-**Why:** Apple requires it inside the app ([rule 5.1.1](https://developer.apple.com/app-store/review/guidelines/)), and Google also requires a web page for it. Today a parent has no way to ask.
+**Why:** Apple requires it inside the app ([rule 5.1.1](https://developer.apple.com/app-store/review/guidelines/)), and Google also requires a web page for it.
+
+**Current manual procedure** Parents can already ask by email under the live privacy policy.
+Verify identity, notify the school and reply within 10 business days with the latest deletion date.
+Delete the account once the last bill is issued and paid, with a hard limit of 125 days after the
+request even if a bill remains unpaid. Email the parent on completion. The checklist and script
+in the owner's private folder passed on a database copy and have never run on live data.
 
 **Notes:** decided with the user on 2026-12-25. Step 9 of the store plan has every rule and check.
 - Bills, credits, payments and packages stay, with names. So do attendance marks. Everything else is erased.

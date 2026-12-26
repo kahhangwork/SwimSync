@@ -1,5 +1,13 @@
 # Billing
 
+## Local work awaiting release
+
+The [approved rules and verification record](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md) cover
+the new model behind `private.billing_release`. The ordinary local stack and live schools still
+use the previous rules. Keep the release switch separate from each school’s missed-lesson setting.
+Use both results of the read-only report before changeover. The former engine cannot be relied
+on to finish an invoice once attended waivers exist.
+
 ## What it is
 
 Monthly invoicing per tenant. The engine (`supabase/functions/generate-invoices/`) bills a finished calendar month
