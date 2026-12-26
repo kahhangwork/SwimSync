@@ -2438,6 +2438,12 @@ isOneToOne: false
 "coach_teaches_session":
 { Args: { "p_session_id": string }; Returns: boolean
                            },
+"confirm_holiday_year":
+{ Args: { "p_school": string,"p_year": number }; Returns: undefined
+                           },
+"confirm_individual_payment":
+{ Args: { "p_class": string,"p_package": string,"p_school": string,"p_student": string }; Returns: undefined
+                           },
 "confirm_invoice_paid":
 { Args: { "p_invoice_id": string,"p_notes"?: string }; Returns: string
                            },
@@ -2529,6 +2535,11 @@ isOneToOne: false
 "family_has_usable_reward":
 { Args: { "p_parent_id": string,"p_tenant_id": string }; Returns: boolean
                            },
+"family_lesson_estimates":
+{ Args: { "p_lessons": Json,"p_school": string }; Returns: {
+              "class_id": string,"credit_id": string,"day": string,"price": number,"student_id": string
+            }[]
+                           },
 "find_roster_duplicates":
 { Args: { "p_dob"?: string,"p_full_name": string,"p_phone"?: string,"p_tenant_id": string }; Returns: {
               "full_name": string,"is_active": boolean,"last_lesson": string,"parent_name": string,"reason": string,"student_id": string
@@ -2566,6 +2577,9 @@ isOneToOne: false
 { Args: { "p_day": string,"p_school": string }; Returns: {
               "child": string,"class_id": string,"lesson_session_id": string,"previous_status": Database["public"]['Enums']["attendance_status"],"student_id": string,"title": string
             }[]
+                           },
+"holiday_review_year":
+{ Args: { "p_school": string }; Returns: number
                            },
 "holiday_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
@@ -2607,6 +2621,11 @@ isOneToOne: false
 "lesson_family_reviews":
 { Args: { "p_school": string }; Returns: {
               "lesson_day": string,"lesson_session_id": string,"parent_id": string,"parent_name": string,"student_id": string,"student_name": string
+            }[]
+                           },
+"lesson_review_history":
+{ Args: { "p_school": string,"p_session": string }; Returns: {
+              "actor": string,"operation": string,"reason": string,"recorded_at": string,"student_id": string
             }[]
                            },
 "lesson_waiver_status":
@@ -2678,6 +2697,9 @@ isOneToOne: false
 { Args: { "p_session_ids": (string)[] }; Returns: {
               "coach_name": string,"lesson_session_id": string
             }[]
+                           },
+"my_lesson_funding":
+{ Args: { "p_session": string,"p_student": string }; Returns: string
                            },
 "my_new_progress":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2926,6 +2948,11 @@ isOneToOne: false
                            },
 "schedule_extra_lesson":
 { Args: { "p_class_id": string,"p_date": string,"p_reason": string }; Returns: string
+                           },
+"school_coverage_gaps":
+{ Args: { "p_school": string }; Returns: {
+              "category_id": string,"child": string,"class_id": string,"expired": boolean,"family": string,"held": string,"next_day": string,"parent_id": string,"student_id": string,"title": string
+            }[]
                            },
 "seal_billing_month":
 { Args: { "p_billing_month": string,"p_tenant_id": string }; Returns: boolean

@@ -5,6 +5,7 @@ SELECT plan(3);
 
 CREATE TEMP TABLE reviewed (fn TEXT PRIMARY KEY, undated TEXT NOT NULL CHECK (length(undated) > 10));
 INSERT INTO reviewed VALUES
+  ('public.school_coverage_gaps(uuid)', 'counts a whole undated credit as usable from its start and flags it when exhausted'),
   ('admin_tables.backlog_source(uuid, date, date)', 'reads only through the two functions that decide'),
   ('private.calculate_funding(uuid, uuid[], jsonb, uuid)', 'orders undated packages last, respects past conversions and deducts a credit for an eligible undated miss'),
   ('private.funding_snapshot(uuid, uuid[], uuid, date)', 'compares package expiry including the undated state before and after a change'),

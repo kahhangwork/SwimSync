@@ -193,9 +193,9 @@ SELECT is((SELECT string_agg(DISTINCT p.proname, ', ' ORDER BY p.proname) FROM p
               AND (p.prosrc ~ '\m(price_per_lesson|class_rates|class_rate_on)\M'
                 OR ((p.prosrc ~ '\mclasses\M' OR pg_get_function_result(p.oid) ~ '\mclasses\M')
                   AND p.prorettype <> ALL (ARRAY['void', 'uuid', 'boolean', 'date', 'integer', 'bigint', 'smallint']::regtype[])))),
-  'assign_session_coach, class_changes, class_coach_terms, class_prices, coach_attribution_kind, coach_progress_list, disable_coach, enrolment_start_bounds, '
-  'find_student_candidates, generate_coach_payouts, holiday_recovery_cases, lesson_family_reviews, missed_lesson_costs, month_presence_questions, my_class_prices, my_lesson_coaches, my_presence_questions, operations_marks, package_month_funding, package_usage, '
-  'platform_tenant_overview, repeated_misses, restore_day_holiday, review_lesson_change, session_shadow_coaches, set_class_coach, set_class_price, set_enrolment_start, unbilled_sealed_lessons',
+  'assign_session_coach, class_changes, class_coach_terms, class_prices, coach_attribution_kind, coach_progress_list, disable_coach, enrolment_start_bounds, family_lesson_estimates, '
+  'find_student_candidates, generate_coach_payouts, holiday_recovery_cases, lesson_family_reviews, missed_lesson_costs, month_presence_questions, my_class_prices, my_lesson_coaches, my_lesson_funding, my_presence_questions, operations_marks, package_month_funding, package_usage, '
+  'platform_tenant_overview, repeated_misses, restore_day_holiday, review_lesson_change, school_coverage_gaps, session_shadow_coaches, set_class_coach, set_class_price, set_enrolment_start, unbilled_sealed_lessons',
   'every signed-in function that touches the class price, or reads classes and returns more than an id, a flag, a date or a count, is on this list — before adding one, prove it gives no price to a role without Pricing');
 SELECT * FROM finish();
 ROLLBACK;
