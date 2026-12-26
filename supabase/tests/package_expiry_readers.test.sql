@@ -6,6 +6,7 @@ SELECT plan(3);
 CREATE TEMP TABLE reviewed (fn TEXT PRIMARY KEY, undated TEXT NOT NULL CHECK (length(undated) > 10));
 INSERT INTO reviewed VALUES
   ('admin_tables.backlog_source(uuid, date, date)', 'reads only through the two functions that decide'),
+  ('private.allocate_open_lessons(uuid, uuid[], jsonb)', 'orders undated packages last, respects past conversions and deducts a credit for an eligible undated miss'),
   ('private.package_undated_at(uuid, boolean, timestamp with time zone)', 'says whether it had an end date when the lesson started'),
   ('private.packages_for_mark(uuid, uuid, uuid, date, timestamp with time zone, timestamp with time zone, boolean)', 'lists it for any lesson from its start, and charges a miss to it only while it had no end date'),
   ('private.settle_absences(uuid, jsonb)', 'reads the end date only to lock packages in draw order'),

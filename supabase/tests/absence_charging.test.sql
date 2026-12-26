@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(403);
+SELECT plan(450);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -639,6 +639,232 @@ SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
 SELECT set_config('swimsync.now', '2026-09-29 20:00+08', true);
 CREATE FUNCTION pg_temp.void_and_restore(p_date date) RETURNS text LANGUAGE sql AS $$ SELECT pg_temp.day_off('mark_day_holiday', p_date) || pg_temp.day_off('restore_day_holiday', p_date) $$;
 SAVEPOINT returned;
+CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(concat_ws('/', lesson_date, CASE student WHEN pg_temp.id('ava') THEN 'A' WHEN pg_temp.id('ben') THEN 'B' ELSE 'D' END,
+         coalesce(reason, CASE WHEN paid IS NULL THEN 'individual' ELSE 'paid' END)), ',' ORDER BY lesson_date, student)
+  FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
+SAVEPOINT allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/charged_package,2026-09-08/A/charged_adhoc','first uncovered miss costs the individual rate');
+SELECT is(pg_temp.undo('nine','2026-09-01','ava'),'ok ','waiver actually accepted');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/undone,2026-09-08/A/charged_package','the next miss uses the released credit');
+SELECT is(pg_temp.left(1),1,'preview alone does not write the new deduction');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
+SELECT pg_temp.sell(1,'P1',2,'2026-09-01');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/paid,2026-09-08/A/charged_package','a backdated package covers earlier eligible marks');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT pg_temp.mark('nine','2026-09-01','ben','present');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/charged_adhoc,2026-09-01/B/paid','attendance wins a tie and the missed lesson is charged separately');
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES ('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT is(pg_temp.allocation(),NULL,'closed lessons cannot enter reallocation');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',4,'2026-08-31');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT pg_temp.mark('nine','2026-09-15','ava','absent');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT extend_package_to('d7700000-0000-0000-0000-000000000001','2026-09-07','2026-09-30');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/paid,2026-09-15/A/dated_package','extended validity covers attendance and exempts the later absence');
+ROLLBACK TO allocation;
+DELETE FROM absence_charge_terms;
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT pg_temp.mark('nine','2026-09-01','ava','cancelled_rain');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/paid','schools that never charged redistribute the same way');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+INSERT INTO private.lesson_waivers(tenant_id,student_id,lesson_session_id,granted_by,granted_at,reason)
+VALUES ('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),pg_temp.s('nine','2026-09-01'),'d7100000-0000-0000-0000-0000000000a1',app_now(),'shortened lesson');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/undone,2026-09-08/A/paid','an attended waiver releases its draw but preserves attendance');
+SELECT is((SELECT count(*)::int FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava')],jsonb_build_array(
+  jsonb_build_object('n',1,'student_id',pg_temp.id('ava'),'starts_at','2026-09-02 09:00+08','category_id',pg_temp.id('group'),'missed',true),
+  jsonb_build_object('n',2,'student_id',pg_temp.id('ava'),'starts_at','2026-09-03 09:00+08','category_id',pg_temp.id('group'),'missed',true)))
+  WHERE asked IS NOT NULL AND reason='charged_package'),2,'each hypothetical miss sees the same available credit');
+INSERT INTO invoices (parent_id, tenant_id, billing_month, gross_amount, package_applied, credit_applied, net_amount, status)
+VALUES (pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0','2026-09',35,0,0,35,'outstanding');
+SELECT is(pg_temp.allocation(),NULL,'a family invoice closes that family even before the school closes the month');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',4,'2026-08-27');
+SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',true);
+SELECT set_config('swimsync.now', '2026-09-08 20:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/dated_package,2026-09-08/A/charged_package','historical conversion respects the original expiry policy on both dates');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',false);
+SELECT is(pg_temp.allocation(),'2026-09-01/A/dated_package,2026-09-08/A/charged_package','past undated coverage survives a prior conversion back to dated');
+ROLLBACK TO allocation;
+SELECT pg_temp.notice('nine','2026-09-01','ava','2026-09-01 04:00+08');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+INSERT INTO private.lesson_waivers(tenant_id,student_id,lesson_session_id,granted_by,granted_at,reason,reversed_at,reversed_by,reversal_reason)
+VALUES ('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),pg_temp.s('nine','2026-09-01'),'d7100000-0000-0000-0000-0000000000a1',app_now(),'late start',app_now(),'d7100000-0000-0000-0000-0000000000a1','notice found');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/notice_in_time','reversing a waiver does not override notice');
+UPDATE absence_decisions SET reason = 'undone', undone_at = app_now(), undone_by = 'd7100000-0000-0000-0000-0000000000a1', undone_reason = 'late start';
+SELECT is(pg_temp.allocation(),'2026-09-01/A/notice_in_time','legacy waiver reversal recovers the underlying notice');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
+VALUES ('d7000000-0000-0000-0000-0000000000a0', pg_temp.id('ava'), '2026-09-08', 'paid_outside', 50, 'd7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT pg_temp.mark('nine','2026-09-15','ava','present');
+SELECT is((SELECT count(*)::int FROM private.settlement_lessons WHERE lesson_session_id = pg_temp.s('nine','2026-09-01')),1,'settlement records the package-funded lesson');
+SELECT is(pg_temp.allocation(),'2026-09-15/A/individual','settled draw stays spent and later mark inside the cutoff stays out of redistribution');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is((SELECT count(*)::int FROM package_applications WHERE student_id = pg_temp.id('ava') AND reversed_at IS NOT NULL),1,'the actual correction returned one credit');
+SELECT is(pg_temp.allocation(),'2026-09-15/A/paid','only the open lesson can use the returned credit');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+UPDATE parent_students SET parent_id = pg_temp.id('P2') WHERE student_id = pg_temp.id('ava');
+SELECT is(pg_temp.allocation(),NULL,'a historical mark stays out of a different family even when no package was used');
+DELETE FROM private.mark_facts WHERE attendance_id IN (SELECT id FROM attendance WHERE student_id = pg_temp.id('ava'));
+UPDATE parent_students SET created_at = (SELECT max(marked_at) FROM attendance) + interval '1 day' WHERE student_id = pg_temp.id('ava');
+SELECT is(pg_temp.allocation(),NULL,'a new parent link cannot claim a pre-link mark missing its original family');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',4,'2026-08-27');
+SELECT set_config('swimsync.now', '2026-09-08 20:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT set_config('swimsync.now', '2026-09-10 20:00+08', true);
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',true);
+SELECT is(pg_temp.check_marked(1),1,'converted package already covers this attendance');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/paid','prior conversion preserves attendance paid after the old expiry');
+ROLLBACK TO allocation;
+SELECT set_config('swimsync.now', '2026-09-01 05:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT set_config('swimsync.now', '2026-09-01 12:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
+VALUES ('d7000000-0000-0000-0000-0000000000a0', pg_temp.id('ava'), '2026-09-01', 'paid_outside', 35, 'd7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-01','ava'),'settled_outside','settlement currently masks the timely mark');
+UPDATE student_settlements SET reversed_at = recorded_at, reversed_by = 'd7100000-0000-0000-0000-0000000000a1' WHERE student_id = pg_temp.id('ava');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/marked_early','reversal preserves a first mark exactly on the deadline');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('eleven','2026-09-01','ben','present');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is((SELECT string_agg(coalesce(reason,'individual'),',' ORDER BY student) FROM private.allocate_open_lessons(
+  'd7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ben')],'[]')),'charged_package,individual','selecting Ben includes his earlier sibling');
+SELECT is((SELECT count(*)::int FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000b0',ARRAY[pg_temp.id('ben')],'[]')),0,'cannot use another school');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+INSERT INTO parent_students(parent_id,student_id) VALUES(pg_temp.id('P1'),pg_temp.id('dee'));
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT is((SELECT paid FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('dee')],'[]')),
+          'd7700000-0000-0000-0000-000000000001'::uuid,'attendance linked within the original transaction is eligible');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',4,'2026-08-27');
+SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',true);
+SELECT set_config('swimsync.now', '2026-09-08 20:00+08', true);
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001',false);
+SELECT is(pg_temp.drew('nine','2026-09-08','ava'),1,'attendance kept its draw after restoring expiry');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/paid','restoring expiry preserves the existing attendance draw');
+SELECT package_return_for(pg_temp.s('nine','2026-09-08'),pg_temp.id('ava'));
+SELECT is(pg_temp.allocation(),'2026-09-08/A/paid','historic eligibility after displacement');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-08','dee','present');
+INSERT INTO parent_students(parent_id,student_id,created_at) SELECT pg_temp.id('P1'),pg_temp.id('dee'),marked_at + interval '1 day' FROM attendance WHERE student_id = pg_temp.id('dee');
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT is(pg_temp.check_marked(1),1,'link followed by draw');
+SELECT package_return_for(pg_temp.s('nine','2026-09-08'),pg_temp.id('dee'));
+SELECT is((SELECT paid FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('dee')],'[]')),
+          'd7700000-0000-0000-0000-000000000001'::uuid,'displaced draw stays eligible for the same family');
+ROLLBACK TO allocation;
+DELETE FROM absence_charge_terms;
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+INSERT INTO parent_students(parent_id,student_id,created_at)
+SELECT pg_temp.id('P1'),pg_temp.id('dee'),marked_at + interval '1 day' FROM attendance WHERE student_id = pg_temp.id('dee');
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT is((SELECT review_family FROM private.open_lesson_marks('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('dee')])),
+          true,'flag uncertain ownership instead of guessing who should get an older lesson');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+DELETE FROM parent_students WHERE student_id=pg_temp.id('ava');
+INSERT INTO parent_students(parent_id,student_id,created_at)
+SELECT pg_temp.id('P2'),pg_temp.id('ava'),marked_at + interval '1 day' FROM attendance WHERE student_id = pg_temp.id('ava');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.allocation(),NULL,'correction after family changed');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',4,'2026-08-31');
+UPDATE parent_packages SET holiday_extension_days=1,expires_on='2026-09-08' WHERE parent_id=pg_temp.id('P1');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT is(pg_temp.drew('nine','2026-09-08','ava'),1,'used holiday extension');
+UPDATE parent_packages SET holiday_extension_days=0,expires_on='2026-09-07' WHERE parent_id=pg_temp.id('P1');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/individual','removed holiday extension');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+DELETE FROM parent_students WHERE student_id=pg_temp.id('ava');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+INSERT INTO parent_students(parent_id,student_id,created_at)
+SELECT pg_temp.id('P2'),pg_temp.id('ava'),marked_at + interval '1 day' FROM attendance WHERE student_id = pg_temp.id('ava');
+SELECT pg_temp.sell(1,'P2',3,'2026-08-20');
+SELECT is(pg_temp.allocation(),NULL,'unlinked correction');
+ROLLBACK TO allocation;
+DELETE FROM absence_charge_terms;
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+UPDATE classes SET category_id=pg_temp.id('priv') WHERE id=pg_temp.id('nine');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/paid','keep existing category when class changed');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+INSERT INTO parent_students(parent_id,student_id,created_at) SELECT pg_temp.id('P1'),pg_temp.id('dee'),marked_at + interval '1 day' FROM attendance WHERE student_id = pg_temp.id('dee');
+SELECT pg_temp.mark('nine','2026-09-01','dee','absent');
+SELECT pg_temp.mark('nine','2026-09-01','dee','present');
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT is((SELECT review_family FROM private.open_lesson_marks('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('dee')])),
+          true,'a later link still needs review after correction');
+ROLLBACK TO allocation;
+INSERT INTO makeup_bookings (tenant_id, student_id, class_id, session_date, category_id, home_class_id, booked_by)
+VALUES ('d7000000-0000-0000-0000-0000000000a0', pg_temp.id('ava'), pg_temp.id('private'), '2026-09-08', pg_temp.id('group'), pg_temp.id('nine'), 'd7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.sell(1, 'P1', 2, '2026-08-20'), pg_temp.mark('private', '2026-09-08', 'ava,ben', 'absent');
+SELECT is(pg_temp.allocation(),'2026-09-08/A/charged_package,2026-09-08/B/charged_adhoc','make-up uses the home class category');
+ROLLBACK TO allocation;
+INSERT INTO trial_bookings (tenant_id, student_id, class_id, session_date, category_id, booked_by) VALUES ('d7000000-0000-0000-0000-0000000000a0', pg_temp.id('ava'), pg_temp.id('nine'), '2026-09-01', pg_temp.id('group'), 'd7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent'), pg_temp.mark('nine', '2026-09-01', 'ava', 'absent');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/trial,2026-09-08/A/charged_package','a trial miss leaves the credit available');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ben','present');
+INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, no_expiry, single_child)
+VALUES ('d7600000-0000-0000-0000-000000000009', 'd7000000-0000-0000-0000-0000000000a0', 'One child', pg_temp.id('group'), 1, 30.00, 20, true, true);
+INSERT INTO parent_packages(id,tenant_id,parent_id,student_id,product_id,status,start_date,confirmed_at)
+VALUES ('d7700000-0000-0000-0000-000000000002','d7000000-0000-0000-0000-0000000000a0',pg_temp.id('P1'),pg_temp.id('ava'),
+        'd7600000-0000-0000-0000-000000000009','active','2026-08-21','2026-08-21 00:00+08');
+SELECT pg_temp.mark('nine','2026-09-01','ben','cancelled_rain');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is((SELECT paid FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava')],'[]')),
+          'd7700000-0000-0000-0000-000000000002'::uuid,'child package precedes a shared one with an earlier expiry');
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',3,'2026-08-20');
+SELECT pg_temp.sell(2,'P1',4,'2026-08-31');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is((SELECT paid FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava')],'[]')),
+          'd7700000-0000-0000-0000-000000000002'::uuid,'earliest expiry wins within shared coverage');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','dee','absent');
+INSERT INTO parent_students(parent_id,student_id) VALUES(pg_temp.id('P1'),pg_temp.id('dee'));
+SELECT is(pg_temp.allocation(),'2026-09-01/D/no_parent','a miss while unclaimed never becomes a charge');
+ROLLBACK TO allocation;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+INSERT INTO parent_packages(tenant_id,parent_id,product_id,status,start_date,carried_over_start,carried_over_lessons)
+VALUES ('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('P1'),'d7600000-0000-0000-0000-000000000002','active','2026-08-30','2026-08-30',2);
+SELECT pg_temp.mark('nine','2026-09-29','ava','present');
+SELECT is(pg_temp.allocation(),'2026-09-01/A/individual,2026-09-29/A/paid','carried-over lessons start on the date brought in');
+ROLLBACK TO returned;
 
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20'), pg_temp.sell(2, 'P1', 2, '2026-08-21');
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava', 'absent'), pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
