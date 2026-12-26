@@ -1,3 +1,4 @@
+import { onCountChange } from "@/lib/countChanges";
 import { useEffect, useState } from "react";
 import { confirmIndividualPayment, coverageEnabled, holidayReviewYear, loadCoverageFamilies } from "../dao/coverage";
 import type { CoverageFamily, Gap, Waiting } from "../types";
@@ -66,3 +67,9 @@ export function useCoverage({ tenantId, canFollowUp, canReviewHolidays }: Dashbo
 }
 
 export type Coverage = ReturnType<typeof useCoverage>;
+
+export function useCoverageRefresh() {
+  const [changes, setChanges] = useState(0);
+  useEffect(() => onCountChange(() => setChanges(n => n + 1)), []);
+  return { changes, refresh: () => setChanges(n => Math.max(n, changes + 1)) };
+}

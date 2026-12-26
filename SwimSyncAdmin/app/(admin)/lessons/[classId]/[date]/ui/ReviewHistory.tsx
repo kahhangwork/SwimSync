@@ -1,6 +1,6 @@
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
-import { formatSgStamp } from "@/lib/lessonDates";
+import { formatSgMoment } from "@/lib/sgMoment";
 import type { MissedLessonsState } from "../domain/useMissedLessons";
 
 const actions = new Map([
@@ -36,9 +36,7 @@ export function ReviewHistory({ history, labels }: {
                 </h3>
                 <p className="text-body-secondary text-ink-muted">
                   {event.actorName ?? "Staff"} · {event.actor.slice(-8)} ·{" "}
-                  <time dateTime={event.recorded_at}>{formatSgStamp(event.recorded_at, {
-                    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true,
-                  })}</time>
+                  <time dateTime={event.recorded_at}>{formatSgMoment(event.recorded_at, true)}</time>
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-ink-secondary">{event.reason}</p>
               </li>

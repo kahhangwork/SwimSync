@@ -10,7 +10,7 @@ vi.mock("@/components/Sidebar", () => ({ Sidebar: () => null }));
 vi.mock("@/components/settings/SettingsNav", () => ({ SettingsNav: () => null }));
 vi.mock("@/components/AuthGuard", () => ({ AuthGuard: through }));
 vi.mock("@/components/RequiresTenant", () => ({ RequiresTenant: through }));
-vi.mock("@/components/PermissionsProvider", () => ({ PermissionsProvider: through }));
+vi.mock("@/components/PermissionsProvider", () => ({ PermissionsProvider: through, usePermissions: () => ({ tenantId: null }) }));
 vi.mock("@/components/NavCountsProvider", () => ({ NavCountsProvider: through }));
 
 import AdminLayout from "@/app/(admin)/layout";

@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { onCountChange } from "@/lib/countChanges";
 import { PageHeader } from "@/components/PageHeader";
-import { useCoverage } from "./domain/useCoverage";
+import { useCoverage, useCoverageRefresh } from "./domain/useCoverage";
 import { useDashboardAccess } from "./domain/useDashboardAccess";
 import { useFreshness } from "./domain/useFreshness";
 import { useMoney } from "./domain/useMoney";
@@ -17,10 +15,9 @@ import { TodoCard } from "./ui/TodoCard";
 
 export default function DashboardPage() {
   const access = useDashboardAccess();
-  const [changes, setChanges] = useState(0);
-  useEffect(() => onCountChange(() => setChanges(n => n + 1)), []);
+  const { changes, refresh } = useCoverageRefresh();
   const tick = useFreshness() + changes;
-  const coverage = useCoverage(access, tick, () => setChanges(n => Math.max(n, changes + 1)));
+  const coverage = useCoverage(access, tick, refresh);
   const todos = useTodos(access, tick, coverage);
   const today = useToday(access, tick);
   const money = useMoney(access, tick);
