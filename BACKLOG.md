@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-25 — Open work after v1.4.9. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-26 — Added priorities for Home's to-do list and package follow-up. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -59,6 +59,11 @@ Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
+#### Before the December billing window
+
+[Simplify lesson billing and package allocation](#simplify-lesson-billing-and-package-allocation) (**L**).
+Local work is authorised. The target is 30 December, subject to verification and separate release authority.
+
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
@@ -77,6 +82,7 @@ for the verification status and HANDOVER §9 for the current verification workfl
 
 #### Parked work
 
+- [Prioritise Home's to-do list](#prioritise-homes-to-do-list) when the school is ready to review dashboard tasks.
 - Adjustment invoices need an `invoices.kind` as the first step of the feature that issues one.
 - PayNow statement import and household split billing remain parked. Agree how to split credits before splitting invoices.
 - Keep scheduled reminders and low-balance nudges parked while cron is off. Revisit bulk WhatsApp on tenant request.
@@ -91,7 +97,7 @@ for the verification status and HANDOVER §9 for the current verification workfl
 | Large tables | Keep the 1,000-row API limit. Search, filter and sort in the database before paging. | All matching rows remain reachable. Export them in batches using the same filters and order. |
 | Table filters | Match any value within a column and all filtered columns. Offer Clear all. | Monday and Tuesday plus Coach Lee shows only Lee’s lessons on either day. |
 | Package draw order | Use eligible packages in earliest-expiry order, then those without expiry. | Skip expiry reminders for packages without an end date. |
-| Absence notice | One notice period in hours per business for ad-hoc and non-expiring packages. Parents and staff can both give or record notice from launch. | Timely notice avoids the charge. Absence never consumes a dated package credit. |
+| Absence notice | Keep one notice period in hours per business for individual lessons and undated packages. [Decision 2](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) will replace today's staff message entry with parent app notice or a timely Absent mark. | Timely notice avoids the charge. Absence never consumes a dated package credit. |
 | Post-expiry make-up | An admin links one booking to a specific miss and sets its deadline. | Only that lesson can use a remaining credit from the expired package. |
 | Charged absence | A free replacement requires an admin to waive the original charge or restore the credit. | Otherwise the replacement is charged separately. |
 | Student progress | Coaches post dated updates. Admins see them immediately and review them before sharing with parents. | Admins retain control of grades, promotions and corrections. Show assessment results and level changes on the timeline. |
@@ -377,11 +383,27 @@ Keep settings-dependent referral and renewal wording accurate when the business 
 Review dashboard and Students links that suggest edits to Packages View users.
 Role changes in another session require a refresh for updated controls. Server permissions still apply.
 
-### Investigate simpler missed lesson billing — **M** `[2026-12-26]`
-Review package allocation, saved mark details and returned lessons against [the current rules](docs/plans/LESSON_ORDER_PLAN.md).
-Separate changes that preserve bills from proposals that change what families pay. Show a concrete family example
-and recovery options for each rule change. Keep the current implementation as an option. Investigation only.
-Any production change needs a separate decision.
+### Prioritise Home's to-do list
+
+**M** [2026-12-26] — Give each task a visible priority and show higher priorities first. Several tasks can share
+a priority. Decide what makes each type of task urgent before building this. Avoid a fixed numbered list.
+
+**Why** When several tasks are waiting, an admin needs to see which deadlines and financial consequences
+require attention first, even after the school has contacted every family whose package ended.
+
+**Notes** Only the general priority system is deferred. The current billing build includes the first-position
+package follow-up and annual holiday review.
+
+### Simplify lesson billing and package allocation
+
+**L** [2026-12-26]
+
+The [13 agreed business decisions and implementation plan](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) cover package allocation at
+every school, notice, waivers, holiday review and restoration, expiry, renewals, siblings and trial eligibility.
+The user approved the plan and local build on 2026-12-26. See the plan for scope.
+
+**Why** Staff need to see which families will pay more before confirming a change. Families need to know
+when individual billing resumes. Keep [Home's priority list](#prioritise-homes-to-do-list) as separate deferred work.
 
 ### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
 None was seen happening. Each was found by reading the code.

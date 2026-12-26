@@ -79,6 +79,10 @@ Check what shipped before starting. What stays here: step 1, saying whether a no
 - Add the new settings page to `lib/adminNav.ts` and to the files the billing freeze covers.
 
 ## Before you switch it on
+This checklist describes the current release. Once [billing simplification](BILLING_SIMPLIFICATION_PLAN.md)
+ships, apply decisions 2, 8 and 12 to the notice, step 5 free-case and sibling checks. With charging on and
+no other coverage or exemption, a miss without timely notice after expiry or exhaustion will cost the individual
+rate, including when a sibling attending at the same time uses the last credit.
 - [x] *Fix which lesson pays for a missed lesson* is live, as v1.5.1 on 2026-12-26 ([plan](LESSON_ORDER_PLAN.md)).
 - [ ] With the setting off, invoices, balances and coach pay are identical to before.
 - [ ] Notice just before, exactly at and just after the deadline gives free, free and charged.

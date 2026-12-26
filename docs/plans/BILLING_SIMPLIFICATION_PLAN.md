@@ -1,0 +1,223 @@
+# Simplifying lesson billing and package allocation
+
+**Business decisions, implementation plan and local build approved 26 December 2026.** The [PRD](../../PRD.md)
+describes the live product. Local work includes tests, migrations, independent review and local commits.
+Run selected browser tests on this Mac only after backing up local data and confirming exclusive access.
+No push, deployment or change to a school's missed-lesson setting is authorised.
+
+**Release target agreed on 26 December** — Aim to have the simplified version live by **30 December 2026,
+Singapore time**, before the 31 December full run. Include every open month in the impact report, including December and earlier months,
+including schools that have never charged for misses. If verification is incomplete, keep the current version
+for December billing. The 31 December run must cover the exact live version. Observe the release hold from
+the start of that run and the [December billing checks](COMMENT_PURGE_PLAN.md) before billing.
+
+**Enrolment reserves a place. A package pays for eligible lessons.** When a package ends, the enrolment
+continues until the school closes it. When a lesson becomes free, its credit can pay for another eligible
+lesson, even one already marked. The admin must be able to see who gains or loses a credit and who will pay more.
+
+## The 13 decisions
+
+The numbers match the business discussion. **Open** below means the school has not closed the month,
+the family has no invoice for that month, and the lesson is neither invoiced nor settled outside SwimSync.
+Reallocation applies only to eligible open lessons. Correcting an individual settled charge is a separate action.
+
+| # | Decision | Agreed behaviour |
+|---|---|---|
+| 1 | Goodwill | Waive the selected lesson. Automatically redistribute any released package credit in lesson order. Show the consequences before confirmation. Another miss can use the credit. Waive that miss separately if intended. |
+| 2 | Timely notice | The parent submits notice in the app, or a coach or admin marks the child absent by the deadline. Use the time SwimSync records, including exactly at the deadline. Remove staff entry and backdating of external message times. A WhatsApp message alone gives no automatic exemption. For an outage, oversight or emergency, an authorised admin can waive the charge. |
+| 3 | Void a day | Return credits and recalculate open lessons just as for an attendance correction. Keep the holiday rules for extending eligible dated packages. |
+| 4 | Restore an open day | Reinstate saved attendance and apply normal lesson order. Do not promise the original package assignment. Show all affected families before confirmation, including changes to other dates and siblings. |
+| 5 | Restore after billing | Refuse the whole-day restore if the month is closed or any affected family has already been invoiced for that month. Leave the day intact. Identify the affected cases for individual, audited correction. |
+| 6 | Extend a package | Show the consequences before confirmation. Automatically recalculate eligible open lessons in the extended period and any subsequent open allocations affected. No separate choice to keep earlier charges. |
+| 7 | Backdate a purchase | Apply the chosen start date to eligible open lessons, including misses marked before purchase. Show the effects before confirming the sale or activation. The admin can choose a later start date to exclude earlier lessons. Preserve the special limits for carried-over packages. |
+| 8 | Exhaustion and expiry | If no other package covers the lesson, charge the individual rate for attendance. Where missed-lesson charging applies, charge a miss without timely notice immediately, even before the child next attends. See the family safeguards below. |
+| 9 | Expiry policy | Fix the type at purchase. A dated package can be extended. An undated one stays undated. Retire Remove end date and Restore end date for held packages. Choose a different type at renewal. |
+| 10 | Waiver eligibility | An authorised admin can waive an attended or missed lesson. Require a reason and audit history. Keep attendance and coach pay unchanged. Return package value or reverse the individual charge through the appropriate financial route, exactly once. |
+| 11 | Trials | After a child attends a regular lesson or a paid trial at this school, refuse future trials, even after they leave. Previous free trials alone impose no limit. Absence and cancellation do not count as attendance. Keep the existing enrolment and package restrictions. |
+| 12 | Shared packages | Earlier starts have priority across siblings. At equal start times, attendance precedes a miss. Retain consistent tie-breaking. The order staff save attendance in must not change the outcome. |
+| 13 | All schools | Use one allocation rule even where missed-lesson charging has never been enabled or has since been disabled. The setting determines whether misses can be charged. A correction redistributes credits at every school. |
+
+## What families pay
+
+Each example starts afresh. Dates are in 2026, Singapore time. A Group lesson costs S$35 individually
+or one prepaid credit worth S$30. Unless stated otherwise, the month is open, charging applies, there is
+no timely notice, and the package has no end date. Totals exclude the package purchase and unrelated lessons.
+The agreed results apply **all 13 decisions together**.
+
+| Ava's lessons | Live rules in v1.5.1 | Agreed result |
+|---|---|---|
+| One credit. Ava misses 1 Sep and attends 8 Sep. On 10 Sep the admin waives 1 Sep. | S$35 for 8 Sep and 1 credit left until an explicit draw. | 8 Sep uses the credit. S$0 due, 0 left. |
+| Same waiver, but Ava missed both days. | 8 Sep stays free. S$0 due, 1 left. | Before the waiver, 8 Sep would cost S$35 under decision 8. After the waiver it uses the credit. S$0 due, 0 left. Waiving both leaves 1 credit. |
+| No package. For a 5 pm lesson on 8 Sep with four hours' notice, a parent sends WhatsApp at 8 am. Staff first mark Absent at 2 pm. | Staff can enter the 8 am receipt time and remove S$35. | S$35 unless waived. A parent app notice or Absent mark by 1 pm would cost S$0. |
+| One shared credit. Ava attends 1 Sep, Ben attends 8 Sep. Both are marked before 1 Sep is voided. | After voiding, Ben owes S$35 and 1 credit remains. | Ben uses the credit, S$0 due, 0 left. Restoring the open day gives Ava the credit and puts S$35 on Ben's lesson. |
+| Ava's 1 Sep lesson was voided and September then closed. One returned credit remains. | A safe restore may reclaim the credit, leaving 0 and S$0 due. | Refuse the whole day. S$0 added, 1 left pending individual resolution. |
+| Dated package expires 7 Sep with 2 left. Ava attends 8 Sep and misses 15 Sep. On 16 Sep the admin extends to 30 Sep. | Extension alone leaves S$70 due and 2 credits. The admin can choose a draw. | 8 Sep uses 1. The valid dated package makes 15 Sep free. S$0 due, 1 left. |
+| Ava attends 1 and 8 Sep and misses 15 Sep. On 16 Sep the school sells five credits starting 1 Sep. | After drawing the two attended lessons, the earlier miss costs S$35, 3 left. | Dated through 30 Sep, S$0 due and 3 left. Undated, S$0 due and 2 left. |
+| Ava uses her last credit on 1 Sep and misses 8 Sep. | S$0 due, 0 left. | S$35 due, 0 left. If instead 2 unused credits expired 7 Sep, the same S$35 is due and those 2 remain expired. |
+| Five dated credits through 30 Sep. Ava misses 1 Sep, attends 8 Sep and misses 15 Sep. | Removing the end date on 10 Sep makes 15 Sep consume a credit. S$0 due, 3 left. | Conversion is unavailable. Both misses are free. S$0 due, 4 left. |
+| Ava attends 8 Sep and the admin excuses the fee for a shortened lesson. | No attended-lesson waiver. S$35 due, or 2 left from 3 credits. | S$0 due, or all 3 credits available if no other lesson needs them. With an illustrative S$45 session wage, the coach still earns S$45. |
+| Ava attended regularly, left and returns without a package. | The school can offer a free trial for S$0. | No trial. An ordinary attended lesson costs S$35 unless waived. A child with only previous free trials can have another for S$0. |
+| One shared credit. Ava misses at 9 am and Ben attends at 11 am on 8 Sep. Then consider both at 9 am instead. | Different times, Ben owes S$35. At equal times Ben uses the credit and Ava is free. | Different times, Ben owes S$35. At equal times Ava owes S$35. Both cases leave 0 credits. |
+| School never charged for misses. One dated credit. Ava attends 1 and 8 Sep, then 1 Sep is corrected to rain. | S$35 for 8 Sep, 1 left. | 8 Sep uses the credit. S$0 due, 0 left. Misses remain free. |
+
+## What staff and families need to see
+
+- **Early absence** still respects the attendance window. Staff can mark Absent only from the lesson date
+  in Singapore. For a 9 am lesson with 24 hours' notice, only the parent app can meet the previous day's
+  deadline. If that fails, an authorised admin can waive the charge. Keep future attendance blocked.
+- **Before confirming** a waiver, holiday void or restore, extension or backdated purchase, show each affected
+  family, child and lesson date, how it was funded and how that changes, the invoice difference and the
+  change in package balance. Include changes outside the selected day even when the family total is unchanged.
+  Never let a school confirm a preview that has since become inaccurate.
+- **Before voiding a day with attendance**, identify who recorded it, including coaches and admins, and ask
+  the operator to verify with them that lessons did not take place. Keep the confirmation simple for an unmarked day.
+- **Every 1 January**, put a reminder on Home to review and confirm that year's holidays. Link to Holidays.
+  A school that operates on public holidays can confirm too. Confirmation alone changes no attendance or charges.
+- **At purchase**, explain that the place stays reserved after coverage ends and how to stop. Keep the early
+  renewal warning. Show the individual rate and missed-lesson consequences in the parent app. A forecast
+  must agree with the billing rules on the same facts. An unreadable forecast must never appear free.
+- **Admin follow-up** gets top priority when a previously covered enrolled child has no usable credit for
+  their lessons. Contact the parent about renewal, paying individually or leaving. Group siblings on a shared
+  package. No reply leaves enrolment and normal charges in place. The reminder never controls billing.
+  Include this first-position reminder now. Defer only the [general priority system](../../BACKLOG.md#prioritise-homes-to-do-list).
+- **If the child stops**, close the affected enrolment or set the child inactive if leaving the school.
+  Preserve outstanding charges and history. The existing restriction on closing a family with a pending
+  debit still applies. Use an authorised waiver for exceptional cases.
+
+## Protections that remain
+
+- Maintain school and family boundaries, child-specific packages, class type eligibility, make-up category,
+  locked rates and whole credits. A child's own package goes first, then shared coverage. Within each group
+  use earliest expiry first, undated last. Carried-over credits cover lessons from the date brought in.
+- A miss is free if charging does not apply or notice was timely. Otherwise, when the first eligible package
+  with credit has an end date, the miss is free and uses no credit. If that package has no end date, the miss
+  uses one credit. Without coverage, decision 8 applies. Keep trial misses, cancellations and misses by
+  children without a linked parent exempt.
+  Keep the notice deadline inclusive and the existing safeguards when notice terms change.
+- Never use both a package and an invoice for one lesson, or return both package value and a monetary credit.
+  Keep reversals, credit notes, the audit trail, permissions, concurrent-save protections and protections for
+  money already settled. Staff reasons stay private. A waived invoiced charge gets the appropriate credit
+  against its original line. No automatic reopening of invoices or closed months.
+- Keep the unmarked-attendance and billing-month guards. Preserve the existing reporting route for late
+  charges. Family waivers leave coach pay alone. Correcting attendance can legitimately affect both calculations.
+- Handle ordinary mistakes and foreseeable combinations automatically. Justify rare combinations individually.
+  Prefer visible, auditable recovery for exceptional histories. Financial integrity, access controls and
+  protection against irreversible loss apply regardless of likelihood.
+
+## Earlier decisions affected
+
+| Existing reference | What changes under these decisions |
+|---|---|
+| [Lesson order](LESSON_ORDER_PLAN.md), including *Accepted* and *Left out* | Decisions 1, 3–7 and 13 replace restricted reuse, special whole-day recovery, fixed eligibility after an extension or later purchase, and separate allocation for schools that never charged. Retain lesson order and financial boundaries. |
+| [Wave 17 B2](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and [the B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22) | Decisions 2, 8–10 and 12 replace staff backdating, the post-package free period, expiry conversion, missed-only waivers and the free unfunded sibling miss. Keep the sibling tie-break and coach pay rules. |
+| [PRD](../../PRD.md) §§7.6–7.8, 7.13, 7.16–7.17 | The live rules still apply until delivery. Decision 11 changes eligibility for returning students. Update the PRD with shipped behaviour only. |
+
+## Decisions confirmed before planning
+
+- Recalculate **all eligible open lessons** at the changeover. Honour existing waivers, valid notice evidence
+  and prior financial settlements. Keep each package's current terms and its history.
+  Earlier *Keep as ad-hoc* selections left no record. They give no exception under the new rule.
+  Before activation the school's authorised admin reviews every change in both directions, including
+  new individual charges, reductions, package transfers and changes that leave the family total unchanged.
+- A waiver belongs to the child's lesson. If Ava's waived miss on 8 Sep becomes Present, her family still owes
+  S$0 and the coach's pay follows attendance. Only an authorised admin can deliberately reverse that waiver,
+  with a reason, preview and audit trail, while the lesson is open and uninvoiced. With no applicable package
+  or other exemption that restores S$35. With one credit available it uses the credit and leaves zero.
+  After billing use existing financial correction procedures.
+- Use existing individual recovery tools after a refused whole-day restore, conditional on proving they work.
+- Require relevant financial permissions for consequential admin actions. Ordinary coach marking stays independent.
+- Include the exhausted and expired package reminder **first** on Home and the annual holiday review.
+  Defer the general priority system in [BACKLOG](../../BACKLOG.md#prioritise-homes-to-do-list).
+
+## Implementation plan
+
+Risk numbers refer to (1) changing existing money, (2) incomplete invoices and seals, (3) waivers and payroll,
+(4) permissions and concurrent writes, (5) holiday recovery, (6) inaccurate previews, (7) migration and test
+coverage, (8) notices and trials, and (9) missed reminders.
+
+### 1. Preserve the baseline and change tests first
+
+Start from local main `91d9fc04`. Recheck HEAD, the testing session’s changes, installed function definitions, triggers, grants and callers. Coordinate use of the shared stack. Use disposable, separately named local copies for comparisons and migration rehearsal. No shared resets or production writes during development.
+
+- ⚠ RISK 7 MITIGATION Keep the old revision, fixtures, seeds and commands runnable. Record its actual outcome for every example above and for schools with charging on, previously on and never on. Capture the three-month family results, package applications and reversals, credits, invoices, seals and payroll. Measure class saves, parent forecasts and whole-school holiday changes on identical data.
+- ⚠ RISK 7 MITIGATION For each numbered decision, classify affected assertions as **keep**, **change** or **add**. Record the old and agreed expected outcomes independently of the implementation. First run the focused new expectation against current behaviour and show the intended failure. Implement the smallest coherent change, run the focused test again and get the relevant suites green before committing. Retain unchanged protections alongside each replacement. No mass rewrite of expected results.
+- Start with `waiveThenCorrect` in `family_billing.ts`. The old calendar treats the corrected Present mark as chargeable. Require the waiver to survive, with no draw or invoice line and attendance still Present. Test deliberate reversal separately, both with and without a credit. Keep the calendar’s own S$25 and S$30 rates.
+- Preserve [the family simulations](MISSED_LESSON_TEST_PLAN.md), five HTTP cases, six calendars at seed 27 and a printed, replayable variable seed. Retain all event minima and both sets of 60 database histories. Replace superseded promises individually, keeping eight meaningful promises exercised at least 20 times each. Assert preconditions and actual events. A missing observation fails.
+- Cover ordinary workflows and foreseeable pairs of unusual events per decision. Retain useful regressions. Justify each more complex addition with an incident, material financial harm, data loss or missing recovery. Keep every money and access safeguard.
+
+### 2. Establish one rule for open lessons
+
+Use ordered expand/contract migrations, one at a time on root `db/…` branches. Keep existing clients compatible and the new behaviour inactive until all readers are ready. Capture installed bodies with `pg_get_functiondef`, compare grants and function attributes, and regenerate database types with each schema change.
+
+- ⚠ RISK 1 MITIGATION Define eligibility once in SQL using the agreed meaning of open. Check school, original family, month seal, family invoice, individual invoice line and applicable unreversed settlement. Reconcile `settled_through` with `private.settlement_lessons` using fixtures for partial coverage, a package-funded lesson and a later correction. Preserve legitimate historical settlements. Never let a changed mark bypass these boundaries.
+- Keep `private.take_in_marks` responsible for mark facts and notice evidence. Retain lesson-time school, family, start, category and make-up facts. Account for older marks with missing or null package snapshots, including schools that never used absence charging. Preserve cancelled-package history, existing terms and prior conversions. Report ambiguous ownership or financial history for audited recovery. Never transfer a charge on a parent or school change.
+- Simplify `private.work_out_lessons` into one read-only calculation over eligible lessons, fixed uses and package balances. Add back only the live draws being reconsidered. Order by Singapore lesson start, attendance before misses, student and session. Choose eligible child-specific coverage first, then shared, earliest expiry first, undated last, retaining deterministic ties. Use whole credits at locked rates and the carried-over entry date.
+- Apply waivers, notice and exemptions before allocating a miss. The first usable dated package leaves the miss free without consuming credit. An undated one pays one credit. Without coverage, charge immediately where applicable. Remove the subsequent-attendance search, save-order restrictions on returned credits and purchase-time exclusions superseded by decisions 6–8.
+- ⚠ RISK 1 MITIGATION Keep `private.pay_in_lesson_order` applying differences only. Reverse displaced applications before redrawing. Assert opening value plus authorised returns less new draws equals closing value for each package, with no negative balance, duplicate live use or simultaneous invoice funding. Saving identical facts twice produces zero additional financial entries.
+- Route mark batches, corrections, eligible notice changes, waivers, extensions, activations and holiday changes through the same calculation. Include all affected siblings and subsequent open months. Replace the `absence_settle` enabled-school filters and retire the separate `attendance_package_draw` branch together. Retain the earlier-unmarked guard. Remove returned-credit chains and obsolete package snapshots from active decisions only after parity, preserving historical evidence.
+
+### 3. Separate waivers from attendance and payroll
+
+- ⚠ RISK 3 MITIGATION Keep private waiver and reversal history keyed by school, student and lesson, with one active waiver, actor, time and mandatory reason. Import prior undos once, including corrected marks. Preserve the waiver across edits and holiday void/restore. Only an authorised, previewed reversal on an open uninvoiced lesson can remove it. Reject duplicate, stale, settled and post-billing reversal requests.
+- Use the effective charge before and after each change in `handle_attendance_update` and `private.settle_absences`. Ensure exactly one path calls `private.settle_lesson_credit` for each financial transition. Return package value once or credit the original invoice line net of its referral discount. Cover fully discounted lines, existing invoice-linked package applications, applied notes, pending debit recovery and `CN001`/`CN002` refusals. Keep staff reasons out of parent-visible notes and email.
+- Prove a waiver changes neither attendance, coach presence answers, `session_pays_coach`, draft wages nor adjustments to paid payouts. Prove a genuine attendance correction still changes pay where required. Include the S$45 example.
+
+### 4. Keep invoice generation and closure consistent
+
+- ⚠ RISK 2 MITIGATION Use the same effective billing decision in `phase1`, `tally`, `drawn`, `settled`, `unclaimed`, `orderingGuard` and both billing and ordering data readers. Keep actual marks for completeness, including guests and departed children. Exclude waived, settled and funded lessons from billable lines and unpriced or unclaimed charge lists. Apply the same rule to settlement recording, `unbilled_sealed_lessons`, monthly summaries and accounting.
+- Require complete, paged reads with exact keys and counts. Exercise more than one response page, missing decisions, duplicate rows and failed reads. Any incomplete financial result stops generation or closure with a visible retry message.
+- ⚠ RISK 2 MITIGATION Under the school lock, revalidate the complete expected family line set, amounts, statuses, lesson-time prices, make-up and trial rates in `create_invoice_with_items`. Reject omitted and additional lines. Keep `guard_invoice_item_not_drawn` and existing pricing protections. A retry preserves invoices already issued and picks up remaining eligible families.
+- Replace the direct `billing_periods` upsert with a checked database operation. Revalidate attendance completeness, eligible unbilled families, earlier-month guards and outstanding failures under the same lock. Report a seal only after confirmed success. Test zero invoices, no lessons, unclaimed charges, partial runs, a late waiver and an omitted newly chargeable lesson. Preserve both billing guards even with `force`.
+
+### 5. Make previews authoritative and restrict writes
+
+- ⚠ RISK 6 MITIGATION Use one server calculation for preview and confirmation. Present every affected family, child, date, previous and proposed funding, package balance and invoice difference, including displaced siblings and unchanged family totals. Distinguish lesson amounts from projected net invoices using existing referral, credit and debit rules. Preview writes no financial, audit or email records.
+- Bind confirmation to the action, school, arguments and complete reviewed result. Recalculate under deterministic locks and current permissions. Refuse changed, missing or incomplete results atomically. Test a changed sibling allocation with identical totals, a changed price and a repeated confirmation.
+- ⚠ RISK 4 MITIGATION Extend `private.lock_absences` consistently across schools and participating writers. Establish a common acquisition order before competing row locks. Include attendance upserts, notices, package changes, refunds, settlements, invoice creation and sealing. Run two-session races for the last credit, waiver versus invoice, restore versus seal and activation versus marking. Assert one valid serial outcome, no partial writes and safe retries.
+- Keep ordinary coach and Operations staff attendance marking, corrections and parent requests under their existing rights. For waivers, reversals, holiday changes and package actions require normal action rights plus Billing edit for invoice effects and Packages edit for package effects, both for mixed changes. Require a suitably authorised admin to confirm those actions. Enforce in SQL for preview and save. Test authenticated non-admin coaches, limited admins, parents, suspended schools and cross-school access. Keep private reasons and unauthorised financial details out of results, errors, audit views and notifications.
+- Replace bypassing sale inserts and activation updates in `packages.repo.ts` with reviewed writes. Cover legacy RPCs and direct table permissions. Preserve legitimate pending package requests. Refuse obsolete consequential writes after activation. Keep grants narrow and verify both allowed and refused calls.
+
+### 6. Connect school and parent workflows
+
+- Retire all new staff message entries, including information-only entries in schools with charging off.
+  Keep the Parent informed label for app notices and historical records. A new WhatsApp message alone
+  cannot clear the two-misses alert. Preserve legitimate late app notice and existing attendance resets.
+  Front desk can still correct ordinary attendance. A consequential holiday change goes to an admin
+  with the required financial access, even when the operator has Operations edit.
+
+- ⚠ RISK 8 MITIGATION Remove Message time, `record_absence_message` and the staff notice route in `record_absence_notice` for new exemptions. Keep authenticated parent submission and withdrawal, system-timed first Absent marks, valid historical evidence, changing notice terms, late alerts and make-up rules. Test exactly at the deadline and immediately after it using `app_now()` in Singapore time. Add waiver and reversal previews to Lessons.
+- ⚠ RISK 8 MITIGATION Check earlier actual attendance at this school in `book_trial` and when marking an advance booking. Include waived regular attendance and paid trials after departure. Allow repeated free trials, absence and cancellation subject to existing restrictions. Cover a correction and concurrent booking. Retain a visible route to resolve an invalid advance booking so the month can still be completed.
+- Packages previews backdated sales, activations and extensions, then automatically reallocates eligible open lessons. Preserve the original purchase and carried-over limits, referral handling and restrictions on selling undated packages. Retire expiry conversion in UI and SQL. Inventory Check marked lessons and `draw_previewed_lessons` callers. Retain useful reconciliation through the same preview and remove independent draw choices.
+- ⚠ RISK 5 MITIGATION For holiday voids, show recorded attendance and who marked or edited it. Ask staff to verify with those people. Keep unmarked confirmation simple. Scope holiday extension reconciliation to the affected school and apply each package/date once. Include activation and extension removal in the calculation.
+- Restore saved marks and remove generated holiday placeholders together. Check the seal and every affected family invoice before changing anything, including previously unmarked children. Honour settlement boundaries and reallocate eligible open lessons normally. A refusal identifies authorised individual cases and leaves attendance, balances, extensions, credits and payroll unchanged.
+- ⚠ RISK 5 MITIGATION Prove individual recovery through the actual admin workflow after refusal, including an older billed mark, a spent credit requiring authorised correction, and Recorded after billing through Paid outside or Write off. Verify the resulting audit trail and balance. If a route fails, identify the specific missing recovery and resolve it before relying on that route. Never bypass credit protections.
+- ⚠ RISK 6 MITIGATION Align `missed_lesson_costs`, `useMissCosts` and the parent attendance estimate in `lessons.ts` with the shared calculation. Evaluate each hypothetical miss independently. Compare the parent’s forecast, including `told_in_time`, with the initial mark on identical facts. Verify exact requested keys, including the 500-row limit. Missing, invalid or stale results show unavailable. Check a positive amount through authenticated local PostgREST. Show actual past funding, individual rate, deadline, continuing enrolment and how to stop at purchase and expiry.
+- ⚠ RISK 9 MITIGATION Put exhausted or expired coverage first in Home’s existing `useTodos` and `todos.ts`. Check previously covered enrolled children by class type and next lesson, grouping siblings sharing coverage. Include contact options. A pending offer or no reply leaves the gap visible. Clear on restored coverage, departure or acknowledgement of individual payment. Keep early warnings separate and refresh counts after relevant writes. Preserve outstanding charges and pending-debit restrictions on departure.
+- Add the annual Holidays link and school/year confirmation from 1 January Singapore time, including schools operating on holidays. Confirming changes no lessons, holidays or money. Test year rollover and independent schools. Defer general Home prioritisation.
+
+### 7. Verify and change over safely
+
+- Before any December release, prove a user-authorised revert can preserve and honour new waivers,
+  audit history and posted money after new writes. Rehearse a failed 31 December run on a local copy
+  with an attended waiver and displaced sibling credit. Require a compatible recovery version with
+  matching balances, invoices and waivers. If recovery needs a forward deployment during the hold,
+  defer activation and release until after December billing. Never assume an exception to the freeze.
+
+- ⚠ RISK 7 MITIGATION Rehearse expansion, populated upgrade, rollback and reapplication on a private copy. Compare restored function bodies and privileges, rerun old tests and prove a second migration pass changes no financial records. Produce a read-only impact report for all eligible open lessons. Explain every increase and decrease by decision, family, child, lesson and funding source. Require zero unexplained differences and unchanged protected history.
+- Run applicable pgTAP, grants, HTTP billing and races, fixed and replayed calendars, Deno twice consecutively, app tests, types, lint and selected browser drivers. Compare timings with baseline. Run integrated suites and repository invariants on the frozen candidate under [verification](../../01_SESSION_WORKFLOW.md#verification). Obtain fresh independent verification and review every commit.
+- Respect the billing freeze and December hold. Only an authorised `$deploy` may ship compatible migrations, engine and apps in that order. Verify deployed behaviour and grants. During the authorised quiet window block competing writes, recheck the impact report and atomically apply all eligible open decisions. Keep missed-lesson settings unchanged. Roll back before new writes if required. After new decisions, pause affected writes and use only the rehearsed, authorised recovery during the hold.
+- Retire unused interfaces separately. Update guides, feature maps, PRD, backlog and plan index with delivered behaviour. No unapproved nightly or production changes.
+
+### Pre-commit gate
+
+**Highest-value checks**
+
+- [ ] Agreed family outcomes reconcile exactly. No duplicate funding, lost credit, changed protected history or waiver-driven pay change.
+- [ ] Stale confirmations, incomplete invoices, unsafe seals and unauthorised writes fail atomically. Individual recovery works.
+
+**Remaining checks**
+
+- [ ] Applicable decisions have focused failing-before and passing-after evidence, preserved coverage floors and green relevant suites.
+- [ ] Applicable migration, permission, race, forecast, reminder and timing checks pass. Required independent verification and `$commit-review` findings are resolved.
+
+An unchecked applicable item blocks the commit.

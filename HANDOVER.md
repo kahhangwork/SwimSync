@@ -391,7 +391,9 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-Nothing waits on local `main` for a release. A push before the 31 December run is fine, after it nothing goes live. No branch is in progress.
+The [billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) is underway locally in the root checkout.
+Coordinate database and test work with its owner. The target is 30 December. No push or deployment authorised.
+Keep the current release for December if verification is incomplete. The 31 December hold below still applies.
 
 The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.
 
