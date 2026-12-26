@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(633);
+SELECT plan(640);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -781,6 +781,43 @@ BEGIN
 END;
 $$;
 SAVEPOINT enabled;
+SELECT pg_temp.notice('nine','2026-10-06','ava','2026-09-29 16:00+08');
+UPDATE parent_students SET parent_id=pg_temp.id('P3') WHERE student_id=pg_temp.id('ava');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT throws_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
+ '42501',NULL,'a former parent cannot withdraw after a link change');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d3');
+SELECT lives_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
+ 'the current parent can withdraw a notice made by a former account at this school before class');
+ROLLBACK TO enabled;
+SELECT pg_temp.notice('nine','2026-10-06','ava','2026-09-29 16:00+08');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT throws_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
+ '42501',NULL,'staff cannot take a parent’s notice back on their behalf');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT lives_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
+ 'the parent can still withdraw their app notice before class');
+ROLLBACK TO enabled;
+INSERT INTO absence_notices (tenant_id,student_id,class_id,session_date,scheduled_start,source,received_at,recorded_by)
+ VALUES ('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),pg_temp.id('nine'),'2026-10-06','2026-10-06 09:00+08',
+ 'school','2026-09-27 14:00+08','d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT lives_ok($q$SELECT withdraw_absence_notice((SELECT id FROM absence_notices WHERE student_id=pg_temp.id('ava')))$q$,
+ 'staff can still withdraw a mistaken historical school notice before marking');
+ROLLBACK TO enabled;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by)
+ VALUES ('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-20','paid_outside',35,'d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT results_eq($q$SELECT day,credit_id,price FROM family_lesson_estimates('d7000000-0000-0000-0000-0000000000a0',
+ jsonb_build_array(jsonb_build_object('student',pg_temp.id('ava'),'class',pg_temp.id('nine'),'day','2026-09-15'),
+                   jsonb_build_object('student',pg_temp.id('ben'),'class',pg_temp.id('nine'),'day','2026-10-06'),
+                   jsonb_build_object('student',pg_temp.id('ben'),'class',pg_temp.id('nine'),'day','2026-10-13'))) ORDER BY day$q$,
+ $q$VALUES('2026-09-15'::date,NULL::uuid,NULL::numeric),('2026-10-06'::date,'d7700000-0000-0000-0000-000000000001'::uuid,35.00),
+          ('2026-10-13'::date,NULL::uuid,35.00)$q$,
+ 'Ava’s settled date cannot use Ben’s forecast credit or hide his later S$35 lesson');
+SELECT is(pg_temp.left(1),1,'estimates with a prior settlement never touch the live balance');
+ROLLBACK TO enabled;
 UPDATE parent_students SET created_at='2026-08-20 09:00+08' WHERE student_id=pg_temp.id('ava');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 UPDATE students SET tenant_id='d7000000-0000-0000-0000-0000000000b0' WHERE id=pg_temp.id('ava');
