@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(92);
+SELECT plan(94);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -166,6 +166,12 @@ SELECT pg_temp.leaves(n, who, 'this family has an unbilled charge' || amount || 
 FROM (VALUES (10, 'the owner is told what a leaving family owes', ' of 40.00 '), (16, 'and so is the platform admin', ' of 40.00 '),
   (17, 'an assistant is told that they owe, not how much', ' '), (18, 'and so is Front desk', ' ')) v(n, who, amount);
 
+SELECT pg_temp.as_user(18);
+SELECT throws_ok('SELECT * FROM lesson_family_reviews(pg_temp.sid(1))','42501',NULL,
+  'Front desk cannot read the finance review list');
+SELECT is(pg_get_function_result('public.lesson_family_reviews(uuid)'::regprocedure),
+ 'TABLE(student_id uuid, student_name text, lesson_session_id uuid, lesson_day date, parent_id uuid, parent_name text)',
+ 'family reviews return only identities and dates, never class prices');
 SELECT pg_temp.as_user(17);
 SELECT is(pg_temp.tried($$ WITH saved AS (UPDATE classes SET title = 'Class 40 b', capacity = 9 WHERE id = pg_temp.sid(40) RETURNING id) SELECT count(*) FROM saved $$), '1',
   'an assistant without Pricing saves the class form');
@@ -188,7 +194,7 @@ SELECT is((SELECT string_agg(DISTINCT p.proname, ', ' ORDER BY p.proname) FROM p
                 OR ((p.prosrc ~ '\mclasses\M' OR pg_get_function_result(p.oid) ~ '\mclasses\M')
                   AND p.prorettype <> ALL (ARRAY['void', 'uuid', 'boolean', 'date', 'integer', 'bigint', 'smallint']::regtype[])))),
   'assign_session_coach, class_changes, class_coach_terms, class_prices, coach_attribution_kind, coach_progress_list, disable_coach, enrolment_start_bounds, '
-  'find_student_candidates, generate_coach_payouts, holiday_recovery_cases, missed_lesson_costs, month_presence_questions, my_class_prices, my_lesson_coaches, my_presence_questions, operations_marks, package_month_funding, package_usage, '
+  'find_student_candidates, generate_coach_payouts, holiday_recovery_cases, lesson_family_reviews, missed_lesson_costs, month_presence_questions, my_class_prices, my_lesson_coaches, my_presence_questions, operations_marks, package_month_funding, package_usage, '
   'platform_tenant_overview, repeated_misses, restore_day_holiday, review_lesson_change, session_shadow_coaches, set_class_coach, set_class_price, set_enrolment_start, unbilled_sealed_lessons',
   'every signed-in function that touches the class price, or reads classes and returns more than an id, a flag, a date or a count, is on this list — before adding one, prove it gives no price to a role without Pricing');
 SELECT * FROM finish();

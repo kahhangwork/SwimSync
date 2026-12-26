@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entityLabel, formatWhen, KIND_LABEL, whatLabel } from "./historyRows";
+import { ACTION_LABEL, entityLabel, formatWhen, KIND_LABEL, whatLabel } from "./historyRows";
 
 describe("formatWhen", () => {
   it("renders an instant in Singapore time regardless of the browser zone", () => {
@@ -10,6 +10,16 @@ describe("formatWhen", () => {
   it("puts a UTC evening on the NEXT Singapore day", () => {
     const s = formatWhen("2026-09-21T17:00:00Z");
     expect(s).toMatch(/^22 Sep\w* 2026, 1:00 am$/);
+  });
+});
+
+describe("ACTION_LABEL", () => {
+  it.each([
+    ["lesson_change_confirmed", "Lesson change confirmed"],
+    ["lesson_waived", "Lesson charge waived"],
+    ["lesson_waiver_reversed", "Lesson waiver reversed"],
+  ])("names %s without showing review details", (action, label) => {
+    expect(ACTION_LABEL.get(action)).toBe(label);
   });
 });
 
