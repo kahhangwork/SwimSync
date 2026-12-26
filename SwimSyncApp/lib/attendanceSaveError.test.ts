@@ -83,6 +83,33 @@ describe("attendanceSaveErrorMessage", () => {
     expect(attendanceSaveErrorMessage("TR003", "")).toMatch(/open the lesson again/i);
   });
 
+  it("directs a holiday change to a school admin for review", () => {
+    expect(attendanceSaveErrorMessage("PV003")).toMatch(/ask your admin to review.*holiday/i);
+    expect(attendanceSaveErrorMessage("PV003", "", "admin")).toMatch(/review.*holiday.*confirm/i);
+  });
+
+  it("explains how to correct a protected attendance record without deleting it", () => {
+    expect(attendanceSaveErrorMessage("PV004")).toMatch(/can't be deleted.*correct the mark/i);
+    expect(attendanceSaveErrorMessage("PV004", "", "admin")).toMatch(/waiver history.*can't be deleted.*correct the mark/i);
+  });
+
+  it("explains why a trial is blocked and how to resolve the booking", () => {
+    for (const reader of ["coach", "admin"] as const) {
+      const message = attendanceSaveErrorMessage("TR004", undefined, reader);
+      expect(message).toMatch(/already attended a regular lesson or a paid trial/i);
+      expect(message).toMatch(/cancel the trial.*record.*regular lesson/i);
+    }
+  });
+
+  it.each(["PV003", "PV004", "TR004"])("registers %s and keeps private details out of the refusal", (code) => {
+    expect(ATTENDANCE_GUARD_SQLSTATES).toContain(code);
+    for (const reader of ["coach", "admin"] as const) {
+      const message = attendanceSaveErrorMessage(code, "private reason", reader);
+      expect(message).not.toMatch(/private reason|try again/i);
+      expect(message).toMatch(/none of your changes were saved/i);
+    }
+  });
+
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
     const msg = attendanceSaveErrorMessage("CN002");
     expect(msg).toMatch(/admin/i);

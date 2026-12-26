@@ -75,3 +75,11 @@ it("listens on the panel's own database connection", async () => {
   vi.unstubAllEnvs();
   expect(heard).toHaveBeenCalledOnce();
 });
+
+it("announces a confirmed billing change but leaves a preview quiet", async () => {
+  await client.rpc("review_lesson_change", { p_action: "restore" });
+  expect(heard).not.toHaveBeenCalled();
+  network.mockResolvedValueOnce(new Response('{"confirmed":true}'));
+  await client.rpc("review_lesson_change", { p_action: "restore", p_seen: "reviewed" });
+  expect(heard).toHaveBeenCalledOnce();
+});

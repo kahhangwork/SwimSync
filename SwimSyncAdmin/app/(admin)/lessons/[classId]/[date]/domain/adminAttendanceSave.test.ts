@@ -136,6 +136,13 @@ describe("saveAdminAttendance", () => {
     expect(calls.insertAudit).toHaveLength(0);
   });
 
+  it.each(["PV003", "PV004", "TR004"])("maps %s without exposing raw financial details", async (code) => {
+    const { deps } = mockDeps({ upsertAttendance: vi.fn(async () => ({ error: { code, message: "raw" } })) });
+    const r = await saveAdminAttendance({ deps, classId: "c1", date: "d", actorProfileId: "a", knownSessionId: "s", entries: ENTRIES });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toContain("None of your changes were saved");
+  });
+
   it("maps CN001 to the credit-lock message and stops (no audit, no email)", async () => {
     const { deps, calls } = mockDeps({
       upsertAttendance: vi.fn(async () => ({ error: { code: "CN001", message: "raw" } })),

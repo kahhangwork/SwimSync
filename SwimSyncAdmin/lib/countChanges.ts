@@ -23,6 +23,7 @@ const FUNCTIONS = [
   "mark_day_holiday",
   "unmark_day_holiday",
   "restore_day_holiday",
+  "review_lesson_change",
   "draw_previewed_lessons",
   "record_absence_notice",
   "withdraw_absence_notice",
@@ -55,6 +56,13 @@ function changesACount(input: RequestInfo | URL, init?: RequestInit): boolean {
 
 export async function fetchAndAnnounce(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await fetch(input, init);
-  if (response.ok && changesACount(input, init)) listeners.forEach((listener) => listener());
+  if (response.ok && changesACount(input, init)) {
+    const path = (input instanceof Request ? input.url : String(input)).split("?")[0];
+    if (path.endsWith("/rpc/review_lesson_change")) {
+      const result = await response.clone().json().catch(() => null);
+      if (result?.confirmed !== true) return response;
+    }
+    listeners.forEach((listener) => listener());
+  }
   return response;
 }

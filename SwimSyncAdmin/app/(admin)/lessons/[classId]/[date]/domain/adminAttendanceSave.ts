@@ -76,7 +76,7 @@ export async function saveAdminAttendance(input: {
   if (upsertError) {
     const mapped = attendanceSaveErrorMessage(upsertError.code, upsertError.message, "admin");
     const message =
-      upsertError.code === "CN001"
+      ["CN001", "PV003", "PV004", "TR004"].includes(upsertError.code ?? "")
         ? mapped
         : upsertError.message || mapped;
     if (changedMeanwhile(upsertError.code)) return { ok: false, step: "changed", code: upsertError.code, message, sessionId };

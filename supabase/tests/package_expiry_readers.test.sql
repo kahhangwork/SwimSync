@@ -7,6 +7,9 @@ CREATE TEMP TABLE reviewed (fn TEXT PRIMARY KEY, undated TEXT NOT NULL CHECK (le
 INSERT INTO reviewed VALUES
   ('admin_tables.backlog_source(uuid, date, date)', 'reads only through the two functions that decide'),
   ('private.calculate_funding(uuid, uuid[], jsonb, uuid)', 'orders undated packages last, respects past conversions and deducts a credit for an eligible undated miss'),
+  ('private.funding_snapshot(uuid, uuid[], uuid, date)', 'compares package expiry including the undated state before and after a change'),
+  ('private.invoice_projection(uuid, uuid, jsonb)', 'an undated package can retain referral value for a purchase'),
+  ('private.school_holiday_reconcile(date[], uuid)', 'leaves undated package extension history untouched for the selected school'),
   ('private.fund_open_lessons()', 'checks whether package coverage changed, including a null expiry'),
   ('private.package_undated_at(uuid, boolean, timestamp with time zone)', 'says whether it had an end date when the lesson started'),
   ('private.packages_for_mark(uuid, uuid, uuid, date, timestamp with time zone, timestamp with time zone, boolean)', 'lists it for any lesson from its start, and charges a miss to it only while it had no end date'),

@@ -2562,6 +2562,11 @@ isOneToOne: false
 "holiday_covering_package":
 { Args: { "p_category_id": string,"p_date": string,"p_student_id": string,"p_tenant_id": string }; Returns: string
                            },
+"holiday_recovery_cases":
+{ Args: { "p_day": string,"p_school": string }; Returns: {
+              "child": string,"class_id": string,"lesson_session_id": string,"previous_status": Database["public"]['Enums']["attendance_status"],"student_id": string,"title": string
+            }[]
+                           },
 "holiday_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
                            },
@@ -2598,6 +2603,16 @@ isOneToOne: false
                            },
 "lesson_billing_enabled":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"lesson_family_reviews":
+{ Args: { "p_school": string }; Returns: {
+              "lesson_day": string,"lesson_session_id": string,"parent_id": string,"parent_name": string,"student_id": string,"student_name": string
+            }[]
+                           },
+"lesson_waiver_status":
+{ Args: { "p_school": string,"p_session": string }; Returns: {
+              "student_id": string,"waiver_id": string
+            }[]
                            },
 "level_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
@@ -2902,6 +2917,9 @@ isOneToOne: false
                            },
 "reverse_package_refund":
 { Args: { "p_refund": string }; Returns: undefined
+                           },
+"review_lesson_change":
+{ Args: { "p_action": string,"p_args": Json,"p_school": string,"p_seen"?: string }; Returns: Json
                            },
 "role_is_within":
 { Args: { "p_ref": string,"p_role": string }; Returns: boolean
