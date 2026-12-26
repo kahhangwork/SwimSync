@@ -2397,7 +2397,7 @@ billing under the current rules. An owner should check the original invoice, att
 history and credit notes against the family's account. Use existing financial correction procedures
 only for a confirmed mistake. Never change attendance to clear a warning. The new family review
 screen is unavailable before activation. If the evidence conflicts or a correct history still
-triggers `BW001`, leave it in place. A reviewed, case-specific migration and a new rehearsal
+triggers `BW001` for an invoice or `BW002` for a protected package deduction, leave it in place. A reviewed, case-specific migration and a new rehearsal
 on a copy are required before another attempt. There is no operator override.
 
 In one transaction enable the release and run `private.redistribute_open_lessons` for each school

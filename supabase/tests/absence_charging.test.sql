@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(662);
+SELECT plan(667);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -1401,6 +1401,21 @@ UPDATE classes SET category_id=pg_temp.id('priv') WHERE id=pg_temp.id('nine');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT is((SELECT paid = held FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava')],'[]')),true,'conflicting historical class after correction');
 ROLLBACK TO enabled;
+ROLLBACK TO allocation;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
+SELECT is(pg_temp.undo('nine','2026-09-01','ava'),'ok ','miss waived before the package correction');
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'the legacy attendance correction used one credit');
+SAVEPOINT before_seal;
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT throws_ok('INSERT INTO private.billing_release VALUES(true)','BW002',
+  'Review protected package deductions for old waivers before enabling lesson billing.','a closed deduction cannot become a waiver');
+ROLLBACK TO before_seal;
+INSERT INTO private.billing_release VALUES(true);
+SELECT private.redistribute_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava'),pg_temp.id('ben')]);
+SELECT is(pg_temp.drew('nine','2026-09-01','ava'),0,'the same waiver on an open lesson releases the draw');
+SELECT is(pg_temp.left(1),1,'the open credit returns exactly once');
 ROLLBACK TO allocation;
 SELECT pg_temp.mark('nine','2026-09-01','ava','absent');
 SAVEPOINT legacy_miss;
