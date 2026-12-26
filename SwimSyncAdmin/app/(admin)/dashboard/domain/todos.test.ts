@@ -9,6 +9,24 @@ const quiet: TodoInput = {
 };
 
 describe("buildTodos", () => {
+  it("puts families without coverage above marking, billing and early renewal warnings", () => {
+    const one = { count: 1, names: [] };
+    const result = buildTodos({
+      ...quiet, waiting: { ...quiet.waiting, coverage: one, unmarked: one, packages: one,
+        holidays: { count: 1, names: ["2027"] } },
+      billing: { summary: "December still open", failed: false },
+    });
+    expect(result.todos.map(t => t.key)).toEqual(["coverage", "unmarked", "billing", "packages", "holidays"]);
+    expect(result.todos[0]).toMatchObject({ count: 1, title: "Family without package coverage" });
+    expect(result.todos.at(-1)).toMatchObject({ href: "/holidays", detail: "2027" });
+  });
+
+  it("distinguishes failed and pending new checks from checks outside the role", () => {
+    const input: TodoInput = { ...quiet, waiting: { ...quiet.waiting, coverage: null, holidays: null }, checking: ["holidays"] };
+    expect(buildTodos(input)).toEqual({ todos: [], unchecked: ["package coverage"], checking: ["holiday review"] });
+    expect(buildTodos({ ...input, allowed: area => area === "billing" })).toEqual({ todos: [], unchecked: [], checking: [] });
+  });
+
   it("lists nothing when nothing waits", () => {
     expect(buildTodos(quiet)).toEqual({ todos: [], unchecked: [], checking: [] });
   });

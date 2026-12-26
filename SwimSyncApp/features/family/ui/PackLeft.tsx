@@ -10,6 +10,9 @@ export function PackLeft({ family, child, wide = false }: { family: Family; chil
   const { packs, priced } = packsFor(family, child);
   const [first, ...others] = packs;
   const more = others.reduce((n, p) => n + p.left, 0);
+  const ended = family.billing === "active" && priced.some((cls) => family.packs.some((p) =>
+    p.schoolId === child.schoolId && (!p.childId || p.childId === child.id) && (!p.categoryId || p.categoryId === cls.categoryId) &&
+    (!p.startsOn || p.startsOn <= family.today) && (p.left === 0 || (p.endsOn && p.endsOn < family.today))));
   return (
     <>
       {first ? (
@@ -40,6 +43,9 @@ export function PackLeft({ family, child, wide = false }: { family: Family; chil
           {wide ? null : <Text className="text-app-sub text-ink-secondary">Billed each month</Text>}
         </View>
       ))}
+      {ended && (
+        <Text className="text-app-sub text-ink-secondary">{child.name}’s place stays reserved. Contact the school to stop lessons.</Text>
+      )}
     </>
   );
 }

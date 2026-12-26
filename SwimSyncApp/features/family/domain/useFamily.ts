@@ -3,11 +3,12 @@ import { useAppStore } from "@/store/useAppStore";
 import { todayInSg } from "@/lib/lessonDates";
 import { nowMinutesInSg } from "@/lib/timeOfDay";
 import {
-  fetchChargeTerms, fetchClaims, fetchCreditNotes, fetchGradeScales, fetchHolidays, fetchInvoices, fetchMakeups, fetchNotices,
+  fetchChargeTerms, fetchClaims, fetchCreditNotes, fetchGradeScales, fetchHolidays, fetchFutureHolidays, fetchInvoices, fetchMakeups, fetchNotices,
   fetchPackages, fetchParent, fetchPastLessons, fetchProducts, fetchRewards, fetchSchools, fetchSessions,
   fetchSkillProgress, fetchTrials, PAST_LIMIT,
 } from "../dao/family.repo";
-import { fetchClassPrices, fetchLessonCoaches, fetchLiveBalances } from "../dao/family.rpc";
+import { fetchClassPrices, fetchLessonCoaches, fetchLiveBalances, fetchFamilyEstimates, fetchLessonBilling } from "../dao/family.rpc";
+import { estimateAttendance, staleFamily } from "./lessonEstimates";
 import type { Family } from "../types";
 import { familyOf, studentsOf } from "./family";
 import { firstDay, lastDay } from "./lessons";
@@ -52,15 +53,16 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
     ]),
   ];
   const furthest = [end, ...[...must(trials), ...must(makeups)].map((b) => b.session_date)].sort().at(-1)!;
-  const [sessions, holidays, scales, products, coaches, terms] = await Promise.all([
+  const [sessions, holidays, scales, products, coaches, terms, mode] = await Promise.all([
     fetchSessions(classIds, start, furthest),
     fetchHolidays(schoolIds, start, furthest),
     fetchGradeScales(schoolIds),
     fetchProducts(schoolIds),
     fetchLessonCoaches(must(past).map((s) => s.id)),
     fetchChargeTerms(schoolIds),
+    fetchLessonBilling(),
   ]);
-  return familyOf(
+  const family = familyOf(
     {
       parent,
       schools: must(schools),
@@ -86,8 +88,12 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
     },
     today,
     nowMins,
-    session.fullName
+    session.fullName,
+    mode.error || typeof mode.data !== "boolean" ? "unavailable" : mode.data ? "active" : "legacy"
   );
+  if (family.billing === "legacy") return family;
+  if (family.billing === "unavailable") return staleFamily(family);
+  return estimateAttendance(family, fetchFamilyEstimates, fetchFutureHolidays);
 }
 
 let asked = 0;
@@ -104,6 +110,7 @@ export function useFamily() {
     if (!session) return false;
     const mine = ++turn.current;
     const ask = ++asked;
+    setFamily((current) => current?.billing === "active" ? { ...staleFamily(current), refreshing: true } : current);
     try {
       const next = await readFamily(session);
       if (mine !== turn.current) return true;
@@ -115,7 +122,10 @@ export function useFamily() {
       }
       return true;
     } catch {
-      if (mine === turn.current) setFailed(true);
+      if (mine === turn.current) {
+        setFamily(current => current?.refreshing ? { ...current, refreshing: false } : current);
+        setFailed(true);
+      }
       return false;
     }
   }, [session, setPaymentsDue]);

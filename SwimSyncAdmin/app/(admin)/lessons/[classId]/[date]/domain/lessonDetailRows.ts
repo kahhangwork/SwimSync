@@ -71,7 +71,7 @@ export function buildRoster(input: {
 }
 
 export function noticesFrom(rows: NoticeReadRow[]): Notices {
-  return new Map(rows.map(({ student_id, id, received_at }) => [student_id, { id, received_at }]));
+  return new Map(rows.map(({ student_id, id, received_at, source }) => [student_id, { id, received_at, source }]));
 }
 
 export function newlyTold(before: Notices, after: Notices): ReadonlySet<string> {

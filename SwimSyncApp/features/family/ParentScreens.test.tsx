@@ -66,6 +66,7 @@ jest.mock("./dao/family.repo", () => ({
   fetchHolidays: mockRead("fetchHolidays", () => mockDb.rows.holidays),
   fetchSessions: mockRead("fetchSessions", () => mockDb.rows.sessions),
   fetchPastLessons: mockRead("fetchPastLessons", () => mockDb.rows.past),
+  fetchFutureHolidays: mockRead("fetchFutureHolidays", () => []),
   fetchGradeScales: mockRead("fetchGradeScales", () => mockDb.rows.scales),
   fetchSkillProgress: mockRead("fetchSkillProgress", () => mockDb.rows.progress),
   fetchClaims: mockRead("fetchClaims", () => mockDb.rows.claims),
@@ -88,6 +89,9 @@ jest.mock("./dao/family.repo", () => ({
   fetchSignupJoinCode: async () => ({ data: { id: "parent-1", signup_join_code: null } }),
 }));
 jest.mock("./dao/family.rpc", () => ({
+  fetchLessonBilling: mockRead("fetchLessonBilling", () => false),
+  fetchFamilyEstimates: mockRead("fetchFamilyEstimates", () => []),
+  fetchLessonFunding: mockRead("fetchLessonFunding", () => "unknown"),
   fetchLiveBalances: mockRead("fetchLiveBalances", () => mockDb.rows.balances),
   fetchClassPrices: mockRead("fetchClassPrices", () => mockDb.rows.prices),
   fetchLessonCoaches: mockRead("fetchLessonCoaches", () => mockDb.rows.coaches),
@@ -987,6 +991,194 @@ describe("a school that discounts monthly invoices for a referral", () => {
     await settle();
     expect(screen.getByText("Referral discount")).toBeTruthy();
     expect(screen.getByText("−S$15.00")).toBeTruthy();
+  });
+});
+
+describe("lesson billing in date order", () => {
+  const missed = { class_id: "stroke", session_date: "2026-12-26", cost: "adhoc", deadline: "2026-12-26T05:00:00+08:00", notice_hours: 4, told_in_time: null };
+  const showLesson = async () => {
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("next-ava:stroke:2026-12-26"));
+    await settle();
+  };
+  type Request = { student: string; class: string; day: string };
+  const requested = () => sent("fetchFamilyEstimates").at(-1)![1] as Request[];
+  beforeEach(() => {
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-23T10:00:00+08:00"));
+    mockDb.answers.fetchLessonBilling = () => ({ data: true, error: null });
+    mockDb.answers.fetchFutureHolidays = () => ({ data: [], count: 0, error: null });
+    mockDb.answers.fetchFamilyEstimates = () => ({
+      data: requested().map((q) => ({ student_id: q.student, class_id: q.class, day: q.day, price: 39, credit_id: null })).reverse(), error: null,
+    });
+    mockDb.answers.fetchMissCosts = () => ({ data: [missed], error: null });
+    mockDb.rows.terms = [{ tenant_id: SCHOOL, enabled: true, notice_hours: 4 }];
+  });
+
+  it("asks once for siblings, excludes notices, trials and cancellations and shows the server price and app deadline", async () => {
+    mockDb.rows.notices = [{ id: "n", student_id: "ben", class_id: "fins", session_date: "2026-12-31", source: "parent" }];
+    mockDb.rows.trials.push({ student_id: "ava", session_date: "2027-01-02", classes: mockDb.rows.parent.parent_students[0].students!.student_class_enrolments[0].classes! });
+    await showLesson();
+    const requests = sent("fetchFamilyEstimates");
+    expect(requests).toHaveLength(2);
+    expect(requests).toContainEqual([SCHOOL, [{ student: "ben", class: "fins", day: "2026-12-31" }]]);
+    const attending = requests.find((r) => (r[1] as Request[]).length > 1)!;
+    expect(attending[0]).toBe(SCHOOL);
+    expect(attending[1]).toContainEqual({ student: "ben", class: "fins", day: "2027-01-07" });
+    expect(attending[1]).toContainEqual({ student: "ava", class: "stroke", day: "2026-12-26" });
+    expect((attending[1] as Request[]).some((q) => ["2026-12-24", "2026-12-31", "2027-01-02"].includes(q.day))).toBe(false);
+    expect(screen.getByText("S$39.00, on December's invoice")).toBeTruthy();
+    expect(screen.getByText(/in the app by Sat 26 Dec, 5:00 AM.*S\$39.00/)).toBeTruthy();
+  });
+
+  it("a late notice uses the S$35 lesson-date rate instead of today's S$45 and never guesses on failure", async () => {
+    mockDb.rows.notices = [{ id: "n", student_id: "ava", class_id: "stroke", session_date: "2026-12-26", source: "parent" }];
+    mockDb.answers.fetchMissCosts = () => ({ data: [{ ...missed, told_in_time: false }], error: null });
+    mockDb.answers.fetchFamilyEstimates = () => ({
+      data: requested().map((q) => ({ student_id: q.student, class_id: q.class, day: q.day, price: 35, credit_id: null })), error: null,
+    });
+    await showLesson();
+    expect(screen.getByText(/Past the .*deadline.*S\$35.00/)).toBeTruthy();
+    expect(screen.queryByText(/S\$45.00/)).toBeNull();
+    mockDb.fail.add("fetchFamilyEstimates");
+    await act(async () => mockFocus());
+    expect(screen.getByText(/individual price unavailable/)).toBeTruthy();
+    expect(screen.queryByText(/S\$(35|45).00/)).toBeNull();
+  });
+
+  it("excludes a child's future holiday while keeping a sibling in that session", async () => {
+    const [ava, ben] = mockDb.rows.parent.parent_students;
+    ben.students!.student_class_enrolments = ava.students!.student_class_enrolments;
+    mockDb.rows.sessions = [{ ...mockDb.rows.sessions[0], class_id: "stroke", session_date: "2026-12-26", cancelled_at: null }];
+    mockDb.answers.fetchFutureHolidays = () => ({
+      data: [{ student_id: "ava", lesson_sessions: { class_id: "stroke", session_date: "2026-12-26" } }], count: 1, error: null,
+    });
+    await open(Lessons);
+    expect(screen.queryByTestId("next-ava:stroke:2026-12-26")).toBeNull();
+    expect(screen.getByTestId("next-ben:stroke:2026-12-26")).toBeTruthy();
+    expect(requested()).not.toContainEqual({ student: "ava", class: "stroke", day: "2026-12-26" });
+    expect(requested()).toContainEqual({ student: "ben", class: "stroke", day: "2026-12-26" });
+  });
+
+  it("does not report a failed read while the absence sheet is still checking", async () => {
+    mockDb.answers.fetchMissCosts = () => new Promise<Answer>(() => {});
+    await open(Home);
+    press("Can't make it");
+    await settle();
+    expect(screen.getAllByText("Checking the cost…")).toHaveLength(4);
+    expect(screen.queryByText(/could not be loaded/i)).toBeNull();
+  });
+
+  it("a truncated holiday list makes the estimate unavailable without guessing the lesson is free", async () => {
+    mockDb.answers.fetchFutureHolidays = () => ({ data: [], count: 1, error: null });
+    await showLesson();
+    expect(screen.getByText("Cost unavailable")).toBeTruthy();
+    expect(screen.queryByText("No charge")).toBeNull();
+    expect(sent("fetchFamilyEstimates")).toEqual([]);
+  });
+
+  it("a failed reload removes the old attendance price and free forecast", async () => {
+    mockDb.answers.fetchMissCosts = () => ({ data: [{ ...missed, cost: "free" }], error: null });
+    await showLesson();
+    expect(screen.getByText("Free to miss")).toBeTruthy();
+    mockDb.fail.add("fetchSessions");
+    await act(async () => mockFocus());
+    expect(screen.queryByText("Free to miss")).toBeNull();
+    expect(screen.queryByText(/S\$39.00/)).toBeNull();
+    expect(screen.getAllByText(/could not be loaded/i).length).toBeGreaterThan(0);
+  });
+
+  it("a duplicate miss answer cannot mask a missing lesson", async () => {
+    mockDb.answers.fetchMissCosts = () => ({ data: Array(4).fill({ ...missed, cost: "free" }), error: null });
+    await open(Home);
+    press("Can't make it");
+    await settle();
+    expect(screen.getAllByText("The cost could not be loaded")).toHaveLength(4);
+    expect(screen.queryByText(/free to miss/i)).toBeNull();
+  });
+
+  it("unavailable estimates never fall back to a local draw", async () => {
+    mockDb.fail.add("fetchFamilyEstimates");
+    await showLesson();
+    expect(screen.getByText("Cost unavailable")).toBeTruthy();
+    expect(screen.queryByText(/1 lesson from/)).toBeNull();
+  });
+
+  it("a failed billing switch read never implies free lessons or falls back to local allocation", async () => {
+    mockDb.fail.add("fetchLessonBilling");
+    await showLesson();
+    expect(screen.getByText("Cost unavailable")).toBeTruthy();
+    expect(screen.getByText(/Could not be loaded/)).toBeTruthy();
+    expect(sent("fetchFamilyEstimates")).toEqual([]);
+    expect(sent("fetchMissCosts")).toEqual([]);
+  });
+
+  it("an open lesson updates when the exact notice deadline passes", async () => {
+    jest.useFakeTimers({ now: Date.parse(missed.deadline) });
+    try {
+      await showLesson();
+      expect(screen.getByText(/in the app by Sat 26 Dec/)).toBeTruthy();
+      act(() => { jest.advanceTimersByTime(1); });
+      expect(screen.getByText(/Past the .*deadline.*S\$39.00/)).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("reads the actual waiver even when the mark still says Present", async () => {
+    mockDb.answers.fetchLessonFunding = () => ({ data: "waived", error: null });
+    mockParams.now = { seg: "past" };
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p2"));
+    await settle();
+    expect(sent("fetchLessonFunding")).toEqual([["ben", "p2"]]);
+    expect(screen.getByText("Charge waived")).toBeTruthy();
+    mockDb.fail.add("fetchLessonFunding");
+    await act(async () => mockFocus());
+    expect(screen.getByText("Could not be loaded")).toBeTruthy();
+    expect(screen.queryByText("Charge waived")).toBeNull();
+  });
+
+  it("keeps the billed amount and the net credit for an attended waiver", async () => {
+    mockDb.answers.fetchLessonFunding = () => ({ data: "invoiced", error: null });
+    mockDb.answers.fetchLessonInvoice = () => ({ data: [{
+      amount: 40, referral_discount: 15, invoices: { billing_month: "2026-11" }, package_applications: [],
+      credit_notes: [{ amount: 40, status: "reversed" }, { amount: 25, status: "issued" }],
+    }], error: null });
+    mockParams.now = { seg: "past" };
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(sent("fetchLessonFunding")).toEqual([["ben", "p8"]]);
+    expect(screen.getByText("S$25.00 after S$15.00 referral discount, on November's invoice. S$25.00 given back as credit")).toBeTruthy();
+  });
+
+  it("incomplete invoice details cannot turn an unknown referral discount into a full charge", async () => {
+    mockDb.answers.fetchLessonFunding = () => ({ data: "invoiced", error: null });
+    mockDb.answers.fetchLessonInvoice = () => ({ data: [{
+      amount: 40, referral_discount: null, invoices: { billing_month: "2026-11" }, package_applications: [], credit_notes: [],
+    }], error: null });
+    mockParams.now = { seg: "past" };
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(screen.getByText("Could not be loaded")).toBeTruthy();
+  });
+
+  it("shows the individual price, how to stop and a credit without a fictitious change of mark", async () => {
+    mockDb.rows.parent.parent_tenant_balances = [{ tenant_id: SCHOOL, credit_balance: 40 }];
+    mockDb.rows.credits = [{
+      id: "c1", tenant_id: SCHOOL, reference_number: "CN-1", amount: 40, status: "issued", original_status: "present", corrected_status: "present",
+      student_id: "ben", student_name: "Ben Tan", invoice_id: "inv-oct", applied_to_invoice_id: null, invoice_items: { session_date: "2026-10-15" }, credit_applications: [],
+    }];
+    mockDb.rows.balances[0].live_lessons_remaining = 0;
+    await open(Payments);
+    expect(screen.getByText(/Ben’s lesson on Thu 15 Oct was credited/)).toBeTruthy();
+    expect(screen.getByText(/place stays reserved/i)).toBeTruthy();
+    fireEvent.press(screen.getByText("10 lessons, S$350.00"));
+    press("Ava");
+    expect(screen.getAllByText(/contact the school to stop/i).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/missed lesson may use a package credit/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Stroke School.*S\$45.00 per lesson/)).toBeTruthy();
   });
 });
 

@@ -5,6 +5,14 @@ export const fetchLiveBalances = (parentId: string) => supabase.rpc("package_liv
 
 export const fetchClassPrices = () => supabase.rpc("my_class_prices");
 
+export const fetchLessonBilling = () => supabase.rpc("lesson_billing_enabled", {});
+
+export const fetchLessonFunding = (student: string, session: string) =>
+  supabase.rpc("my_lesson_funding", { p_student: student, p_session: session });
+
+export const fetchFamilyEstimates = (school: string, lessons: { student: string; class: string; day: string }[]) =>
+  supabase.rpc("family_lesson_estimates", { p_school: school, p_lessons: lessons });
+
 export const fetchLessonCoaches = (sessionIds: string[]) =>
   supabase.rpc("my_lesson_coaches", { p_session_ids: sessionIds });
 
@@ -43,3 +51,6 @@ export type ClassPriceRow = DataOf<typeof fetchClassPrices>[number];
 export type LessonCoachRow = DataOf<typeof fetchLessonCoaches>[number];
 export type UsageRow = DataOf<typeof fetchPackageUsage>[number];
 export type ReferralRow = DataOf<typeof fetchReferrals>[number];
+type NullableFields<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+export type EstimateRow = NullableFields<DataOf<typeof fetchFamilyEstimates>[number], "credit_id" | "price">;
+export type MissRow = NullableFields<DataOf<typeof fetchMissCosts>[number], "deadline" | "notice_hours" | "told_in_time">;

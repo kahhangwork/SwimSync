@@ -8,12 +8,22 @@ const h = vi.hoisted(() => ({
   money: vi.fn(),
   unpaid: vi.fn(),
   progress: vi.fn(),
+  enabled: vi.fn(),
+  gaps: vi.fn(),
+  holidays: vi.fn(),
+  confirm: vi.fn(),
   steps: { current: {} as Record<string, unknown> },
   claims: { current: { count: 0, error: null } as object },
   unmarked: { current: 0 },
   misses: [] as object[],
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
+vi.mock("./dao/coverage", () => ({
+  coverageEnabled: () => h.enabled(),
+  loadCoverageFamilies: (school: string) => h.gaps(school),
+  holidayReviewYear: (school: string) => h.holidays(school),
+  confirmIndividualPayment: (...args: unknown[]) => h.confirm(...args),
+}));
 vi.mock("@/lib/lessonDates", async (load) => ({ ...(await load<object>()), todayInSg: () => "2026-12-22" }));
 vi.mock("@/lib/timeOfDay", () => ({ nowMinutesInSg: () => 600 }));
 vi.mock("./dao/dashboard.repo", () => {
@@ -69,6 +79,10 @@ const READY = {
 };
 
 beforeEach(() => {
+  h.enabled.mockReset().mockResolvedValue(false);
+  h.gaps.mockReset().mockResolvedValue([]);
+  h.holidays.mockReset().mockResolvedValue(null);
+  h.confirm.mockReset().mockResolvedValue(undefined);
   signIn({ billing: "view", pricing: "view", packages: "view" });
   h.calendar = vi.fn().mockResolvedValue(day([]));
   h.claims.current = { count: 0, error: null };
@@ -222,6 +236,133 @@ it.each([
 
 const never = () => new Promise<never>(() => {});
 const todoCard = () => within(screen.getByTestId("todo-card"));
+
+it("checks only editable areas after activation and links to this year's holiday review", async () => {
+  h.enabled.mockResolvedValue(true);
+  h.holidays.mockResolvedValue(2027);
+  render(<DashboardPage />);
+  const line = await screen.findByTestId("todo-holidays");
+  expect(line.textContent).toContain("2027");
+  expect(within(line).getByRole("link").getAttribute("href")).toBe("/holidays");
+  expect(h.holidays).toHaveBeenCalledWith("t1");
+  expect(h.gaps).not.toHaveBeenCalled();
+  h.holidays.mockResolvedValue(null);
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(() => expect(screen.queryByTestId("todo-holidays")).toBeNull());
+});
+
+it("shows other tasks if the switch fails and never fetches new data when disabled", async () => {
+  h.unmarked.current = 1;
+  h.enabled.mockRejectedValueOnce(new Error("offline"));
+  render(<DashboardPage />);
+  await screen.findByText("Lesson needs marking");
+  expect((await todoCard().findByRole("alert")).textContent).toContain("holiday review");
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(() => expect(todoCard().queryByRole("alert")).toBeNull());
+  expect(h.holidays).not.toHaveBeenCalled();
+  expect(h.gaps).not.toHaveBeenCalled();
+});
+
+it("discards a late family response after edit access is lost", async () => {
+  signIn({ packages: "edit", operations: "view" });
+  h.enabled.mockResolvedValue(true);
+  let finish = (_: object[]) => {};
+  h.gaps.mockReturnValueOnce(new Promise<object[]>(resolve => { finish = resolve; }));
+  const page = render(<DashboardPage />);
+  await screen.findByText("Still checking package coverage…");
+  expect(h.gaps).toHaveBeenCalledTimes(1);
+  signIn({ packages: "view", operations: "view" });
+  page.rerender(<DashboardPage />);
+  await act(async () => finish([{ id: "parent", name: "Private family", gaps: [] }]));
+  expect(screen.queryByTestId("todo-coverage")).toBeNull();
+  expect(h.gaps).toHaveBeenCalledTimes(1);
+  expect(h.holidays).not.toHaveBeenCalled();
+});
+
+it("a stalled family read leaves the annual reminder and other work visible", async () => {
+  signIn({ packages: "edit" });
+  h.enabled.mockResolvedValue(true);
+  h.gaps.mockReturnValue(never());
+  h.holidays.mockResolvedValue(2027);
+  h.unmarked.current = 2;
+  render(<DashboardPage />);
+  await screen.findByText("Still checking package coverage…");
+  expect(todoTitles()).toEqual(["Lessons need marking", "Review school holidays"]);
+});
+
+const currentGap = { student_id: "kid", child: "Ava", title: "Dolphins", class_id: "class", held: "pack",
+  category_id: "type", category: "Group", next_day: "2027-01-09" };
+const original = { id: "parent", name: "Family A", phone: null, email: "family@example.test", gaps: [currentGap] };
+
+async function openChoice() {
+  signIn({ packages: "edit", operations: "view" });
+  h.enabled.mockResolvedValue(true);
+  h.gaps.mockResolvedValueOnce([original]);
+  const page = render(<DashboardPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Follow up" }));
+  fireEvent.click(screen.getByRole("button", { name: /pay per lesson/i }));
+  expect(screen.getByRole("button", { name: "Confirm choice" }).hasAttribute("disabled")).toBe(false);
+  return page;
+}
+
+it("keeps the dialog and choice when returning from contact but waits for the latest gap", async () => {
+  await openChoice();
+  let reply = (_: object[]) => {};
+  h.gaps.mockReturnValueOnce(new Promise<object[]>(resolve => { reply = resolve; }));
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByText(/Still checking package coverage/);
+  const waiting = screen.getByRole("button", { name: "Confirm choice" });
+  expect(waiting.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(waiting);
+  expect(h.confirm).not.toHaveBeenCalled();
+  const refreshed = { ...currentGap, next_day: "2027-01-16" };
+  await act(async () => reply([{ ...original, gaps: [refreshed] }]));
+  const ready = screen.getByRole("button", { name: "Confirm choice" });
+  expect(ready.hasAttribute("disabled")).toBe(false);
+  fireEvent.click(ready);
+  await waitFor(() => expect(h.confirm).toHaveBeenCalledWith("t1", refreshed));
+});
+
+it("discards old contacts and confirmation when rechecking the list fails", async () => {
+  await openChoice();
+  h.gaps.mockRejectedValueOnce(new Error("Private detail"));
+  fireEvent(document, new Event("visibilitychange"));
+  expect((await todoCard().findByRole("alert")).textContent).toContain("package coverage");
+  expect(screen.queryByText("Family A")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Confirm choice" })).toBeNull();
+  expect(h.confirm).not.toHaveBeenCalled();
+});
+
+it.each(["school", "permission"])("drops an open family dialog on a %s change", async change => {
+  const page = await openChoice();
+  h.gaps.mockReturnValue(never());
+  if (change === "school") h.permissions.current = { ...h.permissions.current, tenantId: "other" };
+  else signIn({ packages: "view", operations: "view" });
+  page.rerender(<DashboardPage />);
+  expect(screen.queryByText("Family A")).toBeNull();
+  expect(screen.queryByRole("link", { name: "Email" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Confirm choice" })).toBeNull();
+});
+
+it("checks coverage first and refreshes it after confirming one child's payment choice", async () => {
+  signIn({ packages: "edit", operations: "view" });
+  h.unmarked.current = 2;
+  h.enabled.mockResolvedValue(true);
+  const gap = { student_id: "kid", child: "Ava", title: "Dolphins", class_id: "class", held: "pack",
+    category_id: "type", category: "Group", next_day: "2027-01-09" };
+  h.gaps.mockResolvedValueOnce([{ id: "parent", name: "Family A", phone: null, email: null, gaps: [gap] }]);
+  render(<DashboardPage />);
+  const first = await screen.findByTestId("todo-coverage");
+  expect(todoTitles()[0]).toBe("Family without package coverage");
+  expect(h.holidays).not.toHaveBeenCalled();
+  fireEvent.click(within(first).getByRole("button", { name: "Follow up" }));
+  fireEvent.click(screen.getByRole("button", { name: /pay per lesson/i }));
+  expect(h.confirm).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
+  await waitFor(() => expect(h.confirm).toHaveBeenCalledWith("t1", gap));
+  await waitFor(() => expect(screen.queryByTestId("todo-coverage")).toBeNull());
+  expect(h.gaps).toHaveBeenCalledTimes(2);
+});
 
 it("a progress count that never answers still shows the marking and billing lines, and says it is being checked", async () => {
   h.unmarked.current = 3;

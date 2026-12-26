@@ -9,6 +9,7 @@ type Rule = Omit<Todo, "key" | "count" | "title" | "detail"> & {
 };
 
 const RULES: readonly Rule[] = [
+  { key: "coverage", area: "packages", tone: "danger", one: "Family without package coverage", many: "Families without package coverage", detail: "No package covers the next lesson", action: "Follow up", href: "/packages" },
   { key: "unmarked", area: "operations", tone: "danger", one: "Lesson needs marking", many: "Lessons need marking", detail: "The month can't be billed until they're marked", action: "Mark", href: "/lessons?mode=needs" },
   { key: "overdue", area: "billing", tone: "danger", one: "Invoice overdue", many: "Invoices overdue", detail: "", action: "Remind", href: "/invoices?status=overdue" },
   { key: "claimed", area: "billing", tone: "info", one: "Invoice a parent says is paid", many: "Invoices parents say are paid", detail: "", action: "Check", href: "/invoices?status=claimed" },
@@ -17,10 +18,13 @@ const RULES: readonly Rule[] = [
   { key: "unassigned", area: "operations", tone: "warning", one: "Child with no class", many: "Children with no class", detail: "", action: "Assign", href: "/unassigned" },
   { key: "packages", area: "packages", tone: "warning", one: "Package running low", many: "Packages running low", detail: "Few lessons left, or expiring soon", action: "Offer renewal", href: "/packages" },
   { key: "misses", area: "operations", tone: "warning", one: "Child missed 2 lessons in a row", many: "Children missed 2 lessons in a row", detail: "", action: "See", href: "/students?missed=2" },
+  { key: "holidays", area: "operations", tone: "info", one: "Review school holidays", many: "Review school holidays", detail: "", action: "Review", href: "/holidays" },
   { key: "progress", area: "operations", tone: "info", one: "Progress update to check", many: "Progress updates to check", detail: "Parents see nothing until you share", action: "Review", href: "/progress" },
 ];
 
 const CHECKED: Record<TodoKey, string> = {
+  coverage: "package coverage",
+  holidays: "holiday review",
   unmarked: "lessons",
   billing: "billing months",
   overdue: "overdue invoices",
@@ -50,6 +54,7 @@ export function buildTodos({ waiting, billing, allowed, checking: pending = [] }
   const unchecked: string[] = [];
   const checking: string[] = [];
   for (const r of RULES) {
+    if ((r.key === "coverage" || r.key === "holidays") && !(r.key in waiting)) continue;
     if (allowed(r.area)) {
       const w = waiting[r.key] ?? null;
       if (pending.includes(r.key)) checking.push(CHECKED[r.key]);

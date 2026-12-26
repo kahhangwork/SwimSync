@@ -3,6 +3,8 @@ import { STATUS_LABELS } from "@/lib/attendanceLabels";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { RlsNullable } from "@/lib/database.overrides";
+import type { LessonReviewEvent } from "../types";
+import { reviewHistoryPage } from "./lessonDetail.rpc";
 
 export { fetchMarkableFloor } from "@/lib/markableFloor";
 
@@ -107,12 +109,34 @@ export function loadStudentPicker() {
 
 export function loadAbsenceNotices(classId: string, date: string) {
   return readList(() => readTableRows((from, to) => supabase.from("absence_notices")
-    .select("id, student_id, received_at", { count: "exact" })
+    .select("id, student_id, received_at, source", { count: "exact" })
     .eq("class_id", classId).eq("session_date", date).is("withdrawn_at", null)
     .order("id").range(from, to), row => {
     if (!validId(row.student_id) || !timestamp(row.received_at)) incomplete();
     return checkedId(row.id);
   }));
+}
+
+export async function readReviewHistory(school: string, sessionId: string): Promise<LessonReviewEvent[]> {
+  const events = await readTableRows((from, to) => reviewHistoryPage(school, sessionId, from, to), event => {
+    if (!validId(event.student_id) || !validId(event.actor) || !timestamp(event.recorded_at) ||
+      typeof event.reason !== "string" || !event.reason.trim() ||
+      !["waive", "reverse", "correct", "confirm_family"].includes(event.operation)) incomplete();
+    return [event.student_id, event.operation, event.recorded_at, event.actor].join(":");
+  });
+  const names = new Map<string, string>();
+  const actors = [...new Set(events.map(event => event.actor))];
+  for (let i = 0; i < actors.length; i += 100) {
+    const batch = actors.slice(i, i + 100);
+    const { data, count, error } = await supabase.from("profiles").select("id, full_name", { count: "exact" })
+      .eq("tenant_id", school).in("id", batch);
+    if (error || !data || data.length !== count) incomplete();
+    for (const row of data) {
+      if (!batch.includes(row.id) || names.has(row.id)) incomplete();
+      if (row.full_name?.trim()) names.set(row.id, row.full_name);
+    }
+  }
+  return events.map(event => ({ ...event, actorName: names.get(event.actor) ?? null }));
 }
 
 export function loadMarksNow(sid: string) {

@@ -35,6 +35,11 @@ describe("every read names whose rows it wants, so a parent who also runs the sc
     ["rewards still to use", () => repo.fetchRewards("p1"), [["eq", "parent_id", "p1"], ["eq", "status", "available"]]],
     ["claims", () => repo.fetchClaims("p1"), [["eq", "parent_id", "p1"], ["is", "dismissed_at", null]]],
     ["past lessons", () => repo.fetchPastLessons(["a"], "2026-12-23"), [["in", "attendance.student_id", ["a"]], ["lte", "session_date", "2026-12-23"]]],
+    ["future holidays", () => repo.fetchFutureHolidays(["a"], "2026-12-23", "2027-01-20"), [
+      ["from", "attendance"], ["select", "student_id, lesson_sessions!inner(class_id, session_date)", { count: "exact" }],
+      ["in", "student_id", ["a"]], ["eq", "status", "holiday"], ["gt", "lesson_sessions.session_date", "2026-12-23"],
+      ["lte", "lesson_sessions.session_date", "2027-01-20"],
+    ]],
     ["skills", () => repo.fetchSkillProgress(["a"]), [["in", "student_id", ["a"]]]],
     ["notices still standing", () => repo.fetchNotices(["a"], "x"), [["in", "student_id", ["a"]], ["is", "withdrawn_at", null]]],
     ["trials still on", () => repo.fetchTrials(["a"], "x"), [["in", "student_id", ["a"]], ["is", "cancelled_at", null]]],

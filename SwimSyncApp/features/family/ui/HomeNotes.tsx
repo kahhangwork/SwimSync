@@ -40,7 +40,7 @@ export function HomeNotes({ family, absence, sheets }: { family: Family; absence
             <LinkText
               label={`${l.child} can come after all`}
               disabled={absence.saving}
-              onPress={() => (schoolOf(family, l.cls.schoolId)?.missHours == null ? absence.save({ away: [], back: [l] }) : sheets.show({ kind: "lesson", key: l.key }))}
+              onPress={() => (family.billing === "legacy" && schoolOf(family, l.cls.schoolId)?.missHours == null ? absence.save({ away: [], back: [l] }) : sheets.show({ kind: "lesson", key: l.key }))}
             />
           )}
         </NoteBox>

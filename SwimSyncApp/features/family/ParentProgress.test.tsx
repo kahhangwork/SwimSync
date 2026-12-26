@@ -67,6 +67,7 @@ const mockTimeline = jest.fn();
 const mockNew = jest.fn();
 const mockSeen = jest.fn();
 jest.mock("./dao/family.rpc", () => ({
+  fetchLessonBilling: mockOk(() => false),
   fetchLiveBalances: mockOk(() => mockDb.rows.balances),
   fetchClassPrices: mockOk(() => mockDb.rows.prices),
   fetchLessonCoaches: mockOk(() => mockDb.rows.coaches),

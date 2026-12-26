@@ -9,7 +9,7 @@ const booking = { id: id(3), student_id: id(4), students: { full_name: "Test" } 
 const enrolment = { ...booking, enrolled_at: "2026-09-01T00:00:00+08:00", unenrolled_at: null };
 const attendance = { student_id: id(4), status: "present" };
 type Request = {
-  table: string; exact: boolean; filters: Record<string, unknown>; order: string[]; from: number; to: number;
+  table: string; fields?: string; exact: boolean; filters: Record<string, unknown>; order: string[]; from: number; to: number;
 };
 type Response = { data: unknown[] | null; count: number | null; error?: { message: string } };
 let requests: Request[];
@@ -19,7 +19,11 @@ function from(table: string) {
   const request: Request = { table, exact: false, filters: {}, order: [], from: 0, to: 999 };
   requests.push(request);
   const chain = {
-    select(_fields: string, options?: { count?: string }) { request.exact = options?.count === "exact"; return chain; },
+    select(fields: string, options?: { count?: string }) {
+      if (table === "absence_notices") request.fields = fields;
+      request.exact = options?.count === "exact";
+      return chain;
+    },
     order(key: string) { request.order.push(key); return chain; },
     eq(key: string, value: unknown) { request.filters[key] = value; return chain; },
     is(key: string, value: unknown) { request.filters[key] = value; return chain; },
@@ -171,9 +175,10 @@ it("keeps roster and coach IDs when RLS hides only the embedded names", async ()
 });
 
 it("reads only the messages that still stand for this lesson, and refuses a half answer", async () => {
-  const notice = { id: id(9), student_id: id(4), received_at: "2026-09-14T09:00:00.123456+00:00" };
+  const notice = { id: id(9), student_id: id(4), received_at: "2026-09-14T09:00:00.123456+00:00", source: "school" };
   read = () => ({ data: [notice], count: 1 });
   expect((await loadAbsenceNotices(classId, day)).data).toEqual([notice]);
+  expect(requests[0].fields?.split(", ")).toContain("source");
   expect(requests[0]).toMatchObject({ table: "absence_notices", filters: { class_id: classId, session_date: day, withdrawn_at: null } });
   read = () => ({ data: [{ ...notice, received_at: null }], count: 1 });
   expect((await loadAbsenceNotices(classId, day)).error).not.toBeNull();

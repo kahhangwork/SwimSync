@@ -3,8 +3,10 @@ import { Tag } from "@/components/ui/Tag";
 import type { TodoList } from "../types";
 import { ActionLink } from "./ActionLink";
 import { CardHead } from "./CardHead";
+import { CoverageFollowup } from "./CoverageFollowup";
+import type { Coverage } from "../domain/useCoverage";
 
-export function TodoCard({ state }: { state: TodoList | null }) {
+export function TodoCard({ state, coverage }: { state: TodoList | null; coverage: Coverage }) {
   const n = state?.todos.length ?? 0;
   return (
     <section data-testid="todo-card" className="rounded-card border border-border bg-surface">
@@ -31,7 +33,9 @@ export function TodoCard({ state }: { state: TodoList | null }) {
               <p className="text-body font-semibold text-ink">{t.title}</p>
               <p className="text-body-secondary text-ink-secondary">{t.detail}</p>
             </div>
-            <ActionLink href={t.href} label={`${t.action}: ${t.title}`}>{t.action}</ActionLink>
+            {t.key === "coverage"
+              ? <CoverageFollowup families={coverage.families} save={coverage.save} checking={coverage.checking.includes("coverage")} />
+              : <ActionLink href={t.href} label={`${t.action}: ${t.title}`}>{t.action}</ActionLink>}
           </li>
         ))}
       </ul>

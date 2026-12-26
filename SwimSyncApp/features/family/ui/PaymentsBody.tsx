@@ -7,19 +7,20 @@ import { addDays } from "@/lib/scheduleWeek";
 import { formatSgd } from "@/lib/money";
 import type { Credit, Family, Pack } from "../types";
 import { MISSED_LESSON } from "../constants";
-import { missPriceText } from "../domain/missText";
+import { appNotice, missPriceText } from "../domain/missText";
 import type { Sheets } from "../domain/useSheets";
 import type { useBuy } from "../domain/useBuy";
 import { schoolOf } from "../domain/family";
 import { productTotal } from "../domain/money";
-import { packsFor, priceRows } from "../domain/packsFor";
+import { needsRenewal, packsFor, priceRows } from "../domain/packsFor";
 import { fullDate, lessonCount, markOf, monthName, shortDay } from "../domain/format";
 import { BillCards } from "./BillCards";
 import { Beads, Card, LinkText, SectionHead, TABULAR } from "./bits";
 
-function creditLine(c: Credit): string {
+function creditLine(c: Credit, active: boolean): string {
   const day = c.date ? ` on ${shortDay(c.date)}` : "";
   if (c.was === "absent" && c.now === "absent") return `${c.child}'s missed lesson${day} is no longer charged.`;
+  if (active && c.was === c.now) return `${c.child}’s lesson${day} was credited.`;
   const was = markOf(c.was).label.toLowerCase();
   return c.was === "present" && c.now !== "present"
     ? `${c.child} was marked present${day} by mistake.`
@@ -38,7 +39,7 @@ function CreditNotes({ family }: { family: Family }) {
               key={s.id}
               tone="success"
               title={`${formatSgd(s.credit)} comes off your next invoice${family.schools.length > 1 ? ` from ${s.name}` : ""}`}
-              detail={`${why.map(creditLine).join(" ")}${why.length > 0 ? " " : ""}You don't need to do anything.`}
+              detail={`${why.map((c) => creditLine(c, family.billing === "active")).join(" ")}${why.length > 0 ? " " : ""}You don't need to do anything.`}
             />
           );
         })}
@@ -52,7 +53,7 @@ function packDates(p: Pack, today: string): string {
   return p.startsOn && p.startsOn > today ? `Starts ${fullDate(p.startsOn)}. ${ends}` : ends;
 }
 
-function PackCard({ pack, about, today, onUsed }: { pack: Pack; about: string; today: string; onUsed: () => void }) {
+function PackCard({ pack, about, today, onUsed, onStop }: { pack: Pack; about: string; today: string; onUsed: () => void; onStop?: (() => void) | null }) {
   return (
     <Card className="mb-3">
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
@@ -67,6 +68,13 @@ function PackCard({ pack, about, today, onUsed }: { pack: Pack; about: string; t
         <Text className="min-w-0 flex-1 text-app-sub text-ink-secondary">{packDates(pack, today)}</Text>
         <LinkText label="Lessons used" onPress={onUsed} />
       </View>
+      {onStop !== undefined && (
+        <>
+          <Text className="text-app-sub text-ink-secondary">Your place stays reserved when the package ends. Lessons without coverage cost the individual rate.</Text>
+          {onStop ? <LinkText label="Contact the school to stop lessons" onPress={onStop} />
+            : <Text className="text-app-sub text-ink">Contact the school to stop lessons.</Text>}
+        </>
+      )}
     </Card>
   );
 }
@@ -78,7 +86,8 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
   const absent = (rules.size > 1 ? f.schools : f.schools.slice(0, 1)).map((s) => ({
     id: s.id,
     name: rules.size > 1 ? `Absent, ${s.name}` : "Absent",
-    cost: s.missHours === null ? MISSED_LESSON.cost : missPriceText(s.missHours),
+    cost: f.refreshing ? "Checking cost…" : f.billing === "unavailable" ? "Cost unavailable" : s.missHours === null ? MISSED_LESSON.cost :
+      f.billing === "active" ? appNotice(s.missHours) : missPriceText(s.missHours),
   }));
   const nameOf = (id: string) => (several ? (schoolOf(f, id)?.name ?? null) : null);
   const kinds = new Set(f.products.map((p) => p.category)).size > 1;
@@ -109,7 +118,11 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
         <>
           <SectionHead title="Lessons left" afterCards={f.bills.length > 0} />
           {f.packs.map((p) => (
-            <PackCard key={p.id} pack={p} about={[nameOf(p.schoolId), kinds && p.category ? `For ${p.category} classes` : null].filter(Boolean).join(". ")} today={f.today} onUsed={() => sheets.show({ kind: "used", id: p.id })} />
+            <PackCard key={p.id} pack={p} about={[nameOf(p.schoolId), kinds && p.category ? `For ${p.category} classes` : null].filter(Boolean).join(". ")} today={f.today}
+              onUsed={() => sheets.show({ kind: "used", id: p.id })}
+              onStop={f.billing === "active" && needsRenewal(f, p)
+                ? schoolOf(f, p.schoolId)?.phone ? () => sheets.show({ kind: "contact", schoolId: p.schoolId }) : null
+                : undefined} />
           ))}
         </>
       ) : null}

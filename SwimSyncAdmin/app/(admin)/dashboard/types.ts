@@ -3,7 +3,26 @@ import type { Tone } from "@/components/ui/Tag";
 
 export type Waiting = { count: number; names: string[] } | null;
 
-export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages" | "misses" | "progress";
+export type TodoKey = "coverage" | "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages" | "misses" | "holidays" | "progress";
+
+export type Gap = {
+  student_id: string;
+  child: string;
+  class_id: string;
+  title: string;
+  category_id: string | null;
+  category: string;
+  held: string;
+  next_day: string;
+};
+
+export type CoverageFamily = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  gaps: Gap[];
+};
 
 export type Todo = {
   key: TodoKey;

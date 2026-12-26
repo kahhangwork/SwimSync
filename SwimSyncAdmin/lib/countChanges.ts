@@ -24,6 +24,8 @@ const FUNCTIONS = [
   "unmark_day_holiday",
   "restore_day_holiday",
   "review_lesson_change",
+  "confirm_individual_payment",
+  "confirm_holiday_year",
   "draw_previewed_lessons",
   "record_absence_notice",
   "withdraw_absence_notice",
@@ -34,7 +36,7 @@ const FUNCTIONS = [
   "dont_share_progress_update",
 ] as const satisfies readonly (keyof Database["public"]["Functions"])[];
 
-const TABLES = ["attendance", "classes", "student_settlements"] as const satisfies readonly (keyof Database["public"]["Tables"])[];
+const TABLES = ["attendance", "classes", "student_settlements", "parent_packages", "tenant_public_holidays"] as const satisfies readonly (keyof Database["public"]["Tables"])[];
 
 const changing = new Set<string>([...FUNCTIONS.map((name) => `rpc/${name}`), ...TABLES]);
 const listeners = new Set<() => void>();

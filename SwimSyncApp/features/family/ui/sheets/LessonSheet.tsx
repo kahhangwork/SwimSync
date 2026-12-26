@@ -1,5 +1,6 @@
 import React from "react";
 import { View } from "react-native";
+import { formatSgd } from "@/lib/money";
 import { KeyValue } from "@/components/ui/ListRow";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { Sheet } from "@/components/ui/Sheet";
@@ -40,6 +41,9 @@ export function LessonSheet({ family, lesson: l, sheets, absence }: { family: Fa
       <KeyValue name="Time" value={timeRange(l)} />
       <KeyValue name="Where" value={where} />
       <KeyValue name="Coach" value={l.cls.coach} />
+      {family.billing === "active" && l.cost?.from === "package" && l.price ? (
+        <KeyValue name="Individual rate" value={formatSgd(l.price)} />
+      ) : null}
       {l.cost || misses.hours === null ? <KeyValue name="Cost" value={l.cost ? costText(l.cost, family) : MISSED_LESSON.charge} last={misses.hours === null} /> : null}
       {misses.hours !== null ? (
         <KeyValue

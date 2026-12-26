@@ -130,3 +130,8 @@ export async function upsertHolidays(
     .upsert(rows, { onConflict: "tenant_id,holiday_date", count: "exact" });
   return { count: count ?? null, error: error?.message ?? null };
 }
+
+export const checkYear = (school: string) => supabase.rpc("holiday_review_year", { p_school: school });
+
+export const confirmYear = (school: string, year: number) =>
+  supabase.rpc("confirm_holiday_year", { p_school: school, p_year: year });

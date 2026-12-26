@@ -8,10 +8,11 @@ import { readChargeTerms } from "@/lib/chargeTerms.repo";
 import { can } from "@/lib/permissions";
 import { emailCreditNotes, readLessonWaivers, readUndoReasons, recordAbsenceMessage, undoAbsenceCharge } from "../dao/lessonDetail.rpc";
 import { readDecisions, readLinkedStudents } from "../dao/missedLessons.repo";
+import { readReviewHistory } from "../dao/lessonDetail.repo";
 import { optionsForKind, type DbStatus } from "./lessonMarking";
 import { removesCharge, sgInstant, type Decision } from "./missedLessons";
 import type { LessonDetail } from "./useLessonDetail";
-import type { RosterRow, SaveMsg } from "../types";
+import type { LessonReviewEvent, RosterRow, SaveMsg } from "../types";
 
 type Asking = { kind: "message" | "undo" | "waive" | "reverse" | "correct"; row: RosterRow; key: symbol };
 const UNREACHABLE = "Could not reach the server. Reload to see whether this was saved.";
@@ -24,11 +25,23 @@ export function useMissedLessons(input: {
 }) {
   const { classId, date, ld, setSaveMsg } = input;
   const { sessionId, roster, reload } = ld;
-  const { tenantId, perms } = usePermissions();
+  const { tenantId, userId, perms } = usePermissions();
   const { enabled, review } = useLessonReview();
   const canReview = enabled && (can(perms, "billing", "edit") || can(perms, "packages", "edit"));
   const canCorrect = enabled && !!sessionId && can(perms, "operations", "edit");
-  const key = useMemo(() => Symbol(), [tenantId, sessionId, roster, enabled, canReview]);
+  const canReadHistory = enabled && can(perms, "billing", "edit") && can(perms, "packages", "edit");
+  const key = useMemo(() => Symbol(), [tenantId, userId, sessionId, roster, enabled, canReview, canReadHistory]);
+  const [history, setHistory] = useState<{ key: symbol; events?: LessonReviewEvent[] | null }>();
+  const openHistory = useGuardedLoad(async isStale => {
+    if (!canReadHistory || !tenantId || !sessionId) return;
+    setHistory({ key });
+    try {
+      const events = await readReviewHistory(tenantId, sessionId);
+      if (!isStale()) setHistory(current => current?.key === key ? { key, events } : current);
+    } catch {
+      if (!isStale()) setHistory(current => current?.key === key ? { key, events: null } : current);
+    }
+  });
   const [status, setStatus] = useState<{ key: symbol; waivers: Map<string, string>; linked: Set<string> }>();
   const [charging, setCharging] = useState(false);
   const [decisions, setDecisions] = useState<ReadonlyMap<string, Decision>>(new Map());
@@ -152,6 +165,10 @@ export function useMissedLessons(input: {
   }
 
   return {
+    history: canReadHistory && tenantId && sessionId ? {
+      open: history?.key === key, events: history?.key === key ? history.events : undefined,
+      show: openHistory, close: () => setHistory(undefined),
+    } : null,
     perms, enabled, charging, waivers, decisions: enabled && (failed || status?.key !== key) ? new Map<string, Decision>() : decisions,
     failed, asking, asked, ask, close: () => setAsking(null),
     receivedAt, setReceivedAt, reason, setReason, needsReason, busy, problem, confirm,

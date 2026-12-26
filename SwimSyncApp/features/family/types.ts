@@ -179,6 +179,8 @@ export type Product = {
 export type Claim = { id: string; name: string; status: string; createdAt: string };
 
 export type Family = {
+  refreshing?: boolean;
+  billing: "active" | "legacy" | "unavailable";
   parentId: string;
   parentCalled: string;
   today: string;

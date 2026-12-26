@@ -9,8 +9,7 @@ import { markOf, shortDay } from "../../domain/format";
 import { Press } from "../bits";
 
 export function PastSheet({ family, lesson: l, sheets }: { family: Family; lesson: PastLesson; sheets: Sheets }) {
-  const names = new Map(family.children.map((c) => [c.id, c.name]));
-  const cost = useLessonCost(l, names, family.today);
+  const cost = useLessonCost(l, family);
   return (
     <Sheet title={shortDay(l.date)} sub={`${l.child}, ${l.title}`} onClose={sheets.close}>
       <KeyValue name="Attendance" value={markOf(l.status).label} />

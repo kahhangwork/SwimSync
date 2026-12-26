@@ -8,7 +8,9 @@ import type { Sheets } from "../../domain/useSheets";
 import type { useBuy } from "../../domain/useBuy";
 import { productTotal } from "../../domain/money";
 import { lessonCount } from "../../domain/format";
-import { Choice, Press, Problem } from "../bits";
+import { Choice, LinkText, Press, Problem } from "../bits";
+import { appNotice } from "../../domain/missText";
+import { schoolOf } from "../../domain/family";
 
 export function BuySheet(p: { family: Family; product: Product; sheets: Sheets; buy: ReturnType<typeof useBuy> }) {
   const { family, product, sheets, buy } = p;
@@ -16,6 +18,7 @@ export function BuySheet(p: { family: Family; product: Product; sheets: Sheets; 
   const [picked, setPicked] = useState<string | null>(children.length === 1 ? children[0].id : null);
   const ready = !product.oneChild || picked !== null;
   const total = formatSgd(productTotal(product));
+  const school = schoolOf(family, product.schoolId);
 
   async function order() {
     const here = sheets.open;
@@ -43,6 +46,19 @@ export function BuySheet(p: { family: Family; product: Product; sheets: Sheets; 
         )
       ) : (
         <Text className="mt-3.5 text-app-row text-ink">All your children at this school can use it.</Text>
+      )}
+      {family.billing === "active" && (
+        <View className="mt-3 gap-1">
+          <Text className="text-app-sub text-ink-secondary">Your place stays reserved when the package ends. Lessons without coverage cost the individual rate.</Text>
+          {children.filter((c) => !product.oneChild || !picked || picked === c.id).flatMap((child) => child.classes.map((cls) => (
+            <Text key={`${child.id}:${cls.id}`} className="text-app-sub text-ink">
+              {child.name}, {cls.title} {cls.price ? `${formatSgd(cls.price)} per lesson` : "Ask the school for the price"}
+            </Text>
+          )))}
+          {school && school.missHours !== null && <Text className="text-app-sub text-ink-secondary">{appNotice(school.missHours)}</Text>}
+          {school?.phone ? <LinkText label="Contact the school to stop lessons" onPress={() => sheets.show({ kind: "contact", schoolId: product.schoolId })} />
+            : <Text className="text-app-sub text-ink">Contact the school to stop lessons.</Text>}
+        </View>
       )}
       {buy.problem ? <View className="mt-3"><Problem text={buy.problem} /></View> : null}
       <Press

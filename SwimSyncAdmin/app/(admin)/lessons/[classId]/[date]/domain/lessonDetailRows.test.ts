@@ -1,9 +1,18 @@
 
 import { describe, expect, it } from "vitest";
-import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, trialKidsFrom } from "./lessonDetailRows";
+import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, noticesFrom, trialKidsFrom } from "./lessonDetailRows";
 import type { DbStatus } from "./lessonMarking";
 
 const DATE = "2026-09-19";
+it("preserves each notice source when building the lesson roster", () => {
+  const at = "2026-09-18T18:00:00+08:00";
+  const notices = noticesFrom([
+    { id: "one", student_id: "alpha", received_at: at, source: "school" },
+    { id: "two", student_id: "beta", received_at: at, source: "parent" },
+  ]);
+  expect(notices.get("alpha")?.source).toBe("school");
+  expect(notices.get("beta")?.source).toBe("parent");
+});
 const enrol = (id: string, name: string | null, from = "2026-09-01", until: string | null = null) => ({
   student_id: id,
   enrolled_at: `${from}T00:00:00+08:00`,

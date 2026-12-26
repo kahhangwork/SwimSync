@@ -8,7 +8,7 @@ import type { Child, Family, Lesson } from "../../types";
 import type { Sheets } from "../../domain/useSheets";
 import { changesOf, whenOf, type Absence } from "../../domain/useAbsence";
 import { MISSED_LESSON } from "../../constants";
-import { isLate, missRuleText, missText, takeBackText } from "../../domain/missText";
+import { appNotice, isLate, missRuleText, missText, takeBackText } from "../../domain/missText";
 import { useMissCosts } from "../../domain/useMissCosts";
 import { packOwner } from "../../domain/costText";
 import { packsFor } from "../../domain/packsFor";
@@ -45,7 +45,8 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
     return misses.failed ? "The cost could not be loaded" : "Checking the cost…";
   };
   const pack = packsFor(family, child).packs.find((k) => k.left > 0);
-  const rule = misses.hours === null ? (pack ? MISSED_LESSON.fromPackage(packOwner(pack.child)) : MISSED_LESSON.billed) : open.some(costly) ? missRuleText(misses.hours) : "These lessons are free to miss.";
+  const explain = family.billing === "legacy" ? missRuleText : !misses.failed && misses.hours === "unread" ? () => "Checking lesson costs…" : appNotice;
+  const rule = misses.hours === null ? (pack ? MISSED_LESSON.fromPackage(packOwner(pack.child)) : MISSED_LESSON.billed) : open.some(costly) ? explain(misses.hours) : "These lessons are free to miss.";
   const coaches = listOf([...new Set(open.map((l) => l.cls.coach))]);
 
   function toggle(l: Lesson) {
@@ -106,7 +107,7 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
             <Text key={l.key} className="mt-1.5 text-app-row text-ink">{nameOf(l)}. {missText(misses.of(l)!, Date.now())}</Text>
           ))}
           {misses.hours !== null && away.some((l) => misses.of(l) === null) ? (
-            <Text className="mt-1.5 text-app-row text-ink">{missRuleText(misses.hours)}</Text>
+            <Text className="mt-1.5 text-app-row text-ink">{explain(misses.hours)}</Text>
           ) : null}
           <Text className="mt-1.5 text-app-sub text-ink-secondary">You can change this until the lesson starts.</Text>
         </Dialog>

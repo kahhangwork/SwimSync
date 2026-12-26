@@ -10,13 +10,16 @@ import { useHolidays } from "./domain/useHolidays";
 import { HolidaysActions } from "./ui/HolidaysActions";
 import { HolidaysTable } from "./ui/HolidaysTable";
 import { AddHolidayModal } from "./ui/AddHolidayModal";
+import { useLessonReview } from "@/components/LessonReview";
+import { YearReview } from "./ui/YearReview";
 import { HolidayRecovery } from "./ui/HolidayRecovery";
 
 const DATA_GOV_SG_URL =
   "https://data.gov.sg/datasets?query=public+holidays&resultId=d_3751791452397f1b1c80c451447e40b7";
 
 export default function HolidaysPage() {
-  const { perms } = usePermissions();
+  const { perms, tenantId } = usePermissions();
+  const { enabled } = useLessonReview();
   const readOnly = perms.levels.operations !== "edit";
   const canRecover = !readOnly && perms.levels.billing === "edit";
   const h = useHolidays(canRecover);
@@ -25,10 +28,14 @@ export default function HolidaysPage() {
   return (
     <div>
       <PageHeader title="Holidays" />
+      {enabled && !readOnly && tenantId && <YearReview key={tenantId} school={tenantId} />}
 
       {h.voidMsg && !h.recovery && (
         <p role="status" className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">
           {h.voidMsg}
+          {enabled && canRecover && h.voidMsg.startsWith("Voided") && <>
+            {" "}Check delivery for any new <Link href="/credit-notes" className="underline">credit notes</Link>.
+          </>}
           {canRecover && h.correctionSaved && <>
             {" "}Check Recorded after billing in <Link href="/invoices" className="underline">Monthly invoices</Link> for any outstanding charge.
           </>}

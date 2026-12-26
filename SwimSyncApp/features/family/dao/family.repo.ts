@@ -82,6 +82,15 @@ export const fetchSessions = (classIds: string[], from: string, to: string) =>
 
 export const PAST_LIMIT = 200;
 
+export const fetchFutureHolidays = (ids: string[], today: string, through: string) =>
+  supabase
+    .from("attendance")
+    .select("student_id, lesson_sessions!inner(class_id, session_date)", { count: "exact" })
+    .in("student_id", ids)
+    .eq("status", "holiday")
+    .gt("lesson_sessions.session_date", today)
+    .lte("lesson_sessions.session_date", through);
+
 export const fetchPastLessons = (ids: string[], today: string) =>
   supabase
     .from("lesson_sessions")

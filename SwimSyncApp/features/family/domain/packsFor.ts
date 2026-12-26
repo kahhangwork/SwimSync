@@ -25,3 +25,12 @@ export function priceRows(f: Family): PriceRow[] {
       })
     );
 }
+
+export function needsRenewal(family: Family, previous: Pack): boolean {
+  if (previous.left > 0 && (!previous.endsOn || previous.endsOn > family.today)) return false;
+  return !family.packs.some(pack => pack.id !== previous.id && pack.schoolId === previous.schoolId &&
+    (pack.childId === null || pack.childId === previous.childId) &&
+    (pack.categoryId === null || pack.categoryId === previous.categoryId) &&
+    pack.left > 0 && (!pack.startsOn || pack.startsOn <= family.today) &&
+    (!pack.endsOn || pack.endsOn > family.today));
+}

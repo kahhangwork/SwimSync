@@ -1,5 +1,6 @@
 
 import type { DayOfWeek } from "@/lib/lessonDates";
+import type { Rpc } from "@/lib/database.overrides";
 import type { DbStatus, RosterKind } from "./domain/lessonMarking";
 
 export type ClassInfo = {
@@ -26,7 +27,8 @@ export type RosterRow = {
   prev: DbStatus | null;
 };
 
-export type AbsenceNotice = { id: string; received_at: string };
+export type AbsenceNotice = { id: string; received_at: string; source?: string };
+export type LessonReviewEvent = Rpc<"lesson_review_history">["Returns"][number] & { actorName: string | null };
 export type Notices = ReadonlyMap<string, AbsenceNotice>;
 export type Marks = Record<string, DbStatus | null>;
 

@@ -14,6 +14,7 @@ import type { TodoList, Waiting } from "../types";
 import { buildTodos, countLowPackages, type TodoInput } from "./todos";
 import { loadBillingAlert } from "./billingAlert";
 import type { DashboardAccess } from "./useDashboardAccess";
+import type { Coverage } from "./useCoverage";
 
 type Counted = { count: number | null; error: unknown };
 
@@ -35,7 +36,7 @@ async function progressToCheck(): Promise<Waiting> {
   }
 }
 
-export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): TodoList | null {
+export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number, reminders: Coverage): TodoList | null {
   const [loaded, setLoaded] = useState<TodoInput | null>(null);
   const [progress, setProgress] = useState<{ waiting: Waiting; checking: boolean }>({ waiting: null, checking: true });
 
@@ -94,7 +95,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): 
   return buildTodos({
     ...loaded,
     allowed,
-    waiting: { ...loaded.waiting, progress: progress.waiting },
-    checking: progress.checking ? ["progress"] : [],
+    waiting: { ...loaded.waiting, ...reminders.waiting, progress: progress.waiting },
+    checking: progress.checking ? [...reminders.checking, "progress"] : reminders.checking,
   });
 }

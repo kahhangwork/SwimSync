@@ -237,6 +237,32 @@ it("Operations cannot record or withdraw a parent's notice when reviews are enab
   expect(active.withdraw).not.toHaveBeenCalled();
 });
 
+it("only an Operations editor can withdraw a historical school notice before attendance is saved", async () => {
+  active.enabled = true;
+  const row = { ...roster[0], prev: null };
+  active.withdraw.mockResolvedValue({ error: null });
+  const notices = new Map([["ava", { id: "old", received_at: "2026-12-20T05:00:00Z", source: "school" }]]);
+  const ld = {
+    notices, roster: [row], refreshNotices: vi.fn().mockResolvedValue(new Map()), fillsAbsent: false, table: { labels },
+  } as unknown as Parameters<typeof useAbsenceNotices>[0]["ld"];
+  const { result, rerender } = renderHook(() => useAbsenceNotices({ classId: "c1", date: "2026-12-20", ld, setSaveMsg: say }));
+  await act(async () => {
+    await result.current.recordNotice(row);
+    await result.current.undoNotice(row);
+  });
+  expect(active.record).not.toHaveBeenCalled();
+  expect(active.withdraw.mock.calls).toEqual([["old"]]);
+  expect(ld.refreshNotices).toHaveBeenCalledTimes(1);
+  await act(async () => { await result.current.undoNotice(roster[0]); });
+  notices.get("ava")!.source = "parent";
+  await act(async () => { await result.current.undoNotice(row); });
+  notices.get("ava")!.source = "school";
+  h.perms = permissionsFromRows([{ area: "operations", level: "view" }]);
+  rerender();
+  await act(async () => { await result.current.undoNotice(row); });
+  expect(active.withdraw.mock.calls).toEqual([["old"]]);
+});
+
 it("a paid trial can be waived but an uncharged absence cannot", async () => {
   active.enabled = true;
   h.decisions.mockResolvedValue({ data: [], count: 0, error: null });

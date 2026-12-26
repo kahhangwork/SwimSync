@@ -8,6 +8,8 @@ export function useDashboardAccess() {
   return {
     tenantId: status === "ready" ? tenantId : null,
     allowed: (area: AdminArea) => can(perms, area, "view"),
+    canFollowUp: can(perms, "packages", "edit"),
+    canReviewHolidays: can(perms, "operations", "edit"),
   };
 }
 

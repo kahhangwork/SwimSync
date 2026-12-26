@@ -18,6 +18,7 @@ import { ParentInformed } from "@/components/ui/ParentInformed";
 import type { MissedLessonsState } from "../domain/useMissedLessons";
 import { MissedLessonActions, MissedLessonTag } from "./MissedLessonActions";
 import { StatusButtons } from "./StatusButtons";
+import { ReviewHistory } from "./ReviewHistory";
 
 export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; ld: LessonDetail; sv: AttendanceSaveState; gb: GuestBookingState; an: AbsenceNoticesState; ml: MissedLessonsState }) {
   const { roster, notices, base, draft, setDraft, cancelled, isFuture, markability, newRowsAllowed, full, enrolledCount, guestCount, dirty } = ld;
@@ -40,6 +41,7 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
           {full && " · FULL"}
         </span>
         {!cls.is_active && <Tag tone="neutral">Retired class</Tag>}
+        {ml.history && <ReviewHistory history={ml.history} labels={table.labels} />}
         <div className="ml-auto flex items-center gap-2">
           <label className="text-label text-ink-muted">Set all</label>
           <select
@@ -155,9 +157,10 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
                           Parent informed
                         </Button>
                       )}
-                      {tellable && notice && !changed && (
-                        <Button size="sm" variant="outline" disabled={saving} aria-label={`Undo parent informed: ${name}`} onClick={() => an.undoNotice(r)}>
-                          Undo
+                      {notice && !changed && !cancelled && an.canWithdraw(r) && (
+                        <Button size="sm" variant="outline" disabled={saving || an.noticeBusy}
+                          aria-label={`${ml.enabled ? "Withdraw school notice" : "Undo parent informed"}: ${name}`} onClick={() => an.undoNotice(r)}>
+                          {ml.enabled ? "Withdraw school notice" : "Undo"}
                         </Button>
                       )}
                       {!changed && <MissedLessonActions row={r} name={name} cancelled={!!cancelled} disabled={saving || dirty} ml={ml} />}

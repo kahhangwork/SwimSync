@@ -52,6 +52,11 @@ export function readLessonWaivers(school: string, sessionId: string) {
   return supabase.rpc("lesson_waiver_status", { p_school: school, p_session: sessionId }, { count: "exact" });
 }
 
+export function reviewHistoryPage(school: string, sessionId: string, from: number, to: number) {
+  return supabase.rpc("lesson_review_history", { p_school: school, p_session: sessionId }, { count: "exact" })
+    .range(from, to);
+}
+
 export function undoAbsenceCharge(sessionId: string, studentId: string, reason: string) {
   return supabase.rpc("undo_absence_charge", { p_session: sessionId, p_student: studentId, p_reason: reason });
 }

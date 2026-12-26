@@ -22,11 +22,14 @@ export function useAbsenceNotices(input: {
   const { classId, date, ld, setSaveMsg } = input;
   const { perms } = usePermissions();
   const { enabled } = useLessonReview();
-  const canRecord = !enabled && can(perms, "operations", "edit");
+  const canEdit = can(perms, "operations", "edit");
+  const canRecord = !enabled && canEdit;
+  const canWithdraw = (row: RosterRow) => canEdit && row.prev === null &&
+    (!enabled || ld.notices.get(row.studentId)?.source === "school");
   const [noticeBusy, setNoticeBusy] = useState(false);
 
   async function send(row: RosterRow, call: () => PromiseLike<Reply>, saved: string) {
-    if (!canRecord || noticeBusy) return;
+    if (!canEdit || noticeBusy) return;
     setNoticeBusy(true);
     setSaveMsg(null);
     let failure: string | null = null;
@@ -50,6 +53,7 @@ export function useAbsenceNotices(input: {
   }
 
   function recordNotice(row: RosterRow) {
+    if (!canRecord) return;
     return send(
       row,
       () => recordAbsenceNotice(row.studentId, classId, date),
@@ -59,11 +63,11 @@ export function useAbsenceNotices(input: {
 
   function undoNotice(row: RosterRow) {
     const notice = ld.notices.get(row.studentId);
-    if (!notice) return;
+    if (!notice || !canWithdraw(row)) return;
     return send(row, () => withdrawAbsenceNotice(notice.id), "Removed.");
   }
 
-  return { canRecord, noticeBusy, recordNotice, undoNotice };
+  return { canRecord, canWithdraw, noticeBusy, recordNotice, undoNotice };
 }
 
 export type AbsenceNoticesState = ReturnType<typeof useAbsenceNotices>;

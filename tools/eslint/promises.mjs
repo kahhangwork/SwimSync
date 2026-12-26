@@ -17,6 +17,7 @@ const READ_RPCS = new Set([
   "coach_progress_due_count", "coach_progress_list", "my_new_progress", "progress_overdue", "progress_review_count", "repeated_misses", "missed_lesson_costs",
   "progress_review_queue", "progress_settings", "progress_update_history", "student_timeline",
   "my_privacy_step",
+  "family_lesson_estimates", "my_lesson_funding", "lesson_review_history", "holiday_review_year", "school_coverage_gaps",
   "lesson_billing_enabled", "lesson_family_reviews", "lesson_waiver_status", "holiday_recovery_cases",
 ]);
 const PAGE_STEPS = new Set([

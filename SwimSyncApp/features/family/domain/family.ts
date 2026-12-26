@@ -121,7 +121,7 @@ function childrenOf(rows: FamilyRows, names: Map<string, string>, prices: Prices
     .sort((a, b) => Number(b.active) - Number(a.active) || a.fullName.localeCompare(b.fullName));
 }
 
-export function familyOf(rows: FamilyRows, today: string, nowMins: number, parentName: string): Family {
+export function familyOf(rows: FamilyRows, today: string, nowMins: number, parentName: string, billing: Family["billing"] = "legacy"): Family {
   const students = studentsOf(rows.parent);
   const onSale = rows.products.filter((p) => !p.no_expiry || chargesAt(rows.terms, p.tenant_id));
   const names = shortNames(students, parentName);
@@ -133,12 +133,13 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
   const oldest = pastCut ? addDays(rows.past[rows.past.length - 1].session_date, 1) : "";
   const from = [firstDay(today), oldest].sort()[1];
   const unmarked = unmarkedLessons({ ...rows, students, names, prices, marked, from: from < today ? from : today, today, nowMins });
-  const upcoming = withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over);
+  const upcoming = billing === "legacy" ? withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over) : unmarked;
   const billed = issuedName(students, names);
   const credits = creditsOf(rows.credits, billed);
   const invoices = invoicesOf(rows.invoices, credits, billed, today);
   return {
     parentId: rows.parent.id,
+    billing,
     parentCalled: callName(parentName, students.map((s) => s.full_name)),
     today,
     schools: schoolsOf(rows.schools, rows.parent, rows.rewards, rows.products, rows.terms, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000, new Set([...rows.invoices, ...rows.packages].map((b) => b.tenant_id))),
