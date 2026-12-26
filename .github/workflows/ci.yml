@@ -373,7 +373,7 @@ jobs:
         run: supabase/tests/http/missed_lesson_race.sh
 
       - name: Missed lessons - a charged miss goes from the mark to the invoice and back as credit
-        run: supabase/tests/http/missed_lesson_billing.sh
+        run: BILLING_TEST_MODE=legacy supabase/tests/http/missed_lesson_billing.sh
 
       - name: Referral discount - one reward is never used on two bills made at once (two sessions)
         run: supabase/tests/http/referral_reward_race.sh
@@ -399,6 +399,12 @@ jobs:
       # sessions fall in; this step is what proves it still does.
       - name: Engine tests (Deno) — second run, proves no leaked state
         run: supabase/functions/generate-invoices/test.sh
+
+      - name: Family calendars with reviewed lesson billing on the disposable runner
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          docker exec supabase_db_SwimSync psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "INSERT INTO private.billing_release VALUES (true)"
+          BILLING_TEST_MODE=reviewed supabase/tests/http/missed_lesson_billing.sh
 
       - name: Stop Supabase stack
         if: always()

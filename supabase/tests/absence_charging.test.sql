@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(640);
+SELECT plan(652);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -662,6 +662,46 @@ CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
          coalesce(reason, CASE WHEN paid IS NULL THEN 'individual' ELSE 'paid' END)), ',' ORDER BY lesson_date, student)
   FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
 SAVEPOINT allocation;
+SELECT set_config('swimsync.now','2026-12-31 10:00+08',true);
+
+DELETE FROM student_class_enrolments WHERE student_id IN (SELECT v FROM ids WHERE k IN ('ava','ben','cai','dee'));
+SELECT pg_temp.sell(1,'P1',1,'2026-12-01');
+SELECT pg_temp.mark('nine','2026-12-01','ava','present');
+SELECT pg_temp.mark('nine','2026-12-08','ben','present');
+INSERT INTO private.billing_release VALUES(true);
+SELECT private.redistribute_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava'),pg_temp.id('ben')]);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"d7100000-0000-0000-0000-0000000000a1"}',true);
+CREATE FUNCTION pg_temp.grant_goodwill() RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE args jsonb:=jsonb_build_object('student',pg_temp.id('ava'),'session',pg_temp.s('nine','2026-12-01'),'reason','pool closed early');
+  school uuid:='d7000000-0000-0000-0000-0000000000a0';
+  preview jsonb;
+BEGIN
+  preview:=review_lesson_change(school,'waive',args);
+  RETURN (review_lesson_change(school,'waive',args,preview->>'proof')->>'confirmed')::boolean;
+END;
+$$;
+SELECT is(pg_temp.grant_goodwill(),true,'attended waiver confirmed before a simulated December failure');
+SELECT is(pg_temp.drew('nine','2026-12-08','ben'),1,'Ben receives the released credit');
+SELECT pg_temp.mark('nine','2026-12-15','ava','present');
+CREATE FUNCTION pg_temp.post(VARIADIC days date[]) RETURNS uuid LANGUAGE sql AS $$
+  SELECT invoice_id FROM create_invoice_with_items(pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0','2026-12',
+    (SELECT jsonb_agg(jsonb_build_object('lesson_session_id',pg_temp.s('nine',day),'student_id',pg_temp.id('ava'),
+    'class_title','nine','session_date',day,'amount',35,'attendance_status','present','price_class_id',pg_temp.id('nine')))
+    FROM unnest(days) day))
+$$;
+SELECT set_config('swimsync.now','2027-01-01 01:00+08',true);
+SELECT throws_ok($q$SELECT pg_temp.post('2026-12-01','2026-12-15')$q$,'MK001',NULL,'the waived lesson cannot be added to the valid bill');
+SELECT is((SELECT count(*)::int FROM invoices WHERE parent_id=pg_temp.id('P1')),0,'failed attempt did not post an invoice');
+SELECT lives_ok($q$SELECT pg_temp.post('2026-12-15')$q$,'retry posts only the outstanding lesson');
+SELECT is((SELECT gross_amount FROM invoices WHERE parent_id=pg_temp.id('P1')),35.00,'one S$35 invoice');
+SELECT is(seal_billing_month('d7000000-0000-0000-0000-0000000000a0','2026-12'),true,'completed December seals once');
+SELECT private.redistribute_open_lessons('d7000000-0000-0000-0000-0000000000a0',ARRAY[pg_temp.id('ava'),pg_temp.id('ben')]);
+SELECT is(pg_temp.left(1),0,'no balance change after rerun');
+SELECT is(pg_temp.drew('nine','2026-12-01','ava'),0,'attended waiver never redrawn');
+SELECT is(pg_temp.drew('nine','2026-12-08','ben'),1,'one live Ben credit after retry');
+SELECT is((SELECT count(*)::int FROM private.lesson_waivers WHERE student_id=pg_temp.id('ava') AND reversed_at IS NULL),1,'waiver retained');
+SELECT is((SELECT count(*)::int FROM package_applications WHERE parent_package_id='d7700000-0000-0000-0000-000000000001'),2,'only the original and one reassigned draw');
+ROLLBACK TO allocation;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT throws_ok($q$SELECT * FROM lesson_review_history('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('nine'))$q$,
  '42501',NULL,'review reasons stay unavailable before activation');

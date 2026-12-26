@@ -13,9 +13,6 @@ assert(
   supplied === undefined || (/^\d+$/.test(supplied) && fresh <= 0xffffffff),
   "FAMILY_SEED must be an unsigned 32-bit integer",
 );
-console.log(
-  `Fixed calendar 27. Replay variable calendar with FAMILY_SEED=${fresh} supabase/tests/http/missed_lesson_billing.sh`,
-);
 assert(/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(Deno.env.get("SUPABASE_URL") ?? ""));
 
 const months = ["2026-09", "2026-10", "2026-11"];
@@ -100,6 +97,7 @@ function calendar(f: Family, s: Scenario, run: Run) {
       }
     }
     const events = [...f.events[i]];
+    if (reviewing && f.second === "sibling" && i === 0) events.push("waiveThenCorrect");
     if (run.variable) {
       if (f.second && random() < 0.5) {
         const optional = events.findIndex((e) => e === "waive" || e === "correct" || e === "waiveAfterBill");
@@ -147,6 +145,7 @@ async function setup(s: Scenario, owner: string, f: Family) {
     INSERT INTO auth.users(id, email, aud, role, raw_app_meta_data, raw_user_meta_data)
     VALUES ('${owner}', 'pilot-${s.tag}@test.local', 'authenticated', 'authenticated', '{"provider":"email"}',
             '{"full_name":"Pilot Owner","role":"tenant_admin","tenant_id":"${s.tenantId}"}');
+    INSERT INTO parent_tenants(parent_id, tenant_id) VALUES ('${s.parentId}', '${s.tenantId}') ON CONFLICT DO NOTHING;
     UPDATE tenants SET owner_profile_id = '${owner}' WHERE id = '${s.tenantId}';
     ${
     f.midMonth ? "" : `INSERT INTO absence_charge_terms(tenant_id,enabled,notice_hours,changed_at,changed_by)
@@ -166,6 +165,8 @@ async function setup(s: Scenario, owner: string, f: Family) {
 
 async function removeFamilyData(s: Scenario, owner: string) {
   await sql(`
+    DELETE FROM private.lesson_waivers WHERE tenant_id = '${s.tenantId}';
+    DELETE FROM private.billing_review WHERE school = '${s.tenantId}';
     DELETE FROM absence_charge_terms WHERE tenant_id = '${s.tenantId}';
     DELETE FROM absence_notices WHERE tenant_id = '${s.tenantId}';
     DELETE FROM package_applications WHERE reversed_by = '${owner}';
@@ -182,7 +183,33 @@ function asUser(profile: string, statement: string) {
           SET LOCAL ROLE authenticated; ${statement}; RESET ROLE; SET LOCAL request.jwt.claims = '{}';`;
 }
 
-function waive(owner: string, l: Lesson) {
+const mode = await sql("SELECT private.use_open_lessons();");
+assert(mode === "t" || mode === "f", "Missing lesson billing switch");
+const reviewing = mode === "t";
+console.log(
+  `Fixed calendar 27. Replay variable calendar with BILLING_TEST_MODE=${reviewing ? "reviewed" : "legacy"} FAMILY_SEED=${fresh} supabase/tests/http/missed_lesson_billing.sh`,
+);
+const expectedMode = Deno.env.get("BILLING_TEST_MODE");
+if (expectedMode !== undefined) assertEquals(reviewing ? "reviewed" : "legacy", expectedMode, "Unexpected lesson billing switch");
+console.log(reviewing ? "Reviewed lesson billing" : "Legacy lesson billing");
+
+function reviewed(owner: string, school: string, action: string, args: Record<string, string>) {
+  const request = `'${school}', '${action}', '` + JSON.stringify(args).replaceAll("'", "''") + `'::jsonb`;
+  return asUser(owner, `DO $$
+    DECLARE result jsonb;
+    BEGIN
+      result := review_lesson_change(${request});
+      IF (review_lesson_change(${request}, result->>'proof')->>'confirmed') IS DISTINCT FROM 'true' THEN
+        RAISE EXCEPTION 'Review not confirmed';
+      END IF;
+    END;
+    $$`);
+}
+
+function waive(owner: string, l: Lesson, school: string) {
+  if (reviewing) return reviewed(owner, school, "waive", {
+    session: l.session, student: l.child, reason: "Goodwill at parent request",
+  });
   return asUser(owner, `SELECT undo_absence_charge('${l.session}','${l.child}','Goodwill at parent request')`);
 }
 
@@ -193,10 +220,10 @@ function mark(s: Scenario, l: Lesson, status: string) {
 }
 
 function missReason(f: Family, event: Event, balance?: number) {
-  if (f.midMonth) return "";
+  if (f.midMonth) return reviewing ? "setting_off" : "";
   if (event === "notice") return "notice_in_time";
   if (!f.pack) return "charged_adhoc";
-  if (balance === 0) return "package_ended";
+  if (balance === 0) return reviewing ? "charged_adhoc" : "package_ended";
   return f.pack.dated ? "dated_package" : "charged_package";
 }
 
@@ -237,7 +264,7 @@ async function lesson(s: Scenario, owner: string, f: Family, l: Lesson, balance?
     ${decision}
     ${draw}
     SET LOCAL swimsync.now = '${date} 12:00+08';
-    ${waived ? waive(owner, l) + decision + draw : ""}
+    ${waived ? waive(owner, l, s.tenantId) + decision + draw : ""}
     SET LOCAL swimsync.now = '${date} 13:00+08';
     ${corrected ? mark(s, l, "present") + decision + draw : ""}
   `);
@@ -258,8 +285,14 @@ async function lesson(s: Scenario, owner: string, f: Family, l: Lesson, balance?
     ...(expected ? [expected] : []),
     expected === "charged_package" || (balance && status === "present") ? "draw=1" : "draw=0",
     ...(waived ? ["undone", "draw=0"] : []),
-    ...(corrected ? ["not_missed", balance ? "draw=1" : "draw=0"] : []),
+    ...(corrected ? ["not_missed", balance && !(reviewing && waived) ? "draw=1" : "draw=0"] : []),
   ], date + " " + event);
+  if (reviewing && event === "waiveThenCorrect") {
+    assertEquals(await sql(`SELECT a.status FROM attendance a JOIN private.lesson_waivers w
+        ON w.lesson_session_id=a.lesson_session_id AND w.student_id=a.student_id AND w.reversed_at IS NULL
+      WHERE a.lesson_session_id='${session}' AND a.student_id='${child}';`), "present");
+    return null;
+  }
   return status === "present" || corrected
     ? "present"
     : expected.startsWith("charged") && event !== "waive"
@@ -307,7 +340,7 @@ async function simulate(s: Scenario, owner: string, f: Family, run: Run, done: C
       }
       if (l.event !== "waiveAfterBill" && l.event !== "rainAfterBill") done.push(l.event);
       if (!charge) continue;
-      if (pack) {
+      if (pack && (remaining.get(pack) ?? 0) > 0) {
         draws.push([pack, l.session, l.child, 25].join("/"));
         remaining.set(pack, remaining.get(pack)! - 25);
         assert(remaining.get(pack)! >= 0);
@@ -319,7 +352,9 @@ async function simulate(s: Scenario, owner: string, f: Family, run: Run, done: C
     if (f.pack?.dated && i === 0) {
       const end = await sql(`SET LOCAL swimsync.now = '2026-09-27 10:00+08';
         ${
-        asUser(
+        reviewing ? reviewed(owner, s.tenantId, "extend", {
+          package: pack, seen_end: "2026-09-29", end: "2026-10-31", reason: "Time for remaining lessons",
+        }) + `SELECT expires_on FROM parent_packages WHERE id='${pack}';` : asUser(
           owner,
           `SELECT extend_package_to('${pack}','2026-09-29','2026-10-31','Time for remaining lessons')`,
         )
@@ -345,7 +380,7 @@ async function simulate(s: Scenario, owner: string, f: Family, run: Run, done: C
       if (l.event !== "waiveAfterBill" && l.event !== "rainAfterBill") continue;
       const next = months[i + 1];
       await sql(`SET LOCAL swimsync.now = '${next}-01 09:00+08';
-        ${l.event === "waiveAfterBill" ? waive(owner, l) : mark(s, l, "cancelled_rain")}`);
+        ${l.event === "waiveAfterBill" ? waive(owner, l, s.tenantId) : mark(s, l, "cancelled_rain")}`);
       credit += 30;
       notes.push(l.session + "/30");
       assertEquals(await s.tenantCreditBalance(), credit);
@@ -446,7 +481,7 @@ for (const run of [{ seed: 27, variable: false }, { seed: fresh, variable: true 
       corrections: 3,
       lateWaiver: 1,
       lateCorrection: 1,
-      double: 1,
+      double: reviewing ? 2 : 1,
       extension: 1,
       renewal: 1,
     };

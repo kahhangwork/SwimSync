@@ -2378,12 +2378,26 @@ All three in CI; every case was red on the code before its fix.
 
 ### Three months of family billing
 
-Run `supabase/tests/http/missed_lesson_billing.sh` on the local stack. CI calls the same script. It keeps the five
-billing tests and runs the [six family calendars](../supabase/tests/http/family_billing.ts) twice, with 102 lessons per pass.
+Run `BILLING_TEST_MODE=legacy supabase/tests/http/missed_lesson_billing.sh` on the ordinary local stack.
+The mode checks which billing model is active. It never changes the model. With the variable unset,
+the calendars use the database setting and print it. The script keeps the five billing tests and runs
+the [six family calendars](../supabase/tests/http/family_billing.ts) twice, with 102 lessons per pass.
+
+CI repeats this with `BILLING_TEST_MODE=reviewed` on its disposable runner. Only there, after the
+legacy checks, it inserts the release row. The job stops the stack afterwards. For an isolated
+rehearsal, start from fresh migrations and synthetic data and discard the test stack afterwards.
+Never insert that row on a shared development stack or remove it to undo financial writes. The
+database tests assume an empty release table and exercise the switch inside their own transactions.
+These runs start with new families. The switch alone leaves earlier allocations in place.
+For an authorised changeover, block competing writes, inspect both result sets of the
+[impact report](plans/billing-simplification/open-lesson-impact.sql) and stop on any unresolved row.
+In one transaction enable the release and run `private.redistribute_open_lessons` for each school
+with every affected student. Reconcile actual results against the approved preview before committing.
+After new financial writes, use the approved recovery procedure instead of clearing the switch.
 
 1. Seed 27 keeps the original September to November 2026 pilot calendars.
 2. A fresh seed varies the dates and event counts within each family’s monthly schedule. Copy the printed command,
-   for example `FAMILY_SEED=158293585 supabase/tests/http/missed_lesson_billing.sh`, to repeat the variable pass alongside seed 27.
+   for example `BILLING_TEST_MODE=legacy FAMILY_SEED=158293585 supabase/tests/http/missed_lesson_billing.sh`, to repeat the variable pass alongside seed 27 on the same model.
    A seed identifies the calendar at that revision. The old `--pilot` flag also runs both passes.
 
 Each pass covers monthly billing, dated and open packages, siblings sharing, one child taking two classes and
