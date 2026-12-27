@@ -431,6 +431,42 @@ wording, the comparison method and local performance. Keep the shared switch off
    review until the school can safely mark the right classes. Never cancel a whole day
    to resolve a partial closure. Hold activation for any unconfirmed date. Recheck
    the list under the write pause. No future dates were listed at the 28 December check.
+
+   Check previously voided classes across all dates, including every open month and
+   any newly scheduled lessons. On the expanded schema run this as the read-only
+   operator in a private terminal. Keep identifiers out of logs. Repeat under the
+   write pause. The billing report in step 4 does not check class closures.
+
+   ```bash
+   scripts/prod-query-ro.sh "SELECT c.tenant_id, s.session_date, s.start_time, s.class_id,
+          h.session_id IS NOT NULL AS recorded,
+          h.session_id IS NOT NULL AND (count(a.id) = 0 OR bool_or(a.status = 'holiday')) AS closed,
+          count(a.id) FILTER (WHERE a.status = 'holiday') AS holiday_marks,
+          count(a.id) FILTER (WHERE a.status <> 'holiday') AS other_marks
+   FROM public.lesson_sessions s
+   JOIN public.classes c ON c.id = s.class_id
+   LEFT JOIN private.holiday_sessions h ON h.session_id = s.id
+   LEFT JOIN public.attendance a ON a.lesson_session_id = s.id
+   GROUP BY c.tenant_id, s.session_date, s.start_time, s.class_id, h.session_id, s.id
+   HAVING h.session_id IS NOT NULL OR bool_or(a.status = 'holiday')
+   ORDER BY c.tenant_id, s.session_date, s.start_time, s.class_id"
+   ```
+
+   Compare this list with each school's timetable, holiday records and coach
+   confirmations. The query lists recorded closures and sessions with holiday marks.
+   It cannot identify an unrecorded empty cancellation. Check those with the school.
+   `recorded` indicates a stored closure. `closed` mirrors `private.holiday_session_closed`
+   and determines whether a later joiner without a mark is covered. Check empty and
+   mixed classes individually. A first save containing Present and Holiday together
+   in a previously empty cancelled class keeps it closed. Saving only Present clears
+   that empty closure. A later individual holiday does not reinstate it.
+
+   **Before activation, Restore affects the whole day. Never use it to reopen one
+   class.** Hold activation on missing access, incomplete results or conflicts.
+   Never invent attendance, erase a valid individual holiday or edit closure rows
+   directly. If a genuine holiday or an empty class prevents a safe reopening, defer
+   activation and request a separately reviewed and authorised correction procedure
+   or code change. Repeat the checks after any correction.
 4. During a separately authorised quiet window stop competing writes. Run the fixed
    report once as the read-only operator on the expanded schema before activation.
    Use a private operator terminal and keep identifiers out of logs and source control.

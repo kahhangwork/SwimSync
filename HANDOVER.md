@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-27 — **v1.5.1 is live. Billing simplification is local and off.**
-The private comparison and local admin rehearsal passed. Recovery, partial holidays and the live report remain open.
+_Last updated: 2026-12-28 — **v1.5.1 is live. Billing simplification is local and off.**
+Partial holidays and recovery passed locally. Verify the deployed recovery version and live totals before activation.
 No release or activation approved. Keep the December hold in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
@@ -396,12 +396,14 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-[Billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026)
-remains at Phase 7. Resolve partial holidays and verify an authorised revert and a read-only operator path for both
-impact reports. Recheck all schools during changeover. No push, deployment or activation authorised.
-**Keep v1.5.1 for December while any verification is incomplete.** There is no proven deployed
-recovery version. Defer release and activation if a forward deployment would be needed during the hold.
-The large-school timing under concurrent load also remains open.
+[Phase 7 release steps](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence)
+require separate approval for each release and activation. No push or deployment authorised.
+The class selector, compatible recovery and restricted comparison passed locally. Large-school
+changes passed alongside coach saves but a restore preview timed out on an overloaded Mac.
+Hosted timing is unverified. Avoid peak marking hours.
+**Keep v1.5.1 for December while any verification is incomplete.** Before activation, verify
+a deployed recovery version, then repeat the holiday and billing checks for all three schools
+during the quiet window. Defer if recovery would require a forward fix during the hold.
 
 The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.
 
