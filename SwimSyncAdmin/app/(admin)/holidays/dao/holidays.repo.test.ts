@@ -104,3 +104,10 @@ it("surfaces a denial even without a message", async () => {
   rpc.mockResolvedValueOnce({ data: page, error: { code: "42501", message: " " } });
   await expect(fetchHolidayPage(query)).rejects.toMatchObject({ code: "42501", message: "Could not load holidays." });
 });
+
+it("uses the reviewed attendance column labels for the filter", async () => {
+  const rows = ["0", "1", "2"].map(value => ({ value, label: "Legacy" }));
+  rpc.mockResolvedValueOnce({ data: { ...page, rows, total: 3 } });
+  expect((await fetchHolidayChoices(query, "void_count", true)).rows.map(row => row.label))
+    .toEqual(["No holiday marks", "1 holiday mark", "2 holiday marks"]);
+});

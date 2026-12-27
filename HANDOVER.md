@@ -347,18 +347,18 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.266 (2026-12-28) — Holiday scope and recovery rehearsal
+
+[Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
+records local partial holidays, parent payment wording, the operator report and recovery test.
+The shared switch is off. Release, a verified deployed recovery point, live reconciliation and
+activation remain outstanding. Keep the December hold.
+
 ## 8.265 (2026-12-27) — Billing release rehearsal
 
 **Local only.** [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026)
 records the corrections, synthetic recovery, private comparison and remaining risks.
 The shared test database has the migrations with the release switch off. No release PR or production write.
-
-## 8.264 (2026-12-26) — Lesson billing built locally
-
-The [plan and local verification record](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#local-verification-on-26-december-2026) separate the approved rules from the live PRD.
-The old engine refused a synthetic family invoice after an attended waiver. A compatible local engine billed it once.
-No deployed recovery version has been demonstrated. Never clear the release switch to undo money.
-The shared local test stack is seeded and the release table is empty. No production or remote CI changes were run.
 
 ## 9. Next steps (pick with the user)
 

@@ -1,6 +1,6 @@
 
 BEGIN;
-SELECT plan(6);
+SELECT plan(9);
 
 SELECT is(
   (SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '')
@@ -44,6 +44,18 @@ SELECT ok(
   AND NOT has_function_privilege('anon', 'public.apply_credit_to_invoice(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.apply_credit_to_invoice(uuid)', 'EXECUTE'),
   'apply_credit_to_invoice is callable by service_role ONLY (survives the Item 3 replace)');
+
+SELECT ok(has_function_privilege('supabase_read_only_user','private.billing_changeover_report()','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.billing_changeover_report()','EXECUTE')
+  AND NOT has_function_privilege('anon','private.billing_changeover_report()','EXECUTE')
+  AND NOT has_function_privilege('service_role','private.billing_changeover_report()','EXECUTE'),
+  'only the read-only operator can run the fixed changeover report among client roles');
+SELECT throws_ok('SELECT private.billing_changeover_report()', '25006',
+  'Run the report read-only before activation.', 'the operator report rejects write transactions');
+SELECT ok(NOT has_function_privilege('authenticated','private.unmarked_pairs(uuid,uuid[])','EXECUTE')
+  AND NOT has_function_privilege('anon','private.unmarked_pairs(uuid,uuid[])','EXECUTE')
+  AND NOT has_function_privilege('service_role','private.unmarked_pairs(uuid,uuid[])','EXECUTE'),
+  'the filtered roster is internal');
 
 SELECT * FROM finish();
 ROLLBACK;

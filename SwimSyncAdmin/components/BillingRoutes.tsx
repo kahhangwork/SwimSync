@@ -35,6 +35,7 @@ function refusal(code?: string, detail = ""): ReviewResult {
     ["PK003", "The package end date changed. Check the new date before extending it."],
     ["PV002", "The amounts or lessons changed. Reload and review again."],
     ["PV005", "A lesson price is missing. Check open class prices or ask Billing to review closed lessons individually."],
+    ["HD005", "The available classes changed. Choose classes again."],
     ["HD004", "The whole day cannot be restored. Review the affected lessons individually."],
     ["CN001", "A credit has already been used. Ask Billing to review the credit before correcting this lesson."],
     ["CN002", "Ask Billing to resolve the outstanding correction first."],
@@ -107,7 +108,7 @@ export function LessonReviewProvider({ children }: { children: React.ReactNode }
         for (const student of people.data) names.set(student.id, student.full_name);
       }
       if (typeof args.student === "string" && ids.includes(args.student) && !names.has(args.student)) return refusal();
-      const preview = readReview(data, names);
+      const preview = readReview(data, names, Array.isArray(args.classes) ? args.classes : undefined, action);
       if (!preview.rows.length && action !== "reconcile") return refusal();
       return await new Promise<ReviewResult>((resolve) => {
         current.current = { action, args, preview, resolve };
@@ -174,6 +175,14 @@ export function LessonReviewProvider({ children }: { children: React.ReactNode }
       {pending && (
         <Modal title={reviewTitles[pending.action]} open onClose={cancel} dismissDisabled={saving} size="lg">
           {pending.args.date && <p className="mb-3 text-body">{pending.args.date}</p>}
+          {(pending.action === "void" || pending.action === "restore") && (
+            <div className="mb-3 text-body font-medium">
+              {pending.preview.classes.length ? <>
+                Selected classes
+                <ul>{pending.preview.classes.map((row, index) => <li key={index}>{row}</li>)}</ul>
+              </> : pending.action === "void" ? "Whole day, including extra lessons" : "All holiday marks on this date"}
+            </div>
+          )}
           {mustVerify && (
             <label className="mb-4 flex items-start gap-2 text-body">
               <input type="checkbox" checked={verified} disabled={saving} onChange={event => setVerified(event.target.checked)} />

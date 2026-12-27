@@ -107,3 +107,10 @@ it("keeps the id beside a name another row shares, spacing aside, in the same ta
     classes: new Map([[uuid(4), "Ava"]]),
   });
 });
+
+it.each(["holiday_voided", "holiday_restored"])("names selected classes for %s", action => {
+  const classes = [uuid(1), uuid(2)];
+  expect(nameIds([entry({ action, new_value: { classes } })])).toEqual({ classes });
+  expect(withNames("classes", classes, { classes: new Map([[uuid(1), "Morning"], [uuid(2), "Evening"]]) }))
+    .toEqual(["Morning", "Evening"]);
+});

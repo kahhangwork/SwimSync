@@ -2570,6 +2570,9 @@ isOneToOne: false
 "history_table":
 { Args: { "p_column"?: string,"p_entity"?: string,"p_from"?: string,"p_query": Json,"p_to"?: string }; Returns: Json
                            },
+"holiday_class_choices":
+{ Args: { "p_day": string,"p_school": string }; Returns: Json
+                           },
 "holiday_covering_package":
 { Args: { "p_category_id": string,"p_date": string,"p_student_id": string,"p_tenant_id": string }; Returns: string
                            },
@@ -2691,6 +2694,11 @@ isOneToOne: false
 "my_class_prices":
 { Args: Record<PropertyKey, never>; Returns: {
               "class_id": string,"price_per_lesson": number
+            }[]
+                           },
+"my_holiday_lessons":
+{ Args: { "p_from": string,"p_students": (string)[],"p_through": string }; Returns: {
+              "class_id": string,"session_date": string,"student_id": string
             }[]
                            },
 "my_lesson_coaches":

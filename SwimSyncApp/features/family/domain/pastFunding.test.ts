@@ -35,3 +35,9 @@ it("does not send a renewed family another reminder for the old package", () => 
   expect(needsRenewal({ ...family, packs: [old, renewed] }, old)).toBe(false);
   expect(needsRenewal({ ...family, packs: [old, { ...renewed, schoolId: "other" }] }, old)).toBe(true);
 });
+it("does not tell a parent an unlisted lesson was paid", async () => {
+  (fetchLessonFunding as jest.Mock).mockResolvedValue({ data: "check_payment" });
+  const row = { ...lesson, status: "present" };
+  const { result } = renderHook(() => useLessonCost(row, family));
+  await waitFor(() => expect(result.current).toBe("Ask the school whether your payment covered this lesson."));
+});

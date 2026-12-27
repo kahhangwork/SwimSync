@@ -560,7 +560,7 @@ SELECT lives_ok($$
 SELECT throws_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d7 FROM f),
                                         'f6300000-0000-0000-0000-000000000004', 'present') $$,
   'PK001', NULL, '50: (control) Dee on d7 is refused while Eli''s d14 is unmarked and one lesson is left');
-CREATE OR REPLACE FUNCTION public.class_unmarked_lesson_pairs(p_class_id UUID)
+CREATE OR REPLACE FUNCTION private.unmarked_pairs(p_class_id UUID, p_students UUID[])
 RETURNS TABLE (session_date DATE, student_id UUID) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$ SELECT (CASE WHEN 1 / (SELECT 0) = 1 THEN '2026-09-15'::date END), NULL::uuid $$;
 SELECT lives_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d7 FROM f),

@@ -2,8 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import HolidaysPage from "../page";
 
-const { review, recover, load, legacy, levels } = vi.hoisted(() => ({
-  review: vi.fn(), recover: vi.fn(), load: vi.fn(), legacy: vi.fn(),
+const { review, recover, classes, load, legacy, levels } = vi.hoisted(() => ({
+  review: vi.fn(), classes: vi.fn(), recover: vi.fn(), load: vi.fn(), legacy: vi.fn(),
   levels: { operations: "edit", billing: "edit", packages: "view" },
 }));
 vi.mock("@/components/LessonReview", () => ({ useLessonReview: () => ({ enabled: true, review }) }));
@@ -12,9 +12,11 @@ vi.mock("../dao/holidays.repo", () => ({
   myTenantId: async () => "school",
   fetchHolidayPage: load,
   fetchHolidayChoices: vi.fn(),
+  deleteHoliday: async () => ({ code: "HD001", error: "Press Restore first." }),
   markDayHoliday: legacy,
   restoreDayHoliday: legacy,
   fetchHolidayRecovery: recover,
+  fetchHolidayClasses: classes,
 }));
 
 const date = "2026-12-13";
@@ -181,4 +183,68 @@ it.each<[string, RegExp, string | null]>([
   expect(screen.queryByRole("alert")).toBeNull();
   expect(legacy).not.toHaveBeenCalled();
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+const nine = { id: "group", title: "Swim club", starts: "09:00:00", location: "Pool", coach: "Lee", can_void: true, can_restore: true };
+const eleven = { ...nine, id: "other", starts: "11:00:00", can_restore: false };
+
+async function choose() {
+  classes.mockResolvedValue([nine, eleven]);
+  render(<HolidaysPage />);
+  fireEvent.click((await screen.findAllByRole("button", { name: "Choose classes" }))[0]);
+  await screen.findByText(/09:00/);
+}
+
+it("reviews only checked classes even on a partially voided day", async () => {
+  review.mockResolvedValue(confirmed);
+  await choose();
+  expect(classes).toHaveBeenCalledWith("school", date);
+  expect(screen.getByRole("button", { name: "Review changes" })).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("checkbox", { name: /11:00.*Swim club.*Pool.*Lee/ }));
+  await click("Review changes");
+  expect(review).toHaveBeenCalledWith("void", { date, classes: ["other"] });
+  expect(legacy).not.toHaveBeenCalled();
+  expect(await screen.findByText(/selected class/)).toBeTruthy();
+});
+
+it("resets selection on switching actions and limits individual recovery to the chosen class", async () => {
+  review.mockResolvedValue(refused);
+  recover.mockResolvedValue([first, { ...second, class_id: "other" }]);
+  await choose();
+  fireEvent.click(screen.getByRole("checkbox", { name: /11:00/ }));
+  fireEvent.click(screen.getByLabelText("Restore classes"));
+  expect(screen.queryByText(/11:00/)).toBeNull();
+  expect(screen.getByRole("button", { name: "Review changes" })).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("checkbox", { name: /09:00/ }));
+  await click("Review changes");
+  expect(review).toHaveBeenCalledWith("restore", { date, classes: ["group"] });
+  expect(await screen.findByRole("option", { name: /abcd5678/ })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /abcd4321/ })).toBeNull();
+});
+
+it("explains refused class restoration to Operations staff", async () => {
+  levels.billing = "view";
+  review.mockResolvedValue(refused);
+  await choose();
+  fireEvent.click(screen.getByLabelText("Restore classes"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /09:00/ }));
+  await click("Review changes");
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/selected classes.*Billing edit/));
+  expect(recover).not.toHaveBeenCalled();
+});
+
+it("tells an admin how to restore a class without marks before removing a date", async () => {
+  render(<HolidaysPage />);
+  fireEvent.click((await screen.findAllByRole("button", { name: "More actions" }))[1]);
+  fireEvent.click(await screen.findByText("Remove"));
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/Choose classes.*Restore classes/));
+});
+
+it("explains zero marks and a sealed class with nothing to correct", async () => {
+  review.mockResolvedValue(refused);
+  recover.mockResolvedValue([]);
+  render(<HolidaysPage />);
+  expect(screen.getByText(/Classes can be closed without attendance marks/)).toBeTruthy();
+  await click("Restore");
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/closed month.*on record/));
 });

@@ -364,6 +364,93 @@ based on the date alone. Check the original payment before relying on this wordi
 After closure, check Recorded after billing for attendance missing from the payment. An impact-report stop is an operator gate. The switch
 alone does not check every report row.
 
+## Release rehearsal on 28 December 2026
+
+**Local candidate only.** This supersedes the 27 December notes on partial holidays, parent
+wording, the comparison method and local performance. Keep the shared switch off.
+
+- With review enabled, Holidays offers **Choose classes** alongside the whole-day default.
+  The server checks eligibility, staff and financial permissions again on confirmation.
+  In Chrome, cancelling the unmarked 11 am class created four holiday marks. Restoring
+  just that class removed them. Both 9 am marks stayed Present. Reviewing 9 am showed
+  the two individual charges and S$70 invoice effect and required staff confirmation.
+  Future classes still running appear for parents and package follow-up. The guide
+  covers both modes. A reviewed closure also hides the lesson from later joiners and
+  package reminders. Admins must review the class again as soon as a child joins.
+  Until that holiday mark is saved, the last-credit guard can block the next
+  attendance save. Mark the closure through Holidays and retry the save. This includes a class with no students when the rest of the day was voided.
+  A day with no lessons to mark cannot be confirmed. The class closure covers late
+  joiners on whole days voided after the final migration, even before activation.
+  No automatic package change follows from joining. The parent now sees a request to check payment for an unlisted
+  attendance covered only by the open-month date. Closed months still list it separately.
+  The manual database reversal restriction above remains.
+- The first tests on 450 synthetic students and 23,500 marks exposed a timeout
+  on restore, then a waiting coach timed out entering fresh attendance. Restricting
+  the funding query to the family before checking lesson history preserved all 1,798
+  eligible rows and the complete 1,171-change restore preview on the same school after
+  another ten marks. In the repeat with simultaneous new coach marks, void took 2.83
+  seconds to preview and 2.84 to confirm. Two restores and the waiting coach all
+  finished in under 3.6 seconds per request. Forced 900 ms confirmation timeouts
+  left attendance, closures, balances, credits, audit and review state unchanged.
+  A coach committing first saved ten marks and invalidated an older confirmation.
+  A separate stress run with the Admin suite, pgTAP and two billing suites competing
+  for the same Mac still timed out on a restore preview. Do not infer peak capacity
+  from the isolated run. Keep the eight-second limit. Hosted timing is unverified.
+  Avoid a whole-school
+  change at peak marking time. Check saved state before retrying.
+- A local failure between posting and sealing left one invoice. With the expanded database
+  retained, the engine from `e9a23653` sealed the completed test month without another
+  invoice. Both retries recognised the seal. The invoice was S$35. One attended waiver,
+  one audit and the sibling's one live deduction remained. The previous production engine
+  refused the same family. In Chrome the earlier compatible Admin showed the one
+  invoice, waiver and original audit reason. This used September through the engine and separate pinned
+  December/January SQL checks for the unfinished month, stale invoice and retry.
+
+### Required release sequence
+
+1. Get separate release approval. Follow the deploy skill and the December hold in S1.
+   Apply the complete pending expansion first, leaving the switch off. Verify the remote
+   grant dump, including the restricted report. Establish a verified recovery point before
+   activation. Retain the compatible engine from `e9a23653` and matching Admin and App
+   deployments with their immutable deployment IDs. Verify those versions on the expanded
+   schema with the switch off before promoting the new apps. Use a separately approved
+   release for each deployment. The candidate uses the same engine logic. An engine bug
+   common to both versions cannot be repaired by reverting the apps.
+2. If no compatible deployment can be restored without a forward fix during the hold,
+   defer the release and activation until December billing is complete. A local SHA is
+   insufficient. Never revert to v1.5.1 after activation. Keep the expanded schema and
+   release row, pause affected writes including holiday changes, obtain explicit revert
+   approval and restore only verified compatible versions. Reconcile each posted invoice,
+   seal, credit and waiver before retrying. Keep holiday changes paused on the older UI.
+3. Before activation, check every school's upcoming holidays, including today in Singapore.
+   For each date, confirm which classes will run and which have already been voided.
+   A listed date alone will no longer hide a lesson. Arrange for the school to void
+   confirmed closures in advance. Check for any holiday voided before migration
+   `20261228001000`. Those dates have no reliable class scope. Verify their rosters
+   and resolve any gaps before activation. Do not infer scope from individual marks. If only some classes will run, keep the date under
+   review until the school can safely mark the right classes. Never cancel a whole day
+   to resolve a partial closure. Hold activation for any unconfirmed date. Recheck
+   the list under the write pause. No future dates were listed at the 28 December check.
+4. During a separately authorised quiet window stop competing writes. Run the fixed
+   report once as the read-only operator on the expanded schema before activation.
+   Use a private operator terminal and keep identifiers out of logs and source control.
+
+   ```bash
+   scripts/prod-query-ro.sh 'select private.billing_changeover_report() as report'
+   ```
+
+   Require one complete JSON result, all schools (including schools without eligible lessons),
+   and both arrays. Match `lesson_count` to `lessons` and `issue_count` to `issues`.
+   Stop on any issue, any stop decision in lessons, missing charges, incomplete output,
+   unexplained difference or change to protected history. Compare family totals and net
+   invoices as described above. The fixed report uses the two queries from
+   `billing-simplification/open-lesson-impact.sql` in one snapshot. A local rehearsal as
+   `supabase_read_only_user` succeeded before activation and refused afterwards. App roles
+   cannot run it. The remote report requires the migrations first.
+5. Obtain explicit activation approval, recheck during the write pause and use the planned
+   atomic changeover. Reload all open tabs. Observe S1 and the full 31 December run
+   on the exact live version. No change to a school's missed-lesson setting is required.
+
 ### Pre-commit gate
 
 **Highest-value checks**

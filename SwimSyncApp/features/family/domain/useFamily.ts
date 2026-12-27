@@ -92,8 +92,15 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
     mode.error || typeof mode.data !== "boolean" ? "unavailable" : mode.data ? "active" : "legacy"
   );
   if (family.billing === "legacy") return family;
-  if (family.billing === "unavailable") return staleFamily(family);
-  return estimateAttendance(family, fetchFamilyEstimates, fetchFutureHolidays);
+  const estimated = family.billing === "unavailable"
+    ? { ...staleFamily(family), holidaysUnavailable: must(holidays).some(h => h.holiday_date >= today) }
+    : await estimateAttendance(family, fetchFamilyEstimates, fetchFutureHolidays);
+  if (!estimated.holidaysUnavailable) return estimated;
+  const uncertain = new Set(must(holidays).map(h => h.tenant_id + ":" + h.holiday_date));
+  return {
+    ...estimated,
+    upcoming: estimated.upcoming.filter(lesson => lesson.kind !== "class" || !uncertain.has(lesson.cls.schoolId + ":" + lesson.date)),
+  };
 }
 
 let asked = 0;

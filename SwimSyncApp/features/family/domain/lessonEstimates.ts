@@ -5,8 +5,8 @@ import type { Miss } from "./missText";
 const MAX_LESSONS = 500;
 type Request = { student: string; class: string; day: string };
 type Read = (school: string, lessons: Request[]) => PromiseLike<{ data: EstimateRow[] | null; error: unknown }>;
-type FutureHoliday = { student_id: string; lesson_sessions: { class_id: string; session_date: string } | null };
-type ReadHolidays = (ids: string[], today: string, through: string) =>
+type FutureHoliday = { student_id: string; class_id: string; session_date: string };
+type ReadHolidays = (ids: string[], from: string, through: string) =>
   PromiseLike<{ data: FutureHoliday[] | null; count: number | null; error: unknown }>;
 
 function unavailable(l: Lesson): Lesson {
@@ -44,17 +44,18 @@ function checkedPrices(lessons: Lesson[], rows: EstimateRow[], packs: Pack[]) {
 }
 
 async function withoutHolidays(family: Family, read: ReadHolidays) {
-  const future = family.upcoming.filter((l) => l.date > family.today);
-  if (!future.length) return family.upcoming;
-  const children = [...new Set(future.map((l) => l.childId))];
-  const through = future.reduce((last, l) => l.date > last ? l.date : last, family.today);
-  const { data, count, error } = await read(children, family.today, through);
+  const lessons = family.upcoming;
+  if (!lessons.length) return lessons;
+  const children = [...new Set(lessons.map(l => l.childId))];
+  const from = lessons.reduce((first, l) => l.date < first ? l.date : first, family.today);
+  const through = lessons.reduce((last, l) => l.date > last ? l.date : last, family.today);
+  const { data, count, error } = await read(children, from, through);
   if (error || !data || count !== data.length) throw new Error("Incomplete holiday marks");
   const marked = new Set<string>();
-  for (const { student_id, lesson_sessions: session } of data) {
-    if (!children.includes(student_id) || !session?.class_id || !session.session_date ||
-        session.session_date <= family.today || session.session_date > through) throw new Error("Invalid holiday mark");
-    marked.add(`${student_id}:${session.class_id}:${session.session_date}`);
+  for (const { student_id, class_id, session_date } of data) {
+    if (!children.includes(student_id) || !class_id || !session_date ||
+        session_date < from || session_date > through) throw new Error("Invalid holiday mark");
+    marked.add(`${student_id}:${class_id}:${session_date}`);
   }
   if (marked.size !== count) throw new Error("Duplicate holiday marks");
   return family.upcoming.filter((l) => !marked.has(l.key));
@@ -65,7 +66,7 @@ export async function estimateAttendance(family: Family, read: Read, readHoliday
   try {
     upcoming = await withoutHolidays(family, readHolidays);
   } catch {
-    return staleFamily(family);
+    return { ...staleFamily(family), holidaysUnavailable: true };
   }
   const attending = new Map<string, Lesson[]>();
   const noticed = new Map<string, Lesson[]>();

@@ -15,6 +15,11 @@ as `settled_outside` keeps its exemption while covered by an active settlement t
 The exemption alone cannot settle a later correction to Present. See the [rehearsal and known
 limitations](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026).
 
+With review active, actual holiday marks decide which classes are off. A date on the
+calendar alone cannot hide a continuing class from a family or package reminder.
+The [28 December checks](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
+cover scoped changes, the operator report, timeouts and the compatible recovery point.
+
 ## What it is
 
 Monthly invoicing per tenant. The engine (`supabase/functions/generate-invoices/`) bills a finished calendar month

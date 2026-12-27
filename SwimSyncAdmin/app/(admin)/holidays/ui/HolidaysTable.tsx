@@ -18,12 +18,13 @@ type Props = {
   table: HolidaysState["table"];
   loading: boolean;
   busy: boolean;
+  onChoose?: (date: string) => void;
   onVoid: (h: Holiday) => void;
   onUnvoid: (h: Holiday) => void;
   onRemove: (h: Holiday) => void;
 };
 
-export function HolidaysTable({ readOnly, count, actions, note, holidays, table, loading, busy, onVoid, onUnvoid, onRemove }: Props) {
+export function HolidaysTable({ readOnly, count, actions, note, holidays, table, loading, busy, onChoose, onVoid, onUnvoid, onRemove }: Props) {
   const { query, sort } = table;
   const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
 
@@ -81,9 +82,10 @@ export function HolidaysTable({ readOnly, count, actions, note, holidays, table,
                       <Td>{h.name}</Td>
                       <Td>
                         {voided > 0 ? (
-                          <Tag tone="success">Voided, {voided} attendance record{voided === 1 ? "" : "s"}</Tag>
+                          <Tag tone="success">{onChoose ? `${voided} holiday mark${voided === 1 ? "" : "s"}` :
+                            `Voided, ${voided} attendance record${voided === 1 ? "" : "s"}`}</Tag>
                         ) : (
-                          <Tag tone="neutral">Not voided</Tag>
+                          <Tag tone="neutral">{onChoose ? "No holiday marks" : "Not voided"}</Tag>
                         )}
                       </Td>
                       {!readOnly && <Td>
@@ -95,6 +97,11 @@ export function HolidaysTable({ readOnly, count, actions, note, holidays, table,
                           ) : (
                             <Button size="sm" variant="outline" onClick={() => onVoid(h)} disabled={busy}>
                               Void lessons
+                            </Button>
+                          )}
+                          {onChoose && (
+                            <Button size="sm" variant="ghost" disabled={busy} onClick={() => onChoose(h.holiday_date)}>
+                              Choose classes
                             </Button>
                           )}
                           <RowMenu>
