@@ -69,6 +69,7 @@ export default function HolidaysPage() {
 
       <HolidaysTable
         readOnly={readOnly}
+        reviewed={enabled}
         count={
           <ListCount noun="holidays" total={count}
             shown={h.loading || h.loadFailed ? undefined : h.table.total}
@@ -79,7 +80,9 @@ export default function HolidaysPage() {
         )}
         note={
           <p className="mb-4 text-body-secondary text-ink-muted">
-            {enabled && <>Void classes in advance to update family schedules. Classes can be closed without attendance marks. Use Choose classes to check or restore them.{" "}</>}
+            {enabled && (readOnly
+              ? <>Classes can be closed without attendance marks. Ask an administrator to check closures.{" "}</>
+              : <>Void classes in advance to update family schedules. Classes can be closed without attendance marks. Use Choose classes to check or restore them.{" "}</>)}
             A voided holiday can extend each affected package.
             {perms.levels.packages !== "none" && <>
               {" "}The number of days is set in{" "}

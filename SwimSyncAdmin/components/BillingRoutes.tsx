@@ -32,6 +32,9 @@ function refusal(code?: string, detail = ""): ReviewResult {
     ["TR001", "This invoiced lesson cannot switch between Present and a paid trial. Ask Billing to credit the original charge before collecting the correct amount separately."],
     ["TR003", "The booking changed. Reload the lesson and check its guest list."],
     ["40001", "Lesson charges are being updated. Please try again."],
+    ["PK001", detail.startsWith("Ask an admin to review ") && detail.includes(" in Holidays for ")
+      ? "An earlier class is closed for a holiday. Check its missing marks in Holidays before trying again."
+      : "Check earlier unmarked lessons for this family before spending a package credit."],
     ["PK003", "The package end date changed. Check the new date before extending it."],
     ["PV002", "The amounts or lessons changed. Reload and review again."],
     ["PV005", "A lesson price is missing. Check open class prices or ask Billing to review closed lessons individually."],

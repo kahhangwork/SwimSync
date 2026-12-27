@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(746);
+SELECT plan(763);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -291,20 +291,20 @@ SELECT pg_temp.terms(true, 4, '2026-08-20 08:00+08');
 SELECT pg_temp.sell(1, 'P1', 1, '2026-08-20');
 SELECT set_config('swimsync.now', '2026-09-01 20:00+08', true);
 SELECT pg_temp.mark('nine', '2026-09-01', 'ava,cai', 'absent');
-CREATE TEMP TABLE lesson AS SELECT pg_temp.s('nine', '2026-09-01') AS id;
+CREATE TEMP TABLE missed_session AS SELECT pg_temp.s('nine', '2026-09-01') AS id;
 SELECT set_config('swimsync.now', '2026-09-08 20:00+08', true);
 SELECT pg_temp.mark('nine', '2026-09-08', 'ava', 'absent');
 SELECT is(pg_temp.why('nine','2026-09-08','ava'), 'package_ended', 'the next miss is free, the package is used up');
 SELECT is(ARRAY[
-  pg_temp.try('d7100000-0000-0000-0000-0000000000e1', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('ava'))),
-  pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('cai'))),
-  pg_temp.try('d7100000-0000-0000-0000-0000000000e3', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('cai'))),
-  pg_temp.try('d7100000-0000-0000-0000-0000000000d1', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('ava'))),
-  pg_temp.try('d7100000-0000-0000-0000-0000000000a1', format('SELECT undo_absence_charge(%L, %L, '' '')', (SELECT id FROM lesson), pg_temp.id('ava')))],
+  pg_temp.try('d7100000-0000-0000-0000-0000000000e1', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('ava'))),
+  pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('cai'))),
+  pg_temp.try('d7100000-0000-0000-0000-0000000000e3', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('cai'))),
+  pg_temp.try('d7100000-0000-0000-0000-0000000000d1', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('ava'))),
+  pg_temp.try('d7100000-0000-0000-0000-0000000000a1', format('SELECT undo_absence_charge(%L, %L, '' '')', (SELECT id FROM missed_session), pg_temp.id('ava')))],
   ARRAY['42501','42501','42501','42501','23514'], 'undo needs Packages edit for a package lesson, Billing edit for an ad-hoc one, and a reason');
-SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('ava'))), 'ok ', 'Packages edit returns a package lesson');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('ava'))), 'ok ', 'Packages edit returns a package lesson');
 SELECT is(pg_temp.why('nine','2026-09-01','ava') || '/' || pg_temp.left(1) || '/' || pg_temp.why('nine','2026-09-08','ava'), 'undone/1/package_ended', 'the lesson is back, and the later free miss stays free');
-SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM lesson), pg_temp.id('ava'))), 'AB002', 'a second undo is refused');
+SELECT is(pg_temp.try('d7100000-0000-0000-0000-0000000000e2', format('SELECT undo_absence_charge(%L, %L, ''ill'')', (SELECT id FROM missed_session), pg_temp.id('ava'))), 'AB002', 'a second undo is refused');
 SELECT pg_temp.mark('eleven', '2026-09-08', 'ben', 'cancelled_rain');
 SELECT is(pg_temp.why('nine','2026-09-01','ava') || '/' || pg_temp.left(1) || '/' || pg_temp.why('nine','2026-09-08','ava'), 'undone/1/package_ended', 'another mark for the family changes nothing back');
 
@@ -865,11 +865,75 @@ END;
 $$;
 SAVEPOINT enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('nine') AND student_id=pg_temp.id('cai');
+SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
+SELECT pg_temp.confirm_review('correct',jsonb_build_object('student',pg_temp.id('ava'),'session',pg_temp.s('nine','2026-09-08'),'status','present','reason','verified'))->>'confirmed';
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('cai'),pg_temp.id('nine'),'2026-09-03 08:00+08',true);
+SELECT is((SELECT count(*) FROM jsonb_array_elements(pg_temp.review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->'changes') delta
+ WHERE delta#>>'{after,kind}'='lesson' AND delta#>>'{after,status}'='holiday'),1::bigint,'review adds only the new enrolment to a closed class');
+SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
+SELECT is((SELECT string_agg(status::text,',' ORDER BY student_id) FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-08')),
+ 'present,holiday,holiday,holiday','filling in a late holiday preserves previously corrected attendance');
+SELECT is((SELECT (v->>'can_void')::boolean FROM jsonb_array_elements(holiday_class_choices('d7000000-0000-0000-0000-0000000000a0','2026-09-08')) v WHERE v->>'id'=pg_temp.id('nine')::text),
+ false,'corrected marks are not offered for a repeat void when the roster is complete');
+ROLLBACK TO enabled;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
+SELECT pg_temp.confirm_review('correct',jsonb_build_object('student',pg_temp.id('ava'),'session',pg_temp.s('nine','2026-09-08'),'status','present','reason','verified')) ->> 'confirmed';
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($q$INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id('ava'),'present',auth.uid() FROM lesson_sessions WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08'
+ ON CONFLICT(lesson_session_id,student_id) DO UPDATE SET status=EXCLUDED.status$q$,'resending an individually corrected mark does not stop coach attendance');
+SELECT lives_ok($q$UPDATE attendance SET status='absent' WHERE student_id=pg_temp.id('ava')
+ AND lesson_session_id IN (SELECT id FROM lesson_sessions WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08')$q$,'coach can edit a corrected mark without touching holiday marks');
+RESET ROLE;
+SELECT is((SELECT status::text FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-08') AND student_id=pg_temp.id('ava')),'absent','mixed class correction saved');
+SELECT is((SELECT status::text FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-08') AND student_id=pg_temp.id('ben')),'holiday','sibling stays on holiday');
+ROLLBACK TO enabled;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('eleven');
 SELECT pg_temp.confirm_review('void','{"date":"2026-09-08"}')->>'confirmed';
 INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('ben'),pg_temp.id('eleven'),'2026-09-03 08:00+08',true);
 SELECT is(private.holiday_session_closed(pg_temp.s('eleven','2026-09-08')),true,'a reviewed whole day covers the initially empty class');
 SAVEPOINT empty_class;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+UPDATE student_class_enrolments SET enrolled_at='2026-09-03 08:00+08' WHERE class_id=pg_temp.id('nine') AND student_id IN (pg_temp.id('ava'),pg_temp.id('ben'));
+SELECT set_config('swimsync.now', '2026-09-16 20:00+08', true);
+SELECT throws_ok($q$SELECT pg_temp.mark('nine','2026-09-15','ava','present')$q$,'PK001',
+ 'Ask an admin to review eleven in Holidays for 8 Sept before saving this lesson. Nothing was saved.','a closed earlier class points to Holidays instead of a false attendance mark');
+SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('eleven'))))->>'confirmed';
+SELECT pg_temp.mark('nine','2026-09-15','ava','present');
+SELECT is(pg_temp.drew('nine','2026-09-15','ava'),1,'after holiday review the later class spends the credit once');
+ROLLBACK TO empty_class;
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT is(pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('eleven'))))->>'confirmed','true','admin can add missing holiday marks after sealing');
+SELECT is(pg_temp.confirm_review('correct',jsonb_build_object('student',pg_temp.id('ben'),'session',pg_temp.s('eleven','2026-09-08'),'status','present','reason','verified'))->>'confirmed','true','admin can correct a late closed mark individually');
+SELECT is((SELECT latest_session_date FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0') WHERE student_id=pg_temp.id('ben')),
+ '2026-09-08'::date,'attendance corrected after sealing appears for separate review');
+ROLLBACK TO empty_class;
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('ava'),pg_temp.id('eleven'),'2026-09-03 08:00+08',true);
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is((SELECT count(*) FROM my_holiday_lessons(ARRAY[pg_temp.id('ava'),pg_temp.id('ben')],'2026-09-08','2026-09-08') WHERE class_id=pg_temp.id('eleven')),
+ 2::bigint,'the parent sees both late joiners on the closed roster');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($q$INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id('ava'),'present',auth.uid() FROM lesson_sessions
+ WHERE class_id=pg_temp.id('eleven') AND session_date='2026-09-08'$q$,
+ 'PV003','Review the holiday in Holidays before changing this lesson.','coach cannot reopen a closed class by marking a late arrival');
+RESET ROLE;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.confirm_review('restore',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('eleven'))))->>'confirmed';
+INSERT INTO ids VALUES('reopened',pg_temp.s('eleven','2026-09-08'));
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($q$INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT pg_temp.id('reopened'),pg_temp.id('ava'),'present',auth.uid()$q$,'coach can save after reviewed reopening');
+RESET ROLE;
+SELECT is((SELECT count(*) FROM attendance WHERE lesson_session_id=pg_temp.id('reopened') AND status='present'),1::bigint,'the reopened lesson saves once');
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.holiday_sessions'::regclass),'private closures have row level security');
+ROLLBACK TO empty_class;
 SELECT is((SELECT (x->>'can_restore')::boolean FROM jsonb_array_elements(holiday_class_choices('d7000000-0000-0000-0000-0000000000a0','2026-09-08')) x
  WHERE x->>'id'=pg_temp.id('eleven')::text),true,'an initially empty closed class can be restored separately');
 SELECT set_parent_tenant_active(pg_temp.id('P1'),'d7000000-0000-0000-0000-0000000000a0',false);
@@ -888,7 +952,7 @@ SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','cla
 SELECT is(private.holiday_session_closed(pg_temp.s('eleven','2026-09-08')),false,'a later partial closure leaves the other class open');
 ROLLBACK TO enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
-SELECT set_config('swimsync.now','2026-10-05 08:00+08',true);
+SELECT set_config('swimsync.now', '2026-10-05 08:00+08', true);
 INSERT INTO tenant_public_holidays(tenant_id,holiday_date,name) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-10-06','Morning closure');
 SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -1220,7 +1284,7 @@ SELECT is((SELECT count(*)::int FROM school_coverage_gaps('d7000000-0000-0000-00
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
 SELECT is((SELECT count(*)::int FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0')),2,'last credit prompts follow-up for both siblings once per class type');
 SAVEPOINT partial_followup;
-SELECT set_config('swimsync.now','2026-10-05 08:00+08',true);
+SELECT set_config('swimsync.now', '2026-10-05 08:00+08', true);
 INSERT INTO tenant_public_holidays(tenant_id,holiday_date,name) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-10-06','Morning closure');
 SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-10-06','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
 SELECT is((SELECT next_day FROM school_coverage_gaps('d7000000-0000-0000-0000-0000000000a0') WHERE student_id=pg_temp.id('ava')),

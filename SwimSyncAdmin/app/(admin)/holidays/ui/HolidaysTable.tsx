@@ -11,6 +11,7 @@ import type { Holiday, HolidayColumn } from "../types";
 
 type Props = {
   readOnly?: boolean;
+  reviewed?: boolean;
   count?: React.ReactNode;
   actions?: React.ReactNode;
   note?: React.ReactNode;
@@ -24,7 +25,7 @@ type Props = {
   onRemove: (h: Holiday) => void;
 };
 
-export function HolidaysTable({ readOnly, count, actions, note, holidays, table, loading, busy, onChoose, onVoid, onUnvoid, onRemove }: Props) {
+export function HolidaysTable({ readOnly, reviewed, count, actions, note, holidays, table, loading, busy, onChoose, onVoid, onUnvoid, onRemove }: Props) {
   const { query, sort } = table;
   const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
 
@@ -82,10 +83,10 @@ export function HolidaysTable({ readOnly, count, actions, note, holidays, table,
                       <Td>{h.name}</Td>
                       <Td>
                         {voided > 0 ? (
-                          <Tag tone="success">{onChoose ? `${voided} holiday mark${voided === 1 ? "" : "s"}` :
+                          <Tag tone="success">{reviewed ? `${voided} holiday mark${voided === 1 ? "" : "s"}` :
                             `Voided, ${voided} attendance record${voided === 1 ? "" : "s"}`}</Tag>
                         ) : (
-                          <Tag tone="neutral">{onChoose ? "No holiday marks" : "Not voided"}</Tag>
+                          <Tag tone="neutral">{reviewed ? "No holiday marks" : "Not voided"}</Tag>
                         )}
                       </Td>
                       {!readOnly && <Td>

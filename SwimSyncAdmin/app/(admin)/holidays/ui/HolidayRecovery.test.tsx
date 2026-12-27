@@ -248,3 +248,16 @@ it("explains zero marks and a sealed class with nothing to correct", async () =>
   await click("Restore");
   expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/closed month.*on record/));
 });
+
+it("shows accurate counts without offering unavailable actions to a viewer", async () => {
+  levels.operations = "view";
+  try {
+    render(<HolidaysPage />);
+    expect(await screen.findByText("No holiday marks")).toBeTruthy();
+    expect(screen.getByText("2 holiday marks")).toBeTruthy();
+    expect(screen.queryByText(/Choose classes/)).toBeNull();
+    expect(screen.getByText(/ask an administrator to check closures/i)).toBeTruthy();
+  } finally {
+    levels.operations = "edit";
+  }
+});
