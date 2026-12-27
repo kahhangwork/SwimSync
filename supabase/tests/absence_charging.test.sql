@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(685);
+SELECT plan(703);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -351,7 +351,7 @@ SELECT pg_temp.mark('nine','2026-09-01','cai','cancelled_rain');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e3');
 SELECT throws_ok($q$SELECT review_lesson_change('d7000000-0000-0000-0000-0000000000a0','correct',
  jsonb_build_object('student',pg_temp.id('cai'),'session',pg_temp.s('nine','2026-09-01'),'status','holiday','reason','check'))$q$,
- '42501',NULL,'an unchanged invoice and credit stay private in an Operations preview');
+ '42501','Ask an admin with Billing and Packages edit access to review this change.','an unchanged invoice and credit stay private in an Operations preview');
 ROLLBACK TO billed;
 INSERT INTO private.billing_release VALUES(true);
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e2');
@@ -671,6 +671,17 @@ CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
   FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
 SAVEPOINT allocation;
 DELETE FROM absence_charge_terms;
+SELECT pg_temp.terms(true,4,'2026-08-20 08:00+08');
+INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by)
+ VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-15','paid_outside',35,'d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-08','ava'),'settled_outside','the old rules already recognised a settled absence');
+INSERT INTO private.billing_release VALUES(true);
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-08')),'settled','a previously exempt absence stays covered after changeover');
+ROLLBACK TO allocation;
+DELETE FROM absence_charge_terms;
 SELECT pg_temp.mark('nine','2026-09-01','dee','absent');
 INSERT INTO parent_students(parent_id,student_id,created_at)
  SELECT pg_temp.id('P1'),pg_temp.id('dee'),marked_at + interval '1 day' FROM attendance WHERE student_id=pg_temp.id('dee');
@@ -843,6 +854,65 @@ BEGIN
 END;
 $$;
 SAVEPOINT enabled;
+INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by)
+ VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-15','paid_outside',35,'d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.mark('nine','2026-09-08','ava','absent');
+SELECT is(pg_temp.why('nine','2026-09-08','ava'),'settled_outside','the open settlement already covers this missed charge');
+SAVEPOINT covered_miss;
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT is((SELECT latest_session_date FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('ava')),'2026-09-08'::date,'a prior exemption for a miss never settles newly reported attendance');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-08')),'closed','the unlisted attendance needs school review and is not automatically billed');
+ROLLBACK TO covered_miss;
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-08')),'settled','the parent still sees the outside settlement after closure');
+ROLLBACK TO covered_miss;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.confirm_review('void','{"date":"2026-09-08"}')->>'confirmed';
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT pg_temp.confirm_review('correct',pg_temp.waive_request()||jsonb_build_object('status','absent','session',pg_temp.s('nine','2026-09-08')))->>'confirmed';
+SELECT is(pg_temp.why('nine','2026-09-08','ava'),'settled_outside','correcting after closure honours the original settled miss');
+SELECT is((SELECT count(*) FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('ava')),0::bigint,'the original settled miss cannot be collected again');
+ROLLBACK TO enabled;
+SELECT pg_temp.mark('nine','2026-09-01','ava','present');
+SELECT pg_temp.mark('nine','2026-09-08','ava','present');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT pg_temp.confirm_review('void','{"date":"2026-09-01"}')->>'confirmed';
+SELECT pg_temp.confirm_review('void','{"date":"2026-09-08"}')->>'confirmed';
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT pg_temp.confirm_review('correct',pg_temp.waive_request()||jsonb_build_object('status','present','session',pg_temp.s('nine','2026-09-08')))->>'confirmed';
+SET LOCAL ROLE authenticated;
+INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by,expected_lessons,expected_from)
+ VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-08','paid_outside',35,auth.uid(),1,'2026-09-08');
+RESET ROLE;
+SAVEPOINT later_payment;
+SELECT pg_temp.confirm_review('correct',pg_temp.waive_request()||'{"status":"absent"}'::jsonb)->>'confirmed';
+SELECT is(pg_temp.why('nine','2026-09-01','ava'),'charged_adhoc','a missed lesson has its own charge when a different closed lesson was settled');
+SELECT is((SELECT lessons FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('ava')),1::bigint,'the separate charge for the missed lesson is visible');
+ROLLBACK TO later_payment;
+SELECT pg_temp.sell(1,'P1',1,'2026-08-20');
+SELECT pg_temp.confirm_review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)->>'confirmed';
+SELECT is(pg_temp.drew('nine','2026-09-01','ava'),1,'a closed correction uses an available credit despite another settlement');
+ROLLBACK TO later_payment;
+SELECT is((SELECT (e#>>'{after,amount}')::numeric FROM jsonb_array_elements(
+ pg_temp.confirm_review('correct',pg_temp.waive_request()||'{"status":"present"}'::jsonb)->'changes') e
+ WHERE e#>>'{after,kind}'='lesson'),35.00,'a later closed settlement cannot hide the earlier correction in the review');
+SELECT is((SELECT latest_session_date FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('ava')),'2026-09-01'::date,'only the earlier correction needs collection');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-01')),'closed','the earlier late charge is not shown as settled to the parent');
+SELECT is(my_lesson_funding(pg_temp.id('ava'),pg_temp.s('nine','2026-09-08')),'settled','the later charge was settled separately');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT lives_ok($q$SELECT pg_temp.confirm_review('waive',pg_temp.waive_request())$q$,'a different late charge remains eligible for a waiver');
+SELECT is((SELECT count(*) FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('ava')),0::bigint,'waiving the late correction clears the collection list');
+ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-08','dee','cancelled_rain');
 SELECT pg_temp.mark('nine','2026-09-15','dee','present');
 SELECT pg_temp.mark('nine','2026-09-22','dee','cancelled_rain');
@@ -860,6 +930,9 @@ SELECT lives_ok($q$INSERT INTO student_settlements(tenant_id,student_id,settled_
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('dee'),'2026-09-22','paid_outside',35,auth.uid(),1,'2026-09-22')$q$,
  'recording the second payment respects the earlier settled date on an open month');
 RESET ROLE;
+INSERT INTO billing_periods(tenant_id,billing_month) VALUES('d7000000-0000-0000-0000-0000000000a0','2026-09');
+SELECT is((SELECT latest_session_date FROM unbilled_sealed_lessons('d7000000-0000-0000-0000-0000000000a0')
+ WHERE student_id=pg_temp.id('dee')),'2026-09-08'::date,'after closure only a correction outside the settled lines needs individual review');
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','dee','present');
 SELECT pg_temp.mark('nine','2026-09-08','dee','present');
@@ -869,7 +942,7 @@ SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($q$INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by,expected_lessons,expected_from)
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('dee'),'2026-09-15','paid_outside',105,auth.uid(),3,'2026-09-01')$q$,
- 'ST001',NULL,'a changed lesson count refuses a payment even with the same first and last dates');
+ 'ST001','These lessons have changed. Refresh the list before saving.','a different number of lessons blocks payment even with the same date range');
 SELECT lives_ok($q$INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by,expected_lessons,expected_from)
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('dee'),'2026-09-15','paid_outside',70,auth.uid(),2,'2026-09-01')$q$,
  'a refreshed unclaimed list can be settled');
@@ -885,13 +958,13 @@ SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($q$INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by,expected_lessons,expected_from)
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-01','paid_outside',35,auth.uid(),1,'2026-09-01')$q$,
- 'ST001',NULL,'a paid package lesson cannot also be settled from a stale list');
+ 'ST001','These lessons have changed. Refresh the list before saving.','package funding blocks a stale payment');
 RESET ROLE;
 DELETE FROM billing_periods WHERE tenant_id='d7000000-0000-0000-0000-0000000000a0' AND billing_month='2026-09';
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($q$INSERT INTO student_settlements(tenant_id,student_id,settled_through,kind,amount,recorded_by,expected_lessons,expected_from)
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('dee'),'2026-09-01','paid_outside',35,auth.uid(),1,'2026-09-01')$q$,
- 'ST001',NULL,'a cancelled unclaimed lesson cannot be settled from a stale list');
+ 'ST001','These lessons have changed. Refresh the list before saving.','cancellation blocks a stale payment for an unclaimed child');
 RESET ROLE;
 ROLLBACK TO enabled;
 SELECT pg_temp.mark('nine','2026-09-01','ava','present');
@@ -899,7 +972,7 @@ SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.waive('ava','2026-09-01',false);
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000e3');
 SELECT throws_ok($q$SELECT pg_temp.review('correct',pg_temp.waive_request()||'{"status":"holiday"}'::jsonb)$q$,
- '42501',NULL,'Operations cannot see a waiver through an attendance preview');
+ '42501','Ask an admin with Billing and Packages edit access to review this change.','Operations cannot see a waiver through an attendance preview');
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 DELETE FROM parent_students WHERE student_id=pg_temp.id('ava');
 INSERT INTO parent_students(parent_id,student_id,created_at)
@@ -927,7 +1000,7 @@ CREATE FUNCTION pg_temp.settle_again() RETURNS void LANGUAGE sql AS $$
  VALUES('d7000000-0000-0000-0000-0000000000a0',pg_temp.id('ava'),'2026-09-01','paid_outside',35,auth.uid())
 $$;
 SELECT pg_temp.settle_again();
-SELECT throws_ok('SELECT pg_temp.settle_again()','ST001',NULL,'a stale settlement cannot record the same payment again');
+SELECT throws_ok('SELECT pg_temp.settle_again()','ST001','These lessons have changed. Refresh the list before saving.','a stale settlement cannot record the same payment again');
 SELECT is((SELECT sum(amount) FROM student_settlements WHERE student_id=pg_temp.id('ava')),35.00,'one payment counted after a retry');
 ROLLBACK TO enabled;
 SELECT pg_temp.notice('nine','2026-10-06','ava','2026-09-29 16:00+08');

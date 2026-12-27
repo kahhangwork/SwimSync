@@ -1,3 +1,12 @@
+BEGIN;
+LOCK TABLE private.billing_release IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF private.use_open_lessons() THEN
+    RAISE EXCEPTION 'Keep the compatible billing version after activation.';
+  END IF;
+END;
+$$;
 CREATE OR REPLACE FUNCTION public.enforce_settlement_tenant()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -86,3 +95,4 @@ BEGIN
   RETURN NULL;
 END;
 $function$;
+COMMIT;

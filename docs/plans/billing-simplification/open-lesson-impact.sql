@@ -100,5 +100,19 @@ SELECT d.tenant_id,pp.parent_id,d.student_id,d.lesson_session_id,ls.session_date
  WHERE d.undone_at IS NOT NULL AND pa.reversed_at IS NULL
    AND NOT EXISTS (SELECT 1 FROM private.open_lesson_marks(d.tenant_id,ARRAY[d.student_id]) m
                     WHERE m.mark=d.attendance_id AND NOT m.review_family)
+UNION ALL
+SELECT d.tenant_id,ps.parent_id,d.student_id,d.lesson_session_id,ls.session_date,'unresolved',
+       'Stop and verify the outside payment before restoring this earlier absence'
+  FROM absence_decisions d
+  JOIN lesson_sessions ls ON ls.id=d.lesson_session_id
+  LEFT JOIN parent_students ps ON ps.student_id=d.student_id
+ WHERE d.reason='not_missed' AND EXISTS (
+    SELECT 1 FROM student_settlements ss
+     WHERE ss.tenant_id=d.tenant_id AND ss.student_id=d.student_id
+       AND ss.reversed_at IS NULL AND ss.settled_through>=ls.session_date)
+   AND NOT EXISTS (
+    SELECT 1 FROM private.settlement_lessons sl JOIN student_settlements ss ON ss.id=sl.settlement_id
+     WHERE ss.tenant_id=d.tenant_id AND ss.student_id=d.student_id AND ss.reversed_at IS NULL
+       AND sl.lesson_session_id=d.lesson_session_id)
  ORDER BY school,session_date,student_id,lesson_session_id;
 ROLLBACK;
