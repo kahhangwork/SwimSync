@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { UnclaimedStudent } from "../types";
 import * as repo from "../dao/invoices.repo";
 import { settlementPayload } from "./settlementPayload";
@@ -10,6 +10,12 @@ export function useUnclaimed(tenantId: string | null) {
   const [settling, setSettling] = useState<string | null>(null);
   const [settleAmount, setSettleAmount] = useState<Record<string, string>>({});
   const [settleError, setSettleError] = useState<string | null>(null);
+
+  const replaceList = useCallback((rows: UnclaimedStudent[]) => {
+    setSettleAmount({});
+    setSettleError(null);
+    setUnclaimed(rows);
+  }, []);
 
   async function handleSettle(
     u: UnclaimedStudent,
@@ -33,6 +39,8 @@ export function useUnclaimed(tenantId: string | null) {
       settlementPayload({
         tenantId,
         studentId: u.student_id,
+        lessons: u.lessons,
+        earliest: u.earliest_session_date,
         settledThrough: u.latest_session_date,
         kind,
         amount,
@@ -42,7 +50,9 @@ export function useUnclaimed(tenantId: string | null) {
 
     setSettling(null);
     if (error) {
-      setSettleError(error.message);
+      setSettleError(error.code === "ST001"
+        ? "These lessons changed. Close this list and generate again to see what still needs payment."
+        : error.message);
       return;
     }
     setSettleError(null);
@@ -55,12 +65,12 @@ export function useUnclaimed(tenantId: string | null) {
 
   return {
     unclaimed,
-    setUnclaimed,
+    setUnclaimed: replaceList,
     settling,
     settleAmount,
     setSettleAmount,
     settleError,
     handleSettle,
-    close: () => setUnclaimed([]),
+    close: () => replaceList([]),
   };
 }

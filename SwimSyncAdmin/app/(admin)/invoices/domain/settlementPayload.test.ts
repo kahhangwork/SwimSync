@@ -5,6 +5,8 @@ import { settlementPayload } from "./settlementPayload";
 const base = {
   tenantId: "t-1",
   studentId: "s-1",
+  lessons: 2,
+  earliest: "2026-07-01",
   settledThrough: "2026-07-15",
   recordedBy: "admin-1",
 };
@@ -16,6 +18,8 @@ describe("settlementPayload", () => {
     ).toEqual({
       tenant_id: "t-1",
       student_id: "s-1",
+      expected_lessons: 2,
+      expected_from: "2026-07-01",
       settled_through: "2026-07-15",
       kind: "paid_outside",
       amount: 60,

@@ -1888,14 +1888,14 @@ isOneToOne: false
                   ]
                 },"student_settlements": {
                   Row: {
-                    "amount": number | null,"id": string,"kind": Database["public"]['Enums']["settlement_kind"],"method": string | null,"note": string | null,"recorded_at": string,"recorded_by": string,"reversed_at": string | null,"reversed_by": string | null,"settled_through": string,"student_id": string,"tenant_id": string
+                    "amount": number | null,"expected_from": string | null,"expected_lessons": number | null,"id": string,"kind": Database["public"]['Enums']["settlement_kind"],"method": string | null,"note": string | null,"recorded_at": string,"recorded_by": string,"reversed_at": string | null,"reversed_by": string | null,"settled_through": string,"student_id": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["settlement_kind"],"method"?: string | null,"note"?: string | null,"recorded_at"?: string,"recorded_by": string,"reversed_at"?: string | null,"reversed_by"?: string | null,"settled_through": string,"student_id": string,"tenant_id": string
+                    "amount"?: number | null,"expected_from"?: string | null,"expected_lessons"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["settlement_kind"],"method"?: string | null,"note"?: string | null,"recorded_at"?: string,"recorded_by": string,"reversed_at"?: string | null,"reversed_by"?: string | null,"settled_through": string,"student_id": string,"tenant_id": string
                   }
                   Update: {
-                    "amount"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["settlement_kind"],"method"?: string | null,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string,"reversed_at"?: string | null,"reversed_by"?: string | null,"settled_through"?: string,"student_id"?: string,"tenant_id"?: string
+                    "amount"?: number | null,"expected_from"?: string | null,"expected_lessons"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["settlement_kind"],"method"?: string | null,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string,"reversed_at"?: string | null,"reversed_by"?: string | null,"settled_through"?: string,"student_id"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {

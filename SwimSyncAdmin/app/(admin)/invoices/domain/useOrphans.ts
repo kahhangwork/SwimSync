@@ -35,7 +35,7 @@ export function useOrphans(tenantId: string | null) {
 
     const { data: now, error: unread } = await rpc.unbilledSealedLessons(tenantId);
     const latest = ((now ?? []) as OrphanLine[]).find((l) => l.student_id === line.student_id && l.billing_month === line.billing_month);
-    if (unread || latest?.lessons !== line.lessons || latest.latest_session_date !== line.latest_session_date) {
+    if (unread || latest?.lessons !== line.lessons || latest.earliest_session_date !== line.earliest_session_date || latest.latest_session_date !== line.latest_session_date) {
       setOrphanSettling(null);
       if (!unread) setOrphans((now ?? []) as OrphanLine[]);
       setOrphanError(unread ? unread.message : "These lessons have just changed. Check the list, then try again.");
@@ -46,6 +46,8 @@ export function useOrphans(tenantId: string | null) {
       settlementPayload({
         tenantId,
         studentId: line.student_id,
+        lessons: line.lessons,
+        earliest: line.earliest_session_date,
         settledThrough: line.latest_session_date,
         kind,
         amount,

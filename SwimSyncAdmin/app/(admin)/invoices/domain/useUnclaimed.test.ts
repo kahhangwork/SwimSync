@@ -15,7 +15,7 @@ import { useUnclaimed } from "./useUnclaimed";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import type { UnclaimedStudent } from "../types";
 
-const KID = { student_id: "s1", student_name: "Ann", latest_session_date: "2026-08-29" } as UnclaimedStudent;
+const KID = { student_id: "s1", lessons: 2, earliest_session_date: "2026-08-01", student_name: "Ann", latest_session_date: "2026-08-29" } as UnclaimedStudent;
 const setGenResult = vi.fn();
 
 beforeEach(() => {
@@ -33,6 +33,15 @@ async function settle(tenantId: string | null = "tenant-A") {
 }
 
 describe("useUnclaimed settle with nothing to settle against", () => {
+  it("directs a stale payment back to Generate for a fresh list", async () => {
+    repo.insertSettlement.mockResolvedValue({ error: { code: "ST001", message: "Changed" } });
+    const result = await settle();
+    expect(result.current.settleError).toMatch(/generate again/i);
+    act(() => result.current.close());
+    act(() => result.current.setUnclaimed([KID]));
+    expect(result.current.settleError).toBeNull();
+  });
+
   it("signed out: sends nothing and says the account has no business", async () => {
     repo.getUser.mockResolvedValue({ data: { user: null } });
     const result = await settle();
@@ -51,7 +60,7 @@ describe("useUnclaimed settle with nothing to settle against", () => {
   it("saves the school being billed, which a child who moved is no longer at", async () => {
     await settle("the-school-being-billed");
     expect(repo.insertSettlement).toHaveBeenCalledWith(
-      expect.objectContaining({ tenant_id: "the-school-being-billed", student_id: "s1", settled_through: "2026-08-29" })
+      expect.objectContaining({ tenant_id: "the-school-being-billed", student_id: "s1", expected_lessons: 2, expected_from: "2026-08-01", settled_through: "2026-08-29" })
     );
   });
 });

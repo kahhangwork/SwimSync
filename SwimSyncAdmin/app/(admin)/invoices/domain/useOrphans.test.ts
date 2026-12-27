@@ -17,7 +17,7 @@ import { useOrphans } from "./useOrphans";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import type { OrphanLine } from "../types";
 
-const LINE = { student_id: "s1", billing_month: "2026-08", latest_session_date: "2026-08-29" } as OrphanLine;
+const LINE = { student_id: "s1", lessons: 2, earliest_session_date: "2026-08-01", billing_month: "2026-08", latest_session_date: "2026-08-29" } as OrphanLine;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -51,7 +51,7 @@ describe("useOrphans saving a settlement", () => {
 
   it("saves a line that still has the lessons the admin saw", async () => {
     const h = await settle([SEEN]);
-    expect(repo.insertSettlement).toHaveBeenCalledWith(expect.objectContaining({ student_id: "s1", settled_through: "2026-08-29", kind: "paid_outside", amount: 60 }));
+    expect(repo.insertSettlement).toHaveBeenCalledWith(expect.objectContaining({ student_id: "s1", expected_lessons: 2, expected_from: "2026-08-01", settled_through: "2026-08-29", kind: "paid_outside", amount: 60 }));
     expect(h).toMatchObject({ orphanError: null, orphanSettling: null });
   });
 
