@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(767);
+SELECT plan(776);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -670,6 +670,46 @@ CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
          coalesce(reason, CASE WHEN paid IS NULL THEN 'individual' ELSE 'paid' END)), ',' ORDER BY lesson_date, student)
   FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
 SAVEPOINT allocation;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('eleven');
+SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-08');
+SELECT is(private.holiday_session_closed(pg_temp.s('eleven','2026-09-08')),true,'an empty class is initially closed by an ordinary whole day void');
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('ben'),pg_temp.id('eleven'),'2026-09-03 08:00+08',true);
+SET LOCAL ROLE authenticated;
+INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id('ben'),'present',auth.uid() FROM lesson_sessions WHERE class_id=pg_temp.id('eleven') AND session_date='2026-09-08';
+RESET ROLE;
+SELECT is((SELECT count(*) FROM private.holiday_sessions WHERE session_id=pg_temp.s('eleven','2026-09-08')),0::bigint,
+ 'the first ordinary attendance mark retires an empty closure before activation');
+SELECT pg_temp.mark('eleven','2026-09-08','ben','holiday');
+INSERT INTO private.billing_release VALUES(true);
+SELECT is(private.holiday_session_closed(pg_temp.s('eleven','2026-09-08')),false,'individual mark cannot revive the empty closure at activation');
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),true,'a different class stays closed after activation');
+ROLLBACK TO allocation;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('nine') AND student_id<>pg_temp.id('ava');
+SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-08');
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),true,'ordinary day void initially closes the class');
+SET LOCAL ROLE authenticated;
+UPDATE attendance SET status='present' WHERE student_id=pg_temp.id('ava')
+ AND lesson_session_id IN (SELECT id FROM lesson_sessions WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08');
+RESET ROLE;
+SELECT is((SELECT count(*) FROM private.holiday_sessions WHERE session_id=pg_temp.s('nine','2026-09-08')),0::bigint,
+ 'an ordinary admin correction retires the closure before activation');
+SET LOCAL ROLE authenticated;
+UPDATE attendance SET status='holiday' WHERE student_id=pg_temp.id('ava')
+ AND lesson_session_id IN (SELECT id FROM lesson_sessions WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08');
+RESET ROLE;
+INSERT INTO private.billing_release VALUES(true);
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('ben'),pg_temp.id('nine'),'2026-09-03 08:00+08',true);
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),false,
+ 'an individual holiday saved under the old rules does not revive the closure at activation');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000d1');
+SELECT is((SELECT count(*) FROM my_holiday_lessons(ARRAY[pg_temp.id('ben')],'2026-09-08','2026-09-08') WHERE class_id=pg_temp.id('nine')),
+ 0::bigint,'the new enrolment can attend after activation');
+SELECT is((SELECT count(*) FROM my_holiday_lessons(ARRAY[pg_temp.id('ava')],'2026-09-08','2026-09-08') WHERE class_id=pg_temp.id('nine')),
+ 1::bigint,'the original individual holiday remains visible to its own family');
+ROLLBACK TO allocation;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 DELETE FROM student_class_enrolments WHERE student_id=pg_temp.id('ben') OR class_id=pg_temp.id('eleven');
 SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-08');
