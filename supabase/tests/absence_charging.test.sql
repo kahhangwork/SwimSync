@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(763);
+SELECT plan(767);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -864,6 +864,28 @@ BEGIN
 END;
 $$;
 SAVEPOINT enabled;
+
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('nine') AND student_id<>pg_temp.id('ava');
+SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
+SELECT pg_temp.confirm_review('correct',jsonb_build_object('student',pg_temp.id('ava'),'session',pg_temp.s('nine','2026-09-08'),'status','present','reason','verified'))->>'confirmed';
+SELECT is((SELECT count(*) FROM private.holiday_sessions h WHERE h.session_id=pg_temp.s('nine','2026-09-08')),0::bigint,
+ 'correcting the last holiday releases the class closure');
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('ben'),pg_temp.id('nine'),'2026-09-03 08:00+08',true);
+SELECT pg_temp.mark('nine','2026-09-08','ben','present');
+SELECT pg_temp.confirm_review('correct',jsonb_build_object('student',pg_temp.id('ben'),'session',pg_temp.s('nine','2026-09-08'),'status','holiday','reason','verified'))->>'confirmed';
+INSERT INTO student_class_enrolments(student_id,class_id,enrolled_at,is_active) VALUES(pg_temp.id('cai'),pg_temp.id('nine'),'2026-09-03 08:00+08',true);
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),false,
+ 'an individual holiday does not revive a previous class closure');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000c1');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($q$INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id('cai'),'present',auth.uid() FROM lesson_sessions WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08'$q$,
+ 'coach can mark a new enrolment beside the individual holiday');
+RESET ROLE;
+SELECT is((SELECT string_agg(status::text,',' ORDER BY student_id) FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-08')),
+ 'present,holiday,present','class stayed open and the coach saved the new attendance');
+ROLLBACK TO enabled;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('nine') AND student_id=pg_temp.id('cai');
 SELECT pg_temp.confirm_review('void',jsonb_build_object('date','2026-09-08','classes',jsonb_build_array(pg_temp.id('nine'))))->>'confirmed';
