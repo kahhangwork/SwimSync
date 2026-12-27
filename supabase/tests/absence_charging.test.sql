@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(776);
+SELECT plan(779);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -670,6 +670,35 @@ CREATE FUNCTION pg_temp.allocation() RETURNS text LANGUAGE sql AS $$
          coalesce(reason, CASE WHEN paid IS NULL THEN 'individual' ELSE 'paid' END)), ',' ORDER BY lesson_date, student)
   FROM private.allocate_open_lessons('d7000000-0000-0000-0000-0000000000a0', ARRAY[pg_temp.id('ava'),pg_temp.id('ben')], '[]') $$;
 SAVEPOINT allocation;
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('nine') AND student_id NOT IN (pg_temp.id('ava'),pg_temp.id('ben'));
+SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-08');
+SELECT pg_temp.mark('nine','2026-09-08','ben','present');
+SAVEPOINT swap;
+SET LOCAL ROLE authenticated;
+INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id(n),st::attendance_status,auth.uid() FROM lesson_sessions CROSS JOIN (VALUES ('ava','present'),('ben','holiday')) m(n,st)
+ WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08' ORDER BY n ASC
+ ON CONFLICT (lesson_session_id,student_id) DO UPDATE SET status=EXCLUDED.status;
+RESET ROLE;
+INSERT INTO private.billing_release VALUES(true);
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),true,
+ 'the same save keeps a mixed cancellation when the remaining holiday is removed first');
+ROLLBACK TO swap;
+SET LOCAL ROLE authenticated;
+INSERT INTO attendance(lesson_session_id,student_id,status,marked_by)
+ SELECT id,pg_temp.id(n),st::attendance_status,auth.uid() FROM lesson_sessions CROSS JOIN (VALUES ('ava','present'),('ben','holiday')) m(n,st)
+ WHERE class_id=pg_temp.id('nine') AND session_date='2026-09-08' ORDER BY n DESC
+ ON CONFLICT (lesson_session_id,student_id) DO UPDATE SET status=EXCLUDED.status;
+RESET ROLE;
+INSERT INTO private.billing_release VALUES(true);
+SELECT is(private.holiday_session_closed(pg_temp.s('nine','2026-09-08')),true,
+ 'the same save keeps a mixed cancellation when the remaining holiday is replaced first');
+ROLLBACK TO swap;
+DELETE FROM attendance WHERE lesson_session_id=pg_temp.s('nine','2026-09-08') AND status='holiday';
+SELECT is((SELECT count(*) FROM private.holiday_sessions WHERE session_id=pg_temp.s('nine','2026-09-08')),0::bigint,
+ 'deleting the final holiday clears the class closure before activation');
+ROLLBACK TO allocation;
 SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
 DELETE FROM student_class_enrolments WHERE class_id=pg_temp.id('eleven');
 SELECT mark_day_holiday('d7000000-0000-0000-0000-0000000000a0','2026-09-08');
