@@ -249,7 +249,7 @@ Keep both unchanged until release and changeover are authorised.
   The existing trials floor is 16. These checks do not exercise active recovery screens.
   A local backup preceded the tests and the stack was returned to its seeded state.
 
-### Changeover evidence still needed
+### Changeover procedure and evidence from 26 December
 
 Use the [read-only open lesson report](billing-simplification/open-lesson-impact.sql) on an authorised
 isolated local copy before changeover. Apply the candidate migrations to the copy first and
@@ -286,16 +286,83 @@ A correct history may require a separate reviewed migration.
 An authenticated synthetic administrator confirmed a holiday, received `HD004` on restoring
 after closure, reviewed two individual corrections to Present and recorded one S$35 payment
 outside SwimSync and one write-off. The two lessons read as settled with the confirmations
-logged. This verified the API. A walkthrough of the active screens including a spent credit
-remains outstanding.
+logged. This verified the API. The 27 December rehearsal below completed the corresponding active-screen walkthrough, including a spent credit.
 
-Before release, demonstrate a compatible authorised revert after new writes, complete the recovery
-checks in Phase 6 through the active admin screens, review every affected school’s actual totals and
+Before release, demonstrate a compatible authorised revert after new writes, repeat the comparison for all schools and
 obtain release approval. An unresolved family with no local parent cannot simply be reassigned.
 A sealed lesson with a missing price cannot be repriced through ordinary class settings. Keep these
 cases on hold for individual financial review. If the gates remain open, use the current release for
 December billing. Rehearse [S1](COMMENT_PURGE_PLAN.md) on a separate machine or VM using the
 confirmed live revision and its migrations. Never clear the switch to undo new financial history.
+
+## Release rehearsal on 27 December 2026
+
+**Local only. Keep v1.5.1 for December while any release check is incomplete.**
+The candidate has seventeen pending migrations through `20261227000700`. Apply them before the engine and apps.
+Reload all open Admin tabs before activation. Stale tabs cannot send the
+lesson count and earliest date for settlements and will be refused. If reverting before activation, restore the older
+Admin first. After activation keep the compatible schema and stop affected writes. Never drop
+the fields, clear the release row or restore an old backup over new transactions.
+
+- On the approved isolated, de-identified billing snapshot, both report outputs and an independent
+  comparison by school, family, child, date and lesson agreed. No funding or projected invoice
+  changes and no unresolved rows. Discounts, credits and debits did not affect the open charges.
+  The simulation applied redistribution in a transaction and rolled it back. The temporary records
+  and database were removed. Later fixes affect settlement history and day reviews. The comparison found no missed-lesson decisions to migrate. This snapshot
+  cannot stand in for a fresh comparison during the authorised changeover window.
+- All seventeen migrations were applied, rolled back and reapplied on synthetic history. Function
+  definitions and privileges matched both ways and protected financial records stayed unchanged.
+  Concurrent tests covered the last credit, waiver against invoice, seal against holiday restore,
+  package activation against attendance, duplicate outside payment and both refund directions.
+- With the new rules active on synthetic data, an admin in Chrome voided a day and saw a whole-day
+  restore refused. A spent credit blocked the individual correction until the admin voided the
+  verified credit note. The paid invoice stayed paid, one debit remained pending for the next bill and the other
+  two lessons were settled once through Paid outside SwimSync and Write off. Audit and balance
+  checks followed. The tests also cover changes to the displayed lesson count and date range,
+  an earlier settlement in an open month, privacy, extra lessons and waived attendance.
+  In a closed month a later settlement only covers the lessons linked to it. A newly corrected
+  earlier lesson still appears as recorded after billing for the parent and the school.
+  A missed lesson covered by an outside payment keeps that exemption when voided and put back as
+  a miss. An exemption alone never proves that a later correction to Present was paid. As agreed
+  on 27 December, list that attendance separately for admin review unless the original payment
+  explicitly covered it. Do not change a closed invoice or add the charge automatically to another.
+- On a synthetic school with 450 students and 23,500 marks the old holiday review exceeded
+  the eight-second authenticated timeout. Avoiding the large list of attendance IDs and excluding
+  unrelated closed months from day reviews preserved all 1,581 preview changes and the original
+  confirmation proof. **Timing risk remains open.** The final local preview took 7.05 seconds and
+  confirmation took 7.33 against the eight-second limit. Other runs were faster. Hosted performance
+  is unknown. Activation affects every school at once. Before relying on this at scale, test preview,
+  confirmation and restore on comparable isolated hardware while coaches save marks. Retain the
+  timeout and check that a cancelled request leaves no changes. Do not time writes on live families.
+- The second report now also stops on an old absence that changed before activation, with a live
+  outside payment through that date but no explicit lesson link. On synthetic data an old void
+  erased a settled absence and a correction recreated a charge. Investigate before changeover.
+  Do not infer attendance payment from a missed-lesson exemption. Do not override the stop.
+- A simulated December close rejected a stale invoice. A separate completed-month engine rehearsal
+  reproduced the live engine refusing an attended waiver. The engine from `1c9f4340` posted one
+  S$35 invoice, kept the waiver, audit and sibling credit, and retries posted nothing. It has the
+  same billing logic as this candidate. It is not a previous live version that can be restored.
+  No authorised post-activation rollback to an already deployed version has been demonstrated.
+- The two report queries can be returned as two JSON arrays in one read-only statement locally.
+  The ordinary hosted read-only role lacks execution rights on required private functions.
+  Rehearse the complete report using an authorised database operator in a read-only transaction
+  before release. Do not broaden app permissions. Repeat in the live quiet window before committing.
+
+**Before activation, resolve partial holidays.** The active roster hides the bulk holiday option and
+requires a previous mark to correct a child individually. A class that has no marks cannot be
+handled that way when other classes ran. Do not enter false attendance or void the entire day.
+Keep the live holiday guide until activation. Before switching, verify a safe individual route
+and update the guide to cover extra lessons in day reviews, individual recovery after refusal,
+financial permissions and spent credits. The old instructions must remain available until then.
+
+**Known limitation for manual reversals.** No Admin screen reverses a student settlement.
+A synthetic direct database reversal of an earlier settlement left a missed lesson marked
+as settled through a later, unrelated payment. Do not use a direct reversal for recovery.
+Before any such operation, reconcile the individual lesson links and exemption history.
+An open month still uses the payment date. The parent can see “Settled separately with the school”
+based on the date alone. Check the original payment before relying on this wording.
+After closure, check Recorded after billing for attendance missing from the payment. An impact-report stop is an operator gate. The switch
+alone does not check every report row.
 
 ### Pre-commit gate
 

@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-26 — **v1.5.1 is live. The billing changes are local and switched off.**
-Phase 7 recovery and release checks remain open. No push or deployment authorised.
-Keep the current release for December billing unless the gates in §9 are cleared before the 31 December full run._
+_Last updated: 2026-12-27 — **v1.5.1 is live. Billing simplification is local and off.**
+The private comparison and local admin rehearsal passed. Recovery, partial holidays and the live report remain open.
+No release or activation approved. Keep the December hold in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -347,19 +347,18 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.265 (2026-12-27) — Billing release rehearsal
+
+**Local only.** [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026)
+records the corrections, synthetic recovery, private comparison and remaining risks.
+The shared test database has the migrations with the release switch off. No release PR or production write.
+
 ## 8.264 (2026-12-26) — Lesson billing built locally
 
 The [plan and local verification record](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#local-verification-on-26-december-2026) separate the approved rules from the live PRD.
 The old engine refused a synthetic family invoice after an attended waiver. A compatible local engine billed it once.
 No deployed recovery version has been demonstrated. Never clear the release switch to undo money.
 The shared local test stack is seeded and the release table is empty. No production or remote CI changes were run.
-
-## 8.263 (2026-12-26) — A package pays for lessons in date order
-
-**v1.5.1 is live** ([Deployment #204](docs/DEPLOYMENT.md)). The rule is in PRD §7.6, and why it is built this way is in the [plan](docs/plans/LESSON_ORDER_PLAN.md). It acts only in a school that charges for missed lessons, or once did. None has.
-**Released before December is billed, on the user's word** of 2026-12-25, which replaced waiting until after it. A full test month gave the same bills with the setting off.
-**Two new tests** (TESTING): a browser test for "Were you there?", and a phone test that a coach stays signed in.
-**Not checked on the live site:** a signed-in admin marking a lesson after the release.
 
 ## 9. Next steps (pick with the user)
 
@@ -373,7 +372,9 @@ The shared local test stack is seeded and the release table is empty. No product
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.5.** [51698438829](https://github.com/kahhangwork/SwimSync/actions/runs/51698438829) on `e24a9b1b`: 85 of 85 passed, 2026-12-25. v1.4.6 to v1.5.1 went live after it, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
+**Scheduled run** [52020165461](https://github.com/kahhangwork/SwimSync/actions/runs/52020165461)
+passed on 27 December at `91d9fc04`, a descendant of v1.5.1. It excludes the local candidate.
+The approved 31 December full run still has to pass on the exact live revision before December billing.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -395,10 +396,12 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-The [billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) is at Phase 7 locally.
-Before the 30 December target, prove recovery through the active admin workflows and an authorised compatible revert.
-Reconcile all affected families on an authorised copy. No push, deployment or activation authorised.
-Keep the current release for December if verification is incomplete. The 31 December hold below still applies.
+[Billing simplification](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026)
+remains at Phase 7. Resolve partial holidays and verify an authorised revert and a read-only operator path for both
+impact reports. Recheck all schools during changeover. No push, deployment or activation authorised.
+**Keep v1.5.1 for December while any verification is incomplete.** There is no proven deployed
+recovery version. Defer release and activation if a forward deployment would be needed during the hold.
+The large-school timing under concurrent load also remains open.
 
 The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.
 
@@ -422,7 +425,7 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Count from `2492a291` (v1.5.1): its migration replaces the function that runs on every mark. The 25 December full run was on `e24a9b1b` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
+1. Count from `2492a291` (v1.5.1): its migration replaces the function that runs on every mark. The scheduled run passed on a descendant. The approved 31 December full run remains required. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 

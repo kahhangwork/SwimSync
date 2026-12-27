@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.263** | 2026-12-26 | v1.5.1 applies package credits in lesson order | PRD §7.6 · LESSON_ORDER_PLAN · DEPLOYMENT #204 |
 | **8.262** | 2026-12-25 | Privacy policy live as v1.5.0 and phone app setup | PRD §5.1 · BACKLOG Delete an account and Native store builds · DEPLOYMENT #203 |
 | **8.261** | 2026-12-25 | Four admin buttons ask first, settlements cover own lessons, coach question from 1 Jan, live as v1.4.9 | PRD §7.13, §7.17, §7.21 · DEPLOYMENT #202 |
 | **8.260** | 2026-12-25 | Android headings and sheets fit the screen, live as v1.4.8; coach phone tests | TESTING *phone tests* · BACKLOG *Native store builds* · DEPLOYMENT #201 |

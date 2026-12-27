@@ -8,6 +8,13 @@ use the previous rules. Keep the release switch separate from each school’s mi
 Use both results of the read-only report before changeover. The former engine cannot be relied
 on to finish an invoice once attended waivers exist.
 
+In the local candidate, settlement saves include the displayed count and date range.
+Reload Admin tabs before activation. The open month uses the settlement date. After closure,
+attendance requires a link to the actual lesson at the same school. An absence already classified
+as `settled_outside` keeps its exemption while covered by an active settlement through that date.
+The exemption alone cannot settle a later correction to Present. See the [rehearsal and known
+limitations](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026).
+
 ## What it is
 
 Monthly invoicing per tenant. The engine (`supabase/functions/generate-invoices/`) bills a finished calendar month
