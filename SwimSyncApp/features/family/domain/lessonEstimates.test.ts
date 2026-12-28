@@ -69,26 +69,3 @@ it("checks the deadline against the lesson, and notice evidence against what the
   expect(missText(noNotice, deadline)).toContain("in the app by");
   expect(missText(noNotice, deadline + 1)).toContain("Past the");
 });
-
-it("keeps a continuing class visible on the holiday while excluding the cancelled lesson", async () => {
-  const rows = sampleFamily();
-  const date = "2027-01-02";
-  rows.holidays.push({ tenant_id: SCHOOL, holiday_date: date });
-  const current = familyOf(rows, TODAY, 600, "Family", "active");
-  const group = current.upcoming.find(l => l.key === "ava:stroke:" + date);
-  expect(group).toBeDefined();
-  const other = { ...group!, key: "ava:other:" + date, cls: { ...group!.cls, id: "other" } };
-  const result = await estimateAttendance({ ...current, upcoming: [group!, other] },
-    async () => ({ data: [price(group!)], error: null }),
-    async () => ({ data: [{ student_id: "ava", class_id: "other", session_date: date }], count: 1, error: null }));
-  expect(result.upcoming.map(l => l.key)).toEqual([group!.key]);
-});
-
-it("does not reserve the last credit for an unmarked closure earlier this week", async () => {
-  const missedDay = { ...ava, key: "ava:stroke:2026-12-19", date: "2026-12-19", over: true };
-  const read = jest.fn(async () => ({ data: [price(ava)], error: null }));
-  const holidays = jest.fn(async () => ({ data: [{ student_id: "ava", class_id: "stroke", session_date: missedDay.date }], count: 1, error: null }));
-  await estimateAttendance({ ...family, upcoming: [missedDay, ava] }, read, holidays);
-  expect(holidays).toHaveBeenCalledWith(["ava"], missedDay.date, ava.date);
-  expect(read).toHaveBeenCalledWith(SCHOOL, [{ student: "ava", class: "stroke", day: ava.date }]);
-});

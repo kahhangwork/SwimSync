@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { useLessonReview } from "@/components/LessonReview";
 import { longDay } from "@/lib/longDay";
@@ -26,12 +26,10 @@ const initial: HolidayQuery = {
 
 export function useHolidays(canRecover = false) {
   const { enabled, review } = useLessonReview();
-  const [recovery, setRecovery] = useState<{ date: string; cases: RecoveryCase[]; revision: number; selected?: string[] } | null>(null);
+  const [recovery, setRecovery] = useState<{ date: string; cases: RecoveryCase[]; revision: number } | null>(null);
   const [correctionSaved, setCorrectionSaved] = useState(false);
-  const choices = useCallback((query: HolidayQuery, column: HolidayColumn) =>
-    fetchHolidayChoices(query, column, enabled), [enabled]);
   const table = useServerTable<Holiday, HolidayColumn, HolidayColumn, "all">(
-    initial, fetchHolidayPage, choices,
+    initial, fetchHolidayPage, fetchHolidayChoices,
   );
   const [settingsPending, setSettingsPending] = useState(true);
   const loading = settingsPending || table.pending;
@@ -67,36 +65,34 @@ export function useHolidays(canRecover = false) {
     return () => { active = false; };
   }, []);
 
-  async function loadRecovery(date: string, refusal: string | null = null, selected?: string[]) {
+  async function loadRecovery(date: string, refusal: string | null = null) {
     if (!tenantId || !canRecover) return;
     try {
-      const cases = (await fetchHolidayRecovery(tenantId, date)).filter(row => !selected || selected.includes(row.class_id));
-      setRecovery(current => cases.length ? { date, cases, selected, revision: (current?.revision ?? 0) + 1 } : null);
-      if (refusal) setError(cases.length ? refusal : "No individual marks remain to correct. Classes in a closed month stay on record.");
+      const cases = await fetchHolidayRecovery(tenantId, date);
+      setRecovery(current => cases.length ? { date, cases, revision: (current?.revision ?? 0) + 1 } : null);
+      if (refusal) setError(cases.length ? refusal : "No individual lessons remain to correct. Refresh the page.");
     } catch {
       setRecovery(null);
       setError("Could not load individual lessons. Refresh the page and try Restore again.");
     }
   }
 
-  async function reviewDay(action: "void" | "restore", date: string, selected?: string[]) {
-    if (!tenantId || !enabled || (selected && !selected.length)) return;
+  async function reviewDay(action: "void" | "restore", date: string) {
     setBusy(true);
     setError(null);
     setVoidMsg(null);
     setCorrectionSaved(false);
     try {
-      const result = await review(action, selected ? { date, classes: selected } : { date });
+      const result = await review(action, { date });
       if (result.confirmed) {
-        setVoidMsg(`${action === "void" ? "Voided" : "Restored"} ${selected ? "lessons for the selected classes" : "lessons"} on ${longDay(date)}.`);
+        setVoidMsg(`${action === "void" ? "Voided" : "Restored"} lessons on ${longDay(date)}.`);
         table.reload();
       } else if (action === "restore" && result.code === "HD004") {
         if (!canRecover) {
-          const scope = selected ? "The selected classes" : "The whole day";
-          setError(`${scope} cannot be restored. Ask an administrator with Operations and Billing edit access to review individual lessons.`);
+          setError("The whole day cannot be restored. Ask an administrator with Operations and Billing edit access to review individual lessons.");
           return;
         }
-        await loadRecovery(date, selected ? "Review the selected lessons individually." : result.error ?? "The whole day cannot be restored.", selected);
+        await loadRecovery(date, result.error ?? "The whole day cannot be restored.");
       } else {
         setError(result.error);
       }
@@ -117,7 +113,7 @@ export function useHolidays(canRecover = false) {
       if (!result.confirmed) return result;
       setVoidMsg(`Corrected attendance for ${row.title} on ${longDay(recovery.date)}.`);
       setCorrectionSaved(true);
-      await loadRecovery(recovery.date, null, recovery.selected);
+      await loadRecovery(recovery.date);
       table.reload();
     } finally {
       setBusy(false);
@@ -184,10 +180,7 @@ export function useHolidays(canRecover = false) {
     setVoidMsg(null);
     const { code, error: err } = await deleteHoliday(h.id);
     setBusy(false);
-    if (err) {
-      const restore = enabled ? "Some classes are still closed. Use Choose classes, then Restore classes before removing the holiday." : err;
-      setError(code === "HD001" ? restore : "Could not remove that holiday.");
-    }
+    if (err) setError(code === "HD001" ? err : "Could not remove that holiday.");
     table.reload();
   }
 
@@ -242,8 +235,6 @@ export function useHolidays(canRecover = false) {
     voidMsg,
     table,
     tenantAvailable: !!tenantId,
-    tenantId,
-    reviewDay,
     addModal,
     newDate,
     newName,

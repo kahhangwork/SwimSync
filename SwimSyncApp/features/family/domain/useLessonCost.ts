@@ -32,7 +32,6 @@ export function useLessonCost(lesson: PastLesson, family: Family): string {
         }
         funding = data;
         if (funding === "waived") return say("Charge waived");
-        if (funding === "check_payment") return say("Ask the school whether your payment covered this lesson.");
         if (funding === "settled") return say("Settled separately with the school");
         if (funding === "free") return say(MISSED_LESSON.charge);
         if (funding === "invoice") return say(`Individual lesson, due on ${monthName(lesson.date, today)}'s invoice`);

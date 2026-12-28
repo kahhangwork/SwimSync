@@ -132,10 +132,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
   const marked = new Set(rows.past.flatMap((s) => s.attendance.map((a) => `${a.student_id}:${s.class_id}:${s.session_date}`)));
   const oldest = pastCut ? addDays(rows.past[rows.past.length - 1].session_date, 1) : "";
   const from = [firstDay(today), oldest].sort()[1];
-  const unmarked = unmarkedLessons({
-    ...rows, holidays: billing === "active" ? [] : rows.holidays,
-    students, names, prices, marked, from: from < today ? from : today, today, nowMins,
-  });
+  const unmarked = unmarkedLessons({ ...rows, students, names, prices, marked, from: from < today ? from : today, today, nowMins });
   const upcoming = billing === "legacy" ? withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over) : unmarked;
   const billed = issuedName(students, names);
   const credits = creditsOf(rows.credits, billed);

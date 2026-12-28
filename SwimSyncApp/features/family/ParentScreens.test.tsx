@@ -1050,7 +1050,7 @@ describe("lesson billing in date order", () => {
     ben.students!.student_class_enrolments = ava.students!.student_class_enrolments;
     mockDb.rows.sessions = [{ ...mockDb.rows.sessions[0], class_id: "stroke", session_date: "2026-12-26", cancelled_at: null }];
     mockDb.answers.fetchFutureHolidays = () => ({
-      data: [{ student_id: "ava", class_id: "stroke", session_date: "2026-12-26" }], count: 1, error: null,
+      data: [{ student_id: "ava", lesson_sessions: { class_id: "stroke", session_date: "2026-12-26" } }], count: 1, error: null,
     });
     await open(Lessons);
     expect(screen.queryByTestId("next-ava:stroke:2026-12-26")).toBeNull();
@@ -1066,42 +1066,6 @@ describe("lesson billing in date order", () => {
     await settle();
     expect(screen.getAllByText("Checking the cost…")).toHaveLength(4);
     expect(screen.queryByText(/could not be loaded/i)).toBeNull();
-  });
-
-  it("keeps the running class visible until the school actually cancels it", async () => {
-    mockDb.rows.holidays.push({ tenant_id: SCHOOL, holiday_date: "2027-01-02" });
-    await open(Lessons);
-    expect(screen.getByTestId("next-ava:stroke:2027-01-02")).toBeTruthy();
-    expect(requested()).toContainEqual({ student: "ava", class: "stroke", day: "2027-01-02" });
-  });
-
-  it("keeps explicit trial bookings visible with a holiday warning if the mode fails", async () => {
-    const classes = mockDb.rows.parent.parent_students[0].students!.student_class_enrolments[0].classes!;
-    mockDb.rows.trials.push({ student_id: "cara", session_date: "2027-01-02", classes });
-    mockDb.rows.holidays.push({ tenant_id: SCHOOL, holiday_date: "2027-01-02" });
-    mockDb.fail.add("fetchLessonBilling");
-    await open(Lessons);
-    expect(screen.getByTestId("next-cara:stroke:2027-01-02")).toBeTruthy();
-    expect(screen.getByText("Holiday lessons could not be checked")).toBeTruthy();
-  });
-
-  it("warns about missing holiday classes if the billing mode is unknown", async () => {
-    mockDb.rows.holidays.push({ tenant_id: SCHOOL, holiday_date: "2027-01-02" });
-    mockDb.fail.add("fetchLessonBilling");
-    await open(Lessons);
-    expect(screen.queryByTestId("next-ava:stroke:2027-01-02")).toBeNull();
-    expect(screen.getByText("Holiday lessons could not be checked")).toBeTruthy();
-    expect(sent("fetchFamilyEstimates")).toEqual([]);
-  });
-
-  it("warns and withholds uncertain holiday classes if cancellations are incomplete", async () => {
-    mockDb.rows.holidays.push({ tenant_id: SCHOOL, holiday_date: "2027-01-02" });
-    mockDb.answers.fetchFutureHolidays = () => ({ data: [], count: 1, error: null });
-    await open(Lessons);
-    expect(screen.queryByTestId("next-ava:stroke:2027-01-02")).toBeNull();
-    expect(screen.getByText("Holiday lessons could not be checked")).toBeTruthy();
-    expect(screen.getByTestId("next-ava:stroke:2026-12-26")).toBeTruthy();
-    expect(sent("fetchFamilyEstimates")).toEqual([]);
   });
 
   it("a truncated holiday list makes the estimate unavailable without guessing the lesson is free", async () => {

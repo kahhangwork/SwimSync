@@ -7,13 +7,12 @@ import { Press } from "./bits";
 
 export function LoadGate({ load, children }: { load: FamilyLoad; children: (family: Family) => React.ReactNode }) {
   const { family, failed } = load;
-  const uncertain = family?.holidaysUnavailable;
-  const problem = failed || uncertain ? (
+  const problem = failed ? (
     <View className="px-5 pt-[18px]">
       <NoteBox
         tone="warning"
-        title={uncertain && !failed ? "Holiday lessons could not be checked" : family ? "This page may be out of date" : "This page could not be loaded"}
-        detail={uncertain ? "Regular classes may be missing. Check holiday bookings with the school before attending." : "Check your connection and try again."}
+        title={family ? "This page may be out of date" : "This page could not be loaded"}
+        detail="Check your connection and try again."
       />
       <Press look="plain" label="Try again" onPress={load.load} />
     </View>

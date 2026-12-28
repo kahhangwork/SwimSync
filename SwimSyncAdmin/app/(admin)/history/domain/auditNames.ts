@@ -8,7 +8,6 @@ const FIELD_TABLE = new Map<string, NameTable>([
   ["duplicate_id", "students"],
   ["students", "students"],
   ["class_id", "classes"],
-  ["classes", "classes"],
   ["home_class_id", "classes"],
   ["removed_from_class_id", "classes"],
   ["classes_reassigned", "classes"],

@@ -1,8 +1,6 @@
-import { classLabel, readHolidayClasses } from "./holidayClasses";
-
 export type ReviewAction = "sale" | "carry" | "activate" | "extend" | "reassign" | "reconcile"
   | "waive" | "reverse" | "correct" | "confirm_family" | "void" | "restore";
-export type ReviewArgs = Record<string, string | string[] | number | boolean | null>;
+export type ReviewArgs = Record<string, string | number | boolean | null>;
 export type ReviewResult = { confirmed: boolean; packageId: string | null; error: string | null; code: string | null };
 
 export const reviewTitles: Record<ReviewAction, string> = {
@@ -51,12 +49,6 @@ export function packageChildren(raw: unknown): string[] {
 }
 
 function describe(value: Item, names: ReadonlyMap<string, string>) {
-  if (value.kind === "closure") {
-    return {
-      label: [label(value.title), label(value.session_date), label(value.start_time).slice(0, 5), label(value.class_id).slice(-8)].join(" · "),
-      detail: "Closed for the holiday · No attendance marks",
-    };
-  }
   const family = value.family === null && value.kind === "lesson" ? "No local family" : label(value.family);
   switch (value.kind) {
     case "lesson": {
@@ -110,15 +102,11 @@ function describe(value: Item, names: ReadonlyMap<string, string>) {
   }
 }
 
-export function readReview(raw: unknown, names: ReadonlyMap<string, string> = new Map(), selected?: string[], action?: ReviewAction) {
+export function readReview(raw: unknown, names: ReadonlyMap<string, string> = new Map()) {
   const result = item(raw);
   const proof = label(result.proof);
   check(/^[a-f0-9]{64}$/.test(proof) && result.confirmed === false && result.package_id === null);
   check(Array.isArray(result.recorded_by) && Array.isArray(result.changes));
-  const classes = result.classes == null ? [] : readHolidayClasses(result.classes);
-  if (selected) {
-    check(selected.length && classes.length === selected.length && classes.every(row => selected.includes(row.id)));
-  } else check(!classes.length);
   const rows = result.changes.map((change: unknown) => {
     const pair = item(change);
     const a = pair.before === null ? null : item(pair.before);
@@ -128,11 +116,8 @@ export function readReview(raw: unknown, names: ReadonlyMap<string, string> = ne
     const after = b && describe(b, names);
     return {
       label: Array.from(new Set([before?.label, after?.label].filter(Boolean))).join(" → "),
-      before: before?.detail ?? (b?.kind === "closure" ? "Open" : "None"),
-      after: after?.detail ?? (a?.kind !== "closure" ? "None"
-        : action === "void" ? "Closed for the holiday · Holiday marks added" : "Open"),
+      before: before?.detail ?? "None", after: after?.detail ?? "None",
     };
   });
-  const ordered = [...classes].sort((a, b) => a.starts.localeCompare(b.starts) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
-  return { proof, rows, classes: ordered.map(classLabel), recorded: result.recorded_by.map(label) };
+  return { proof, rows, recorded: result.recorded_by.map(label) };
 }
