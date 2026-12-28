@@ -180,6 +180,7 @@ export type Claim = { id: string; name: string; status: string; createdAt: strin
 
 export type Family = {
   refreshing?: boolean;
+  holidaysUnavailable?: boolean;
   billing: "active" | "legacy" | "unavailable";
   parentId: string;
   parentCalled: string;

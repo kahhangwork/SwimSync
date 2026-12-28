@@ -81,6 +81,7 @@ it("lets staff retry mode checks without enabling legacy writes", async () => {
 it.each([
   ["AB002", "Only open lessons can have a waiver reversed.", /after billing/i],
   ["40001", "private", /try again/i],
+  ["PK001", "Ask an admin to review private in Holidays for 8 Sept before saving this lesson. Nothing was saved.", /Holidays/],
   ["PK003", "private", /end date/i],
   ["23514", "This family joined with a referral code.", /Referrals/],
   ["23514", "A lesson has already drawn from this package", /refund/i],

@@ -1,3 +1,4 @@
+import { readHolidayClasses } from "@/lib/holidayClasses";
 import { supabase } from "@/lib/supabase";
 import type { Rpc } from "@/lib/database.overrides";
 import { storedDayTerm } from "@/lib/longDay";
@@ -59,7 +60,7 @@ export async function fetchHolidayPage(query: HolidayQuery) {
   return page;
 }
 
-export async function fetchHolidayChoices(query: HolidayQuery, column: HolidayColumn) {
+export async function fetchHolidayChoices(query: HolidayQuery, column: HolidayColumn, reviewed = false) {
   const page = await read<TableChoice>(query, column);
   const seen = new Set<string>();
   const rows = page.rows.map(row => {
@@ -68,6 +69,7 @@ export async function fetchHolidayChoices(query: HolidayQuery, column: HolidayCo
     if (column === "void_count") {
       const count = Number(row.value);
       if (!Number.isSafeInteger(count) || count < 0 || String(count) !== row.value) incomplete();
+      if (reviewed) return { value: row.value, label: count === 0 ? "No holiday marks" : `${count} holiday mark${count === 1 ? "" : "s"}` };
       const label = count === 0 ? "Not voided" : `Voided · ${count} attendance record${count === 1 ? "" : "s"}`;
       return { value: row.value, label };
     }
@@ -94,6 +96,12 @@ export async function restoreDayHoliday(
   const { data, error } = await supabase.rpc("restore_day_holiday", { p_tenant: tenant, p_date: date });
   if (error) return { day: null, error: error.message?.trim() || "Could not restore that day." };
   return { day: data as RestoredDay, error: null };
+}
+
+export async function fetchHolidayClasses(school: string, date: string) {
+  const { data, error } = await supabase.rpc("holiday_class_choices", { p_school: school, p_day: date });
+  if (error) throw error;
+  return readHolidayClasses(data);
 }
 
 export function fetchHolidayRecovery(tenant: string, date: string): Promise<RecoveryCase[]> {

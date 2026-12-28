@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { HolidayClasses } from "./ui/HolidayClasses";
 import Link from "next/link";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { usePermissions } from "@/components/PermissionsProvider";
@@ -23,6 +25,7 @@ export default function HolidaysPage() {
   const readOnly = perms.levels.operations !== "edit";
   const canRecover = !readOnly && perms.levels.billing === "edit";
   const h = useHolidays(canRecover);
+  const [picker, setPicker] = useState<{ date: string; school: string } | null>(null);
   const count = usePageCount(h.table.page?.scopeTotal ?? 0, { loading: h.loading, failed: h.loadFailed });
 
   return (
@@ -66,6 +69,7 @@ export default function HolidaysPage() {
 
       <HolidaysTable
         readOnly={readOnly}
+        reviewed={enabled}
         count={
           <ListCount noun="holidays" total={count}
             shown={h.loading || h.loadFailed ? undefined : h.table.total}
@@ -76,6 +80,9 @@ export default function HolidaysPage() {
         )}
         note={
           <p className="mb-4 text-body-secondary text-ink-muted">
+            {enabled && (readOnly
+              ? <>Classes can be closed without attendance marks. Ask an administrator to check closures.{" "}</>
+              : <>Void classes in advance to update family schedules. Classes can be closed without attendance marks. Use Choose classes to check or restore them.{" "}</>)}
             A voided holiday can extend each affected package.
             {perms.levels.packages !== "none" && <>
               {" "}The number of days is set in{" "}
@@ -90,10 +97,15 @@ export default function HolidaysPage() {
         table={h.table}
         loading={h.loading}
         busy={h.busy || !h.tenantAvailable}
+        onChoose={enabled && !readOnly ? date => h.tenantId && setPicker({ date, school: h.tenantId }) : undefined}
         onVoid={h.voidDay}
         onUnvoid={h.unvoidDay}
         onRemove={h.removeHoliday}
       />
+
+      {enabled && !readOnly && picker && picker.school === h.tenantId && (
+        <HolidayClasses {...picker} onClose={() => setPicker(null)} onReview={h.reviewDay} />
+      )}
 
       {canRecover && h.recovery && (
         <HolidayRecovery

@@ -70,3 +70,36 @@ it("shows a child name for reassignment without changed lessons", () => {
   expect(row.before).toContain("Ava");
   expect(row.after).toContain("Ben");
 });
+
+it("refuses a missing, incomplete or substituted selection before confirmation", () => {
+  const id = "d7500000-0000-0000-0000-000000000001";
+  const other = "d7500000-0000-0000-0000-000000000002";
+  const group = { id, title: "Club", starts: "09:00:00", location: null, coach: "Lee", can_void: true, can_restore: false };
+  for (const classes of [null, [], [group, group], [{ ...group, id: other }], [{ ...group, starts: null }]]) {
+    expect(() => readReview({ ...preview, classes }, new Map(), [id])).toThrow();
+  }
+  expect(readReview({ ...preview, classes: [group] }, new Map(), [id]).classes).toEqual(["09:00 · Club · Lee · 00000001"]);
+});
+
+it("orders classes by lesson time and keeps a reference for identical names", () => {
+  const row = { id: "d7500000-0000-0000-0000-000000000001", title: "Club", starts: "11:00:00", location: null, coach: "Lee", can_void: true, can_restore: false };
+  const first = { ...row, id: "d7500000-0000-0000-0000-000000000002", starts: "09:00:00" };
+  const labels = readReview({ ...preview, classes: [row, first] }, new Map(), [row.id, first.id]).classes;
+  expect(labels[0]).toMatch(/^09:00.*00000002/);
+  expect(labels[1]).toMatch(/^11:00.*00000001/);
+});
+
+it("identifies an empty class closure without inventing a student or price", () => {
+  const before = { kind: "closure", class_id: "d7500000-0000-0000-0000-000000000001", title: "Club", start_time: "11:00:00", session_date: "2027-01-05" };
+  const [row] = readReview({ ...preview, changes: [{ before, after: null }] }).rows;
+  expect(row.label).toContain("Club");
+  expect(row.before).toContain("Closed");
+  expect(row.after).toBe("Open");
+});
+
+it("keeps an empty closure closed when a new child's holiday mark replaces the empty roster", () => {
+  const before = { kind: "closure", class_id: "d7500000-0000-0000-0000-000000000001", title: "Club", start_time: "11:00:00", session_date: "2027-01-05" };
+  const after = { ...lesson, class_id: before.class_id, status: "holiday", disposition: "free", amount: 0 };
+  const [row] = readReview({ ...preview, changes: [{ before, after: null }, { before: null, after }] }, new Map(), undefined, "void").rows;
+  expect(row.after).toMatch(/^Closed/);
+});
