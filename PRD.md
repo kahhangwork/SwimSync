@@ -1595,9 +1595,11 @@ the source rather than lowering the floor (which would re-expose already-sealed 
 editing). Like the two guards above it takes **no `force` bypass**. A month with **nothing left
 to bill** — empty, or fully marked absent — does not block, so a quiet month never deadlocks the
 next one. *(implemented 2026-12-14)* A lesson the admin **cancelled in advance** counts as done, exactly as it
-does for the month's own completeness block, so it never makes an earlier month look unfinished. The check is **fail-open**: any uncertainty resolves to "does not block", because a
-missed block is a recoverable late mark (§7.17) while a wrongful block would halt a real
-business's billing. Reasoning and the deploy record: `docs/plans/archive/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
+does for the month's own completeness block, so it never makes an earlier month look unfinished.
+
+*(implemented 2026-12-28)* If SwimSync cannot read the business’s billing settings or verify earlier months,
+it stops billing that business and asks the admin to retry. Treating a failed check as an empty month
+could leave earlier lessons behind when a later month closes.
 
 #### A lesson is priced by its own date *(implemented — corrected 2026-07-19)*
 
@@ -1776,6 +1778,10 @@ month is billed, from which day, and when an invoice is due.
 A month is finished only when at least one class was actually reckoned with, none was left
 unmarked, no parent was deferred, and no invoice write failed. Both modes also skip parents
 who already have an invoice for that month (no double-billing).
+
+*(implemented 2026-12-28)* A successful invoice save alone cannot confirm that the month closed.
+If closure cannot be confirmed, SwimSync tells the admin that saved invoices remain in place
+and to generate again. A retry checks for a closed month and skips existing invoices.
 
 > *Earlier behaviour, corrected 2026-07-18:* manual runs used to bypass the completeness
 > gate and never seal. Both were changed — the bypass was letting unmarked lessons through

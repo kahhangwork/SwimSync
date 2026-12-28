@@ -1,15 +1,11 @@
 # Simplifying lesson billing and package allocation
 
-**Business decisions, implementation plan and local build approved 26 December 2026.** The [PRD](../../PRD.md)
-describes the live product. Local work includes tests, migrations, independent review and local commits.
-Run selected browser tests on this Mac only after backing up local data and confirming exclusive access.
-No push, deployment or change to a school's missed-lesson setting is authorised.
-
-**Release target agreed on 26 December** — Aim to have the simplified version live by **30 December 2026,
-Singapore time**, before the 31 December full run. Include every open month in the impact report, including December and earlier months,
-including schools that have never charged for misses. If verification is incomplete, keep the current version
-for December billing. The 31 December run must cover the exact live version. Observe the release hold from
-the start of that run and the [December billing checks](COMMENT_PURGE_PLAN.md) before billing.
+**Phase 7 · deployed 28 December 2026, activation pending.** The user approved the rules on
+26 December and the staged release on 28 December. See [deployments 205–206](../DEPLOYMENT.md).
+The production switch is off. Check every open month at every school, including schools that have
+never charged for misses. Keep current billing for December if the checks below are incomplete.
+The 31 December full run must cover the exact live build. Observe the [December hold](COMMENT_PURGE_PLAN.md)
+from the start of that run. No change to individual schools’ missed-lesson settings is authorised.
 
 **Enrolment reserves a place. A package pays for eligible lessons.** When a package ends, the enrolment
 continues until the school closes it. When a lesson becomes free, its credit can pay for another eligible
@@ -44,7 +40,7 @@ or one prepaid credit worth S$30. Unless stated otherwise, the month is open, ch
 no timely notice, and the package has no end date. Totals exclude the package purchase and unrelated lessons.
 The agreed results apply **all 13 decisions together**.
 
-| Ava's lessons | Live rules in v1.5.1 | Agreed result |
+| Ava's lessons | Rules in v1.5.1 | Agreed result |
 |---|---|---|
 | One credit. Ava misses 1 Sep and attends 8 Sep. On 10 Sep the admin waives 1 Sep. | S$35 for 8 Sep and 1 credit left until an explicit draw. | 8 Sep uses the credit. S$0 due, 0 left. |
 | Same waiver, but Ava missed both days. | 8 Sep stays free. S$0 due, 1 left. | Before the waiver, 8 Sep would cost S$35 under decision 8. After the waiver it uses the credit. S$0 due, 0 left. Waiving both leaves 1 credit. |
@@ -210,10 +206,9 @@ Use ordered expand/contract migrations, one at a time on root `db/…` branches.
 
 ## Local verification on 26 December 2026
 
-The implementation through Phase 6 is on local main. **Phase 7 remains open.**
-Production remains on v1.5.1. The expansion keeps `private.billing_release` empty.
-That switch selects the allocation model. Each school’s missed-lesson charging setting is separate.
-Keep both unchanged until release and changeover are authorised.
+**Historical baseline.** On 26 December, v1.5.1 was live and the new schema was local.
+[Deployments 205–206](../DEPLOYMENT.md) supersede this release status. The allocation
+switch and each school’s missed-lesson setting remain separate.
 
 - Ava’s attended waiver, Ben’s redistributed credit and a rejected stale December invoice are covered in
   `supabase/tests/absence_charging.test.sql`. The retry bills the single remaining S$35 lesson, seals the
@@ -253,7 +248,7 @@ Keep both unchanged until release and changeover are authorised.
 
 Use the [read-only open lesson report](billing-simplification/open-lesson-impact.sql) on an authorised
 isolated local copy before changeover. Apply the candidate migrations to the copy first and
-verify `private.billing_release` is empty. The live v1.5.1 schema lacks the required functions.
+verify `private.billing_release` is empty. The old v1.5.1 schema lacked the required functions.
 On the dedicated machine with the standard local container, run
 `docker exec -i supabase_db_SwimSync psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < docs/plans/billing-simplification/open-lesson-impact.sql`
 from the candidate checkout. Confirm both result tables printed, even if either has zero rows.
@@ -261,11 +256,9 @@ The first returns identifiers and gross lesson amounts. Check projected discount
 credits, debits and net invoices separately. Keep its output private. Any stop row, missing charge,
 unexplained change or difference in protected records blocks activation.
 
-**Live recheck outstanding.** The Docker command above is for local rehearsal only.
-`scripts/prod-query-ro.sh` does not accept this transaction. Before release, establish and
-rehearse an authorised read-only execution method with the required private function permissions
-and capture both results. Recheck in the live quiet window. If the method is unavailable or the
-results differ from the approved figures, stop. Never rely on an earlier copy for activation.
+The Docker command is for local rehearsal only. For production use the
+[verified read-only method](#required-release-sequence) during the authorised quiet window.
+Stop if the method is unavailable or results differ from the approved figures.
 
 The ordinary local database had no eligible lessons. Four synthetic lessons totalled S$70 before and
 S$105 afterwards. One uncovered missed lesson accounted for the S$35 increase. All four predictions
@@ -297,12 +290,10 @@ confirmed live revision and its migrations. Never clear the switch to undo new f
 
 ## Release rehearsal on 27 December 2026
 
-**Local only. Keep v1.5.1 for December while any release check is incomplete.**
-The candidate has seventeen pending migrations through `20261227000700`. Apply them before the engine and apps.
-Reload all open Admin tabs before activation. Stale tabs cannot send the
-lesson count and earliest date for settlements and will be refused. If reverting before activation, restore the older
-Admin first. After activation keep the compatible schema and stop affected writes. Never drop
-the fields, clear the release row or restore an old backup over new transactions.
+**Historical rehearsal.** The 17 migrations tested here were part of the later expansion.
+[Deployments 205–206](../DEPLOYMENT.md) supersede this release status and govern recovery.
+Reload all open Admin tabs before activation. Older tabs can omit the lesson count and
+earliest date. After activation that omission can cause a settlement refusal.
 
 - On the approved isolated, de-identified billing snapshot, both report outputs and an independent
   comparison by school, family, child, date and lesson agreed. No funding or projected invoice
@@ -366,7 +357,7 @@ alone does not check every report row.
 
 ## Release rehearsal on 28 December 2026
 
-**Local candidate only.** This supersedes the 27 December notes on partial holidays, parent
+**Local tests before deployment.** This supersedes the 27 December notes on partial holidays, parent
 wording, the comparison method and local performance. Keep the shared switch off.
 
 - With review enabled, Holidays offers **Choose classes** alongside the whole-day default.
@@ -408,20 +399,18 @@ wording, the comparison method and local performance. Keep the shared switch off
 
 ### Required release sequence
 
-1. Get separate release approval. Follow the deploy skill and the December hold in S1.
-   Apply the complete pending expansion first, leaving the switch off. Verify the remote
-   grant dump, including the restricted report. Establish a verified recovery point before
-   activation. Retain the compatible engine from `e9a23653` and matching Admin and App
-   deployments with their immutable deployment IDs. Verify those versions on the expanded
-   schema with the switch off before promoting the new apps. Use a separately approved
-   release for each deployment. The candidate uses the same engine logic. An engine bug
-   common to both versions cannot be repaired by reverting the apps.
-2. If no compatible deployment can be restored without a forward fix during the hold,
-   defer the release and activation until December billing is complete. A local SHA is
-   insufficient. Never revert to v1.5.1 after activation. Keep the expanded schema and
-   release row, pause affected writes including holiday changes, obtain explicit revert
-   approval and restore only verified compatible versions. Reconcile each posted invoice,
-   seal, credit and waiver before retrying. Keep holiday changes paused on the older UI.
+1. **Deployment complete.** The operator verified the expanded database, grants, compatible
+   invoice engine and both app releases with the switch off. The release records identify both
+   recovery builds. Continue with the activation checks below. The earlier rehearsal notes
+   describe the state at the time of each test.
+2. **Recovery limits.** [Deployment 205](../DEPLOYMENT.md) records a verified build, not a tested
+   restore during the freeze. Unless a permitted recovery path has been demonstrated without
+   a forward fix during the hold, defer activation until December billing is complete. After activation never revert to v1.5.1, clear the switch
+   or remove the expanded schema. Pause affected writes, obtain explicit recovery approval
+   and use only the verified recovery components. Both releases share engine v56. Reverting
+   the apps cannot repair a shared engine defect. Keep holiday writes paused and isolate
+   the older family schedule and estimates. They can hide running lessons or show cancelled
+   classes. Reconcile invoices, seals, credits and waivers before retrying.
 3. Before activation, check every school's upcoming holidays, including today in Singapore.
    For each date, confirm which classes will run and which have already been voided.
    A listed date alone will no longer hide a lesson. Arrange for the school to void
@@ -482,10 +471,23 @@ wording, the comparison method and local performance. Keep the shared switch off
    invoices as described above. The fixed report uses the two queries from
    `billing-simplification/open-lesson-impact.sql` in one snapshot. A local rehearsal as
    `supabase_read_only_user` succeeded before activation and refused afterwards. App roles
-   cannot run it. The remote report requires the migrations first.
-5. Obtain explicit activation approval, recheck during the write pause and use the planned
-   atomic changeover. Reload all open tabs. Observe S1 and the full 31 December run
-   on the exact live version. No change to a school's missed-lesson setting is required.
+   cannot run it. Both production reads on 28 December succeeded. Repeat during the pause.
+5. **Do not activate from the start of the 31 December full run until December is billed.**
+   Before any earlier activation, verify recovery and reviewed mode under [S1](COMMENT_PURGE_PLAN.md).
+   Obtain explicit activation approval and repeat the checks under the write pause.
+   Follow the [single-transaction changeover](../TESTING.md#three-months-of-family-billing).
+   Enabling the switch alone leaves earlier allocations unchanged. Redistribute open lessons for
+   every affected student in every school and compare with the approved preview before committing.
+   Roll back on any discrepancy. Reload all open tabs. Keep each school's missed-lesson setting unchanged.
+   The full 31 December run must cover the exact live version.
+
+### Known limits after activation
+
+- On partial holidays, check a previously empty class once a child joins. Whole-day cancellation
+  covers empty scheduled classes, but the picker needs a roster or an existing closure.
+- An incomplete holiday response can trigger a warning even without a listed holiday. Costs
+  remain unavailable until the check succeeds. For a blocked credit, use the class and date
+  from the attendance error. Admin review shows general guidance.
 
 ### Pre-commit gate
 

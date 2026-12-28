@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-26 — Added priorities for Home's to-do list and package follow-up. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-29 — Lesson billing shipped behind its switch. Phase 7 tracks activation._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -59,10 +59,10 @@ Each item comes before the ones that would otherwise reopen it.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### Before the December billing window
+#### Before the 31 December hold
 
-[Simplify lesson billing and package allocation](#simplify-lesson-billing-and-package-allocation) (**L**).
-Local work is authorised. The target is 30 December, subject to verification and separate release authority.
+Review *Cover holiday and shared review screens in the billing freeze* and *Wait for the admin roster
+before checking permissions* with the user before the full sweep. Use S1’s manual review regardless.
 
 #### After December is billed
 
@@ -394,18 +394,6 @@ require attention first, even after the school has contacted every family whose 
 **Notes** Only the general priority system is deferred. The current billing build includes the first-position
 package follow-up and annual holiday review.
 
-### Simplify lesson billing and package allocation
-
-**L** [2026-12-26]
-
-The [13 agreed business decisions and implementation plan](docs/plans/BILLING_SIMPLIFICATION_PLAN.md) cover package allocation at
-every school, notice, waivers, holiday review and restoration, expiry, renewals, siblings and trial eligibility.
-The local implementation is awaiting the Phase 7 recovery, changeover and release checks.
-Keep the live billing rules until those checks pass and the release is authorised.
-
-**Why** Staff need to see which families will pay more before confirming a change. Families need to know
-when individual billing resumes. Keep [Home's priority list](#prioritise-homes-to-do-list) as separate deferred work.
-
 ### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
 None was seen happening. Each was found by reading the code.
 
@@ -594,6 +582,30 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
+
+### Cover holiday and shared review screens in the billing freeze — **S** `[2026-12-28]`
+
+Audit billing entry points and extend `scripts/lib/billing-paths.txt`. Include all the examples in [S1](docs/plans/COMMENT_PURGE_PLAN.md).
+Prove the check refuses changes to each billing surface during the freeze and accepts a docs-only change.
+
+**Why** The v1.5.3 review found that Admin holiday changes and shared review components
+can affect bills without matching the automated check. Keep the manual comparison in S1.
+
+### Wait for the admin roster before checking permissions — **S** `[2026-12-28]`
+
+Replace the fixed wait in `verify-admins.mjs` with a bounded wait for the fixture admin’s row.
+Keep the owner badge, co-admin and management button assertions.
+
+**Why** The [scheduled run](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426) read the table while it was loading.
+Fail if the row never arrives. Verify a delayed load passes and a missing row still fails.
+
+### Close two browser coverage gaps — **S** `[2026-12-28]`
+
+Check `fixtures-makeups.sql` across the last 15 minutes of the day, including 23:59.
+Verify that the trials driver still runs 18 checks and raise its floor from 16 to 18.
+
+**Why** The make-up fixture ends at 23:45 and failed at 23:46. A floor of 16 lets two
+trial checks disappear without breaking the run.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.

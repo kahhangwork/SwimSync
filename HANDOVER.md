@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-28 — **v1.5.1 is live. Billing simplification is local and off.**
-Partial holidays and recovery passed locally. Verify the deployed recovery version and live totals before activation.
-No release or activation approved. Keep the December hold in §9._
+_Last updated: 2026-12-29 — **v1.5.3 is live. Reviewed lesson billing is off.**
+Both releases passed CI. All 87 browser drivers passed on the final product commit.
+Activation needs a quiet window and separate approval. Keep the 31 December hold in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -106,7 +106,7 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 |---|---|---|
 | Auth & onboarding — self-registration, add child, superadmin assignment | UI + backend, LIVE | PRD §7.1 |
 | Password reset · attendance marking + "Set all" · parent Attendance empty states | UI + backend, LIVE | PRD §7.1, §7.6, §5.1 |
-| A billing month must have ENDED before it can be billed | UI + backend, LIVE | PRD §7.7 · §8.6 |
+| Invoice generation checks completed months and confirms closure | LIVE. Recovery tested locally. Production checked signed out. | PRD §7.7 · §8.267 |
 | Invoice generation — automatic + manual, one invoice per parent, month sealing | Deno ×2, LIVE | PRD §7.7 · §8a, §8a.1 |
 | Closing an enrolment, admins only — "Remove from class" / "Set inactive" via `close_student_enrolment()` | UI + DB, LIVE | PRD §7.14 · §8a |
 | Credit-note flow — billable→non-billable auto-issues, FIFO drawdown | UI + backend, LIVE | PRD §5.6 · §8m |
@@ -347,18 +347,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.267 (2026-12-28) — Staged billing release
+
+**v1.5.3 is live.** [Deployments 205–206](docs/DEPLOYMENT.md) record the invoice recovery
+build, final apps, grants, comparison and full regression. The release did not authorise
+[activation](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+
 ## 8.266 (2026-12-28) — Holiday scope and recovery rehearsal
 
-[Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
-records local partial holidays, parent payment wording, the operator report and recovery test.
-The shared switch is off. Release, a verified deployed recovery point, live reconciliation and
-activation remain outstanding. Keep the December hold.
-
-## 8.265 (2026-12-27) — Billing release rehearsal
-
-**Local only.** [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026)
-records the corrections, synthetic recovery, private comparison and remaining risks.
-The shared test database has the migrations with the release switch off. No release PR or production write.
+**Local rehearsal.** [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
+records the holiday scope, parent payment wording, operator report and recovery tests before deployment.
 
 ## 9. Next steps (pick with the user)
 
@@ -372,9 +370,11 @@ The shared test database has the migrations with the release switch off. No rele
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Scheduled run** [52020165461](https://github.com/kahhangwork/SwimSync/actions/runs/52020165461)
-passed on 27 December at `91d9fc04`, a descendant of v1.5.1. It excludes the local candidate.
-The approved 31 December full run still has to pass on the exact live revision before December billing.
+**Release regression complete.** [Manual run 52205551608](https://github.com/kahhangwork/SwimSync/actions/runs/52205551608)
+passed all 87 drivers on `7162819f` (v1.5.3). No repeat for this release.
+The earlier [scheduled run 52183900426](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426)
+on `91d9fc04` read the Admin roster while it was loading. The follow-up is in BACKLOG.
+The separate full run on 31 December is still required.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -387,25 +387,17 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-   Local main contains unreleased billing changes. Rehearse the confirmed live checkout on a separate
-   machine or VM before 31 December. A second worktree shares the same database. See [S1](docs/plans/COMMENT_PURGE_PLAN.md).
-   Branch any urgent fix from the confirmed live revision while local main carries unreleased changes.
-2. **"Were you there?" starts on 1 January.** The user decided on 2026-12-25 that coaches don't need to be told first. A coach who was there must press Yes to be paid when no child came or it rained.
-3. **The user, any time:** open the new screens on the live site, look for the privacy note on a real family's Home, check a real invite and choose how often updates are due at Settings, *Update schedule*.
-
-### Can be picked up now
-
-[Phase 7 release steps](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence)
-require separate approval for each release and activation. No push or deployment authorised.
-The class selector, compatible recovery and restricted comparison passed locally. Large-school
-changes passed alongside coach saves but a restore preview timed out on an overloaded Mac.
-Hosted timing is unverified. Avoid peak marking hours.
-**Keep v1.5.1 for December while any verification is incomplete.** Before activation, verify
-a deployed recovery version, then repeat the holiday and billing checks for all three schools
-during the quiet window. Defer if recovery would require a forward fix during the hold.
-
-The small items are *Compare bills before and after a release in one command*, and two test fixes: end the make-up lesson in `fixtures-makeups.sql` at 23:59, because that test fails from 23:45 to midnight, and raise the `trials` floor from 16 to 18.
+1. **Leave reviewed billing off** unless the user authorises the [Phase 7 changeover](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+   During a write pause, verify holidays, gross and net family invoices and protected records across all schools.
+   Confirm S1 coverage in the intended billing mode. The full browser sweep runs with the switch off.
+   Obtain explicit activation approval. Defer until after December billing if anything is unresolved.
+2. **Before 31 December**, rehearse the isolated fallback in S1 and review the intermittent Admin roster
+   check with the user. A failed sweep holds billing. On 31 December, confirm the live build
+   and run the approved full sweep on that exact revision.
+   Follow [S1](docs/plans/COMMENT_PURGE_PLAN.md) for the two engine runs, database tests and separate approval
+   for the eight drivers that reset the local database. Bill from 1 January only after verification.
+3. **1 January.** “Were you there?” starts. A coach who attended must press Yes to be paid when
+   no child came or it rained. The user decided no advance coach notice was needed.
 
 ### Missed lesson charges · live, switched off
 
@@ -414,26 +406,22 @@ The small items are *Compare bills before and after a release in one command*, a
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
 **Local branch to keep, not on GitHub:** `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
-### Admin redesign · all five releases are live
+### December billing hold
 
-The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) records what was built differently.
-
-**Before December is billed:** nightly 2 on 31 Dec, which the user already approved, on the exact version that is live. Then S1's final checks below.
-**Once the 31 Dec run starts, nothing goes live until December is billed**, except an undo the user approves.
-**Checked on the live site, 2026-12-23 (v1.2.14):** Total owed on Overview matches Total outstanding on Monthly invoices.
-Schools should not upload a logo until December's invoices are out.
-
-### Wave 16 and v1.2.1 · released
-
-The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
-
-1. Count from `2492a291` (v1.5.1): its migration replaces the function that runs on every mark. The scheduled run passed on a descendant. The approved 31 December full run remains required. A full sweep the user asks for by hand counts, a single driver does not.
-
-**Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
-
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The engine last changed in v1.4.7 (v55). With every new setting off, one test month gave the same bills as v1.4.5. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v55. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+From the start of the 31 December full run until December is billed, do not activate reviewed billing.
+Only a separately approved revert that passes every deployment check can ship during this hold. The billing freeze starts on 1 January 2027. Only the user changes
+`scripts/billing-freeze.txt`. Check the actual deployed revision, including later docs-only builds.
+Review every changed path under S1. The [freeze list](scripts/lib/billing-paths.txt) misses some
+holiday and shared billing screens.
+The last billing change was `7162819f`. Engine v56 first shipped in v1.5.2.
+From 1 January the freeze blocks a normal revert to v1.5.2. See [deployment 205](docs/DEPLOYMENT.md) before considering activation.
+Do not rely on the recovery apps for active holiday changes or family schedules.
+Schools should wait until December invoices are out before uploading logos.
 
 ### Standing checks
+
+- The user can check the privacy note on an existing family's Home, verify a real invite and
+  choose the interval at Settings → Update schedule. Production billing screens were checked signed out.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
@@ -450,7 +438,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 286 migrations through `20261226000900` verified on 2026-12-26. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 321 migrations through `20261228001800` verified on 2026-12-28. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

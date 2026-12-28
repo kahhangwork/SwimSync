@@ -2392,6 +2392,10 @@ These runs start with new families. The switch alone leaves earlier allocations 
 For an authorised changeover, block competing writes, inspect both result sets of the
 [impact report](plans/billing-simplification/open-lesson-impact.sql) and stop on any unresolved row.
 
+For live checks use the [restricted operator reports](plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+The closure report distinguishes classes with identical attendance but different cancellation scope.
+The billing report compares gross lesson charges and funding. Check net family invoices separately.
+
 The engine suite uses finished calendar months so both the engine and database can verify the dates.
 Set `BILLING_TEST_MODE` explicitly to the same value for `supabase/functions/generate-invoices/test.sh`
 as for the calendars. The engine test expects legacy behaviour when unset and does not check the switch first.

@@ -1,21 +1,22 @@
 # Billing
 
-## Local work awaiting release
+## Reviewed billing · deployed, off
 
-The [approved rules and verification record](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md) cover
-the new model behind `private.billing_release`. The ordinary local stack and live schools still
-use the previous rules. Keep the release switch separate from each school’s missed-lesson setting.
-Use both results of the read-only report before changeover. The former engine cannot be relied
-on to finish an invoice once attended waivers exist.
+The [activation and recovery steps](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence)
+cover the shared `private.billing_release` switch. It is separate from each school’s missed-lesson setting.
+Keep the previous rules until the quiet-window checks pass and the user approves activation.
+The v1.5.2 recovery apps share the live invoice engine. Their holiday and family screens
+cannot support normal use after activation.
 
-In the local candidate, settlement saves include the displayed count and date range.
+Admin always sends the displayed lesson count and dates with a settlement. The database
+checks these against the linked lessons on a new admin settlement only with review enabled.
 Reload Admin tabs before activation. The open month uses the settlement date. After closure,
 attendance requires a link to the actual lesson at the same school. An absence already classified
 as `settled_outside` keeps its exemption while covered by an active settlement through that date.
 The exemption alone cannot settle a later correction to Present. See the [rehearsal and known
 limitations](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-27-december-2026).
 
-With review active, actual holiday marks decide which classes are off. A date on the
+With review active, check recorded class closures as well as individual holiday marks. A date on the
 calendar alone cannot hide a continuing class from a family or package reminder.
 The [28 December checks](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
 cover scoped changes, the operator report, timeouts and the compatible recovery point.

@@ -50,14 +50,12 @@ aimed at product records.
 ## Standing rules — apply to EVERY push in this plan
 
 **S1. The December billing window (option B).**
-⚠ RISK 4 + R2-1 + R2-2 MITIGATION (structural + assertion + prohibition). The December run is early January 2027
-for the one live tenant.
-- *Billing path* = any path matching (widened by R2-1 — the first version missed the Generate route itself):
-  `^(supabase/functions/(generate-invoices|_shared|public-invoice|credit-note-emails)/|supabase/migrations/|supabase/config\.toml$|SwimSyncAdmin/app/api/(generate-invoices|resend-invoice-email)/|SwimSyncAdmin/app/\(admin\)/(invoices|credit-notes|packages|lessons|attendance)/|SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$|SwimSyncApp/app/invoice/|SwimSyncApp/features/(mark-attendance|billing|invoice-detail)/|Swim(SyncApp|SyncAdmin)/lib/(attendance(Completeness|Payload|SaveError|Window)|creditNoteEmail|markableFloor|lessonDates)\.ts$|Swim(SyncApp|SyncAdmin)/package-lock\.json$)`,
-  plus every function in Phase 5's batch B6.
+⚠ RISK 4 + R2-1 + R2-2 MITIGATION (structural + assertion + prohibition). The December run is in early January 2027.
+- For billing paths use [the shared list](../../scripts/lib/billing-paths.txt) and the anchored
+  expression in `scripts/check-billing-freeze.sh`. Include every function in Phase 5's batch B6.
 - **Structural (R2-1):** `scripts/check-billing-freeze.sh`, added to CI's `repo-invariants` job in Phase 2 so
   `/deploy` Step 0 runs it on every push. It reads a tracked `scripts/billing-freeze.txt` holding a start date (SGT).
-  On or after that date, if the push range touches the regex above, it fails. The user deletes the file when the
+  On or after that date, if the push range touches a listed billing path, it fails. The user deletes the file when the
   December run is generated, emailed and INVOICE_RUNBOOK "After generating" is ticked. Prove it red on a scratch
   commit touching `SwimSyncAdmin/app/api/generate-invoices/route.ts` with a past date.
   - File contents: freeze start **2027-01-01**. The user moved it from 2026-12-28 on 2026-12-22.
@@ -71,9 +69,13 @@ for the one live tenant.
     single-driver run never counts. If it is red, billing waits.
   - Prohibition: nothing on the billing path ships between that run and the end of the December run, except a revert with
     the user's yes.
-- **Check the revision first.** Confirm which commit and migrations are live. If v1.5.1 is still live,
-  use `2492a291` with migrations through `20261226000900` (deployment 204). While local main contains
-  unreleased billing work, use a clean machine or disposable VM with its own Docker daemon,
+- The hold starts with the 31 December full run. Do not activate reviewed billing during
+  the hold. User approval for a revert does not override the automated freeze. See
+  [deployment 205](../DEPLOYMENT.md) for the limits on restoring the recovery apps.
+- **Check the revision first.** Confirm which commit and migrations are live. For v1.5.3,
+  verify the product tree against `7162819f`, engine v56 and migrations through `20261228001800`
+  ([deployments 205–206](../DEPLOYMENT.md)). Account for any later documentation commits.
+  If local main contains unreleased billing work, use a clean machine or disposable VM with its own Docker daemon,
   loopback network and checkout of the live revision. Run the CLI, apps, browser and tests
   inside that environment. Do not mount the development Docker socket or forward development
   ports into it. A second checkout on the same Docker host shares the database that the drivers reset.
@@ -84,12 +86,27 @@ for the one live tenant.
   the API answers on its own `127.0.0.1:54321` and the migration list matches the verified release.
   Confirm the development stack is unaffected. Stop and report a blocker if any check fails.
   Keep the separate authorisation below for browser resets.
+- **Check the billing mode.** Confirm the production switch via the read-only operator.
+  The ordinary browser sweep and reset drivers start with the switch off. They cannot prove
+  reviewed billing. Before any activation for December, verify the reviewed workflows on
+  an isolated disposable stack at the intended revision. Follow the [two-mode checks](../TESTING.md#three-months-of-family-billing)
+  for the family calendars and two consecutive engine runs with `BILLING_TEST_MODE=reviewed`
+  and the switch on. Verify the affected admin and family screens in that mode too.
+  If that evidence is missing, defer activation until December is billed.
 - **Step, after that nightly and before billing (R2-2):** on the verified revision, run `supabase/functions/generate-invoices/test.sh` **twice** and
   `supabase test db`, then **ask the user to confirm** `run-all-drivers.sh --only` (each resets the local DB, R2-15)
   for verify-invoice-admin, verify-invoice-controls, verify-invoice-overdue, verify-attendance-guard, verify-packages,
   verify-package-draw-at-marking, verify-carried-over-package, verify-coach-wages. All green, or report to the user
-  before they run billing. Record the sha checked.
-- Assertion on run day: the billing-path regex over `git diff --name-only <sha checked>..origin/main` prints nothing.
+  before they run billing. Record the SHA and mode checked. If production uses reviewed billing,
+  also repeat the isolated reviewed checks above on the verified revision before billing.
+  Never enable the switch on the shared development database. Hold billing on any unverified result.
+- On run day fetch origin and verify the tested commit is an ancestor of `origin/main`.
+  Inspect the entire output of `git diff --name-only <verified-sha>..origin/main`.
+  Check the shared list and review all unlisted paths for billing effects. Examples outside
+  the automated check include Admin holidays and classes, dashboard payments, the public invoice
+  feature, `BillingRoutes.tsx`, `LessonReview.tsx`, `lessonReview.ts` and `holidayClasses.ts`.
+  Stop if the comparison fails, a change affects billing or its effect
+  is unclear. Verify the actual live revision before proceeding.
 - Do NOT deploy an Edge Function for a comment-only change before the December run is complete. It rides the next
   behavioural deploy.
 

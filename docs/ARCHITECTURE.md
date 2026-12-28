@@ -834,6 +834,7 @@ the shape of the system changes:_
 | `SwimSyncApp/app/invoice/[token].tsx` | The public invoice page (chrome-less, a public page in `lib/publicRoutes.ts`): computed QR, Save-QR-image + scan-from-gallery instruction, claim button |
 | `SwimSyncAdmin/lib/waMessage.ts` · `app/(admin)/invoices/ReminderQueue.tsx` | The wa.me reminder message/link builders (on `normalizeSgPhone`; unusable number → null → visible "no number") and the click-through queue ("chat opened" wording is a rule, not copy taste) |
 | `supabase/functions/generate-invoices/makeups.test.ts` | Engine: the zero-bookings TRIPWIRE, gate both directions, home-rate + snapshot pins, the live-balances re-tag pin |
+| `supabase/functions/generate-invoices/domain/decisions.ts` | Checks each attendance mark against its lesson charge decision before invoicing in either billing mode. See PRD §7.7 for generation and closure checks. |
 | `supabase/functions/generate-invoices/rates.ts` | `rateOn()` — the terms in force on a lesson's date. Pure + unit-tested, like `dates.ts`. Dates compared as **YYYY-MM-DD strings**, never parsed to `Date` (keeps the timezone traps of §7.7/§7.12 out). A missing rate **throws** (§6) |
 | `supabase/migrations/20260719000700_class_rates.sql` | Effective-dated price + paid coach, `class_rate_on()`, floor-dated backfill + seed trigger, display sync, RLS |
 | `supabase/migrations/20260719001000_set_class_terms.sql` | The only sanctioned class edit: both tables in one transaction, correct-vs-change, settled-money guards |

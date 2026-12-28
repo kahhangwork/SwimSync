@@ -1934,3 +1934,25 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Every function in `private` and the four replaced public ones matched local by hash and by grant, no role can read the two new tables, and all 348 marks were still there. Production had no package and no school that ever charged. [Pull request CI](https://github.com/kahhangwork/SwimSync/actions/runs/51812982244) passed on that commit.
     Browser tests: [14 of 15](https://github.com/kahhangwork/SwimSync/actions/runs/51808719248) on `a0fb5121`, where `makeups` failed only because it ran at 23:46, then [`makeups` and `coach-question`](https://github.com/kahhangwork/SwimSync/actions/runs/51811810257) on the released commit. Live pages were opened signed out only. The 31 December full run must cover it.
     **To undo:** put the sites back first, then run the DOWN file in one transaction. Rehearsed: marks, charges and package balances stay as they are.
+205. **Invoice recovery · v1.5.2 (§8.267, 2026-12-28).** [#57](https://github.com/kahhangwork/SwimSync/pull/57) at `340352f5`.
+    Applied 35 migrations through `20261228001800` (321 total, none pending). The 12 protected tables matched on their original columns.
+    The grant-only export and effective permissions matched local checks on 82 functions and seven tables. The existing attendance trigger retained its grants.
+    Deployed only `generate-invoices` v56. All 52 runtime files across the five functions matched. Then verified the recovery builds on both domains
+    (GitHub production deployment IDs Admin `8892612320`, App `8892627027`). [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/52204824246)
+    and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52206737051) passed after matching the holiday guide to the interim screens.
+    **Invoice recovery only.** Keep the expanded schema. Follow the [recovery limits](plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+    **Before activation**, pause affected writes, verify the switch is off and obtain explicit revert approval.
+    For a v1.5.3 app fault the target is the v1.5.2 app code with engine v56 and all 321 migrations.
+    Follow [release recovery](RELEASES.md#recovery-and-history) using a reviewed revert commit and the deploy skill only if every gate passes.
+    **No frozen rollback has been demonstrated.** The change back to v1.5.2 touches family billing paths.
+    From 1 January `scripts/check-billing-freeze.sh` refuses that push even with approval. The deployment IDs
+    identify the builds but do not prove direct restoration is available. Never bypass the freeze.
+    If blocked, keep affected writes and billing paused and escalate. Check served builds, invoices and closures before resuming.
+    For an engine or schema fault, stop billing and escalate. Neither v55 on the expanded schema
+    nor a production schema rollback has been verified. Do not substitute either for app recovery.
+206. **Holiday and family apps · v1.5.3 (§8.267, 2026-12-28).** [#58](https://github.com/kahhangwork/SwimSync/pull/58) at `7162819f`.
+    No backend change. Verified both commit IDs and new wording in production bundles (Admin `8892738286`, App `8892703309`), the holiday guide
+    and version endpoint. Production browser checks were signed out. [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/52205534806),
+    [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52207728826) and the [full run](https://github.com/kahhangwork/SwimSync/actions/runs/52205551608)
+    passed on this commit. Both production comparisons found unchanged gross family totals and funding, with no unresolved rows.
+    **Reviewed billing remains off.** The comparisons did not verify net invoices under a write pause. No school setting changed.

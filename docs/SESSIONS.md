@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.265** | 2026-12-27 | Local billing rehearsal and private comparison | BILLING_SIMPLIFICATION_PLAN, release rehearsal on 27 December |
 | **8.264** | 2026-12-26 | Lesson billing built locally with the release switch off | BILLING_SIMPLIFICATION_PLAN, local verification on 26 December |
 | **8.263** | 2026-12-26 | v1.5.1 applies package credits in lesson order | PRD §7.6 · LESSON_ORDER_PLAN · DEPLOYMENT #204 |
 | **8.262** | 2026-12-25 | Privacy policy live as v1.5.0 and phone app setup | PRD §5.1 · BACKLOG Delete an account and Native store builds · DEPLOYMENT #203 |

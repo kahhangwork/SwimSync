@@ -269,8 +269,21 @@ month emails it — a stale bill for a month already paid. Count first with the 
   stop, not a normal state. It blocks only that one parent's invoice. Do **not** force it: capture the
   parent and the message and escalate (it means `debit_balance` and the `credit_applications` draw ledger
   disagree — a bug or a manual DB edit), rather than editing balances by hand.
-- If **Generate** errors (cold start / transient), just click it again — it's safe
-  to retry (won't double-bill).
+- **If Generate cannot reach the function or says “Function returned an error”**, record the
+  business, month, time and message. Check saved invoices. If the month card shows a matching
+  **Last run failed** entry, include its reason. The latest attempt may have no saved entry.
+  If all expected invoices are saved and only a large email batch timed out, follow **A big month**
+  above instead. Wait 15 minutes before retrying delivery. Otherwise retry once for the same
+  business and month. SwimSync skips existing invoices. If the error repeats, stop and escalate.
+- **If a read or verification error says no invoices were made**, copy the month and message
+  before retrying or leaving the page. This includes billing settings, earlier months, closure
+  checks, lesson and payment records, lesson charges and package usage. These refusals do
+  not appear in run history. The month card can still show an older reason.
+  Retry **Generate** once for the same business and month. If the check fails again,
+  stop and escalate with the recorded message. Do not change attendance to clear a read error.
+- **“Could not confirm month closure”** means existing invoices are saved. Check the month
+  and press **Generate** again. SwimSync skips a closed month and families already invoiced.
+  If closure is still uncertain, stop and escalate. Do not delete the month or recreate invoices.
 - **"N families were not billed: their invoices could not be saved"** means the save failed, not the marking. Nothing
   was half-written and the month stays open. Press Generate again: families already billed are skipped. If it fails
   twice, stop and escalate; do not edit invoices or balances by hand.
@@ -309,9 +322,6 @@ month emails it — a stale bill for a month already paid. Count first with the 
     still open"* and seals nothing. (Until 2026-07-18 it sealed such a month and
     reported "0 invoices — now closed", which locked the month out of billing
     entirely; that is what the empty-month guard now prevents.)
-  - **"Attendance still incomplete" with 0 unmarked lessons means saving an invoice failed**, not a missing mark.
-    Nothing was saved for that family and the month stays open: press Generate again. Families already billed are
-    skipped. If it happens twice, stop and read the run's error before pressing it a third time.
   - **If a month is closed by mistake** (e.g. a lesson surfaced afterwards),
     reopen it by deleting its row in the Supabase dashboard SQL editor:
     `DELETE FROM billing_periods WHERE billing_month = '2026-07' AND tenant_id = '<the business>';`
