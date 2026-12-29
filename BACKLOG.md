@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-29 — Release checks shipped. SwimChapter rename planning is next._
+_Last updated: 2026-12-30 — The SwimChapter rename plan is reviewed. Implementation awaits December billing, freeze removal and approval._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -53,7 +53,7 @@ theme.
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
 > document for its name before you close the file.**
 
-### Current build order — re-ranked 2026-12-24 with the user
+### Current build order — re-ranked 2026-12-30 with the user
 
 Each item comes before the ones that would otherwise reopen it.
 
@@ -69,12 +69,14 @@ Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the auto
 
 #### After December is billed
 
-The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
+Start only after the owner confirms December billing and delivery under [S1](docs/plans/COMMENT_PURGE_PLAN.md),
+completes [After generating](INVOICE_RUNBOOK.md#after-generating) and deletes `scripts/billing-freeze.txt`.
+The owner must resolve the [email delivery question](HANDOVER.md#9-next-steps-pick-with-the-user) before lifting the freeze. Invoice generation can proceed after the billing checks pass. Outstanding balances alone do not delay development. Each step needs separate approval.
 
-1. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
-2. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-3. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
-   emails are written once. The full policy describes deleting an account, so it follows it.
+1. [Rename the product to SwimChapter](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**).
+2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
+3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+4. **Phone app** — *Delete an account* (**L**) and publish the full privacy policy (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
 
 #### Wave 15 — workflow reference
 
@@ -463,8 +465,8 @@ Put the parent and coach app on the App Store and Google Play, in Singapore only
 
 **Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. The first two
 went out on 2026-12-25 and nothing was sent to a store. The full plan is `docs/plans/STORE_BUILD_PLAN.md`. Any release needs the user's word.
-- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Publish the full privacy policy with the store app*, all below.
-- **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Rename nothing yet: the rename needs its own plan. `swimsync.sg` stays, because bills already sent link to it.
+- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Publish the full privacy policy with account deletion*, all below.
+- **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Follow the [rename plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) before store submission.
   `name` in `app.json` is also the live website's title, unless `web.name` is set.
 - **App ID:** `com.swimchapter.app`. It can never change after the first upload.
 - **Still to build here:** a script that makes a sample school, for the store reviewers and testers. It needs one coach and two parents, one of them with a bill, and it must be able to make them again after a reviewer deletes one.
@@ -480,8 +482,8 @@ Change the name in the app, the admin panel, the guides and the emails.
 
 **Why:** another app is already called SwimSync in both stores. A phone app called SwimChapter that still says SwimSync inside looks like a mistake to parents and store reviewers.
 
-**Notes:** it needs its own plan and the user's go-ahead.
-- `swimsync.sg` must keep working, because bills already sent link to it.
+The [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) covers the public brand, internal names and launch checks. The owner still needs to approve implementation.
+- Keep existing invoice and package links working until launch. Replace them at launch and follow §5 for individual delivery approvals and payment checks.
 - `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push. `public-invoice` is under the billing freeze.
 - `web.name` in `app.json` holds the website's title at SwimSync until this ships, and `storeIdentity.drift.test.ts` checks it. Change both together.
 
@@ -505,13 +507,13 @@ in the owner's private folder passed on a database copy and have never run on li
 - Erase the old copies too: `audit_log`, `student_claims` and `students.provisional_contact_*` keep a child's or parent's earlier details.
 - Coaches have no button. They ask their school.
 
-### Publish the full privacy policy with the store app — **S** `[2026-12-25, store build planning]`
+### Publish the full privacy policy with account deletion — **S** `[2026-12-25, store build planning]`
 Replace the short policy on the website with the full one, which covers deleting an account inside the app.
 
 **Why:** both stores check that the policy describes what the app does.
 
 **Notes:** the short policy and the accept step shipped on 2026-12-25 (PRD §5.1). The full draft is kept privately, not in this public project.
-- It follows *Delete an account*. Read it again against the feature as built.
+- Check the full policy against the completed deletion feature, obtain owner approval and publish both together before store submission.
 - **Change both dates together:** `PRIVACY_VERSION` in the app and `private.privacy_version()` in a new migration. A test fails if they differ. A new date shows every family the Home note again.
 - When the policy changes in a way that matters, tell everyone before it starts.
 - Supabase's data agreement changes on 2027-01-01, so check the new one.

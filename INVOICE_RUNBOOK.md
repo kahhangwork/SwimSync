@@ -10,7 +10,7 @@ the "bill the *previous* month" detail.
 ## TL;DR
 
 > On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
-> check the card says **Close LAST month** (it does by default) →
+> check the card says **Close LAST month** (it does by default) → [verify the email setting](#invoice-emails-switched-off-2026-11-19) and confirm intended sends with the owner →
 > **Generate invoices for LAST month** → if it says lessons are unmarked, **get them marked and come
 > back** (there is no override) → if it says a class is still priced S$0, **set its price there and generate again** → confirm → eyeball the results → tell parents to pay →
 > mark **Paid** as money lands.
@@ -59,6 +59,10 @@ you generate manually every month.
 
 Billing is based on **actual attendance**, so make sure last month is complete:
 
+- [ ] **Confirm how invoices will be sent.** Before pressing Generate, ask the operator to
+      [verify the invoice email setting](#invoice-emails-switched-off-2026-11-19) and confirm
+      the intended sends with the owner. Generate can send emails immediately when enabled.
+      If off, invoices can still be generated. Follow the agreed delivery process.
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
@@ -159,12 +163,20 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 
 ## After generating
 
-- **Parents are emailed automatically** when their invoice is created — a branded,
-  itemized "your invoice is ready" email (best-effort; it never blocks or fails
-  generation). **Active in production since 2026-07-16** (function deployed + `RESEND_API_KEY`
-  set). Watch `emails_sent` in the generate response and Resend → Emails on the first run.
-  _(If a future function change is ever deployed without the secret, generation still works
-  but sends nothing — fall back to your usual reminder.)_
+- **Verify delivery separately from generation.** Monthly invoices does not confirm successful
+  delivery or count unsent emails. After 24 hours, check **Review** beside any **may not have
+  arrived** warning. Only previously attempted sends still unconfirmed after 24 hours
+  appear there. **Resend** can email those invoices even with automatic email off.
+  Invoices skipped while email was off have no such button. Use it only if the parent
+  reports non-delivery and the owner approves. Verify the recipient and payment status.
+  Do not resend settled bills or unresolved claims.
+  Ask the operator to check Resend → Emails for the run. If available, the original
+  `/api/generate-invoices` response in the browser’s Network panel reports `emails_sent`
+  and `emails_retried`. An explicit `invoice_emails` value of `off` confirms the run skipped
+  invoice email. Zero sends alone cannot establish why. Never repeat Generate just to
+  inspect the response. If off, follow [Invoice emails switched off](#invoice-emails-switched-off-2026-11-19)
+  and use the agreed delivery channel. The owner must resolve [S1](docs/plans/COMMENT_PURGE_PLAN.md)
+  separately before removing the December freeze.
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
   the app (`swimsync.sg`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:
@@ -178,6 +190,10 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 
 ### A big month (hundreds of invoices) *(2026-11-17)*
 
+**Only for runs with automatic invoice email enabled and authorised.** If off, skip the
+email retries below. Generate cannot reduce the unsent count while off. Never switch email
+on just to clear that count. See [Invoice emails switched off](#invoice-emails-switched-off-2026-11-19).
+
 **Billing is fast. Emails are not.** One press creates every invoice in a few seconds (a modelled 179 invoices took
 under 5 s of generation). The parent emails then go out in the same press, **2 per second**. Two limits decide what
 happens next:
@@ -187,9 +203,11 @@ happens next:
 | Resend Free, emails per day | **100** (Resend → Settings → Usage) | Resend refuses the rest. Each one waits, unsent. |
 | Supabase Free, one request | **150 s** ≈ 280 emails at 2/s | The page shows an error, but every invoice was still created. |
 
-**Neither limit loses or doubles anything.** An unsent email is sent on a later press, under the same idempotency
-key. The rule is simply: *press Generate again for the same month.* It creates no new invoices; it sends the ones
-still unsent.
+**Before every retry**, ask the operator to check the whole school and month. Generate
+can retry `UNSENT` and `RETRYABLE` emails without checking payment status. If any
+candidate is settled, has an unresolved claim or cannot be verified, skip the bulk
+retry and arrange individual follow-up only for confirmed unpaid items. The count below
+cannot establish retry eligibility.
 
 **Before the run:**
 1. Count the invoices you expect, roughly one per family with billable lessons.
@@ -197,31 +215,31 @@ still unsent.
    - **Upgrade Resend** for that month. A paid plan has no daily cap (check resend.com/pricing). After upgrading, if
      Resend's dashboard shows your rate limit is higher than 2 per second, also run
      `supabase secrets set RESEND_MAX_PER_SECOND=<that number>`. No deploy is needed for the secret.
-   - **Or spread the emails over several days.** Bill now; each day, press Generate again for that month until
-     every email is out.
+   - **Or spread the emails over several days.** Check remaining quota and repeat the eligibility check before each retry.
 
 **During and after:**
-1. Press **Generate** once. If the page errors after a long wait, **do not panic and do not delete anything.** The
-   invoices exist; check the Invoices page.
-2. **Wait 15 minutes, then press Generate again** for the same month. The wait releases the few emails that were
-   mid-send when the request was cut, so they are included. Repeat until everything is sent.
+1. Press **Generate** once. If the page times out, check the Invoices page to see what was created.
+2. **Wait at least 15 minutes.** Check delivery, quota and retry eligibility above. Only repeat
+   **Generate** for the same month if there are authorised, eligible retries and the whole batch is safe.
 3. **Check what is still unsent.** The admin shows no count yet (a backlog item). Run this in the SQL editor:
    ```sql
    SELECT count(*) FROM invoices
    WHERE billing_month = '2026-10' AND tenant_id = '<the business>' AND invoice_email_sent_at IS NULL;
    ```
-   When it reads 0, every family has its email.
-4. **Ignore "may not have arrived" in the card's list of months unless it shows.** Press **Review** beside it. That list shows only emails whose
-   result is unknown after 24 hours. Use its **Resend** button for those.
+   Zero means every matching invoice has a send timestamp. Verify delivery separately.
+4. For **may not have arrived**, follow the [Review and Resend guidance](#after-generating).
 
 Fixing this properly was dropped (`BACKLOG.md` → *Deliberately not doing* → *Large-month invoice emails*).
 
 ### Invoice emails switched off *(2026-11-19)*
 
-`supabase secrets set INVOICE_EMAILS=off` stops **invoice** emails on Generate (both the new-invoice send and the
-retry pass); `supabase secrets unset INVOICE_EMAILS` restores them. No deploy either way; check with
-`supabase secrets list`. Invoices are still created — parents see them in the app; chase with the WhatsApp queue.
-Package, credit-note and unmarked-lesson emails keep sending (PRD §7.7).
+`supabase secrets set INVOICE_EMAILS=off` stops both new invoice emails and retries on Generate.
+`supabase secrets unset INVOICE_EMAILS` restores them after the checks below. Neither requires a deploy.
+The operator can verify the setting using
+the digest comparison in [deployment 118](docs/DEPLOYMENT.md). The name alone in `supabase secrets list`
+does not establish the value. Invoices are still created. Parents see them in the app. Use the WhatsApp queue.
+The switch does not affect [Resend for earlier uncertain attempts](#after-generating),
+package emails, credit-note emails or unmarked-lesson alerts (PRD §7.7).
 
 **CLI v3 (2026-12-11):** `secrets set` / `unset` now ask *"change production?"* and the default answer is **No** —
 pressing Enter changes nothing. Run them in your own terminal and type `y`. Read the `Target:` line: it must name

@@ -49,7 +49,7 @@ The [rename](SWIMCHAPTER_RENAME_PLAN.md) is first after December billing and you
 7. Write the privacy policy and publish it at a permanent address, linked from the app. **[ONLY YOU]** Approve the wording and choose the contact email.
    - ⚠ RISK 4, step: say what is kept, why, and for how long. Include the wait for unpaid bills, the 125-day limit, and emails held by the email company.
    - ⚠ RISK 4, step: read it again against step 9 as built, before releasing.
-   - The short policy is live on the website since 2026-12-25. The full one is drafted privately, not in this public project. What is left is in the BACKLOG, under *Publish the full privacy policy with the store app*.
+   - The short policy has been live since 2026-12-25. The full draft is private. See [Publish the full privacy policy with account deletion](../../BACKLOG.md#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning).
 8. Follow the [SwimChapter rename plan](SWIMCHAPTER_RENAME_PLAN.md). Test the bookmark reminder for sign-in visitors. Retired payment links must never reveal fresh links.
    - ⚠ RISK 7, step: that plan covers the allowed addresses in `public-invoice` and `public-package`. A git push doesn't deploy those.
    - ⚠ RISK 7 MITIGATION — Before the first store upload, verify the built app shows no SwimSync branding or `swimsync.sg` links.

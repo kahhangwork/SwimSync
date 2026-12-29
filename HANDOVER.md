@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-29 — **Billing releases now require a comparison.**
+_Last updated: 2026-12-30 — **§9 lists five tasks before the SwimChapter rename.**
 v1.5.3 remains live with reviewed billing off. Check the exact live revision,
 including documentation pushes, before the 31 December sweep in §9._
 
@@ -398,10 +398,44 @@ which mutate shared seed state — are in the same section.
 3. **1 January.** “Were you there?” starts. A coach who attended must press Yes to be paid when
    no child came or it rained. The user decided no advance coach notice was needed.
 
-### Next development work · chosen 29 December
+### While waiting for December billing · chosen 30 December
 
-[Plan the SwimChapter rename](BACKLOG.md#rename-the-product-to-swimchapter--m-2026-12-25-store-build-planning).
-Keep `swimsync.sg` working, including existing invoice and package links. The rename itself needs separate approval.
+These tasks can run before the rename. Keep the billing checks above on schedule.
+
+1. **Finish the B2 “Current” logo artwork.** Prepare the editable SVG, app icons, favicon
+   and brand guidelines separately. Show the owner small-size previews and headers for approval.
+   Leave the live branding unchanged.
+2. **Check contextual help on real phones.** Use VoiceOver and TalkBack to verify reading
+   order, focus return, Back, edited forms and nested dialogs.
+3. **Review hosting options privately.** Compare no-cost options for the app, Admin server
+   routes and guides against the school’s requirements. No purchase or migration.
+4. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
+   and [store plan](docs/plans/STORE_BUILD_PLAN.md) step 9. Plan how to test the daily timer,
+   the 125-day limit and erasure of personal details while keeping financial and attendance records.
+   Planning only.
+5. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
+   Compare cost, secure storage, retention and restore testing. Planning only.
+
+### First development priority after December billing · SwimChapter rename
+
+Keep local branch `docs/swimchapter-rename-plan` until integrated. Commit `0d95a5bd`
+contains the [reviewed plan and B2 reference](docs/plans/SWIMCHAPTER_RENAME_PLAN.md).
+
+Before Generate, [check the email setting](INVOICE_RUNBOOK.md#invoice-emails-switched-off-2026-11-19)
+and confirm the intended sends with the owner. [Deployment 118](docs/DEPLOYMENT.md) recorded
+emails off. Generate December invoices after the checks above and send the usual WhatsApp
+messages promptly. Generation can proceed with invoice emails off. If off, the owner must
+resolve S1’s email requirement **before lifting the freeze**. Do not assume WhatsApp satisfies S1 or enable email to
+clear the freeze. See the [retry warning](INVOICE_RUNBOOK.md#invoice-emails-switched-off-2026-11-19).
+Only the owner can lift the freeze after confirming delivery and completing
+[After generating](INVOICE_RUNBOOK.md#after-generating). Check totals, due dates and payment access,
+and reconcile payments received so far. Outstanding balances alone do not delay development.
+Implementation needs separate approval.
+
+Keep existing links working until launch. At launch the owner wants every existing public
+invoice and package link replaced, including links for settled items and open claims.
+For messages, apply §5 of the rename plan to each item. Send only approved replacements for
+items still due. Send no reminder for settled items or unresolved payment claims.
 
 ### Missed lesson charges · live, switched off
 
