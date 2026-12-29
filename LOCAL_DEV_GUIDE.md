@@ -279,6 +279,10 @@ sed -n '/^CREATE OR REPLACE FUNCTION private.seed_legacy_phone/,/^REVOKE ALL ON 
 ```
 
 ### Running the tests
+
+Before a billing release run [the comparison](docs/TESTING.md#release-billing-comparison)
+from the published candidate branch. It uses disposable GitHub runners and leaves this Mac’s database alone.
+
 Integration tests for the billing/credit engine. **Prereq:** the local stack is
 running (`supabase start`). Two suites:
 

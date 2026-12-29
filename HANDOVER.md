@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-29 — **What's new is live for parents, coaches and admins.**
-v1.5.3 remains live with reviewed billing off. Check the exact deployed build,
-including documentation pushes, before the 31 December sweep and follow §9._
+_Last updated: 2026-12-29 — **Billing releases now require a comparison.**
+v1.5.3 remains live with reviewed billing off. Check the exact live revision,
+including documentation pushes, before the 31 December sweep in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -348,16 +348,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.271 (2026-12-29) — Release verification
+
+**Billing releases now require a [comparison](docs/TESTING.md#release-billing-comparison).**
+[Deployment 210](docs/DEPLOYMENT.md) records the control run, freeze and browser checks.
+Reviewed billing stays off pending [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+
 ## 8.270 (2026-12-29) — Customer guides
 
 **All three audiences have release notes.** See [PRD §12](PRD.md#12-ui--ux-notes),
 [deployment 209](docs/DEPLOYMENT.md) and [guide checks](docs/TESTING.md#customer-guides-and-release-notes).
-
-## 8.269 (2026-12-29) — December billing freeze
-
-**The expanded freeze checks are live.** See [testing §5](docs/TESTING.md#billing-freeze-coverage)
-and [deployment 208](docs/DEPLOYMENT.md). [S1](docs/plans/COMMENT_PURGE_PLAN.md) records when
-to use the development database and when to isolate verification.
 
 ## 9. Next steps (pick with the user)
 
@@ -400,21 +400,8 @@ which mutate shared seed state — are in the same section.
 
 ### Next development work · chosen 29 December
 
-The freeze workflow tests and browser coverage fixes are on `test/december-coverage`
-through `6c6cfd02` and remain separate from this branch. This handover supersedes the
-local notes in `411cc24e`. Release only with approval before the 31 December sweep starts.
-Otherwise wait until December is billed. The [make-ups and trials run](https://github.com/kahhangwork/SwimSync/actions/runs/52488941456)
-covers only those two drivers. The full sweep still needs the live revision.
-
-1. **[Billing comparison](docs/TESTING.md#release-billing-comparison) built on `tooling/billing-comparison`.**
-   The [isolated control run](https://github.com/kahhangwork/SwimSync/actions/runs/52497849502) on
-   `billing-check/verification` compared `8a71b8cb` with live `7162819f` using identical backend code.
-   All 771 synthetic records matched within each mode. This verifies the tool only.
-   It does not clear a billing change or activation. The command and deploy check await
-   release. Keep the December hold and repeat verification for the actual release revision.
-2. **[Plan the SwimChapter rename](BACKLOG.md#rename-the-product-to-swimchapter--m-2026-12-25-store-build-planning).**
-   Keep `swimsync.sg` working, including existing invoice and package links.
-   The rename itself needs separate approval.
+[Plan the SwimChapter rename](BACKLOG.md#rename-the-product-to-swimchapter--m-2026-12-25-store-build-planning).
+Keep `swimsync.sg` working, including existing invoice and package links. The rename itself needs separate approval.
 
 ### Missed lesson charges · live, switched off
 

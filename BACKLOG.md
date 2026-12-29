@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-29 — Customer release notes shipped. Keep one current guide per task._
+_Last updated: 2026-12-29 — Release checks shipped. SwimChapter rename planning is next._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -442,12 +442,6 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
-### Compare bills before and after a release in one command — **S** `[2026-12-25]`
-Built on `tooling/billing-comparison`. Awaiting release. See the [comparison procedure](docs/TESTING.md#release-billing-comparison).
-
-**Why** Comparing family bills, credits, packages, payments, coach pay and Accounting before a release
-can catch changes that cancel out in the school total.
-
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
 **Why** Browser checks and native component tests cannot establish whether VoiceOver
@@ -575,21 +569,20 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Test the billing freeze workflow inputs — **S** `[2026-12-29]`
+### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
 
-Exercise the CI workflow with a missing comparison base and a billing commit followed by a docs edit.
-Require a failure for a missing base and a billing refusal for the full range during the freeze.
+Test a second checkout moving remote main or the live tag after the release is marked.
+Refuse the next production command if the remote state changed or comparison evidence expired.
 
-**Why** The old workflow silently checked only the docs edit. The checker now rejects a missing base,
-but its scratch tests call the script directly. A workflow change could still narrow the range first.
+**Why** The hook checks remote state when marking. During the next two hours it checks the
+local tracking branch, which only reflects another checkout’s push after a fetch.
 
-### Close two browser coverage gaps — **S** `[2026-12-28]`
+### Distinguish shell redirection from a second deployment command — **S** `[2026-12-29]`
 
-Check `fixtures-makeups.sql` across the last 15 minutes of the day, including 23:59.
-Verify that the trials driver still runs 18 checks and raise its floor from 16 to 18.
+Test the deploy hook with a plain command, the same command with `2>&1` and two commands
+separated by `&`. Accept ordinary output redirection while still refusing chained deployments.
 
-**Why** The make-up fixture ends at 23:45 and failed at 23:46. A floor of 16 lets two
-trial checks disappear without breaking the run.
+**Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.

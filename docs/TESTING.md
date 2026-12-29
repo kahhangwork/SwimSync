@@ -2478,8 +2478,7 @@ Run `scripts/compare-billing.sh` on a clean, published release branch after fetc
 The command dispatches `compare-billing.yml` on that branch, waits, downloads the four
 synthetic snapshots and recomputes the differences locally. It does not push code. For a
 run already started on that commit use `scripts/compare-billing.sh --run <run-id>`.
-For the first installation the workflow dispatch is unavailable until the workflow lands
-on main. A reviewed push to a dedicated `billing-check/` branch runs the same workflow.
+A reviewed push to a dedicated `billing-check/` branch also runs the workflow.
 The test branch is public. Obtain permission before publishing it.
 
 Four disposable GitHub-hosted runners each start a new Supabase stack. Both the verified
@@ -2493,8 +2492,13 @@ counts duplicate rows and ignores ordering and generated IDs. It checks individu
 invoices, items, credit notes and applications, balances, packages and draws before
 and after three payments and three corrections, plus month closure, payments, coach
 pay and Accounting. Both sides must finish on one Singapore date with matching marks.
-A match does not test migration backfills, admin UI flows, referral discounts or
-missed-lesson charges. Keep the migration rehearsal and targeted tests.
+The report checks each credit note’s owner and school against its invoice. It also compares
+the October bills and line items returned by the engine. A missing or duplicate invoice in the
+response blocks release. The tests catch offsetting family changes even if the total stays equal.
+
+Each mode is compared against itself across revisions. A match cannot clear a mode switch
+or detect a mistake shared by both revisions. Test UI changes, backfills, new financial fields,
+referral discounts and missed-lesson charges separately. Keep the migration rehearsal.
 
 | Command result | Release decision |
 |---|---|
@@ -2505,5 +2509,6 @@ missed-lesson charges. Keep the migration rehearsal and targeted tests.
 Approval records a user decision in the current checkout. It cannot authorise a release.
 The comparison job remains red for differences. The deploy hook rechecks the report
 against the same GitHub run, attempt, main, live tag and candidate before unlocking
-a billing release. Evidence expires after 24 hours. See [deploy](../.claude/skills/deploy/SKILL.md).
+a billing release. At that check, evidence must be less than 24 hours old. The hook detects
+listed paths and common indirect changes. Review the entire release for other billing effects. See [deploy](../.claude/skills/deploy/SKILL.md).
 Run the local evidence and difference tests with `python3 -B -m unittest discover -s scripts/billing`.

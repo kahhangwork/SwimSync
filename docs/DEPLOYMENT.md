@@ -2,6 +2,11 @@
 
 Follow [verification](../01_SESSION_WORKFLOW.md#verification), [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) and [post-deploy regression](../01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
+For every billing release, complete the [comparison](TESTING.md#release-billing-comparison)
+before any production change, including a revert. The hook checks remote main and the live tag
+when granting the two-hour mark. Fetch again immediately before production. Use the plain
+commands in [deploy](../.claude/skills/deploy/SKILL.md) individually without shell redirection.
+
 _Split out of `HANDOVER.md` on 2026-07-26. What is live, where it lives, and the config
 traps hit while getting it there._
 
@@ -1971,3 +1976,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Both live bundles contained that commit (Admin `8925626425`, App `8925648583`). The version endpoint returned v1.5.3.
     Verified the three public What's new pages, attendance export, extra lesson, shadow coach and holiday instructions.
     All 321 migrations matched. No backend deploy or new product tag.
+210. **Release verification · v1.5.3 unchanged (§8.271, 2026-12-29).** [#62](https://github.com/kahhangwork/SwimSync/pull/62) landed at `759c9350`.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/52537952459) and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52540743524) passed on that commit.
+    The [billing control](https://github.com/kahhangwork/SwimSync/actions/runs/52537920334) matched 771 synthetic records per mode against `7162819f` with identical backend code.
+    The [make-ups and trials run](https://github.com/kahhangwork/SwimSync/actions/runs/52488941456) passed 15 and 18 checks on `6c6cfd02`. Those drivers and fixtures were unchanged in the merge.
+    Both production bundles contained the full release commit (Admin `8933172414`, App `8933192061`). All 321 migrations matched through `20261228001800`.
+    No backend deploy, billing activation or product tag. The 31 December sweep still needs the exact live build including subsequent docs pushes.

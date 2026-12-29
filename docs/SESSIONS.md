@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.269** | 2026-12-29 | Expanded billing freeze coverage | [TESTING §5](TESTING.md#billing-freeze-coverage) · DEPLOYMENT #208 · COMMENT_PURGE_PLAN S1 |
 | **8.268** | 2026-12-29 | Admins test waits for the roster | [TESTING §5](TESTING.md#admin-roster-and-permissions) · DEPLOYMENT #207 |
 | **8.267** | 2026-12-28 | v1.5.3 live with reviewed billing off | DEPLOYMENT #205–206 · [Phase 7](plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence) |
 | **8.266** | 2026-12-28 | Local holiday scope and recovery tests | [Phase 7](plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026) |

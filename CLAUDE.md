@@ -28,6 +28,7 @@ supabase functions serve generate-invoices --env-file supabase/functions/.env --
 cd SwimSyncAdmin && npm run dev    # :3000
 cd SwimSyncApp   && npx expo start # press w for web
 
+scripts/compare-billing.sh                          # before billing releases, published candidate, /deploy Step 2c
 supabase test db                                    # pgTAP
 supabase/functions/generate-invoices/test.sh        # Deno — RUN IT TWICE (see below)
 cd SwimSyncAdmin && npm test                        # vitest
