@@ -4,7 +4,7 @@
 
 Lines marked ⚠ were added by the review. They are for whoever builds the step, so you can skip them.
 
-**Timing:** account deletion and the rename touch frozen billing files. They can't go live from 1 January until December is billed and you delete `scripts/billing-freeze.txt`. Building and local testing can happen before that.
+The [rename](SWIMCHAPTER_RENAME_PLAN.md) is first after December billing and your removal of `scripts/billing-freeze.txt`. Both the rename and account deletion touch frozen billing files. Each still needs approval.
 
 ## Decided with you
 - Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
@@ -17,11 +17,11 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
 - Remove names from money records 7 years after the bill. The first are due in 2033, so the job is built later and goes in the BACKLOG with a date.
 - Coaches have no delete button. The Me tab says to ask the school. Apple may still ask for one.
 - Singapore only.
-- The name is SwimChapter and the App ID is `com.swimchapter.app`. `swimsync.sg` must be kept, because sent bill links use it.
+- The name is SwimChapter and the App ID is `com.swimchapter.app`. Replace old public payment links at the SwimChapter launch.
 - Names ruled out: SwimSync, SwimSyncSG, SwimBase, SwimFolio and SwimKaki. Other businesses use them or something very close.
 
 ## Stage 1: Get ready
-1. **[ONLY YOU]** Done: `swimchapter.com` is bought. Don't connect it to anything until the rename is planned.
+1. **[ONLY YOU]** Done: `swimchapter.com` is bought. Connect it only as part of the approved rename.
 2. **[ONLY YOU]** Done: the free Expo account is open. The app goes in the organisation `swimchapter-app`.
 3. **[ONLY YOU]** Finish the Google Play account.
 4. **[ONLY YOU]** List 12 to 15 people with Android phones.
@@ -50,9 +50,9 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
    - ⚠ RISK 4, step: say what is kept, why, and for how long. Include the wait for unpaid bills, the 125-day limit, and emails held by the email company.
    - ⚠ RISK 4, step: read it again against step 9 as built, before releasing.
    - The short policy is live on the website since 2026-12-25. The full one is drafted privately, not in this public project. What is left is in the BACKLOG, under *Publish the full privacy policy with the store app*.
-8. Plan the rename separately, then change the name in the app, admin site, guides and emails. Old web addresses keep working.
+8. Follow the [SwimChapter rename plan](SWIMCHAPTER_RENAME_PLAN.md). Test the bookmark reminder for sign-in visitors. Retired payment links must never reveal fresh links.
    - ⚠ RISK 7, step: that plan covers the allowed addresses in `public-invoice` and `public-package`. A git push doesn't deploy those.
-   - ⚠ RISK 7, pass/fail: before the first store upload, the built app shows "SwimSync" nowhere except the address `swimsync.sg`.
+   - ⚠ RISK 7 MITIGATION — Before the first store upload, verify the built app shows no SwimSync branding or `swimsync.sg` links.
 9. Build account deletion: the button, saved request, school notice, automatic finish, email, and the web page Google needs.
    - **Before starting**
      - ⚠ RISK 6, never: start the migration until `db/lesson-order` is on `main`. Write it in the root checkout on a `db/…` branch, with its grants and new types.
@@ -78,7 +78,7 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
      - ⚠ RISK 4, pass/fail: afterwards no email, phone, password or sign-up detail remains in the sign-in tables or their log, signing in fails, and the same email can register again. If soft delete fails this, stop and choose another method before going on.
      - ⚠ RISK 4, step: mark every column in the database "erase", "keep for money" or "not personal". An unmarked column fails a test. Include the old and new values in `audit_log`, and progress updates.
      - ⚠ RISK 3, never: delete the parent's links to the child or school, or rows that hold another family's money. The school reads the parent's name through those links.
-     - ⚠ RISK 3, pass/fail: before and after a deletion, income, bill totals, credit totals and package balances match. The school still sees the parent's name on bills, and old bill links still open.
+     - ⚠ RISK 3 MITIGATION — Before and after deletion, income, bill totals, credit totals and package balances match. The school still sees the parent's name on bills. The current SwimChapter link for an existing bill still opens and the link retired at launch stays invalid.
      - ⚠ RISK 3, step: no email is ever sent to an erased address.
    - **Telling the parent**
      - Show the rule and the real latest date in all of these: the screen before they confirm, the Account page while the request waits, the email after they ask, the web page, the privacy policy, and a parent guide on the guides site.
@@ -96,7 +96,7 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
      - ⚠ RISK 6, step: the server decides the wording and the rule, so "pay first" can change without a new phone build. Never rename or remove that function's fields once an app is in the stores.
    - **The web page**
      - ⚠ RISK 11, pass/fail: it opens in a phone browser without the app, explains what is kept, and lets the parent sign in and ask.
-10. Release steps 5 to 9 through `/deploy`, after December is billed. **[ONLY YOU]** Say yes to the release.
+10. Verify step 8 shipped separately. After December billing and freeze removal, use `$deploy` for the approved remaining work from steps 5–7 and 9. Add and verify both `swimchapter://reset-password` and `swimchapter:///reset-password` in local and hosted Auth. Finalise the full privacy policy against step 9 as built, obtain owner approval and give any required advance notice. Publish it with account deletion so the live policy describes the feature from its first use. Verify both before store submission. **[ONLY YOU]** Approve each release.
     - ⚠ RISK 6, step: database first, then each function by name, then the apps. Check types before pushing and take a grant dump after.
     - ⚠ RISK 2, pass/fail: the live timer is listed and has run.
 
