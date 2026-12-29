@@ -36,6 +36,10 @@ async function loginSticks(email) {
 
 const adminsTable = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Email" }) });
 const row = (email) => rowIn(adminsTable, email);
+const rowForCheck = (email) => row(email).catch((error) => {
+  console.error(error.message);
+  return null;
+});
 
 async function rowShowsDeactivated(email, want) {
   await page.waitForFunction(
@@ -54,16 +58,16 @@ async function bodySettles(done) {
 
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
+const pureAdminRow = await rowForCheck("adminpure@swimsync.test");
 let body = await page.evaluate(() => document.body.innerText);
 
 check("owner (tenant_admin + coach) reaches the Admins page",
-  body.includes("Admins") && body.includes("adminpure@swimsync.test"), body.slice(0, 300));
+  !!pureAdminRow && body.includes("Admins") && body.includes("adminpure@swimsync.test"), body.slice(0, 300));
 check("the owner's own row wears the Owner badge", body.includes("Owner"));
 check("both co-admin shapes are listed",
   body.includes("admincoach@swimsync.test") && body.includes("Admin + Coach"));
 check("the owner sees the management buttons",
-  body.includes("Invite admin") && (await rowActionCount(await row("adminpure@swimsync.test"), "Deactivate")) === 1);
+  !!pureAdminRow && body.includes("Invite admin") && (await rowActionCount(pureAdminRow, "Deactivate")) === 1);
 await page.screenshot({ path: shot("01-owner-view.png"), fullPage: true });
 
 await page.getByRole("button", { name: "Invite admin", exact: true }).click();
@@ -99,7 +103,6 @@ check("a deactivated PURE admin cannot log in at all (the ban half)",
 
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
 await (await row("adminpure@swimsync.test")).getByText("Reactivate").click();
 await rowShowsDeactivated("adminpure@swimsync.test", false);
 check("reactivated admin is no longer marked deactivated",
@@ -109,7 +112,7 @@ check("…and can log in again (the unban half)",
   await loginSticks("adminpure@swimsync.test"));
 
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
+await untilText(page, "Your role doesn");
 body = await page.evaluate(() => document.body.innerText);
 check("a co-admin without Admins & roles is told the page is not in their role",
   body.includes("Your role doesn"), body.slice(0, 300));
@@ -120,7 +123,6 @@ await page.screenshot({ path: shot("04-coadmin-view.png"), fullPage: true });
 
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
 await (await rowAction(await row("admincoach@swimsync.test"), "Deactivate")).click();
 await page.getByRole("button", { name: "Yes, deactivate", exact: true }).click();
 await rowShowsDeactivated("admincoach@swimsync.test", true);
@@ -134,7 +136,6 @@ await page.screenshot({ path: shot("05-suspended.png"), fullPage: true });
 
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
 await (await rowAction(await row("admindelete@swimsync.test"), "Delete")).click();
 await page.waitForTimeout(800);
 
@@ -162,7 +163,6 @@ check("the deleted admin's login is dead",
 
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
 await (await rowAction(await row("adminhistory@swimsync.test"), "Delete")).click();
 await page.waitForTimeout(800);
 await page.getByPlaceholder("DELETE").fill("DELETE");
@@ -178,10 +178,10 @@ check("the refusal names history in words, not a table name",
 await page.keyboard.press("Escape");
 await page.waitForTimeout(500);
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
+const historyRow = await rowForCheck("adminhistory@swimsync.test");
 body = await page.evaluate(() => document.body.innerText);
 check("the refused admin is STILL on the roster",
-  body.includes("adminhistory@swimsync.test"));
+  !!historyRow && body.includes("adminhistory@swimsync.test"));
 
 check("a refused delete leaves the account able to sign in",
   await loginSticks("adminhistory@swimsync.test"));
