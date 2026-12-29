@@ -1,0 +1,65 @@
+name: Compare billing
+run-name: "Billing comparison ${{ inputs.request || github.ref_name }}"
+on:
+  push:
+    branches: ['billing-check/**']
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Comparison request ID
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [live, candidate]
+        mode: [legacy, reviewed]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/billing/snapshot.sh ${{ matrix.side }} ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: billing-${{ matrix.mode }}-${{ matrix.side }}
+          path: snapshot.json
+          if-no-files-found: error
+          retention-days: 7
+
+  compare:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: billing-*
+          path: snapshots
+      - name: Validate the snapshots and compare financial records
+        run: |
+          live="$(git rev-parse 'refs/tags/swimsync-live^{}')"
+          rc=0
+          python3 scripts/billing/report.py snapshots "$live" "$GITHUB_SHA" || rc=$?
+          if [[ "$rc" == 1 ]]; then echo "DIFFERENCES=true" >> "$GITHUB_ENV"; else exit "$rc"; fi
+      - name: Financial differences require approval
+        if: env.DIFFERENCES == 'true'
+        run: exit 1
