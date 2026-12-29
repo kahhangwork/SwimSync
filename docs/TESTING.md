@@ -2456,6 +2456,12 @@ path and exit 1. An unavailable comparison or invalid pattern must exit 2. The t
 rename out of scope, a tab in a filename and an earlier billing change followed by a docs commit.
 Docs alone and similar unrelated names must pass. The original guard failed 81 of 106 cases.
 
+The same command uses the YAML reader installed by `npm ci --prefix tools/eslint`.
+It reads the checkout and freeze steps from `ci.yml` and tests their push and pull request
+inputs in the temporary repository. Each event must reject a missing base even with a valid
+`origin/main`, catch a protected change before a docs edit and allow the docs edit alone.
+The test accepts only the direct checker command. Restoring the old `HEAD~1` fallback fails it.
+
 The [path list](../scripts/lib/billing-paths.txt) also controls unattended changes and which
 candidates need strict verification. Run `bash scripts/test-check-unattended-scope.sh` and
 `node scripts/test-wave.mjs` after editing it. Today and Week can save attendance and require

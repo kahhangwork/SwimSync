@@ -180,6 +180,7 @@ FREEZE_BASE=HEAD expect 0 unchanged
 FREEZE_BASE=missing expect 2 unknown-base
 git update-ref refs/remotes/origin/main HEAD
 FREEZE_BASE= expect 2 empty-base
+node "$ROOT/scripts/test-freeze-workflow.mjs" "$range_base"
 echo '[' >"$list"
 expect 2 invalid-pattern
 : >"$list"
