@@ -4006,6 +4006,12 @@ If a student is unenrolled and the parent has an outstanding credit balance with
 the coach's Me tab and the parent's Account show the live product version separately from the build
 loaded on the device. If the live version is unavailable, the build remains visible.
 
+**What's new** *(implemented 2026-12-29)* — Help opens the guides for
+[parents](https://docs.swimsync.sg/parent/), [coaches](https://docs.swimsync.sg/coach/)
+or [admins](https://docs.swimsync.sg/admin/). Each section has its own What's new page.
+It lists selected changes for that audience, newest first, with the version, release
+date and a link to the current instructions. Search stays within that section.
+
 **Contextual help** *(implemented)* — Admin, Coach and Parent screens use
 information buttons for optional explanations. Required steps, payment consequences
 and warnings stay visible. Help opens without submitting a form or discarding edits.

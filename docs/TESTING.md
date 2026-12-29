@@ -2437,6 +2437,17 @@ Limit new scenarios to two unusual changes affecting one decision. Separate even
 See the [review of existing scenarios](plans/MISSED_LESSON_TEST_PLAN.md) for exceptions and
 [historical comparisons](plans/LESSON_ORDER_PLAN.md#how-to-run-the-comparison) for archived replay and benchmarks.
 
+### Customer guides and release notes
+
+Run `npm --prefix SwimSyncDocs test`, `npm --prefix SwimSyncDocs run check` and
+`npm --prefix SwimSyncDocs run build`. The tests check section menus, newest dates first,
+duplicate entries and same-role guide targets. The Markdown checker validates bold
+labels and internal links. [Check the built pages and search](../SwimSyncDocs/WRITING.md#whats-new)
+for each audience. A label can match another screen.
+
+`bash scripts/test-agent-setup.sh` also tests the [review checkpoint](../.claude/skills/update-guides/SKILL.md)
+against missing private drafts, changed release identities and an empty history.
+
 ### Billing freeze coverage
 
 `bash scripts/test-check-billing-freeze.sh` runs the real checker in a temporary Git repository.

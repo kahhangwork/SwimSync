@@ -1966,3 +1966,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52444446761) also passed on that commit.
     Both production bundles carried the full commit (Admin `8921330201`, App `8921344208`). The version endpoint returned v1.5.3.
     All 321 migrations matched. No backend deploy or product tag. See [freeze checks](TESTING.md#billing-freeze-coverage).
+209. **Customer guides and release notes · v1.5.3 unchanged (§8.270, 2026-12-29).** [#61](https://github.com/kahhangwork/SwimSync/pull/61) at `0600bbd7`.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/52477932684) passed before the fast-forward.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52480535098) passed on the same SHA.
+    Both live bundles contained that commit (Admin `8925626425`, App `8925648583`). The version endpoint returned v1.5.3.
+    Verified the three public What's new pages, attendance export, extra lesson, shadow coach and holiday instructions.
+    All 321 migrations matched. No backend deploy or new product tag.

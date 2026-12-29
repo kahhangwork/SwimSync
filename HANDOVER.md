@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-29 — **v1.5.3 is live. Reviewed lesson billing is off.**
-The billing freeze covers holiday and shared review screens. Check development against
-production before the 31 December sweep and follow the hold in §9._
+_Last updated: 2026-12-29 — **What's new is live for parents, coaches and admins.**
+v1.5.3 remains live with reviewed billing off. Check the exact deployed build,
+including documentation pushes, before the 31 December sweep and follow §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -24,6 +24,7 @@ there is no second index to go through.
 | **The state I'm inheriting, and what's next** | **this file** | §1–3, §8, §9 |
 | What the product does today | `PRD.md` | — |
 | What's queued but unbuilt, and why | `BACKLOG.md` | — |
+| Refresh customer guides and release notes on demand | [update-guides](.claude/skills/update-guides/SKILL.md) | PRD §12 |
 | How to run and test it; seed logins | `LOCAL_DEV_GUIDE.md` | *(was §4)* |
 | **Traps no check can catch** | **`features/<area>.md`** (`features/INDEX.tsv`: path → map) | — |
 | What an old `§7.N` became | `docs/GOTCHA_INDEX.md` (frozen) | §7.1–§7.418 |
@@ -347,16 +348,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.270 (2026-12-29) — Customer guides
+
+**All three audiences have release notes.** See [PRD §12](PRD.md#12-ui--ux-notes),
+[deployment 209](docs/DEPLOYMENT.md) and [guide checks](docs/TESTING.md#customer-guides-and-release-notes).
+
 ## 8.269 (2026-12-29) — December billing freeze
 
 **The expanded freeze checks are live.** See [testing §5](docs/TESTING.md#billing-freeze-coverage)
 and [deployment 208](docs/DEPLOYMENT.md). [S1](docs/plans/COMMENT_PURGE_PLAN.md) records when
 to use the development database and when to isolate verification.
-
-## 8.268 (2026-12-29) — Admin roster test
-
-**The Admins check now waits for the roster.** See [testing §5](docs/TESTING.md#admin-roster-and-permissions) for the
-loading failure and [deployment 207](docs/DEPLOYMENT.md) for verification. Product behaviour is unchanged.
 
 ## 9. Next steps (pick with the user)
 
@@ -387,7 +388,7 @@ which mutate shared seed state — are in the same section.
 
 1. **Keep reviewed billing off** and avoid billing code or schema changes until December is billed.
    [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence) still needs its
-   quiet window, invoice comparisons and explicit activation approval.
+   quiet window, invoice comparisons, updated holiday instructions and explicit activation approval.
 2. **31 December.** Confirm the exact live build, including docs pushes. Follow
    [S1](docs/plans/COMMENT_PURGE_PLAN.md) to check the development code, applied migrations and
    billing mode against production. Use the isolated fallback if they differ or cannot be verified.
@@ -436,7 +437,7 @@ Schools should wait until December invoices are out before uploading logos.
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 321 migrations through `20261228001800` verified on 2026-12-28. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 321 migrations through `20261228001800` verified on 2026-12-29. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

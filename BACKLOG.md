@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-29 — Lesson billing shipped behind its switch. Phase 7 tracks activation._
+_Last updated: 2026-12-29 — Customer release notes shipped. Keep one current guide per task._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -63,6 +63,10 @@ Each item comes before the ones that would otherwise reopen it.
 
 Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the automated freeze.
 
+#### Any time
+
+*Audit every test for stale ones* can continue with non-billing tests alone. Billing code and schema changes wait until December is billed. Removing database functions still needs separate approval.
+
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
@@ -71,8 +75,6 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 2. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
 3. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
    emails are written once. The full policy describes deleting an account, so it follows it.
-
-**Any time:** *Release notes for customers* and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
 #### Wave 15 — workflow reference
 
@@ -440,13 +442,6 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
-### Release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
-The guide website is live and always describes the current version.
-
-**Why:** a school that wants to know what changed has nowhere to look.
-
-**Notes:** keep one current guide per task (user decision, 2026-12-29). Use [update-guides](.claude/skills/update-guides/SKILL.md) to prepare What's new for parents, coaches and admins from verified releases. The first audit through v1.5.3 is complete locally. The pages await publication.
-
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
 trial, a confirmed payment, coach pay and the Accounting totals. It was used on every version of v1.4.6 and v1.4.7.
@@ -668,6 +663,7 @@ Kept so the reasoning doesn't get re-litigated.
 
 | Idea | Why not |
 |---|---|
+| **A separate set of guides for each release** | Declined 2026-12-29. Schools use the current web apps. Keep instructions current in one place and link to them from dated updates. |
 | **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |
 | **A standalone "collect now" charge** for a family's pending debit | Rejected 2026-08-23 while building the write-off. It forced a `kind` on invoices and an engine change, and still only produced an invoice to chase. The debit folds into the next invoice, or is written off |
