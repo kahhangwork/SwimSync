@@ -582,13 +582,13 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Wait for the admin roster before checking permissions — **S** `[2026-12-28]`
+### Test the billing freeze workflow inputs — **S** `[2026-12-29]`
 
-Replace the fixed wait in `verify-admins.mjs` with a bounded wait for the fixture admin’s row.
-Keep the owner badge, co-admin and management button assertions.
+Exercise the CI workflow with a missing comparison base and a billing commit followed by a docs edit.
+Require a failure for a missing base and a billing refusal for the full range during the freeze.
 
-**Why** The [scheduled run](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426) read the table while it was loading.
-Fail if the row never arrives. Verify a delayed load passes and a missing row still fails.
+**Why** The old workflow silently checked only the docs edit. The checker now rejects a missing base,
+but its scratch tests call the script directly. A workflow change could still narrow the range first.
 
 ### Close two browser coverage gaps — **S** `[2026-12-28]`
 

@@ -75,12 +75,26 @@ aimed at product records.
 - **Check the revision first.** Confirm which commit and migrations are live. For v1.5.3,
   verify the product tree against `7162819f`, engine v56 and migrations through `20261228001800`
   ([deployments 205–206](../DEPLOYMENT.md)). Account for any later documentation commits.
-  If local main contains unreleased billing work, use a clean machine or disposable VM with its own Docker daemon,
+- **Use the development database only after checking it** (29 December decision). Keep billing code and
+  schema aligned with production until December is billed. On 31 December verify the checkout against
+  the live revision, compare the applied local and remote migrations and check billing mode on both.
+  Before the engine and database tests, run `scripts/clock-unpin.sh --check` locally. Use read-only
+  catalog queries on both sides (`scripts/prod-query-ro.sh` for production). Compare the two installed
+  inventories of SwimSync objects across all schemas, including `public`, `private`, `admin_tables`
+  and app-owned objects on hosted tables. Include additions and omissions. B6 is historical.
+  Match functions by schema, name and argument types and compare `md5(pg_get_functiondef(oid))`.
+  Compare billing schema objects, including columns, constraints, trigger definitions
+  and enabled states, RLS flags and policies, and effective app role privileges. Check index definitions,
+  uniqueness and validity in `pg_index` too. Standalone unique indexes guard package draws and credits.
+  Record expected hosting differences and stop on unexplained differences. Use synthetic test data only.
+  Stop using the shared stack if any check fails or is inconclusive, another session needs it
+  or its data must survive the resets. Never reset the shared database to make it match.
+- **Fallback if needed.** The advance rehearsal is deferred. For a mismatch or when the development
+  stack cannot be used, verify a clean machine or disposable VM with its own Docker daemon,
   loopback network and checkout of the live revision. Run the CLI, apps, browser and tests
   inside that environment. Do not mount the development Docker socket or forward development
   ports into it. A second checkout on the same Docker host shares the database that the drivers reset.
   Leave `project_id` and the standard ports unchanged.
-- **Rehearse isolation before 31 December.** This fallback has not been rehearsed yet.
   Check that the guest has no existing SwimSync containers or listeners. Start the local stack
   from the live checkout using test data only. Confirm `supabase_db_SwimSync` belongs to that guest,
   the API answers on its own `127.0.0.1:54321` and the migration list matches the verified release.
@@ -105,7 +119,9 @@ aimed at product records.
   Check the shared list and review all unlisted paths for billing effects. The freeze now covers
   Admin holidays and classes, dashboard payments, the public invoice feature, `BillingRoutes.tsx`,
   `LessonReview.tsx`, `lessonReview.ts` and `holidayClasses.ts`. Still check indirect changes
-  such as child claims, school transfers, changes to enrolments or bookings and shared helpers.
+  such as child claims, school transfers and enrolment or booking changes. Include shared student
+  requests (`students.rpc.ts`), table reads (`readTableRows.ts`, `tableQuery.ts`) and schedule helpers
+  (`scheduleWeek.ts`, `timeOfDay.ts`) even if the freeze checker passes.
   Stop if the comparison fails, a change affects billing or its effect
   is unclear. Verify the actual live revision before proceeding.
 - Do NOT deploy an Edge Function for a comment-only change before the December run is complete. It rides the next

@@ -285,8 +285,8 @@ Before release, demonstrate a compatible authorised revert after new writes, rep
 obtain release approval. An unresolved family with no local parent cannot simply be reassigned.
 A sealed lesson with a missing price cannot be repriced through ordinary class settings. Keep these
 cases on hold for individual financial review. If the gates remain open, use the current release for
-December billing. Rehearse [S1](COMMENT_PURGE_PLAN.md) on a separate machine or VM using the
-confirmed live revision and its migrations. Never clear the switch to undo new financial history.
+December billing. Follow [S1](COMMENT_PURGE_PLAN.md) for the environment checks and isolated
+fallback. Never clear the switch to undo new financial history.
 
 ## Release rehearsal on 27 December 2026
 
