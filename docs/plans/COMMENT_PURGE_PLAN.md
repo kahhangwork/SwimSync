@@ -101,10 +101,11 @@ aimed at product records.
   also repeat the isolated reviewed checks above on the verified revision before billing.
   Never enable the switch on the shared development database. Hold billing on any unverified result.
 - On run day fetch origin and verify the tested commit is an ancestor of `origin/main`.
-  Inspect the entire output of `git diff --name-only <verified-sha>..origin/main`.
-  Check the shared list and review all unlisted paths for billing effects. Examples outside
-  the automated check include Admin holidays and classes, dashboard payments, the public invoice
-  feature, `BillingRoutes.tsx`, `LessonReview.tsx`, `lessonReview.ts` and `holidayClasses.ts`.
+  Inspect the entire output of `git diff --no-renames --name-only <verified-sha>..origin/main`.
+  Check the shared list and review all unlisted paths for billing effects. The freeze now covers
+  Admin holidays and classes, dashboard payments, the public invoice feature, `BillingRoutes.tsx`,
+  `LessonReview.tsx`, `lessonReview.ts` and `holidayClasses.ts`. Still check indirect changes
+  such as child claims, school transfers, changes to enrolments or bookings and shared helpers.
   Stop if the comparison fails, a change affects billing or its effect
   is unclear. Verify the actual live revision before proceeding.
 - Do NOT deploy an Edge Function for a comment-only change before the December run is complete. It rides the next

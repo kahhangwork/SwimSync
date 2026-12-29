@@ -66,9 +66,13 @@ try {
   assert.match(run(left, "freeze", base, a, blocked).stderr, /ownership/);
   git(left, "rm", "-q", "-f", blocked);
   const missed = [];
-  const mapped = "SwimSyncAdmin/app/(admin)/accounting/page.tsx";
+  const mapped = [
+    "SwimSyncAdmin/app/(admin)/accounting/page.tsx",
+    "SwimSyncApp/app/(coach)/schedule/index.tsx",
+    "SwimSyncApp/app/(coach)/week/index.tsx"
+  ];
   for (const path of [
-    mapped,
+    ...mapped,
     "SwimSyncAdmin/app/(admin)/wages/page.tsx",
     "SwimSyncAdmin/app/(admin)/admins/page.tsx",
     "SwimSyncAdmin/app/(admin)/roles/page.tsx",
@@ -125,13 +129,13 @@ try {
     put(left, path, "strict");
     git(left, "add", path);
     const result = run(left, "freeze", base, a, path);
-    const expected = path === mapped ? "protected or unclassified paths" : "protected routes and features";
+    const expected = mapped.includes(path) ? "protected or unclassified paths" : "protected routes and features";
     if (result.status !== 1 || result.stderr.trim() !== `Use strict verification for ${expected}`) missed.push(path);
     git(left, "rm", "-q", "-f", path);
   }
   assert.deepEqual(missed, []);
   const ordinary = [
-    "SwimSyncApp/app/(coach)/schedule/index.tsx",
+    "SwimSyncApp/app/(coach)/schedule/DayHeading.tsx",
     "SwimSyncApp/features/schedule/ui/CoachLayout.tsx",
     "SwimSyncAdmin/app/(admin)/students/ui/TableHeading.tsx"
   ];

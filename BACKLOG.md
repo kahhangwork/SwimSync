@@ -61,8 +61,7 @@ Each item comes before the ones that would otherwise reopen it.
 
 #### Before the 31 December hold
 
-Review *Cover holiday and shared review screens in the billing freeze* and *Wait for the admin roster
-before checking permissions* with the user before the full sweep. Use S1’s manual review regardless.
+Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the automated freeze.
 
 #### After December is billed
 
@@ -582,14 +581,6 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
-
-### Cover holiday and shared review screens in the billing freeze — **S** `[2026-12-28]`
-
-Audit billing entry points and extend `scripts/lib/billing-paths.txt`. Include all the examples in [S1](docs/plans/COMMENT_PURGE_PLAN.md).
-Prove the check refuses changes to each billing surface during the freeze and accepts a docs-only change.
-
-**Why** The v1.5.3 review found that Admin holiday changes and shared review components
-can affect bills without matching the automated check. Keep the manual comparison in S1.
 
 ### Wait for the admin roster before checking permissions — **S** `[2026-12-28]`
 

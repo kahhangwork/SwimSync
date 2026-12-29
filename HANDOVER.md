@@ -411,8 +411,8 @@ Undoing any of this has an order: read *How each release ships* in the [B2 plan]
 From the start of the 31 December full run until December is billed, do not activate reviewed billing.
 Only a separately approved revert that passes every deployment check can ship during this hold. The billing freeze starts on 1 January 2027. Only the user changes
 `scripts/billing-freeze.txt`. Check the actual deployed revision, including later docs-only builds.
-Review every changed path under S1. The [freeze list](scripts/lib/billing-paths.txt) misses some
-holiday and shared billing screens.
+Review every changed path under S1, including indirect billing changes outside the
+[freeze list](scripts/lib/billing-paths.txt). Holiday and shared review screens are covered.
 The last billing change was `7162819f`. Engine v56 first shipped in v1.5.2.
 From 1 January the freeze blocks a normal revert to v1.5.2. See [deployment 205](docs/DEPLOYMENT.md) before considering activation.
 Do not rely on the recovery apps for active holiday changes or family schedules.

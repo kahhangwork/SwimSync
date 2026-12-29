@@ -13,6 +13,14 @@ t() {
 t 'SwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
 t 'SwimSyncAdmin/app/(admin)/accounting/page.tsx' REFUSE
 t 'SwimSyncAdmin/app/(admin)/invoices/page.tsx' REFUSE
+t 'SwimSyncAdmin/app/(admin)/holidays/page.tsx' REFUSE
+t 'SwimSyncAdmin/app/(admin)/classes/page.tsx' REFUSE
+t 'SwimSyncAdmin/app/(admin)/dashboard/dao/coverage.ts' REFUSE
+t 'SwimSyncAdmin/components/BillingRoutes.tsx' REFUSE
+t 'SwimSyncAdmin/components/LessonReview.tsx' REFUSE
+t 'SwimSyncAdmin/lib/lessonReview.ts' REFUSE
+t 'SwimSyncAdmin/lib/holidayClasses.ts' REFUSE
+t 'SwimSyncAdmin/lib/classPrice.rpc.ts' REFUSE
 t 'SwimSyncAdmin/app/api/generate-invoices/route.ts' REFUSE
 t 'SwimSyncApp/features/coach-settings/ui/MyPay.tsx' REFUSE
 t 'SwimSyncApp/features/public-invoice/index.tsx' REFUSE
