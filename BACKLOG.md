@@ -445,7 +445,7 @@ The guide website is live and always describes the current version.
 
 **Why:** a school that wants to know what changed has nowhere to look.
 
-**Notes:** keep one current guide per task (user decision, 2026-12-29). Use [update-guides](.claude/skills/update-guides/SKILL.md) to prepare What's new for parents, coaches and admins from verified releases. The first audit and public pages are pending.
+**Notes:** keep one current guide per task (user decision, 2026-12-29). Use [update-guides](.claude/skills/update-guides/SKILL.md) to prepare What's new for parents, coaches and admins from verified releases. The first audit through v1.5.3 is complete locally. The pages await publication.
 
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free

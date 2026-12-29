@@ -365,8 +365,8 @@ wording, the comparison method and local performance. Keep the shared switch off
   In Chrome, cancelling the unmarked 11 am class created four holiday marks. Restoring
   just that class removed them. Both 9 am marks stayed Present. Reviewing 9 am showed
   the two individual charges and S$70 invoice effect and required staff confirmation.
-  Future classes still running appear for parents and package follow-up. The guide
-  covers both modes. A reviewed closure also hides the lesson from later joiners and
+  Future classes still running appear for parents and package follow-up. The guide at
+  `7162819f` covered both modes during rehearsal. A reviewed closure also hides the lesson from later joiners and
   package reminders. Admins must review the class again as soon as a child joins.
   Until that holiday mark is saved, the last-credit guard can block the next
   attendance save. Mark the closure through Holidays and retry the save. This includes a class with no students when the rest of the day was voided.
@@ -411,7 +411,10 @@ wording, the comparison method and local performance. Keep the shared switch off
    the apps cannot repair a shared engine defect. Keep holiday writes paused and isolate
    the older family schedule and estimates. They can hide running lessons or show cancelled
    classes. Reconcile invoices, seals, credits and waivers before retrying.
-3. Before activation, check every school's upcoming holidays, including today in Singapore.
+3. Before activation, follow the [guide checklist](../../SwimSyncDocs/WRITING.md#before-switching-on-reviewed-billing).
+   Verify that the live guide covers class selection and recovery alongside the current
+   instructions. Keep both routes available during the changeover.
+   Check every school's upcoming holidays, including today in Singapore.
    For each date, confirm which classes will run and which have already been voided.
    A listed date alone will no longer hide a lesson. Arrange for the school to void
    confirmed closures in advance. Check for any holiday voided before migration

@@ -6,7 +6,13 @@ sidebar:
 ---
 import { Steps, Aside } from "@astrojs/starlight/components";
 
-There are two parts. Adding the holiday puts it on your list. **Void lessons** is what stops the charge.
+Adding a holiday doesn't cancel lessons or stop charges. You still need to record which lessons didn't run.
+
+<Aside type="caution" title="Tell families which classes will run">
+Adding or importing a holiday can hide regular lessons from parents straight away, even when the class is going ahead. A parent who can't see a lesson can't report an absence for it in the app. Tell families how to contact you. If you charge for missed lessons, keep the time of any absence message and [record it when the lesson allows it](/admin/money/missed-lessons/#a-parent-messaged-you-instead).
+
+If any classes are going ahead, [mark only the classes that are off](/admin/lessons/holidays/#some-classes-still-run).
+</Aside>
 
 ## Add the holiday
 
@@ -20,61 +26,7 @@ There are two parts. Adding the holiday puts it on your list. **Void lessons** i
 
 To add a whole year, download the Singapore public holidays file from the data.gov.sg link on that page. Then press **Import CSV**.
 
-## If you see Choose classes
-
-Adding or importing a date leaves lessons on family schedules and in package estimates. Void the lessons in advance so families know which ones are off.
-
-<Aside type="caution" title="Check which classes ran">
-**Void lessons** covers the whole day, including extra lessons. **Restore** brings back all the day's holiday marks for review. Use **Choose classes** to change just part of the day.
-
-A single holiday mark can put a class under **Restore classes** even if the class ran. If you corrected the last holiday mark to a different status, the class is open again. In either case, a new cancellation can replace earlier marks, including **Present**.
-</Aside>
-
-<Steps>
-
-1. Find the date and press **Choose classes**.
-
-2. Pick **Void classes** or **Restore classes**. Tick only the classes you want to change.
-
-3. Press **Review changes**. Check each child, charge and credit. A shared credit can move to a sibling's lesson.
-
-4. If someone saved attendance, check with them before ticking the box.
-
-5. Press **Confirm changes**.
-
-</Steps>
-
-You need Edit on Operations. Changes to bills or packages also need Edit on the areas affected.
-
-If a class was empty when you voided the day, it can be closed without any holiday marks. To run that class, use **Choose classes** and **Restore classes**. A restored lesson without a previous mark still needs attendance.
-
-### A child joins after you cancelled
-
-Check with the coach straight away, including for a new trial or make-up. A missing mark can block a later save.
-
-If the class was closed through a holiday review, a single remaining holiday mark can still block a new mark. **Restore classes** affects every holiday mark in the selected class. Use it only if all those marks should be undone.
-
-1. For a class that should stay closed, open **Choose classes** and review **Void classes** for that class. This can fill missing holiday marks while keeping earlier corrections.
-2. Check every child and amount. Cancel if the preview would change a correct mark. Confirm only the missing holiday marks that belong to the closure.
-3. If one child actually attended, open the lesson and use **Correct holiday** beside that child. Check the charge and leave the other children's marks alone. For a trial, check the booking and available trial marks.
-
-If the class ran and is open, [mark the lesson](/admin/lessons/mark-lessons/) as it happened. For an existing mark that should be a holiday, use **Change to public holiday** where available. You cannot add an individual holiday mark to a blank row here. Check the child's start date and booking first. If the records are right and you cannot enter the correct mark, leave the month open and ask for support. Never enter a temporary mark to unlock another action.
-
-Reopening the lesson clears unsaved marks. Ask the coach to note them securely first, then reopen the lesson, check the saved marks and re-enter only what is missing or incorrect. Leave confirmed holiday marks alone.
-
-### If you can't restore the classes
-
-If the month is closed, check any missing holiday marks with Billing before correcting the child’s attendance.
-
-A closed month keeps its holiday record, even for an empty class. If there are no individual marks to correct, leave the date on the list.
-
-For billed or settled lessons, ask someone with Operations and Billing edit access to check each child. Choose the correct mark, enter a reason and press **Review correction**. For a trial, open the lesson instead.
-
-If a credit has been used, check the invoice before [voiding that credit note](/admin/money/credit-notes/). This can add a debit to the next bill. Check **Recorded after billing** in **Monthly invoices** for outstanding charges.
-
-## If you have edit access and don't see Choose classes
-
-### Call off that day's lessons
+## Call off that day's lessons
 
 <Aside type="caution" title="This happens as soon as you press it">
 **Void lessons** covers every class that usually runs on that weekday. It replaces any marks already saved for the day. A lesson that was already invoiced gets a [credit note](/admin/money/credit-notes/).
@@ -88,30 +40,41 @@ If a credit has been used, check the invoice before [voiding that credit note](/
 
 </Steps>
 
-Nobody is charged and there is nothing left to mark. If you later add a child to one of these classes from before that date, mark that child as public holiday yourself. Packages that cover the lesson can get extra days. The number is beside **A cancelled holiday adds** in **Settings → Packages for sale**.
+Check the number of marks saved. Families don't pay for lessons marked as public holidays. If you later add a child to one of these classes from before that date, mark that child as public holiday yourself. Packages that cover the lesson can get extra days. The number is beside **A cancelled holiday adds** in **Settings → Packages for sale**.
 
 An extra lesson on that date isn't included if its class usually runs on another weekday. Mark that one yourself.
 
-### Some classes still run
+## Some classes still run
 
 Don't press **Void lessons**. On or after the day, open each lesson that didn't run. In **Set all to…**, choose **Public holiday**, press **Save attendance** and confirm.
 
-The button beside the holiday then changes to **Restore**. Don't press it: it undoes every public holiday mark for that day.
+The button beside the holiday then changes to **Restore**. Leave it alone unless you mean to undo every public holiday mark for that day.
 
-### You voided the wrong day
+## You voided the wrong day
 
 Press **Restore**. Do this before you bill the month.
 
-The marks from before come back. Credit notes made by **Void lessons** are cancelled, and lessons paid from a package are taken from it again. A lesson that had no mark still needs one.
+When SwimSync brings back a saved mark, it also cancels the credit made for that mark. A lesson that used a package can use it again. Check the result before making any manual changes.
 
 If you [charge for missed lessons](/admin/money/missed-lessons/), or once did, a later lesson may have used that package lesson since. The package then no longer pays for the later lesson. If the child came, it goes on the next invoice.
 
-If a later invoice has already used one of those credit notes, nothing is restored and a message names the child. [Void that credit note](/admin/money/credit-notes/), then press **Restore** again.
+If a later invoice has already used one of those credit notes, nothing is restored and a message names the child. Check which invoice used the credit before [voiding the credit note](/admin/money/credit-notes/). The family may owe more. Check the amount with them before trying **Restore** again.
 
-If a package can't pay any more for a lesson the child came to, that lesson goes on an invoice. A message names those children. If the month is closed, or that family already has its invoice for the month, nothing is restored: mark the lessons by hand and collect for the children it names yourself.
+## If the package can no longer pay
 
-For days you voided a while ago, the marks may not have been saved. The message after you restore says how many to enter again. Void any credit notes for those lessons yourself.
+Read the message before collecting money.
 
-You can't use **Remove** while the day's lessons are voided. Press **Restore** first.
+- If the day was restored, the named children's lessons will go on an invoice. Don't collect separately.
+- If nothing was restored and the message says no package or later invoice will cover the day, [mark the lessons by hand](/admin/lessons/mark-lessons/). Check the family's payments and collect only the outstanding amount for the children named in the message.
+
+## If the old marks weren't saved
+
+Enter the missing marks again. For older holidays, a credit can remain even after the lesson is restored.
+
+Check each invoice and look for a credit for that lesson. If the family used the credit, cancelling it may increase what they owe.
+
+If the original charge is correct and the family is no longer entitled to the holiday credit, [void that credit note](/admin/money/credit-notes/) yourself.
+
+You can't use **Remove** while the day's lessons are voided. Only restore them if the holiday marks really should come off.
 
 You need Edit on Operations. To void a credit note, you also need Edit on Billing & payments.

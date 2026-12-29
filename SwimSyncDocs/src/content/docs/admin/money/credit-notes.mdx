@@ -6,13 +6,13 @@ sidebar:
 ---
 import { Steps, Aside } from "@astrojs/starlight/components";
 
-Use this when a family was billed for a lesson they shouldn't pay for.
+Use this when a correction makes an invoiced lesson free. If the child was absent, check [the school's notice rule](/admin/money/missed-lessons/) first. An absence can still cost a lesson.
 
 <Steps>
 
-1. [Open the lesson](/admin/lessons/mark-lessons/) and change the child's mark, such as from Present to Absent.
+1. [Open the lesson](/admin/lessons/mark-lessons/) and choose the mark that matches what happened.
 
-2. Press **Save attendance**. SwimSync makes a credit note for that lesson.
+2. Press **Save attendance**. If the lesson is now free, SwimSync credits the invoiced charge.
 
 3. To check it, open **Billing → Monthly invoices** and press **Credit notes**.
 

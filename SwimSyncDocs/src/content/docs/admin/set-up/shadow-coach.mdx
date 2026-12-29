@@ -1,0 +1,41 @@
+---
+title: Add a shadow coach
+description: Let a second coach follow a class and record which lessons they attended.
+sidebar:
+  order: 11
+---
+import { Steps, Aside } from "@astrojs/starlight/components";
+
+A shadow joins the class regularly. The main coach still marks attendance. For one lesson where someone else teaches, [assign a substitute](/admin/lessons/substitutes/).
+
+<Aside type="caution" title="Wait until the coach starts">
+You can't add a shadow for a future date. A blank date starts the assignment today and could pay the coach for lessons before they join.
+
+Ask the person who handles pay to [set a shadow rate](/admin/money/coach-pay/) that covers the first lesson. Without a rate for that date, the school may be unable to calculate pay for the month.
+</Aside>
+
+<Steps>
+
+1. Open **Classes → Classes**.
+
+2. Press **See students** beside the class.
+
+3. Under **Shadow coaches**, choose a coach from **Add a shadow…**.
+
+4. Choose the actual start date, today or earlier. You can’t go back to a month if a coach has already been paid for that month or a later one.
+
+5. Press **Add**.
+
+</Steps>
+
+The shadow can see the class schedule. Their name starts ticked on each lesson. Ask the coach marking attendance to untick them if they were away. Otherwise they can be paid for a lesson they missed.
+
+## When they stop
+
+On the coach’s last day, return to the same list. Check the name before pressing **End**. It takes effect straight away and includes today. You can’t choose another end date here.
+
+Check attendance after each lesson, before the lesson closes for changes. If you end the assignment late, ask the coach responsible for each affected lesson to untick the shadow for any lesson they missed and save in the coach app.
+
+You can’t change these ticks in the admin panel. If a lesson is closed or the month’s pay is already marked paid, ask the person handling [coach pay](/admin/money/coach-pay/) to check the amount before sending any money.
+
+You need Edit on Operations.

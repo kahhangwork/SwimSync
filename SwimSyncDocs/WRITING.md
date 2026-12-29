@@ -85,15 +85,23 @@ To add a new picture, add a step to `pictures/take.mjs`.
 ## The three sections
 
 Parents, coaches and admins each have a start page, a menu and a search that show only their own guides.
-A guide's folder decides its section, so a new guide needs no other setup. The sections are in `src/sections.mjs`.
+Put new admin tasks inside a group listed in `src/sections.mjs`. The admin What's new page has its own sidebar link. Parent and coach menus include their whole folders.
+
+## What's new
+
+Use [update-guides](../.claude/skills/update-guides/SKILL.md) to review releases. Keep customer copy in `src/news.mjs`, newest first. Link each entry to a current guide for its audience. Keep exact screen labels and button instructions in the linked guide where the checker can verify them. Use the release date in Singapore. Check that each role sees only its own entries in the built site and search results.
 
 After updating Starlight, search for "pay" in the coach guides. Only coach guides should come up.
+
+## Before switching on reviewed billing
+
+The [activation plan](../docs/plans/BILLING_SIMPLIFICATION_PLAN.md) requires a holiday guide update before switching. The guide at `7162819f` covered both modes during rehearsal. Recheck its **Choose classes** and recovery steps against the actual release, including permissions, used credits, extra lessons and late joiners. Check family costs and notice rules too. Run a full guide audit for a switch change even when the release tag stays the same.
 
 ## The guides
 
 - `/parent/`: get-started, add-a-child, lessons, cant-make-it, pay, packages, invite-a-friend, your-account
 - `/coach/`: get-started, mark-attendance, your-week, your-pay, write-an-update
-- `/admin/set-up/`: first-steps, business-profile, admins-and-roles, add-a-coach, coach-leaves, classes, price-or-coach-change, class-types, locations, levels
+- `/admin/set-up/`: first-steps, business-profile, admins-and-roles, add-a-coach, coach-leaves, shadow-coach, classes, price-or-coach-change, class-types, locations, levels
 - `/admin/children/`: families-join, add-a-child, parent-requests, put-in-a-class, change-class, child-or-family-leaves, assess-children, child-record, progress-updates
-- `/admin/lessons/`: calendar, mark-lessons, cancel-a-lesson, holidays, trials, make-ups, substitutes, change-history
+- `/admin/lessons/`: calendar, mark-lessons, cancel-a-lesson, holidays, trials, make-ups, substitutes, change-history, attendance, extra-lesson
 - `/admin/money/`: monthly-invoices, collect-payments, paynow, credit-notes, sell-packages, package-changes, referrals, coach-pay, accounting, missed-lessons

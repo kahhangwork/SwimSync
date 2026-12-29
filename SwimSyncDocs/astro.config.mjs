@@ -18,7 +18,10 @@ export default defineConfig({
       logo: { src: "./src/assets/logo.svg" },
       favicon: "/favicon.svg",
       customCss: ["@fontsource-variable/geist", "./src/styles/swimsync.css"],
-      sidebar: Object.values(SECTIONS).flatMap(({ groups }) => Object.entries(groups).map(group)),
+      sidebar: Object.values(SECTIONS).flatMap(({ groups, news }) => [
+        ...(news ? [{ label: "What's new", link: news }] : []),
+        ...Object.entries(groups).map(group),
+      ]),
       routeMiddleware: "./src/section-route.ts",
       components: { Search: "./src/components/Search.astro" },
     }),

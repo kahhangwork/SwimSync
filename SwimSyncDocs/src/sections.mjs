@@ -3,6 +3,7 @@ export const SECTIONS = {
   coach: { title: "SwimSync for coaches", groups: { "Coach guides": "coach" } },
   admin: {
     title: "SwimSync for admins",
+    news: "/admin/whats-new/",
     groups: { "Set up": "admin/set-up", Children: "admin/children", Lessons: "admin/lessons", Money: "admin/money" },
   },
 };
