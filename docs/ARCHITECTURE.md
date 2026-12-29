@@ -685,6 +685,7 @@ the shape of the system changes:_
 
 | Path | What |
 |------|------|
+| [SwimChapter rename plan](plans/SWIMCHAPTER_RENAME_PLAN.md) · [B2 reference](plans/assets/swimchapter-b2-current.png) | Proposed branding and launch checks. The current logo source is still `brand/mark.svg`. |
 | `SwimSyncDocs/src/news.mjs` · `SwimSyncDocs/src/components/WhatsNew.astro` | Public release notes, filtered by guide section at build time. [Guide maintenance](../.claude/skills/update-guides/SKILL.md) tracks the reviewed product version and commit in `SwimSyncDocs/reviewed-release.json`. |
 | `DESIGN.md` · `docs/plans/UI_RESTYLE_PLAN.md` | The visual system (final) and the restyle's step-by-step plan; §3 of the plan is the landing state |
 | `SwimSyncAdmin/app/(admin)/students/` | `useColumns` persists choices per user and business through `student_columns`. `student_postcodes` returns only codes, and no screen calls it any more. `loadDetails` reads all parents independently of roster search, so filtering by one parent keeps the others visible in the drawer. |

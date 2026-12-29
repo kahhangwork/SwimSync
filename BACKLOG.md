@@ -363,6 +363,20 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
+### Check invoice emails before repeating Generate — **S** `[2026-12-30, runbook review]`
+Prepare a read-only operator check for one school and month. List references, email
+states, amounts, payment status and open payment claims for possible retries.
+
+**Why** A family may pay between runs. The [large-month checklist](INVOICE_RUNBOOK.md#a-big-month-hundreds-of-invoices-2026-11-17)
+calls for a check before retries, but the unsent count cannot show who has paid.
+
+Report the verified email mode and the time checked. Never authorise a retry from a snapshot.
+Flag disabled or unknown email, incomplete data, settled bills, open payment claims and
+in-flight sends. Test a synthetic `SENDING` row becoming `RETRYABLE` at 15 minutes alongside
+`discoverUnsentInvoices` and `email_claim.test.sql`. Test credit-covered bills separately.
+Include a fresh check immediately before each retry in the large-month and recovery instructions.
+Leave delivery behaviour and settings unchanged.
+
 ### A misleading reason on an earlier price start date — **S** `[2026-12-23]`
 A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
 

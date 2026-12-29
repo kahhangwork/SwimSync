@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-30 — **§9 lists five tasks before the SwimChapter rename.**
-v1.5.3 remains live with reviewed billing off. Check the exact live revision,
+_Last updated: 2026-12-30 — **The SwimChapter plan is reviewed. B2 artwork is next.**
+v1.5.3 remains live with reviewed billing off. Verify the exact live revision,
 including documentation pushes, before the 31 December sweep in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
@@ -348,16 +348,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.272 (2026-12-30) — SwimChapter planning
+
+**The owner chose B2 “Current”.** The [rename plan and reference](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)
+and [delivery guidance](INVOICE_RUNBOOK.md#after-generating) were local at session close
+(`0d95a5bd`, `ce955a85`). No product change shipped.
+
 ## 8.271 (2026-12-29) — Release verification
 
 **Billing releases now require a [comparison](docs/TESTING.md#release-billing-comparison).**
 [Deployment 210](docs/DEPLOYMENT.md) records the control run, freeze and browser checks.
 Reviewed billing stays off pending [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
-
-## 8.270 (2026-12-29) — Customer guides
-
-**All three audiences have release notes.** See [PRD §12](PRD.md#12-ui--ux-notes),
-[deployment 209](docs/DEPLOYMENT.md) and [guide checks](docs/TESTING.md#customer-guides-and-release-notes).
 
 ## 9. Next steps (pick with the user)
 
@@ -400,11 +401,10 @@ which mutate shared seed state — are in the same section.
 
 ### While waiting for December billing · chosen 30 December
 
-These tasks can run before the rename. Keep the billing checks above on schedule.
+Start with the artwork. Keep the billing checks above on schedule. These tasks do not block billing.
 
-1. **Finish the B2 “Current” logo artwork.** Prepare the editable SVG, app icons, favicon
-   and brand guidelines separately. Show the owner small-size previews and headers for approval.
-   Leave the live branding unchanged.
+1. **Finish the [B2 “Current” artwork](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design).**
+   Prepare the SVG, app icons, favicon and brand guidelines for owner review. Leave live assets unchanged.
 2. **Check contextual help on real phones.** Use VoiceOver and TalkBack to verify reading
    order, focus return, Back, edited forms and nested dialogs.
 3. **Review hosting options privately.** Compare no-cost options for the app, Admin server
@@ -418,8 +418,8 @@ These tasks can run before the rename. Keep the billing checks above on schedule
 
 ### First development priority after December billing · SwimChapter rename
 
-Keep local branch `docs/swimchapter-rename-plan` until integrated. Commit `0d95a5bd`
-contains the [reviewed plan and B2 reference](docs/plans/SWIMCHAPTER_RENAME_PLAN.md).
+Follow the [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md). Check publication
+against a freshly fetched `origin/main` and verify the exact production revision separately.
 
 Before Generate, [check the email setting](INVOICE_RUNBOOK.md#invoice-emails-switched-off-2026-11-19)
 and confirm the intended sends with the owner. [Deployment 118](docs/DEPLOYMENT.md) recorded
