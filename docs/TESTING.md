@@ -1145,34 +1145,9 @@ so an unloaded fixture fails saying so instead of looking like a product regress
 **Scores 6/12 on the pre-fix screen**, which is what makes it worth having. Its fixture
 derives every date from ONE clock anchor rather than hardcoding — deliberately the opposite
 of §7.33's rule for unit suites, because the behaviour under test IS relative to now(). It
-carries `pressByText()` for §7.58; needs both servers;
-`verify-admins.mjs` (+ `fixtures-admins.sql` and its `-teardown.sql`) drives co-admin
-management (§8.31) across five personas — what only a driver can prove, since bans live in
-auth, not the database: the owner's roster with Owner badge and levers; the invite path
-**asserting the hand-over-link warning, not a fake success** (no RESEND key locally);
-deactivating a PURE admin flips the pill AND **kills their login** (the ban half),
-reactivate restores both; a deactivated COACH-admin still logs in (never banned — coaching
-survives) and lands on the suspension screen; a co-admin sees the same roster with **no
-buttons**; the typed-DELETE modal's button is dead until the word is typed, states that the
-audit trail **refuses** the delete (re-pointed from the old "audit-log purge" assertion by
-`20260813000400` — that copy became false, and the assertion would have reddened the nightly
-on the very change that made it so), removes the row and the login; **a SIXTH persona
-`adminhistory@` covers the other half of delete** — identical to `admindelete@` except that
-an audit row names it ACTOR, so the delete is REFUSED, with three checks pgTAP structurally
-cannot reach: the refusal arrives in the modal as a **sentence** rather than
-`audit_log.actor_id`, the admin is still on the roster afterwards, and the route's
-compensating unban left the account **able to sign in** (it bans *before* calling the RPC,
-so a refusal that forgot to unban would strand a working admin with no screen saying so).
-**§7.153 is why that persona exists at all** — without it both suites tested only the profile
-that had never acted, the one profile hard delete can still reach. It SURVIVES the run,
-unlike `admindelete@`, so the teardown carries it explicitly along with its seeded audit row.
-And a plain coach is refused at the login door
-with "use the SwimSync app", not "access denied" (24 checks; admin-only). **The driver
-consumes state** (deletes one fixture admin, invites another) — teardown or reset between
-runs. The same session's driver pass is what caught §7.90: `verify-tenant-provisioning`'s
-accept-invite check went red within the hour of the migration applying;
+uses `pressByText()` for §7.58 and needs both servers.
 
-> **It absorbed `verify-attendance-window.mjs` on 2026-08-01 and now runs 19 checks.** That
+> **`verify-attendance-guard.mjs` absorbed `verify-attendance-window.mjs` on 2026-08-01.** That
 > driver had rotted to **2/5** with the product correct in every case: its fixture pinned a
 > child's enrolment to `2026-07-16` and needed "no Sunday since", true for three days in
 > July 2026. Two drivers over one rule is why nobody noticed. The three behaviours nothing
@@ -1281,6 +1256,35 @@ state**: `verify-paynow-fallback` writes the seed tenant's PayNow columns,
 `verify-class-deactivation` retires a seed-adjacent class, and `verify-trials` **leaves a
 booking behind on every run** — it has no fixture at all, hence its *Set all* marking step
 and a final assertion that counts rather than tests presence (§7.118).
+
+#### Admin roster and permissions
+
+`verify-admins.mjs` (§8.31) runs 24 checks with
+`fixtures-admins.sql`. On the owner's first visit it waits up to 15 seconds for the expected
+row in the table with the Email column before checking the Owner badge, both co-admin types
+and management buttons. A 2.4-second delay reproduced the four failures from the
+[scheduled run](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426) with the old fixed wait.
+The delayed roster now passes. A missing row or Deactivate button still produces a named failure.
+
+- Without a local email key, the invite warning includes the handover link. The driver checks the invitation and resend.
+- Deactivating an admin who only has that role blocks sign-in. Reactivation restores access.
+  A coach who loses admin access can still sign in and sees the suspension screen.
+- A co-admin without Admins & roles sees a role refusal and no management buttons.
+  A plain coach is directed to the SwimSync app.
+- Deletion requires typing DELETE. The driver checks the audit warning, removal of an admin
+  without history and loss of login. For an admin with history (§7.153), it checks the
+  refusal message, waits for the row after reload and verifies sign-in still works. The route
+  bans before calling the RPC and must undo the ban on refusal.
+
+The driver deletes one admin and invites another. Use `fixtures-admins-teardown.sql` between
+manual runs to remove the remaining fixture accounts and seeded audit row.
+
+#### Tenant invitations (§7.90)
+
+After the co-admin migration added a second foreign key between `profiles` and `tenants`,
+`verify-tenant-provisioning` caught a missing business name on the invite page.
+Specifying `!tenant_id` in both affected queries resolved the ambiguity.
+`recurring_gotchas.test.sql` checks for new table pairs with multiple foreign keys.
 
 ### Class-level shadow coaches (2026-08-12)
 

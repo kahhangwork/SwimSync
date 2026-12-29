@@ -1956,3 +1956,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52207728826) and the [full run](https://github.com/kahhangwork/SwimSync/actions/runs/52205551608)
     passed on this commit. Both production comparisons found unchanged gross family totals and funding, with no unresolved rows.
     **Reviewed billing remains off.** The comparisons did not verify net invoices under a write pause. No school setting changed.
+207. **Admin roster test · v1.5.3 unchanged (§8.268, 2026-12-29).** [#59](https://github.com/kahhangwork/SwimSync/pull/59) at `dd2a32fb`.
+    Only the browser driver changed. [All 24 Admin checks](https://github.com/kahhangwork/SwimSync/actions/runs/52427044182),
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/52430571971) and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/52432535146) passed.
+    Both live bundles carried the commit (Admin `8919919337`, App `8919933385`). The version endpoint returned v1.5.3.
+    All 321 migrations matched. No backend deploy or new tag.

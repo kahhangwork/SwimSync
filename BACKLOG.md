@@ -61,8 +61,8 @@ Each item comes before the ones that would otherwise reopen it.
 
 #### Before the 31 December hold
 
-Review *Cover holiday and shared review screens in the billing freeze* and *Wait for the admin roster
-before checking permissions* with the user before the full sweep. Use S1’s manual review regardless.
+Review *Cover holiday and shared review screens in the billing freeze* with the user
+before the full sweep. Use S1’s manual review regardless.
 
 #### After December is billed
 
@@ -590,14 +590,6 @@ Prove the check refuses changes to each billing surface during the freeze and ac
 
 **Why** The v1.5.3 review found that Admin holiday changes and shared review components
 can affect bills without matching the automated check. Keep the manual comparison in S1.
-
-### Wait for the admin roster before checking permissions — **S** `[2026-12-28]`
-
-Replace the fixed wait in `verify-admins.mjs` with a bounded wait for the fixture admin’s row.
-Keep the owner badge, co-admin and management button assertions.
-
-**Why** The [scheduled run](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426) read the table while it was loading.
-Fail if the row never arrives. Verify a delayed load passes and a missing row still fails.
 
 ### Close two browser coverage gaps — **S** `[2026-12-28]`
 

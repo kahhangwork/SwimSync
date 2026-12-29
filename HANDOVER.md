@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
 _Last updated: 2026-12-29 — **v1.5.3 is live. Reviewed lesson billing is off.**
-Both releases passed CI. All 87 browser drivers passed on the final product commit.
-Activation needs a quiet window and separate approval. Keep the 31 December hold in §9._
+The Admin roster test fix passed the scheduled sweep. Rehearse the isolated fallback
+before 31 December and keep the billing hold in §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -347,16 +347,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.268 (2026-12-29) — Admin roster test
+
+**The Admins check now waits for the roster.** See [testing §5](docs/TESTING.md#admin-roster-and-permissions) for the
+loading failure and [deployment 207](docs/DEPLOYMENT.md) for verification. Product behaviour is unchanged.
+
 ## 8.267 (2026-12-28) — Staged billing release
 
 **v1.5.3 is live.** [Deployments 205–206](docs/DEPLOYMENT.md) record the invoice recovery
 build, final apps, grants, comparison and full regression. The release did not authorise
 [activation](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
-
-## 8.266 (2026-12-28) — Holiday scope and recovery rehearsal
-
-**Local rehearsal.** [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#release-rehearsal-on-28-december-2026)
-records the holiday scope, parent payment wording, operator report and recovery tests before deployment.
 
 ## 9. Next steps (pick with the user)
 
@@ -370,10 +370,8 @@ records the holiday scope, parent payment wording, operator report and recovery 
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Release regression complete.** [Manual run 52205551608](https://github.com/kahhangwork/SwimSync/actions/runs/52205551608)
-passed all 87 drivers on `7162819f` (v1.5.3). No repeat for this release.
-The earlier [scheduled run 52183900426](https://github.com/kahhangwork/SwimSync/actions/runs/52183900426)
-on `91d9fc04` read the Admin roster while it was loading. The follow-up is in BACKLOG.
+**Scheduled sweep passed.** [Run 52432611194](https://github.com/kahhangwork/SwimSync/actions/runs/52432611194)
+passed all 87 drivers on `dd2a32fb`. [Issue #56](https://github.com/kahhangwork/SwimSync/issues/56) is closed.
 The separate full run on 31 December is still required.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -391,9 +389,10 @@ which mutate shared seed state — are in the same section.
    During a write pause, verify holidays, gross and net family invoices and protected records across all schools.
    Confirm S1 coverage in the intended billing mode. The full browser sweep runs with the switch off.
    Obtain explicit activation approval. Defer until after December billing if anything is unresolved.
-2. **Before 31 December**, rehearse the isolated fallback in S1 and review the intermittent Admin roster
-   check with the user. A failed sweep holds billing. On 31 December, confirm the live build
-   and run the approved full sweep on that exact revision.
+2. **Before 31 December**, rehearse the isolated fallback on a separate machine or VM with synthetic data.
+   Review the [billing freeze coverage gaps](BACKLOG.md#before-the-31-december-hold) with the user.
+   On 31 December, confirm the live build and run the full sweep on that exact revision with user approval.
+   A failed sweep holds billing.
    Follow [S1](docs/plans/COMMENT_PURGE_PLAN.md) for the two engine runs, database tests and separate approval
    for the eight drivers that reset the local database. Bill from 1 January only after verification.
 3. **1 January.** “Were you there?” starts. A coach who attended must press Yes to be paid when
