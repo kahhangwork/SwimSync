@@ -38,8 +38,10 @@ fi
 mode="$("${db[@]}" -c "SELECT CASE WHEN private.use_open_lessons() THEN 'reviewed' ELSE 'legacy' END")"
 [[ "$mode" == "$2" ]]
 cd supabase/functions/generate-invoices
-deno run --allow-net=127.0.0.1:54321 --allow-env --allow-read "$root/scripts/billing/month.mjs"
+deno run --allow-net=127.0.0.1:54321 --allow-env --allow-read --allow-write="$work/created.json" \
+  "$root/scripts/billing/month.mjs" "$work/created.json"
 unset SERVICE_ROLE_KEY
 "${db[@]}" -v side="$1" -v mode="$mode" -v revision="$revision" -v today="$started" < "$root/scripts/billing/snapshot.sql" > "$work/result"
 [[ "$(TZ=Asia/Singapore date +%F)" == "$started" ]]
-jq -es 'if length == 1 and .[0].date then .[0] else error("Incomplete snapshot") end' "$work/result" > "$root/snapshot.json"
+jq -es 'if length == 2 and .[0].date then .[0] + {created: .[1]} else error("Incomplete snapshot") end' \
+  "$work/result" "$work/created.json" > "$root/snapshot.json"

@@ -47,8 +47,19 @@ def snapshot(folder, side, revision, mode):
     for stage in STAGES:
         ledger = data[stage]
         require(Counter(i["month"] for i in ledger["invoices"]) == periods, "Invoice count disagrees with seal")
+        require(all(c["ownership_valid"] is True and c["owner"] == c["family"] for c in ledger["credits"]),
+                "Credit ownership differs from invoice family or school")
         for key in LEDGER:
             result[f"{stage}.{key}"] = rows(ledger[key], key)
+    issued = Counter((i["family"], i["month"]) for i in data["generated"]["invoices"] if i["month"] == "2026-10")
+    require(Counter((i["family"], i["billing_month"]) for i in data["created"]) == issued,
+            "Missing or mismatched returned invoices")
+    for bill in data["created"]:
+        require(all(bill[key] is not None for key in ("gross", "net", "package", "referral", "credit",
+                                                       "balance_adjustment", "due_date")), "Incomplete returned bill")
+        rows(bill["items"], "returned lines")
+        bill["items"].sort(key=canonical)
+    result["created"] = rows(data["created"], "returned invoices")
     return datetime.date.fromisoformat(data["date"]), rows(data["marks"], "marks"), result
 
 

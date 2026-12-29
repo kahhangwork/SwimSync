@@ -5,7 +5,7 @@ if (Deno.env.get("RUNNER_ENVIRONMENT") !== "github-hosted" || Deno.env.get("SUPA
   throw new Error("Expected a disposable runner and a local database");
 }
 const { generateInvoices } = await import(pathToFileURL(Deno.cwd() + "/core.ts").href);
-const { s, now } = await seedMonth({ classes: 12, perClass: 5, generate: generateInvoices });
+const { s, now, labels } = await seedMonth({ classes: 12, perClass: 5, generate: generateInvoices });
 await s.db.from("parent_tenant_balances").upsert({
   parent_id: "beec0000-0000-4000-8000-000000000005", tenant_id: s.tenantId, debit_balance: 15,
 }).throwOnError();
@@ -19,3 +19,22 @@ const result = await generateInvoices(s.db, { tenant_id: s.tenantId, mode: "manu
 if (!result.sealed || !result.invoices_created || !result.status.startsWith("complete")) {
   throw new Error("Comparison month did not close: " + result.status);
 }
+if (result.created?.length !== result.invoices_created) throw new Error("Missing returned invoices");
+const { data: stored } = await s.db.from("invoices").select("id,parent_id")
+  .eq("tenant_id", s.tenantId).eq("billing_month", MONTH).throwOnError();
+const owners = new Map(stored.map(row => [row.id, row.parent_id]));
+const created = result.created.map(({ invoice_id, parent_id, tenant_id, items, ...bill }) => {
+  if (owners.get(invoice_id) !== parent_id || !labels.has(parent_id) || tenant_id !== s.tenantId) {
+    throw new Error("Unknown invoice owner");
+  }
+  owners.delete(invoice_id);
+  return {
+    ...bill, family: parent_id.slice(-3),
+    items: items.map(({ student_id, ...line }) => {
+      if (!labels.has(student_id)) throw new Error("Unknown invoice student");
+      return { ...line, student_id: labels.get(student_id) };
+    }),
+  };
+});
+if (owners.size) throw new Error("Invoice missing from engine response");
+await Deno.writeTextFile(Deno.args[0], JSON.stringify(created));

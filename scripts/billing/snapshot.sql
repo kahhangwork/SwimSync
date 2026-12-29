@@ -20,9 +20,13 @@ CREATE TEMP VIEW balances AS
 SELECT right(parent_id::text, 3) AS family, credit_balance, debit_balance
 FROM parent_tenant_balances WHERE tenant_id = :'school';
 CREATE TEMP VIEW credits AS
-SELECT c.id, b.family, b.month, c.student_name, i.class_title, i.session_date, c.original_status,
+SELECT c.id, b.family, right(c.parent_id::text, 3) AS owner,
+       (c.parent_id = src.parent_id AND c.tenant_id = src.tenant_id) AS ownership_valid,
+       b.month, c.student_name, i.class_title, i.session_date, c.original_status,
        c.corrected_status, c.amount, c.status
-FROM credit_notes c JOIN bills b ON b.id = c.invoice_id LEFT JOIN invoice_items i ON i.id = c.invoice_item_id;
+FROM credit_notes c JOIN invoices src ON src.id = c.invoice_id LEFT JOIN bills b ON b.id = c.invoice_id
+LEFT JOIN invoice_items i ON i.id = c.invoice_item_id
+WHERE c.tenant_id = :'school' OR src.tenant_id = :'school';
 CREATE TEMP VIEW applications AS
 SELECT c.family, c.student_name, c.class_title, c.session_date, b.month, b.family AS recipient,
        a.amount, a.reversed_at IS NOT NULL AS reversed

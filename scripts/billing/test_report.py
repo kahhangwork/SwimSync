@@ -20,12 +20,16 @@ class Comparison(unittest.TestCase):
         ledger["invoices"] = [{"month": "2026-10", "family": "001", "net_amount": 30},
                               {"month": "2026-10", "family": "002", "net_amount": 60},
                               {"month": "2026-09", "family": "001", "net_amount": 25}]
+        ledger["credits"] = [dict(family="001", owner="001", ownership_valid=True, amount=25)]
+        created = [dict(family=f, billing_month="2026-10", net=n, gross=n, credit=0, package=0, referral=0,
+                        balance_adjustment=0, due_date="2026-11-07", items=[dict(amount=n, student_id=f)])
+                   for f, n in (("001", 30), ("002", 60))]
         for mode in report.MODES:
             for side in ("candidate", "live"):
                 data = dict(side=side, revision=side, mode=mode, date="2026-12-29",
                             confirmed=3, corrected=3, payroll=1, paid=1,
                             marks=[dict(status=s) for s in ("trial_free", "trial_paid", "absent", "present", "cancelled_rain")] * 50,
-                            generated=ledger, correctedLedger=copy.deepcopy(ledger),
+                            generated=ledger, created=created, correctedLedger=copy.deepcopy(ledger),
                             periods=[["2026-09", 1, True], ["2026-10", 2, True]],
                             payments=[["001", "2026-10", "paid", 30]] * 3, payouts=[["2026-10", "paid", 90]],
                             paylines=[[30], [30]], accounting=[{"month": "2026-09"}, {"month": "2026-10"}])
@@ -52,6 +56,22 @@ class Comparison(unittest.TestCase):
         changes = self.check()
         self.assertEqual(len(changes), 5)
         self.assertIn(["reviewed", "paylines", "before", [30]], changes)
+
+    def test_credit_owner_and_school(self):
+        note = self.data["correctedLedger"]["credits"][0]
+        note["owner"] = "002"
+        with self.assertRaisesRegex(ValueError, "Credit ownership"):
+            self.check()
+        note.update(owner="001", ownership_valid=False)
+        with self.assertRaisesRegex(ValueError, "Credit ownership"):
+            self.check()
+
+    def test_returned_bills(self):
+        self.data["created"][0]["net"] += 1
+        self.assertEqual([x[1] for x in self.check()], ["created", "created"])
+        self.data["created"].pop()
+        with self.assertRaisesRegex(ValueError, "returned invoices"):
+            self.check()
 
     def test_exit_codes(self):
         def verdict():
