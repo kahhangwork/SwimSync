@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 grep -q 'CLAUDE.md' AGENTS.md
 node scripts/test-run-change-drivers.mjs
 node scripts/test-wave.mjs
+node --test .claude/skills/update-guides/scripts/status.test.mjs
 for skill in .claude/skills/*/SKILL.md; do
   test ".agents/${skill#.claude/}" -ef "$skill" || { echo "Missing Codex link for $skill"; exit 1; }
 done

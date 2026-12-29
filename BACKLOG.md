@@ -72,7 +72,7 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 3. **Phone app**, in this order: *Rename the product to SwimChapter* (**M**), *Delete an account* (**L**), *Publish the full privacy policy with the store app* (**S**), *Native store builds* (**M**), then *Push notifications* (**M**). The rename comes first so new screens and
    emails are written once. The full policy describes deleting an account, so it follows it.
 
-**Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
+**Any time:** *Release notes for customers* and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
 #### Wave 15 — workflow reference
 
@@ -440,12 +440,12 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
-### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
+### Release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
 The guide website is live and always describes the current version.
 
-**Why:** a school that wants to know what changed, or how a screen used to work, has nowhere to look.
+**Why:** a school that wants to know what changed has nowhere to look.
 
-**Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
+**Notes:** keep one current guide per task (user decision, 2026-12-29). Use [update-guides](.claude/skills/update-guides/SKILL.md) to prepare What's new for parents, coaches and admins from verified releases. The first audit and public pages are pending.
 
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
 Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free

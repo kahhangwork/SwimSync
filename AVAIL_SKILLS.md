@@ -210,6 +210,15 @@ something already built?"
 - **Invoke:** `/backlog-prioritisation`, or ask to prioritise / re-order the backlog.
 - **Details:** [.claude/skills/backlog-prioritisation/SKILL.md](.claude/skills/backlog-prioritisation/SKILL.md)
 
+### `update-guides` — customer guides and release notes
+
+Run on demand, independently of the development loop. Use `/update-guides status`
+for a read-only list of releases awaiting review. Run `/update-guides` to bring
+the guides and audience-specific release notes up to date. The first run checks
+all guides. Use `/update-guides audit` to repeat that full check later.
+
+See [the skill](.claude/skills/update-guides/SKILL.md) for the release checkpoint.
+
 ### `update-docs` — reconcile the three living documents
 
 _Called `/session-close` before 2026-07-26._
@@ -312,6 +321,7 @@ login, decisions deliberately left open.
 /worktree-close           retire it + carry the graduate list out (BEFORE      [per worktree]
                           /update-docs)
 /backlog-prioritisation   re-rank the build order by rework cost            [when it drifts]
+/update-guides            refresh customer guides and release notes             [on request]
 /update-docs              reconcile PRD/BACKLOG/HANDOVER  (was: /session-close)     [once]
 /session-close            shut down: fixtures, ports, local-only commits, worktree      [last]
 
