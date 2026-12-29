@@ -443,12 +443,10 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 ## Platform and reach
 
 ### Compare bills before and after a release in one command — **S** `[2026-12-25]`
-Bill one test month on the live code and on the new code, then list every row that differs. The manual tool in `generate-invoices/bench/` covers invoices only. On 2026-12-25 a script added old debt, a free
-trial, a confirmed payment, coach pay and the Accounting totals. It was used on every version of v1.4.6 and v1.4.7.
+Built on `tooling/billing-comparison`. Awaiting release. See the [comparison procedure](docs/TESTING.md#release-billing-comparison).
 
-**Why:** it is the only check that shows a change leaves every family's bill alone, and it isn't in the repo.
-
-**Notes:** start from `after.sh`, `post.sql` and `bench-extra-seed.patch` in `~/away-notes/batches-1-5` on the user's Mac. It resets the local database. Both halves must run on the same day, because due dates follow today's date.
+**Why** Comparing family bills, credits, packages, payments, coach pay and Accounting before a release
+can catch changes that cancel out in the school total.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 

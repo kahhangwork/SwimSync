@@ -398,6 +398,24 @@ which mutate shared seed state — are in the same section.
 3. **1 January.** “Were you there?” starts. A coach who attended must press Yes to be paid when
    no child came or it rained. The user decided no advance coach notice was needed.
 
+### Next development work · chosen 29 December
+
+The freeze workflow tests and browser coverage fixes are on `test/december-coverage`
+through `6c6cfd02` and remain separate from this branch. This handover supersedes the
+local notes in `411cc24e`. Release only with approval before the 31 December sweep starts.
+Otherwise wait until December is billed. The [make-ups and trials run](https://github.com/kahhangwork/SwimSync/actions/runs/52488941456)
+covers only those two drivers. The full sweep still needs the live revision.
+
+1. **[Billing comparison](docs/TESTING.md#release-billing-comparison) built on `tooling/billing-comparison`.**
+   The [isolated control run](https://github.com/kahhangwork/SwimSync/actions/runs/52497849502) on
+   `billing-check/verification` compared `8a71b8cb` with live `7162819f` using identical backend code.
+   All 771 synthetic records matched within each mode. This verifies the tool only.
+   It does not clear a billing change or activation. The command and deploy check await
+   release. Keep the December hold and repeat verification for the actual release revision.
+2. **[Plan the SwimChapter rename](BACKLOG.md#rename-the-product-to-swimchapter--m-2026-12-25-store-build-planning).**
+   Keep `swimsync.sg` working, including existing invoice and package links.
+   The rename itself needs separate approval.
+
 ### Missed lesson charges · live, switched off
 
 ⚠ **Keep Settings → Missed lessons off in every school** until the user has gone through *Before you switch it on* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md). Its first box, the date order fix, is live as v1.5.1. Any admin with Billing and Packages edit can switch it on. Check:
