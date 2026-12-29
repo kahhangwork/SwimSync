@@ -913,8 +913,11 @@ surfaces the RPC's own sentence (§7.32), the host coach's roster shows a "Make-
 up" panel **naming the guest** (the widened `coach_serves_student()` at work — an RLS gap
 here silently `.filter(Boolean)`s the child away rather than erroring), the guest is NOT
 counted a member (`Students (0)`), the marking screen lists them with a "Make-up" chip,
-and the parent's home card announces the make-up **in addition to** the weekly class
-block. Coach screens are reached by fixed-id deep links (§7.58 — tab taps force-click the
+and the parent's Lessons page lists the make-up **in addition to** the weekly class
+block. The test host ends at `24:00` because the parent list drops a lesson at its end minute.
+`SwimSyncApp/lib/makeupFixture.drift.test.ts` checks every minute from 23:45 through 23:59 SGT
+and the following midnight. The original end time lost all 15 minutes. A 23:59 end lost the last one.
+Coach screens are reached by fixed-id deep links (§7.58 — tab taps force-click the
 overlaying screen). **Re-load the fixture between runs** — the driver books through the
 real UI, so a second run against the same state trips its own duplicate refusal;
 `verify-trial-visibility.mjs` (+ `fixtures-trial-visibility.sql`) drives a booked trial from
@@ -928,8 +931,9 @@ UI, so a reset is its cleanup) covers the admin half: the unpriced-category remi
 disappearing **per category**, the trial price saving as a new effective-dated row, the
 lesson picker offering only that class's weekday, the booking landing on the Trials page,
 and then the coach half — the trial child is **not** on the class roster (a booking is not
-an enrolment) but **is** on the attendance screen for their own lesson, labelled *Trial*
-(11 checks; both servers).
+an enrolment) but **is** on the attendance screen for their own lesson, labelled *Trial*.
+The driver saves a paid trial and checks that it clears from the unmarked list.
+Its minimum is 18 checks. A log reporting 17/17 must fail `check-driver-floors.sh --verdict trials`.
 > **It had been asserting nothing for two weeks, and the sweep called it PASS — §7.100.**
 > Two independent defects. It never filled the booking form's **phone**, mandatory since
 > §8.12, so the form refused before `book_trial()` was reached; and it skipped itself
