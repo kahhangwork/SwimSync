@@ -4,6 +4,7 @@ set -euo pipefail
 TTL_SECS=7200
 
 marker_path() { printf '%s/swimsync-deploy-ok' "$(git rev-parse --absolute-git-dir)"; }
+comparison="$(cd "$(dirname "$0")/../.." && pwd)/scripts/compare-billing.sh"
 
 if [[ "${1:-}" == "mark" ]]; then
   if (( $# > 2 )) || [[ "${2:-HEAD}" == -* ]]; then
@@ -11,7 +12,10 @@ if [[ "${1:-}" == "mark" ]]; then
     exit 1
   fi
   sha="$(git rev-parse --verify "${2:-HEAD}^{commit}")"
-  printf '%s %s\n' "$sha" "$(date +%s)" >"$(marker_path)"
+  rm -f "$(marker_path)"
+  base="$(git rev-parse --verify refs/remotes/origin/main)"
+  "$comparison" --gate "$sha"
+  printf '%s %s %s\n' "$sha" "$(date +%s)" "$base" >"$(marker_path)"
   echo "✓ /deploy gate marked for ${sha:0:8} — push to main / functions deploy / db push --remote allowed for 2 h"
   exit 0
 fi
@@ -30,7 +34,7 @@ stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
 ')"
 
 segs=()
-while IFS= read -r line || [[ -n "$line" ]]; do segs+=("$line"); done < <(printf '%s' "$stripped" | perl -pe 's/(\|\||&&|[;|()\n])/\n/g' | sed -E 's/^[[:space:]]+//')
+while IFS= read -r line || [[ -n "$line" ]]; do segs+=("$line"); done < <(printf '%s' "$stripped" | perl -pe 's/(\|\||&&|[;&|()\n])/\n/g' | sed -E 's/^[[:space:]]+//')
 
 block() {
   echo "Blocked: $1 — pushing to main and deploying to prod go through the /deploy skill (user's rule, 2026-12-11). Invoke /deploy; it runs \`.claude/hooks/require-deploy-skill.sh mark\` at Step 3, which unlocks this for 2 h — run \`mark\` as its OWN call, never \`mark … && git push\` (this hook reads the whole command first, §7.409). The user can always run it themselves with a leading !." >&2
@@ -45,12 +49,24 @@ block_prototype() {
 marker_ok() {
   local m; m="$(marker_path)"
   [[ -f "$m" ]] || return 1
-  local msha mts; read -r msha mts <"$m" || return 1
+  local msha mts base; read -r msha mts base <"$m" || return 1
   [[ "$mts" =~ ^[0-9]+$ && "$msha" =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" == "$(git rev-parse --verify refs/remotes/origin/main)" ]] || { echo "Deployment base changed" >&2; return 1; }
   (( $(date +%s) - mts <= TTL_SECS )) || return 1
-  [[ -z "${1:-}" ]] && return 0
+  if [[ -z "${1:-}" ]]; then
+    [[ "$msha" == "$(git rev-parse HEAD)" ]] || { echo "HEAD differs from the marked revision" >&2; return 1; }
+    git diff --quiet "$msha" -- ':(top)supabase' || { echo "Supabase files changed after review" >&2; return 1; }
+    local extras
+    extras="$(git ls-files --others --exclude-standard -- ':(top)supabase')" || return 1
+    [[ -z "$extras" ]] || { echo "Untracked Supabase files after review" >&2; return 1; }
+    return 0
+  fi
   [[ "$1" == "$msha" ]] && return 0
-  git merge-base --is-ancestor "$1" "$msha" 2>/dev/null
+  git merge-base --is-ancestor "$1" "$msha" 2>/dev/null && "$comparison" --gate "$1"
+}
+
+production_call() {
+  [[ ${#segs[@]} == 1 && "$1" == 0 ]] || block "run each production command alone in the reviewed checkout"
 }
 
 for seg in ${segs[@]+"${segs[@]}"}; do
@@ -97,6 +113,8 @@ for seg in ${segs[@]+"${segs[@]}"}; do
       done
     fi
     (( tomain )) || continue
+    production_call "$i"
+    [[ "$(git ${gitc[@]+"${gitc[@]}"} rev-parse --absolute-git-dir)" == "$(git rev-parse --absolute-git-dir)" ]] || block "push from another checkout"
     sha="$(git ${gitc[@]+"${gitc[@]}"} rev-parse --verify -q "${src:-HEAD}^{commit}" 2>/dev/null || true)"
     [[ -n "$sha" ]] || block "git push to main (could not resolve '${src}')"
     marker_ok "$sha" || block "git push of ${sha:0:8} to main"
@@ -106,11 +124,15 @@ for seg in ${segs[@]+"${segs[@]}"}; do
   if [[ "${w[$i]}" == "supabase" || "${w[$i]}" == */supabase ]]; then
     rest=" ${w[*]:$((i+1))} "
     [[ "$rest" == *" --help "* || "$rest" == *" -h "* ]] && continue
-    if [[ "$rest" =~ ^[[:space:]]*functions[[:space:]]+deploy([[:space:]]|$) ]]; then
+    if [[ "$rest" =~ [[:space:]]functions[[:space:]]+deploy([[:space:]]|$) ]]; then
+      production_call "$i"
+      [[ -z "${SUPABASE_WORKDIR:-}" && "$rest" != *" --workdir"* ]] || block "deploy from the reviewed checkout without cd or --workdir"
       marker_ok "" || block "supabase functions deploy"
-    elif [[ "$rest" =~ ^[[:space:]]*db[[:space:]]+push([[:space:]]|$) ]]; then
+    elif [[ "$rest" =~ [[:space:]]db[[:space:]]+push([[:space:]]|$) ]]; then
       [[ "$rest" == *" --dry-run "* ]] && continue
       if [[ "$rest" =~ [[:space:]]--(remote|linked|db-url)([=[:space:]]|$) ]]; then
+        production_call "$i"
+        [[ -z "${SUPABASE_WORKDIR:-}" && "$rest" != *" --workdir"* ]] || block "deploy from the reviewed checkout without cd or --workdir"
         marker_ok "" || block "supabase db push to prod"
       fi
     fi

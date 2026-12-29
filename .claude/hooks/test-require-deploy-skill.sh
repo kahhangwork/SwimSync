@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
+unset SWIMSYNC_UNATTENDED
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 H="${RDS_HOOK:-$ROOT/.claude/hooks/require-deploy-skill.sh}"
 REAL_M="$(git -C "$ROOT" rev-parse --absolute-git-dir)/swimsync-deploy-ok"
@@ -9,6 +10,11 @@ trap 'rm -rf "$S"' EXIT
 git clone -q --depth 3 "file://$ROOT" "$S/c" || { echo "✗ could not clone a scratch repo" >&2; exit 2; }
 cd "$S/c"
 M="$(git rev-parse --absolute-git-dir)/swimsync-deploy-ok"
+git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -q --allow-empty -m neutral || exit 2
+git clone -q --bare . "$S/remote" || exit 2
+git -C "$S/remote" update-ref refs/heads/main HEAD
+git -C "$S/remote" -c user.name=t -c user.email=t tag -fa swimsync-live -m live HEAD
+git remote set-url origin "$S/remote"
 git update-ref refs/remotes/origin/main HEAD
 pass=0; fail=0
 t() {
@@ -35,6 +41,7 @@ t 'git commit -m "then git push origin x:main"' allow
 t 'grep -n "git push origin x:main" file' allow
 t $'git commit -F - <<\'EOF\'\nmsg: git push origin x:main\nEOF' allow
 t 'supabase functions deploy package-emails --yes' BLOCK
+t 'sleep 1 & supabase db push --yes --remote' BLOCK
 t 'supabase db push --yes --remote' BLOCK
 t 'supabase db push --linked' BLOCK
 t 'supabase db push --db-url=postgres://x' BLOCK
@@ -49,6 +56,12 @@ bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
 t 'git push origin HEAD~1:main' allow
 t 'supabase functions deploy package-emails --yes' allow
+t 'supabase functions deploy generate-invoices --workdir /different' BLOCK
+t 'supabase --workdir=/different functions deploy generate-invoices' BLOCK
+t 'cd /different && supabase db push --remote' BLOCK
+t 'cd /different && git push origin HEAD:main' BLOCK
+t 'git checkout other && supabase db push --yes --remote' BLOCK
+t 'SUPABASE_WORKDIR=/different supabase functions deploy generate-invoices --yes' BLOCK
 t 'supabase db push --yes --remote' allow
 t 'git push origin :main' BLOCK
 t 'git push origin :refs/heads/main' BLOCK
@@ -68,14 +81,20 @@ t 'git push --all origin' BLOCK
 git checkout -q --detach "$was"; git branch -q -D prototype/y
 bash "$H" mark HEAD~1 >/dev/null
 t 'git push origin HEAD:main' BLOCK
-read -r s ts <"$M"; printf '%s %s\n' "$s" "$((ts-7300))" >"$M"
+bash "$H" mark HEAD >/dev/null || exit 2
+t 'supabase functions deploy x --yes' allow
+git update-ref refs/remotes/origin/main HEAD~1
+t 'supabase functions deploy x --yes' BLOCK
+git update-ref refs/remotes/origin/main HEAD
+t 'supabase functions deploy x --yes' allow
+read -r s ts base <"$M"; printf '%s %s %s\n' "$s" "$((ts-7300))" "$base" >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK
 says() {
   local out want="$1"; shift
-  out="$(bash "$H" mark HEAD "$@" 2>&1)" && out="marked: $out" || out="refused: $out"
+  out="$(bash "$H" mark HEAD "$@" 2>&1)" && out="marked: ${out##*$'\n'}" || out="refused: $out"
   if [[ "$out" == *"$want"* ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL mark: want "%s" got "%s"\n' "$want" "$out"; fi
 }
 git update-ref refs/remotes/origin/main HEAD
@@ -96,6 +115,20 @@ t 'git push origin HEAD:main' BLOCK
 t 'git push origin HEAD:main' allow
 bash "$H" clear >/dev/null
 t 'git push origin HEAD:main' BLOCK
+mkdir -p supabase/migrations
+bash "$H" mark HEAD >/dev/null || fail=$((fail+1))
+echo probe >supabase/migrations/test.sql
+t 'supabase db push --yes --remote' BLOCK
+git add supabase/migrations/test.sql
+commit billing
+t 'supabase functions deploy generate-invoices --yes' BLOCK
+says 'refused: Billing comparison blocked: Missing billing comparison'
+t 'git push origin HEAD:main' BLOCK
+t 'supabase functions deploy generate-invoices --yes' BLOCK
+git -C "$S/remote" fetch -q "$S/c" HEAD
+git -C "$S/remote" update-ref refs/heads/main FETCH_HEAD
+git update-ref refs/remotes/origin/main HEAD
+says 'refused: Billing comparison blocked: Missing billing comparison'
 real_after="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
 [[ "$real_before" == "$real_after" ]] || { echo "✗ the real checkout's marker changed during the test"; fail=$((fail+1)); }
 echo "pass=$pass fail=$fail"

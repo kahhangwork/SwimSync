@@ -46,6 +46,9 @@ t '.github/workflows/ci.yml' REFUSE
 t 'scripts/lib/billing-paths.txt' REFUSE
 t 'scripts/check-unattended-scope.sh' REFUSE
 t 'scripts/billing-freeze.txt' REFUSE
+t 'scripts/billing/gate.py' REFUSE
+t 'scripts/billing/report.py' REFUSE
+t 'scripts/compare-billing.sh' REFUSE
 t 'scripts/lib/overnight-prompt.md' REFUSE
 t 'scripts/run-change-drivers.sh' REFUSE
 t 'scripts/codex-review.sh' REFUSE

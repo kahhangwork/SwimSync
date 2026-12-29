@@ -197,10 +197,9 @@ still point at the local stack for dev.
    engine — added `GRANT EXECUTE … TO authenticated`. §7.87 turned into a feature flag:
    between the two pushes nothing could reach `deactivate_class()`, which was the point,
    because the old engine still filtered `is_active` and a deactivation in that window would
-   have been a permanent underbill. To hold a migration back, **move the file out of
-   `supabase/migrations/` and put it back for the second push** — `supabase db push` applies
-   everything pending (§7.49, §7.30), so two files present at once is one deploy and the
-   ordering you wrote down did not happen.
+   have been a permanent underbill. Today, commit the later migration in a separate release.
+   `supabase db push` applies everything pending (§7.49, §7.30). The deploy hook requires
+   each release to use its reviewed Supabase tree unchanged.
 
 8. **Production's client-role grants are a DECLARED SET now, and the dump is how you check
    it.** Since `20260804000600` `authenticated` holds a table privilege only where a policy

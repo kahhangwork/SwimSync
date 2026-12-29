@@ -143,6 +143,41 @@ gh pr view <n> --json headRefOid,mergeStateStatus                     # headRefO
   tested. Step 3d's push lands `<sha>` itself, and GitHub then marks the pull request merged.
 - An unreleased security fix is public from the moment its branch is pushed. Ask the user how to ship it first.
 
+## Step 2c — Compare bills before a billing release
+
+Before any production change, classify the full range from the verified live release,
+including pending backend changes. Check [the billing paths](../../../scripts/lib/billing-paths.txt)
+and [S1](../../../docs/plans/COMMENT_PURGE_PLAN.md) for indirect effects. Include changes to
+attendance, assignments, claims, bookings, prices, payments, packages, credits, pay or
+Accounting even if a path is missing from the list. Treat uncertainty as billing work.
+
+For every billing release run `scripts/compare-billing.sh` on the published, reviewed branch
+in a background terminal and poll it to completion. Save the printed run ID. Resume or
+collect the same result with `scripts/compare-billing.sh --run <run-id>` in the deploying
+checkout at that exact commit. For a migration staged on local main, collect it this
+way from the root. Record any approved differences there too. Each checkout has its own evidence.
+[Comparison procedure](../../../docs/TESTING.md#release-billing-comparison).
+Confirm the remote live tag represents the installed billing code and migrations first.
+Stop on an unverified baseline or a partial deployment. A PR waiver never waives this check.
+An unpublished security fix must stay private. Hold deployment until an authorised comparison
+is possible.
+
+- Identical results allow the remaining checks to continue.
+- Show every difference to the user. Stop on any unexpected result. For intentional changes
+  only, obtain explicit user approval of this exact report before recording it with
+  `scripts/compare-billing.sh --approve <digest>`. Approval does not authorise release.
+- A missing, incomplete, expired or stale comparison blocks deployment. Repeat after any
+  change to the candidate, main or live release. No manual acceptance of a failed run.
+
+Keep the billing freeze, both engine runs, database checks, independent verification,
+targeted coverage and all December restrictions. The comparison covers a sample school.
+Require separate evidence for scenarios outside the sample, especially missed-lesson
+charges and referral discounts.
+
+The runner compares like modes across releases. It cannot clear a switch between
+modes. Compare the modes separately before activation. Review new financial fields
+and supply separate checks when the snapshot does not cover them.
+
 ## Step 3 — Print the ordered plan, then execute top-down
 
 State the plan back before running it — the order is the deliverable:
@@ -167,8 +202,13 @@ needed" is a decision, not an omission.
 ```
 
 The active hook blocks the agent's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
-and covers the marked commit and its ancestors.
+and covers the marked commit. A billing release must land as the exact tested tip in one push.
+Only non-billing ancestors can share a mark. A changed main requires a fresh mark.
 For a newer tip repeat the applicable checks and mark the new tip.
+Run production commands directly from the verified checkout without `cd` or
+`--workdir`. For emergency recovery use a fresh, approved revert commit with all
+checks. If main has already moved, reconcile live state and repeat verification
+before a separately authorised redeploy. Never unlock an older checkout.
 **Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)
@@ -269,7 +309,7 @@ Push **branch-to-branch** (`<branch>:main`), never by checking out `main`. The
 fast-forward-only push is the safety property — it fails loudly instead of merging
 work you have not seen.
 
-**Several commits or branches to land? One push per command, and prove each one
+**Separate non-billing releases? One push per command, and prove each one
 moved `main` before the next:**
 
 ```bash
@@ -277,6 +317,7 @@ git push origin <sha-or-branch>:refs/heads/main      # never -q — the error is
 git ls-remote origin refs/heads/main                 # must now print <sha>
 ```
 
+- Refresh the release preview, checks and mark between pushes as each push changes main.
 - Chained pushes once all failed with `failed to push some refs` although each was a valid fast-forward; cause
   unknown. If it recurs, keep the full error and turn the cause into a check.
 - **Never delete a branch until its tip is proven on `main`:**

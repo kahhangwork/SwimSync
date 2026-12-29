@@ -2460,3 +2460,40 @@ The [path list](../scripts/lib/billing-paths.txt) also controls unattended chang
 candidates need strict verification. Run `bash scripts/test-check-unattended-scope.sh` and
 `node scripts/test-wave.mjs` after editing it. Today and Week can save attendance and require
 strict verification. Keep [S1’s manual comparison](plans/COMMENT_PURGE_PLAN.md) for indirect effects.
+
+
+### Release billing comparison
+
+Run `scripts/compare-billing.sh` on a clean, published release branch after fetching origin.
+The command dispatches `compare-billing.yml` on that branch, waits, downloads the four
+synthetic snapshots and recomputes the differences locally. It does not push code. For a
+run already started on that commit use `scripts/compare-billing.sh --run <run-id>`.
+For the first installation the workflow dispatch is unavailable until the workflow lands
+on main. A reviewed push to a dedicated `billing-check/` branch runs the same workflow.
+The test branch is public. Obtain permission before publishing it.
+
+Four disposable GitHub-hosted runners each start a new Supabase stack. Both the verified
+remote `swimsync-live` commit and the release candidate run with reviewed billing off and
+on separately. They share the candidate's synthetic school generator. Each runs its own
+migrations and invoice engine. No school, payment service or email provider is contacted.
+
+The sample bills September and October 2026. It includes carried credit, prior debt,
+a package, a rate change, rain, paid and free trials and a make-up. The comparison
+counts duplicate rows and ignores ordering and generated IDs. It checks individual
+invoices, items, credit notes and applications, balances, packages and draws before
+and after three payments and three corrections, plus month closure, payments, coach
+pay and Accounting. Both sides must finish on one Singapore date with matching marks.
+A match does not test migration backfills, admin UI flows, referral discounts or
+missed-lesson charges. Keep the migration rehearsal and targeted tests.
+
+| Command result | Release decision |
+|---|---|
+| 0 | Continue with the remaining checks. |
+| 1 | Show the complete differences. Stop on unexpected changes. Only after explicit user approval of all intended changes run `scripts/compare-billing.sh --approve <digest>`. |
+| 2 | Incomplete or stale. Fix and rerun. No approval can turn missing evidence into a pass. |
+
+Approval records a user decision in the current checkout. It cannot authorise a release.
+The comparison job remains red for differences. The deploy hook rechecks the report
+against the same GitHub run, attempt, main, live tag and candidate before unlocking
+a billing release. Evidence expires after 24 hours. See [deploy](../.claude/skills/deploy/SKILL.md).
+Run the local evidence and difference tests with `python3 -B -m unittest discover -s scripts/billing`.

@@ -21,9 +21,8 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 
 ## Gotchas
 
-1. **`db push` applies every pending migration (§7.30).** Renumbering does not hold one back. To stage a contract
-   migration, move the file out of `supabase/migrations/`, push, deploy the apps, move it back, push again. Recovery
-   is usually forward (deploy the app that stopped reading the column), not a rollback.
+1. **`db push` applies every pending migration (§7.30).** Renumbering does not hold one back. Ship the compatible
+   app first. Commit a contract migration in a separate release. Keep the checked Supabase tree clean through deployment.
 2. **Give a contract migration the highest timestamp in its batch (§7.49).** If it is older than a pushed file,
    holding it back makes the CLI demand `--include-all`.
 3. **A rollback file that has never run is not a rollback (§7.93).** Apply UP, run the DOWN, diff every touched
