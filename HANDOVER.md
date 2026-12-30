@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-30 — **The SwimChapter plan is reviewed. B2 artwork is next.**
+_Last updated: 2026-12-30 — **The owner approved the SwimChapter B2 artwork.**
 v1.5.3 remains live with reviewed billing off. Verify the exact live revision,
 including documentation pushes, before the 31 December sweep in §9._
 
@@ -401,19 +401,18 @@ which mutate shared seed state — are in the same section.
 
 ### While waiting for December billing · chosen 30 December
 
-Start with the artwork. Keep the billing checks above on schedule. These tasks do not block billing.
+The [approved B2 artwork](docs/plans/assets/swimchapter-b2/README.md) is on local `main`.
+Leave live branding unchanged until the authorised rename. Keep the billing checks above on schedule.
 
-1. **Finish the [B2 “Current” artwork](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design).**
-   Prepare the SVG, app icons, favicon and brand guidelines for owner review. Leave live assets unchanged.
-2. **Check contextual help on real phones.** Use VoiceOver and TalkBack to verify reading
+1. **Check contextual help on real phones.** Use VoiceOver and TalkBack to verify reading
    order, focus return, Back, edited forms and nested dialogs.
-3. **Review hosting options privately.** Compare no-cost options for the app, Admin server
+2. **Review hosting options privately.** Compare no-cost options for the app, Admin server
    routes and guides against the school’s requirements. No purchase or migration.
-4. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
+3. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
    and [store plan](docs/plans/STORE_BUILD_PLAN.md) step 9. Plan how to test the daily timer,
    the 125-day limit and erasure of personal details while keeping financial and attendance records.
    Planning only.
-5. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
+4. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
    Compare cost, secure storage, retention and restore testing. Planning only.
 
 ### First development priority after December billing · SwimChapter rename

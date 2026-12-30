@@ -1,6 +1,6 @@
 # SwimChapter · B2 “Current”
 
-**Artwork for owner review.** Open [the brand guidelines](guidelines.html) locally. Page 3 shows the icons at 100% browser zoom and simulated phone, app and Admin placements. The reference PNG in the parent directory is for comparison only. Live artwork, customer screens and school logos remain unchanged.
+**Approved by the owner on 30 December 2026.** The approved artwork is at `a67525c8`. Open [the brand guidelines](guidelines.html) locally. Page 3 shows the icons at 100% browser zoom and simulated phone, app and Admin placements. The reference PNG in the parent directory is for comparison only. Live artwork, customer screens and school logos remain unchanged.
 
 ![SwimChapter](svg/lockup.svg)
 

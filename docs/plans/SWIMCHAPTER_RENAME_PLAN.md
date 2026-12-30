@@ -24,14 +24,11 @@ Generate December invoices after the billing checks pass and send the usual What
 
 ### Logo direction — B2 “Current”
 
-On 30 December 2026 the owner chose **B2 “Current”** from the Turning Page concepts. Use the refined version below as the visual reference. The left page rises into a curling wave. The white curve between the two pages should stay open so the book is visible even at small sizes.
+On 30 December 2026 the owner approved the [B2 “Current” artwork, icons, favicon and brand guidelines](assets/swimchapter-b2/README.md) at `a67525c8`. Use those SVGs for the rename. The original Turning Page concept below is for comparison only. Implementation and deployment still require separate approval.
 
 ![B2 Current. A blue wave folds into an open book beside the SwimChapter name. Below are three app icon sizes and the white mark on Lane Blue.](assets/swimchapter-b2-current.png)
 
-[Review the editable B2 artwork, icons and brand guidelines](assets/swimchapter-b2/README.md). The finished artwork still needs owner approval before use.
-
-- **Prepare the artwork.** Draw the two filled shapes as an editable SVG. Use the PNG for comparison only. Soften the sharp tips and balance the mark beside “SwimChapter” in Geist 600 with −0.03em tracking. Keep Lane Blue `#2563eb`, the existing layout and each school’s own logo.
-- **⚠ RISK 7 MITIGATION** Show the owner actual 16, 24, 32 and 48 px renders, a phone home-screen icon and app and Admin headers. Check blue on white, white on blue and white on dark. If the gap closes, adjust the small-size geometry. Get approval for the finished artwork before replacing the current mark.
+- **⚠ RISK 7 MITIGATION** The review covered the open page gap at 16, 24, 32 and 48 px, blue on white, white on blue and white on dark. The phone home screen and app and Admin headers were simulated. Verify the integrated screens and device masks during the rename. Preserve the existing layout and each school’s own logo.
 - **Apply during the authorised rename.** Update `DESIGN.md`, `brand/README.md`, `brand/mark.svg` and its variants. Adapt `brand/render.mjs` because its small-size adjustment changes the old mark’s stroke width. Regenerate icons, favicons, splash and adaptive assets. Verify the inline Admin logo, app, guides and install previews all match the approved SVG.
 
 ## 3. Prepare internal and release changes
@@ -76,6 +73,7 @@ Block any change with an unchecked applicable item. Keep launch evidence separat
 - [ ] **Critical** December delivery, checklist, owner freeze removal and implementation authority confirmed before development.
 - [ ] **Critical** Rotation rehearsal proves zero old-token access, stale claims, fresh links to legacy hosts or financial changes.
 - [ ] **Critical** Recovery, role access, hosting eligibility and mail transition proven. Replacement preparation sends nothing.
-- [ ] For the logo change, the owner approved the final B2 artwork and the rendered icons and headers passed the size and contrast checks in §2.
+- [x] The owner approved the final B2 artwork and the size and contrast previews in §2 on 30 December 2026.
+- [ ] Verify the integrated icons, headers and device masks against the approved artwork during the rename.
 - [ ] Applicable stage tests, independent verification, `$commit-review`, documentation and release controls complete.
 - [ ] **Before publication on main** the root owner has checked the actual text of HANDOVER §9 and BACKLOG against this plan, including priority and replacement of existing links at launch.
