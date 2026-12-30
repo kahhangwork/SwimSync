@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-30 — The SwimChapter rename plan is reviewed. Implementation awaits December billing, freeze removal and approval._
+_Last updated: 2026-12-30 — The rename still comes first after December billing, freeze removal and approval. Backup planning now includes recovery checks._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -41,9 +41,8 @@ finishing it never sends you back into something already built. Where two items 
 edge between them they share a wave and are picked by value. Method:
 `.claude/skills/backlog-prioritisation/SKILL.md`. Sizes as above (**S**/**M**/**L**).
 
-This ranking lives **only here** (one source of truth — deliberately not duplicated as a
-number on every heading, which would just drift). The item bodies below stay grouped by
-theme.
+The agreed ranking lives **only here**. Keep dated proposals separate until the owner
+accepts them. The item bodies below stay grouped by theme.
 
 > ⚠ **A SHIP HAS TO BE MARKED IN TWO PLACES, AND THE RANKED LIST IS THE ONE THAT GETS
 > FORGOTTEN.** Three items were found listed here as unbuilt while their own sections read
@@ -76,7 +75,11 @@ The owner must resolve the [email delivery question](HANDOVER.md#9-next-steps-pi
 1. [Rename the product to SwimChapter](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**).
 2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-4. **Phone app** — *Delete an account* (**L**) and publish the full privacy policy (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
+4. **Phone app** — *Delete an account* (**L**) and publish the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
+
+Before step 4, settle retention for [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
+The policy needs that decision even if automation is deferred. See the [handover recommendations](HANDOVER.md#9-next-steps-pick-with-the-user)
+for where operations and activation reviews could fit. Their timing remains open.
 
 #### Wave 15 — workflow reference
 
@@ -85,6 +88,7 @@ for the verification status and HANDOVER §9 for the current verification workfl
 
 #### Parked work
 
+- [Daily backups and file recovery](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) await the owner's choice of storage and scheduling.
 - [Prioritise Home's to-do list](#prioritise-homes-to-do-list) when the school is ready to review dashboard tasks.
 - Adjustment invoices need an `invoices.kind` as the first step of the feature that issues one.
 - PayNow statement import and household split billing remain parked. Agree how to split credits before splitting invoices.
@@ -492,7 +496,7 @@ went out on 2026-12-25 and nothing was sent to a store. The full plan is `docs/p
 - **Still to set up:** the live database address in Expo, and the app's password reset link in the live Supabase redirect list and `supabase/config.toml`. The app sends `swimchapter:///reset-password`, with three slashes. Add the
   two-slash form as well. Without them the reset email opens the website.
 - **Small choice:** the Account and Me pages would say "Build local" on a phone, because `EXPO_PUBLIC_BUILD_ID` is set only for the website.
-- **Before the first submission:** settle the hosting plan and its data agreement, because Apple expects every company that gets the data to protect it as well as the policy says. The details are in Claude's private memory.
+- **Before the first submission**, settle hosting and the data agreement. Check each provider against the privacy policy. See the private index in [HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user).
 - **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and starts only when the first iPhone build is ready.
 - **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
 
@@ -533,6 +537,7 @@ Replace the short policy on the website with the full one, which covers deleting
 
 **Notes:** the short policy and the accept step shipped on 2026-12-25 (PRD §5.1). The full draft is kept privately, not in this public project.
 - Check the full policy against the completed deletion feature, obtain owner approval and publish both together before store submission.
+- Confirm the actual retention period for deleted families in [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) before approving the wording. Distinguish current practice from proposed automation.
 - **Change both dates together:** `PRIVACY_VERSION` in the app and `private.privacy_version()` in a new migration. A test fails if they differ. A new date shows every family the Home note again.
 - When the policy changes in a way that matters, tell everyone before it starts.
 - Supabase's data agreement changes on 2027-01-01, so check the new one.
@@ -547,11 +552,26 @@ An admin enters a code from their phone as well as a password.
 **Notes:** not decided. Decide whether it is required or optional, and whether coaches need it too.
 
 ### Back up the live database every day — **M** `[2026-12-25, privacy check]`
-Make an encrypted copy of the live database each day, delete old copies on time, and test putting one back.
+Back up the database and the actual school logos and payment images every day.
+Encrypt the copies, delete them on time and test recovery with the original service offline.
+Never put copies or keys in this public project, including branches, releases and CI artifacts.
 
 **Why:** a mistake or a fault could lose every family's records and bills for good.
 
-**Notes:** not decided. How it is done today is in Claude's private memory. Supabase's paid plan keeps 7 days of daily copies. Making our own is free, but it needs a safe place to keep them, never this public project. The policy must say how long a deleted family stays in a copy.
+**Notes** Compare managed daily database copies with independently scheduled exports.
+Both need separate file protection. Check costs, retention and recovery-key custody with the owner.
+Use the private index in [HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user) to check current practice.
+Verify the last successful copy and restore test with the owner before relying on either.
+The policy must say how long a deleted family's details remain in a copy.
+
+**Required recovery checks** Restored rows can still point at the previous project's files.
+Use fictional schools to prove the file check fails on a stale address, missing file or wrong image.
+Before reopening access, verify file contents and payment destinations by school, fresh sign-ins,
+role permissions and school separation. Reconcile attendance, invoices, payments, credits,
+packages and pay against independent records, including changes since the copy. Block reopening
+on any unexplained difference, revived account or retired link that works again.
+Require recovery from another device and proof that missed-run alerts reach the owner before
+calling backups operational.
 
 ### Remove old names and staff details on time — **M** `[2026-12-25, store build planning]`
 Take the names off bills, credits, payments, packages and the attendance behind them 7 years after the bill, and erase a coach's or admin's details once they are no longer needed.

@@ -1,14 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-30 — **The owner approved the SwimChapter B2 artwork.**
-v1.5.3 remains live with reviewed billing off. Verify the exact live revision,
-including documentation pushes, before the 31 December sweep in §9._
+_Last updated: 2026-12-30 — **The 31 December billing checks come next (§9).**
+v1.5.3 remains live with reviewed billing off. Recheck the exact deployed revision,
+including documentation pushes. The hosting and recovery studies are indexed privately._
 
-_**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
-2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
-copy of a session that §8 already holds in full and `docs/SESSIONS.md` holds as a row; three
-copies are not read three times, they just disagree. Older state: §8, then `docs/SESSIONS.md`._
-
+_Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
 
 > **If you are the human driving this, read `01_SESSION_WORKFLOW.md` first.**
 
@@ -331,22 +327,17 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 ## 8. Session log
 
-**The two most recent sessions are here in full. Everything older is one row in
-`docs/SESSIONS.md`.**
+Keep the two latest sessions here. First move lasting decisions, checks and open work
+to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), one
+pointer per session, at most 200 characters. Preserve every number and row because
+applied migrations cite them.
 
-That is not a filing convention, it is the rule the log is written under: **a session entry
-may not be written until every durable thing in it has a home elsewhere** — a trap in a
-check, an accepted consequence in its plan's §10, an unbuilt follow-up in `BACKLOG.md`, a
-behaviour change in `PRD.md`. Once that is true the narrative is a third copy, and the
-ledger row plus its pointers is the whole of what is left.
+## 8.273 (2026-12-30) — Artwork and private rehearsals
 
-**A ledger row is a POINTER: 200 characters, hard cap** — and it is never deleted, because
-rows are cited by number from applied migrations (`core.ts` and `20260727000100_…sql` both
-say `§8a`) which can never be corrected. The ~25-token figure this paragraph used to quote
-was true of July's rows and ten times wrong for August's; the cap now says the number
-instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB — the old
-trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
-inside a file read at the start of every session.
+**The owner approved [B2 Current](docs/plans/assets/swimchapter-b2/README.md).**
+[Contextual help](BACKLOG.md#verify-contextual-help-with-device-screen-readers--s-2026-12-20-info-help-handoff)
+records the iPhone results and deferred checks. See §9 for the private studies.
+No production changes shipped.
 
 ## 8.272 (2026-12-30) — SwimChapter planning
 
@@ -354,17 +345,11 @@ inside a file read at the start of every session.
 and [delivery guidance](INVOICE_RUNBOOK.md#after-generating) were local at session close
 (`0d95a5bd`, `ce955a85`). No product change shipped.
 
-## 8.271 (2026-12-29) — Release verification
-
-**Billing releases now require a [comparison](docs/TESTING.md#release-billing-comparison).**
-[Deployment 210](docs/DEPLOYMENT.md) records the control run, freeze and browser checks.
-Reviewed billing stays off pending [Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
-
 ## 9. Next steps (pick with the user)
 
-> **This is the current shift, not the queue.** The full list of unbuilt ideas — with
-> the reasoning for each — lives in **`BACKLOG.md`**. Don't restate it here; the two
-> will drift.
+> **For the next session, start at “Next” below.** [Build order](BACKLOG.md#build-order)
+> records the agreed priorities. The owner requested the dated proposal below to see
+> how the remaining plans fit together. Revisit it after billing and retire it once decided.
 
 ### The nightly sweep
 
@@ -396,24 +381,61 @@ which mutate shared seed state — are in the same section.
    Get approval for the full sweep on the live revision. A failed sweep holds billing.
    Run the engine twice and the database tests. Obtain separate approval for the eight drivers
    that reset the database. Bill from 1 January only after all checks pass.
+   This also covers the [Admin redesign checks](docs/plans/ADMIN_REDESIGN_PLAN.md#before-you-bill-december-1-or-2-jan).
 3. **1 January.** “Were you there?” starts. A coach who attended must press Yes to be paid when
    no child came or it rained. The user decided no advance coach notice was needed.
 
-### While waiting for December billing · chosen 30 December
+### Decisions and planning during the hold
 
 The [approved B2 artwork](docs/plans/assets/swimchapter-b2/README.md) is on local `main`.
 Leave live branding unchanged until the authorised rename. Keep the billing checks above on schedule.
 
-1. **Review hosting options privately.** Compare no-cost options for the app, Admin server
-   routes and guides against the school’s requirements. No purchase or migration.
+1. **Private studies.** Read the `README.md` in the owner's private SwimChapter folder
+   under the Mac home directory. It indexes hosting, recovery evidence and open decisions.
+   If unavailable, ask the owner for the relevant notes. Keep operational details outside Git.
+   Review hosting eligibility and recovery options privately with the owner. These are planning
+   decisions. Follow S1 and the invoice runbook for billing. No purchases or live changes authorised.
 2. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
    and [store plan](docs/plans/STORE_BUILD_PLAN.md) step 9. Plan how to test the daily timer,
    the 125-day limit and erasure of personal details while keeping financial and attendance records.
    Planning only.
-3. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
-   Compare cost, secure storage, retention and restore testing. Planning only.
 
-### First development priority after December billing · SwimChapter rename
+### Pending plans after the freeze · recommended order, 30 December
+
+**The owner chose the SwimChapter rename first** after clearing the freeze.
+Before changing live rows or rotating links,
+I recommend verifying a current restorable copy and rehearsing recovery without reviving
+old links. Defer that cutover if recovery is unproven. Daily automation can follow.
+
+**Proposal only.** B–D are suggested decisions. The next agreed feature after the rename
+is E (post-expiry make-ups). If accepted, record decisions in the affected plans and backlog
+before retiring this proposal, including the recovery check in the rename plan §5.
+Each implementation, expense, release and activation needs separate approval.
+
+| Suggested sequence | Pick up | What remains and why here |
+|---|---|---|
+| A | [SwimChapter rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) | Before release, prove hosting eligibility and record the owner's choice privately (§2). If unresolved, hold release. Follow the staged plan for branding, domains, Auth and payment links. |
+| B | [Daily backups and recovery](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) | Choose storage, independent scheduling, keys and retention. Prove off-device recovery and alerts before relying on them for later changes. |
+| C | Optional later hosting migration · private Phase 3 plan | With an eligible host already in place, compare signed-in performance and costs and rehearse release and rollback before deciding on a move. Keep it separate from the rename. |
+| D | [Reviewed billing · Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence) | Deployed, off. Before activation, update holiday guidance, reverify recovery builds and payment links on the new domains, and reconcile family allocations and totals under a write pause. Decide billing mode before changing package rules. |
+| E | [Post-expiry make-ups](BACKLOG.md#make-up-a-missed-lesson-after-package-expiry--m-2026-12-20) and [parent gaps](BACKLOG.md#small-parent-app-gaps--s-2026-12-24) | Link one make-up to one missed lesson and credit. Align shared-credit predictions and balance history before reporting. |
+| F | [Wave 19](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and [Admin lists](BACKLOG.md#admin-list-follow-ups) | Export one row per student and lesson with the historical level and final payment rules. Test large filtered lists and pickers. |
+| G | [Account deletion and full privacy policy](docs/plans/STORE_BUILD_PLAN.md#stage-2-build-what-is-missing) | Step 9 needs the daily timer, web and app requests, notices, 125-day limit and erasure checks. Confirm retention and publish deletion and policy together in step 10. |
+| H | [Native builds and stores](docs/plans/STORE_BUILD_PLAN.md#stage-3-try-it-on-real-phones), then [push](BACKLOG.md#push-notifications--m-mvp-excluded) | Confirm steps 5–10, reset links and provider agreements. Arrange Android testers, reviewer data, device tests, listings and owner submissions. Push follows native builds. |
+
+**Separate decisions.** Keep [referral discounts](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md#before-a-school-switches-it-on)
+and missed-lesson charging off pending their school checks. Neither follows automatically from Phase 7.
+The coach question already has a start date. Leave device screen readers deferred.
+Only store preparation steps 5–7 had prior approval, without release. Verify what shipped before resuming.
+
+**Fit alongside related work.** Before changing retries, take the [invoice email check](BACKLOG.md#check-invoice-emails-before-repeating-generate--s-2026-12-30-runbook-review).
+Review [rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25)
+against current code before package changes. [Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
+can continue now. Billing changes wait for clearance. Triage [unused Admin billing code](docs/plans/TEST_AUDIT_ADMIN.md),
+[database audit §4](docs/plans/TEST_AUDIT_DATABASE.md) and [engine and browser gaps](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md).
+Database §4 and function removals need separate approval.
+
+### December delivery and rename safeguards
 
 Follow the [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md). Check publication
 against a freshly fetched `origin/main` and verify the exact production revision separately.
@@ -428,6 +450,11 @@ Only the owner can lift the freeze after confirming delivery and completing
 [After generating](INVOICE_RUNBOOK.md#after-generating). Check totals, due dates and payment access,
 and reconcile payments received so far. Outstanding balances alone do not delay development.
 Implementation needs separate approval.
+
+After the real December run, match the response to `billing_runs` by school, month and run time.
+Review `status` and `error` privately. For [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) step 5,
+silent function logs prove nothing. Missing or conflicting evidence means unverified.
+Never generate just for proof.
 
 Keep existing links working until launch. At launch the owner wants every existing public
 invoice and package link replaced, including links for settled items and open claims.

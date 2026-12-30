@@ -48,6 +48,8 @@ On 30 December 2026 the owner approved the [B2 “Current” artwork, icons, fav
 
 ## 5. Replace public payment links once
 
+**Pending owner decision from the 30 December handover.** Before rotation, I recommend confirming a current restorable copy and rehearsing recovery that keeps retired links invalid. Defer cutover if recovery is unproven. No live export or restore is authorised here.
+
 - **⚠ RISK 2 MITIGATION** Before implementation inspect installed functions, triggers, constraints and grants. Obtain private aggregate counts by school, status and token presence. Rehearse on isolated synthetic data covering multiple schools, nonempty and empty package sets, claimed, settled, void, superseded, disputed, discounted and suspended cases. Respect invoice non-null constraints and preserve null package tokens. Prove client token writes remain forbidden.
 - **⚠ RISK 1 MITIGATION** Verify both public payment pages and their underlying services reject retired links, including requests in progress during launch. Require zero changes from rejected claims. Preserve eligibility and idempotency for current links. Include suspended schools in the rehearsal. Their existing invoices remain accessible through current links while their packages remain blocked.
 - **⚠ RISK 4 MITIGATION** At launch, update PRD §4.4, `SuspendModal.tsx`, `SuspendModal.test.tsx` and `verify-tenant-suspension.mjs` together. Explain that suspension preserves current invoice links. Test a current link before and after suspension and confirm a link replaced at launch stays invalid in both cases.
