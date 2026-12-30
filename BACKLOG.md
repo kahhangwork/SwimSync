@@ -460,6 +460,11 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
+**Deferred by the owner on 30 December 2026.** The owner reported that all five
+regular iPhone checks passed across registration, parent contact details, coach
+PayNow settings, Admin levels and manual billing help. VoiceOver and TalkBack
+were not tested. Neither check is a current priority.
+
 **Why** Browser checks and native component tests cannot establish whether VoiceOver
 and TalkBack announce each help button and return to the right form field on a phone.
 

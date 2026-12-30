@@ -404,15 +404,13 @@ which mutate shared seed state — are in the same section.
 The [approved B2 artwork](docs/plans/assets/swimchapter-b2/README.md) is on local `main`.
 Leave live branding unchanged until the authorised rename. Keep the billing checks above on schedule.
 
-1. **Check contextual help on real phones.** Use VoiceOver and TalkBack to verify reading
-   order, focus return, Back, edited forms and nested dialogs.
-2. **Review hosting options privately.** Compare no-cost options for the app, Admin server
+1. **Review hosting options privately.** Compare no-cost options for the app, Admin server
    routes and guides against the school’s requirements. No purchase or migration.
-3. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
+2. **Plan the remaining account deletion work.** Use the [agreed rules](BACKLOG.md#delete-an-account--l-2026-12-25-store-build-planning)
    and [store plan](docs/plans/STORE_BUILD_PLAN.md) step 9. Plan how to test the daily timer,
    the 125-day limit and erasure of personal details while keeping financial and attendance records.
    Planning only.
-4. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
+3. **Review [daily database backup options](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).**
    Compare cost, secure storage, retention and restore testing. Planning only.
 
 ### First development priority after December billing · SwimChapter rename
