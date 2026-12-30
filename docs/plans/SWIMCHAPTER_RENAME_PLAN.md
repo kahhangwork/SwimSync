@@ -28,6 +28,8 @@ On 30 December 2026 the owner chose **B2 “Current”** from the Turning Page c
 
 ![B2 Current. A blue wave folds into an open book beside the SwimChapter name. Below are three app icon sizes and the white mark on Lane Blue.](assets/swimchapter-b2-current.png)
 
+[Review the editable B2 artwork, icons and brand guidelines](assets/swimchapter-b2/README.md). The finished artwork still needs owner approval before use.
+
 - **Prepare the artwork.** Draw the two filled shapes as an editable SVG. Use the PNG for comparison only. Soften the sharp tips and balance the mark beside “SwimChapter” in Geist 600 with −0.03em tracking. Keep Lane Blue `#2563eb`, the existing layout and each school’s own logo.
 - **⚠ RISK 7 MITIGATION** Show the owner actual 16, 24, 32 and 48 px renders, a phone home-screen icon and app and Admin headers. Check blue on white, white on blue and white on dark. If the gap closes, adjust the small-size geometry. Get approval for the finished artwork before replacing the current mark.
 - **Apply during the authorised rename.** Update `DESIGN.md`, `brand/README.md`, `brand/mark.svg` and its variants. Adapt `brand/render.mjs` because its small-size adjustment changes the old mark’s stroke width. Regenerate icons, favicons, splash and adaptive assets. Verify the inline Admin logo, app, guides and install previews all match the approved SVG.

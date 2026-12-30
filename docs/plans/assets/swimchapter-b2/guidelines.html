@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwimChapter · B2 Current · Brand guidelines</title>
+<link rel="icon" href="svg/favicon.svg">
+<style>
+@font-face{font-family:Geist;font-weight:400;src:local("Geist Regular"),url("../../../../SwimSyncApp/node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf")}
+@font-face{font-family:Geist;font-weight:600;src:local("Geist SemiBold"),url("../../../../SwimSyncApp/node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf")}
+*{box-sizing:border-box}
+:root{--blue:#2563eb;--ink:#0a0a0a;--menu:#0c2340;--mist:#eff6ff;--line:#e5e5e5}
+body{margin:0;background:#e5eaf0;color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif}
+section{max-width:1080px;min-height:760px;margin:24px auto;padding:0 56px 18px;background:white}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-size:38px;letter-spacing:-.045em;line-height:1.1;margin:31px 0 24px}
+h3{font-size:19px;letter-spacing:-.025em;margin-bottom:7px}
+h1,h2,h3,b,strong{font-weight:600}
+p{font-size:15px;line-height:1.5;color:#414c5d}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:-.02em}
+header b{display:flex;align-items:center;gap:10px}
+header span,.label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:#526077}
+header img{width:33px}
+.center{display:grid;place-items:center}
+.hero{height:312px}
+.hero img{width:78%}
+.triptych,.columns,.pair{display:grid;grid-template-columns:repeat(3,1fr)}
+.triptych{margin:0 -56px}
+.triptych figure{height:212px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:13px}
+.triptych img{width:132px} .triptych figcaption{position:absolute;bottom:18px} .triptych figure{position:relative;padding-bottom:18px}
+.mist{background:var(--mist)}
+.blue{background:var(--blue);color:white}
+.black{background:var(--ink);color:white}
+.navy{background:var(--menu);color:white}
+.intro{display:grid;grid-template-columns:1fr 1.8fr;gap:36px;align-items:center;margin-top:34px}
+.intro h1{margin:0}
+.intro p{font-size:17px}
+.columns,.pair{gap:32px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))} article,.center,.apps div,figure{min-width:0}
+.columns article{border-top:1px solid var(--line);padding-top:16px}
+.example{height:160px;border:1px solid var(--line);margin-bottom:20px;position:relative}
+.clear{padding:26px;border:1px dashed #5682d1;position:relative;width:88%}
+.clear img{width:100%;display:block}
+.clear span{position:absolute;top:0;left:0;color:#1d4ed8;font-size:12px;width:26px;height:26px;text-align:center;background:#dbeafe;line-height:26px}
+.colours{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);margin:20px 0}
+.colours div{padding:10px 20px;font-size:14px}
+.colours span{font-variant-numeric:tabular-nums}
+.reversed img{width:74%}
+.sizes{display:grid;grid-template-columns:1.55fr repeat(4,1fr);align-items:center;text-align:center;min-height:60px;font-size:13px}
+.sizes img{justify-self:center}
+.sizes span:first-child{text-align:left;padding-left:18px}
+.sizes:first-of-type{min-height:32px}
+.sizes.blue,.sizes.black{min-height:56px}
+.tile{display:grid;place-items:center;border-radius:16px;background:var(--blue)}
+.login{height:148px;background:#fafafa;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:24px;letter-spacing:-.03em;font-weight:600}
+.phone{background:radial-gradient(ellipse at 105% 120%,#85c6d6,transparent 65%),linear-gradient(125deg,#162644,#365678);color:white;width:366px;max-width:100%;border:6px solid #14161b;border-radius:42px 42px 0 0;border-bottom:none;padding:12px 12px 30px;margin-top:22px}
+.status{padding:0 12px 30px;position:relative;font-size:14px;font-weight:600}
+.status:after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:-6px;background:black;width:96px;height:28px;border-radius:20px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px;letter-spacing:-.035em;text-align:center}
+.apps div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.apps img,.apps svg,.apps b{border-radius:14px;width:60px;height:60px}
+.apps b{background:white;color:var(--ink);font-size:31px;line-height:32px;padding:5px 0;font-weight:400}
+.apps small{display:block;font-size:12px;line-height:16px;color:#b91c1c}
+.context{height:188px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.sidebar{height:78px;display:flex;align-items:center;gap:12px;padding-left:20px;line-height:1.25;font-size:14px}
+.sidebar small{display:block;font-size:12px;color:#9db2d0;margin-top:2px}
+.sidebar .tile{background:white;border-radius:12px;width:36px;height:36px}
+.caption{padding:10px 0 15px;font-size:14px}
+@media screen and (max-width:760px){
+section{padding:0 20px 32px;margin:10px auto;min-height:0}
+header span,.label{font-size:10px}
+header{font-size:12px}
+.triptych{margin:0 -20px}
+.triptych figure{height:140px;font-size:11px}
+.triptych img{width:min(92px,66%)}
+.intro,.columns,.pair,.colours{grid-template-columns:minmax(0,1fr);gap:16px}
+.colours{gap:0}
+.hero{height:200px}
+.hero img{width:100%}
+.intro p{font-size:15px}
+.apps{font-size:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.phone{width:100%;max-width:366px;padding-inline:4px} header span{text-align:right} .triptych figcaption{bottom:10px}
+.sizes{grid-template-columns:1.4fr repeat(4,1fr)}
+.sizes span:first-child{padding-left:8px}
+}
+@page{size:1080px 760px;margin:0}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}section{margin:0;break-after:page}section:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<section>
+<header><b><img src="svg/mark.svg" alt="">SwimChapter &nbsp; / &nbsp; Brand guidelines</b><span>Owner review &nbsp; · &nbsp; 01 / 03</span></header>
+<div class="hero center"><img src="svg/lockup.svg" alt="SwimChapter"></div>
+<div class="triptych">
+<figure class="mist"><img src="icons/icon.png" style="width:min(112px,72%);border-radius:23%" alt="White wave on a blue icon"><figcaption>Home screen</figcaption></figure>
+<figure class="blue"><img src="svg/mark-white.svg" alt="White wave on Lane Blue"><figcaption>Lane Blue</figcaption></figure>
+<figure class="black"><img src="svg/mark-white.svg" alt="White wave on Ink"><figcaption>Ink</figcaption></figure>
+</div>
+<div class="intro"><h1>B2 “Current”</h1><p>The left page curls into a wave. The curve of open space beneath it separates the two pages. Keep that curve open wherever the mark appears.</p></div>
+</section>
+<section>
+<header><b><img src="svg/mark.svg" alt="">SwimChapter &nbsp; / &nbsp; Logo and colour</b><span>Owner review &nbsp; · &nbsp; 02 / 03</span></header>
+<h2>Using the logo</h2>
+<div class="pair">
+<article><div class="example center mist"><div class="clear"><span>¼</span><img src="svg/lockup.svg" alt="Space around the horizontal logo"></div></div>
+<h3>Leave room around the wave</h3><p>Keep a quarter of the mark’s width clear on all sides. At 160 px wide, the full logo needs about 11 px of space. Below 160 px, use the mark alone. Icon tiles have their own spacing.</p></article>
+<article><div class="example center navy reversed"><img src="svg/lockup-white.svg" alt="White SwimChapter logo on Menu Navy"></div>
+<h3>Keep the name together</h3><p>Set SwimChapter in Geist SemiBold (600) with −0.03em letter spacing. Keep both capitals. Use the outlined SVG for a fixed logo. On a dark surface, use the white version throughout.</p></article>
+</div>
+<div class="colours">
+<div class="line blue"><b>Lane Blue</b><span>#2563EB</span></div>
+<div class="line"><b>White</b><span>#FFFFFF</span></div>
+<div class="line black"><b>Ink</b><span>#0A0A0A</span></div>
+<div class="line navy"><b>Menu Navy</b><span>#0C2340</span></div>
+</div>
+<div class="columns">
+<article><h3>Contrast</h3><p>Blue and white give 5.17 to 1 contrast. White on Ink gives 19.8 to 1. Use solid backgrounds so the page gap stays visible.</p></article>
+<article><h3>Shape</h3><p>Scale both pages together. Avoid outlines, shadows, gradients and rotation. For single-colour printing, use the Ink artwork.</p></article>
+<article><h3>School identity</h3><p>Keep each school’s logo and name on its invoices. Use SwimChapter to identify the platform. Keep recovery email headers in plain text.</p></article>
+</div>
+</section>
+<section>
+<header><b><img src="svg/mark.svg" alt="">SwimChapter &nbsp; / &nbsp; Digital applications</b><span>Owner review &nbsp; · &nbsp; 03 / 03</span></header>
+<h2>Small sizes and headers</h2>
+<div class="pair">
+<article>
+<div class="sizes label"><span>Pixels</span><span>16</span><span>24</span><span>32</span><span>48</span></div>
+<div class="sizes"><span>On white</span><img src="svg/mark-small.svg" width="16" alt=""><img src="svg/mark-small.svg" width="24" alt=""><img src="svg/mark-small.svg" width="32" alt=""><img src="svg/mark.svg" width="48" alt=""></div>
+<div class="sizes blue"><span>On blue</span><img src="svg/mark-small-white.svg" width="16" alt=""><img src="svg/mark-small-white.svg" width="24" alt=""><img src="svg/mark-small-white.svg" width="32" alt=""><img src="svg/mark-white.svg" width="48" alt=""></div>
+<div class="sizes black"><span>On Ink</span><img src="svg/mark-small-white.svg" width="16" alt=""><img src="svg/mark-small-white.svg" width="24" alt=""><img src="svg/mark-small-white.svg" width="32" alt=""><img src="svg/mark-white.svg" width="48" alt=""></div>
+<div class="sizes"><span>Favicon</span><img src="icons/favicon-16.png" width="16" alt=""><img src="icons/favicon-24.png" width="24" alt=""><img src="icons/favicon-32.png" width="32" alt=""><img src="icons/favicon-48.png" width="48" alt=""></div>
+<p class="caption">Use the wider gap at 16–32 px. Above 32 px, use the standard mark. View at 100% in a browser to compare sizes.</p>
+<div class="context mist">
+<div class="phone">
+<div class="line status">9:41<svg width="52" height="14" viewBox="0 0 52 14" fill="white" aria-hidden="true"><path d="M0 13V9H3V13ZM5 13V7H8V13ZM10 13V4H13V13ZM15 13V1H18V13Z"/><rect x="27" y="2" width="22" height="10" rx="3" fill="none" stroke="white"/><rect x="29" y="4" width="17" height="6" rx="1"/></svg></div>
+<div class="apps">
+<div><b><small>Wed</small>30</b>Calendar</div>
+<div><img src="icons/apple-touch-icon.png" alt="">SwimChapter</div>
+<div><svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="white"/><path fill="#ffcc47" d="M0 0H60V17H0Z"/><path stroke="#d4d4d4" d="M9 27H51M9 36H51M9 45H51"/></svg>Notes</div>
+<div><svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#38aa83"/><path d="M10 30A20 17 0 1 1 20 45L12 50L14 40Q10 36 10 30" fill="white"/></svg>Chat</div>
+</div></div></div>
+<p class="caption">Phone home screen · 60 px tile with a simulated mask</p>
+</article>
+<article>
+<div class="login"><div class="tile" style="width:64px;height:64px"><img src="icons/logo-mark@3x.png" width="46" alt=""></div>SwimChapter</div>
+<p class="caption">App sign-in · 64 px tile and 46 px mark</p>
+<div class="login"><div class="tile" style="width:56px;height:56px"><img src="svg/mark-white.svg" width="40" alt=""></div>SwimChapter Admin</div>
+<p class="caption">Admin sign-in · 56 px tile and 40 px mark</p>
+<div class="sidebar navy"><div class="tile"><img src="svg/mark-small.svg" width="24" alt=""></div><div><b>Example Swim School</b><small>SwimChapter</small></div></div>
+<p class="caption">Admin menu · 24 px mark with a school name</p>
+</article>
+</div>
+</section>
+</body>
+</html>
