@@ -1,5 +1,5 @@
 // clock: own-literal
-import { launch, loginExpo, tap, untilText, settles, openChildPage } from "./lib.mjs";
+import { launch, loginExpo, tap, untilText, settles, openChildPage, waitForAny } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -55,8 +55,10 @@ try {
   const stillOnForm = await page.getByPlaceholder("Emma Tan").isVisible().catch(() => false);
   check(!stillOnForm, "a valid edit saves and closes the form");
 
+  const renamed = await waitForAny(page.getByRole("heading", { name: "Noah Lim Wei", exact: true })).then(() => true, () => false);
+  check(renamed, "the child's page is headed with the new name",
+    (await page.getByRole("heading").allInnerTexts()).join(" | "));
   const after = await page.evaluate(() => document.body.innerText);
-  check(/Noah Lim Wei/.test(after), "the new name is shown straight away");
   check(/6 years old/.test(after),
     "age appears now that a DOB exists — derived, not stored",
     after.match(/Age[\s\S]{0,25}/)?.[0]);

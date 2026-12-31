@@ -1,5 +1,5 @@
 // clock: pinnable
-import { acceptPolicy, launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny, openParent } from "./lib.mjs";
+import { acceptPolicy, launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny, waitForNone, openParent } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -81,19 +81,15 @@ const childRows = () => sql(
     await tap(page.getByRole("button", { name: "Join", exact: true }), "join button");
 
     await settles(page, () => !!document.querySelector('input[placeholder*="Emma Tan"]')?.checkVisibility());
-    await untilText(page, "Coach Marcus Swim School", { visible: true });
-    await settles(page, () =>
-      document.body.innerText.includes("Coach Marcus Swim School") && !document.body.innerText.includes("Join your coach first"));
-    body = await page.evaluate(() => document.body.innerText);
+    const picker = onTop(page.getByText("Coach or school *", { exact: true })).locator("xpath=..");
+    const named = await waitForAny(picker.getByText("Coach Marcus Swim School", { exact: true })).then(() => true, () => false);
     check(
-      "after joining, add-child shows the business",
-      body.includes("Coach Marcus Swim School"),
-      ""
+      "after joining, add-child names the business under Coach or school",
+      named,
+      (await picker.allInnerTexts()).join(" | ").replace(/\n+/g, " / ")
     );
-    check(
-      "the gate is gone",
-      !body.includes("Join your coach first")
-    );
+    const ungated = await waitForNone(page.getByText("Join your coach first"), { scope: picker, detached: true }).then(() => true, () => false);
+    check("the gate is gone", ungated);
 
     await onTop(page.getByPlaceholder("Emma Tan")).fill("Join Test Kid");
     await onTop(page.getByPlaceholder("YYYY-MM-DD")).fill("2018-04-01");
