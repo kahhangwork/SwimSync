@@ -67,8 +67,9 @@ document when the task touches it; don't read them all up front.
 
 ## Rules that bite
 
-Each rule is paired with what enforces it. A new trap becomes a check first (`/update-docs` Step 4); it gets a line
-here only when no check can see it. Read the matching `features/<area>.md` map before touching an unfamiliar subsystem.
+Prefer simple safeguards. Add or expand a hook only for a recurring mistake or a credible risk of data loss,
+financial harm or unintended production changes. Prefer an existing check and skip speculative edge cases.
+See `/update-docs` Step 4. Read the matching `features/<area>.md` map before touching an unfamiliar subsystem.
 
 ### Enforced — the check names the fix when it refuses
 
@@ -94,7 +95,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 **Deploying**
 - **`git push … :main` IS the app deploy** — Vercel builds both web apps from `main`. For a
   backend-first change the order is **migrations → engine → apps**, so land on `main`
-  *last*. The hook forces `/deploy`; it cannot see the order. (§7.60 — got wrong twice.)
+  *last*. The hook checks migration versions before the push. Verify deployed functions separately. (§7.60)
 - **A git push does NOT deploy Edge Functions.** `supabase functions deploy <name>`, one at
   a time. Confirm with `supabase functions list`, never assume.
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only the new

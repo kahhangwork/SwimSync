@@ -46,6 +46,29 @@ block_prototype() {
   exit 2
 }
 
+migrations_ready() (
+  [[ "${SWIMSYNC_UNATTENDED:-}" != 1 && -z "${SUPABASE_WORKDIR:-}" ]] || exit 1
+  cd "$(git rev-parse --show-toplevel)" || exit 1
+  versions="$(git ls-tree --name-only "$1:supabase/migrations" | sed -nE 's/^([0-9]+)_.*\.sql$/\1/p')" || exit 1
+  [[ -n "$versions" ]] || exit 1
+  python3 - "$versions" <<'PY'
+import json, subprocess, sys
+
+command = ["supabase", "migration", "list", "--remote=cdmjeyauhxcgulhbxmsb", "--output-format", "json"]
+try:
+    listing = json.loads(subprocess.check_output(command, stdin=subprocess.DEVNULL, timeout=10))
+    if not listing["target"]["kind"] or listing["target"]["kind"] == "local":
+        sys.exit("Expected remote migration history")
+    missing = set(sys.argv[1].splitlines()) - {row["remote"] for row in listing["migrations"]}
+except subprocess.TimeoutExpired:
+    sys.exit("Migration check timed out")
+except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+    sys.exit("Could not read remote migration history")
+if missing:
+    sys.exit("Missing migrations: " + ", ".join(sorted(missing)))
+PY
+)
+
 marker_ok() {
   local m; m="$(marker_path)"
   [[ -f "$m" ]] || return 1
@@ -61,6 +84,7 @@ marker_ok() {
     [[ -z "$extras" ]] || { echo "Untracked Supabase files after review" >&2; return 1; }
     return 0
   fi
+  migrations_ready "$1" || { echo "Blocked: cannot confirm all migrations for ${1:0:8} on production. Check /deploy Step 3c." >&2; exit 2; }
   [[ "$1" == "$msha" ]] && return 0
   git merge-base --is-ancestor "$1" "$msha" 2>/dev/null && "$comparison" --gate "$1"
 }

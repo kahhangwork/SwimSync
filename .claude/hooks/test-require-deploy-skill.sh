@@ -16,6 +16,19 @@ git -C "$S/remote" update-ref refs/heads/main HEAD
 git -C "$S/remote" -c user.name=t -c user.email=t tag -fa swimsync-live -m live HEAD
 git remote set-url origin "$S/remote"
 git update-ref refs/remotes/origin/main HEAD
+mkdir "$S/bin" || exit 2
+cat >"$S/bin/supabase" <<'SH'
+#!/usr/bin/env bash
+[[ "$*" == "migration list --remote=cdmjeyauhxcgulhbxmsb --output-format json" ]] || exit 1
+[[ "${LIST_SLOW:-}" != 1 ]] || exec sleep 30
+[[ "${LIST_EMPTY:-}" != 1 ]] || exit 0
+git ls-tree --name-only HEAD:supabase/migrations | jq -Rn --arg missing "${PENDING:-}" --arg target "${LIST_TARGET:-linked}" '
+  {target: {kind: $target}, migrations: [inputs | split("_")[0] | select(test("^[0-9]+$")) |
+    {local: ., remote: (if . == $missing then null else . end)}]}'
+exit "${LIST_EXIT:-0}"
+SH
+chmod +x "$S/bin/supabase" || exit 2
+export PATH="$S/bin:$PATH"
 pass=0; fail=0
 t() {
   local got r
@@ -54,6 +67,14 @@ t 'ls -la' allow
 t 'cd SwimSyncAdmin && npm test' allow
 bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
+PENDING=20260309000100 t 'git push origin HEAD:main' BLOCK
+PENDING=20260309000100 t 'supabase db push --yes --remote' allow
+PENDING=20260309000100 t 'git push origin feature-branch' allow
+LIST_TARGET=local t 'git push origin HEAD:main' BLOCK
+LIST_EMPTY=1 t 'git push origin HEAD:main' BLOCK
+LIST_EXIT=1 t 'git push origin HEAD:main' BLOCK
+LIST_SLOW=1 t 'git push origin HEAD:main' BLOCK
+grep -q 'Migration check timed out' "$S/err" || { echo 'FAIL missing migration timeout'; fail=$((fail+1)); }
 t 'git push origin HEAD~1:main' allow
 t 'supabase functions deploy package-emails --yes' allow
 t 'supabase functions deploy generate-invoices --workdir /different' BLOCK
