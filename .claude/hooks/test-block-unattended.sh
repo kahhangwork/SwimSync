@@ -25,6 +25,8 @@ t $'cat <<"EOF" | git pu\\\nsh\ntext\nEOF' BLOCK
 t $'cat <<EOF && npm install "left-pad"\ntext\nEOF' BLOCK
 t $'cat <<EOF\ngit push\nEOF' allow
 t $'cat <<EOF\nEOF\ngit push' BLOCK
+t $'cat <<EOF # don\'t trim\ntext\nEOF\ngit push\necho \'done\'' BLOCK
+t 'echo ${unset:-Lesson #3} && npm install "left-pad"' BLOCK
 t $'echo "git pu\\\nsh"' allow
 t $'cat <<EOF && git status\ntext\nEOF' allow
 t $'cat <<ONE <<TWO\nfirst\nONE\ngit push\nTWO' allow

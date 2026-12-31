@@ -44,6 +44,7 @@ while (pos($text) < length $text) {
     }
     $text =~ /\G($single|\\.|(?<![^\s;&|()])\#[^\n]*|[^\\'"<\n#\$()]+|.)/gcs or die;
     my $token = $1;
+    $token = '' if @bodies && $token =~ /^#/;
     push @resume_quotes, 0 if @resume_quotes && $token eq '(';
     $double = pop @resume_quotes if @resume_quotes && $token eq ')';
     print $token;

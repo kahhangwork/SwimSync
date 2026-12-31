@@ -29,6 +29,9 @@ t $'cat <<EOF\nEOF\nsupabase db reset' BLOCK
 t $'git commit -m "$(cat <<\'EOF\'\nfix: don\'t retry\nEOF\n)" && supabase db reset && echo \'done\'' BLOCK
 t $'echo "supabase db \\\n  reset"' allow
 t $'cat <<< "text"\nsupabase db reset' BLOCK
+t $'cat <<EOF # don\'t trim\ntext\nEOF\nsupabase db reset\necho \'done\'' BLOCK
+t $'matches="$(grep \'"\' file)"\nsupabase db reset\necho \'done\'' BLOCK
+t $'echo Lesson\\ #3 && supabase db reset' BLOCK
 t 'cd /x && supabase db reset' BLOCK
 t 'supabase db reset --yes' BLOCK
 t 'scripts/db-reset.sh' allow

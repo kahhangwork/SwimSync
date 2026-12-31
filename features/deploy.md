@@ -20,8 +20,11 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 - Hooks: `.claude/hooks/require-deploy-skill.sh`, `.claude/hooks/block-shell-traps.sh` (tests beside each). The deploy hook runs
   `scripts/compare-billing.sh --recheck` before every production command, so each one needs the network.
 - The deploy hook reads the command's text and never runs it. It cannot see a push or deploy in a `$(…)` inside a heredoc body or with
-  nested double quotes, in a script or `bash -c`, or a whole refspec held in a variable (`git push origin "$REFSPEC"`). Type production commands
-  literally.
+  nested double quotes, in a script or `bash -c`, or a whole refspec held in a variable (`git push origin "$REFSPEC"`). It also reads
+  `HEAD` as the branch checked out before the command runs, so it misses `git switch main && git push origin HEAD`.
+  Type production commands literally and alone.
+- The other two hooks share `shell-command-text.pl`. An apostrophe in an ordinary comment (`ls # don't`) can hide a command
+  on a later line, and text after a `#` on a heredoc's opening line is not read. Neither is worse than before.
 
 ## Gotchas
 
