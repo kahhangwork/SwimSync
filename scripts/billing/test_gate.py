@@ -2,6 +2,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -40,6 +41,7 @@ class Gate(unittest.TestCase):
     def test_existing_proof_must_match_remote(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(gate, "git", side_effect=lambda *args: tmp if args[0] == "rev-parse" else ""), \
              patch.object(gate, "billing_paths", side_effect=lambda base, head: ["bill.sql"] if base == "b" else []), \
+             patch.object(gate, "remote_state", return_value=["c", "t", "b"]), \
              patch.object(gate, "revisions", return_value=self.refs), \
              patch.object(gate, "collect", return_value=self.receipt) as collect, \
              patch("sys.argv", ["gate", "--gate", "a"]):
@@ -53,33 +55,120 @@ class Gate(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed"):
                 gate.main()
 
-    @patch.dict(os.environ, SWIMSYNC_UNATTENDED="0")
-    def test_recheck_refuses_a_moved_release_or_expired_evidence(self):
-        def recheck(main="c", tag="t", live="b"):
-            with patch("sys.argv", ["gate", "--recheck", "a", main, tag, live]):
-                return gate.main()
-        with tempfile.TemporaryDirectory() as tmp, patch.object(gate, "git", side_effect=lambda *args: tmp if args[0] == "rev-parse" else ""), \
-             patch.object(gate, "billing_paths", return_value=["bill.sql"]) as paths, \
+    @contextmanager
+    def checkout(self, *paths):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SWIMSYNC_UNATTENDED="0"), \
+             patch.object(gate, "git", side_effect=lambda *args: tmp if args[0] == "rev-parse" else "") as git, \
+             patch.object(gate, "billing_paths", return_value=list(paths)), \
              patch.object(gate, "remote_state", return_value=["c", "t", "b"]), \
              patch.object(gate, "revisions", return_value=self.refs), \
-             patch.object(gate, "collect") as collect:
+             patch.object(gate, "collect", side_effect=lambda run, refs: dict(self.receipt)) as collect:
             self.addCleanup(os.chdir, os.getcwd())
-            path = Path(tmp) / "swimsync-billing-comparison.json"
+            self.record = Path(tmp) / "swimsync-billing-comparison.json"
+            self.marker = Path(tmp) / "mark"
+            yield git, collect
+
+    def call(self, *args):
+        with patch("sys.argv", ["gate", *args]):
+            return gate.main()
+
+    def mark(self, *args):
+        self.assertEqual(self.call("--gate", "a", "--mark", str(self.marker), *args), 0)
+        sha, _, *state = self.marker.read_text().split()
+        self.assertEqual([sha, *state[:3]], ["a", "c", "t", "b"])
+        return state
+
+    def test_recheck_refuses_a_moved_release_or_expired_evidence(self):
+        with self.checkout("bill.sql") as (_, collect):
             with self.assertRaisesRegex(ValueError, "Missing billing comparison"):
-                recheck()
-            path.write_text(gate.canonical(self.receipt))
-            self.assertEqual(recheck(), 0)
-            for moved in [dict(main="x"), dict(tag="x"), dict(live="x")]:
+                self.mark()
+            self.assertFalse(self.marker.exists())
+            self.record.write_text(gate.canonical(self.receipt))
+            state = self.mark()
+            collect.reset_mock()
+            self.assertEqual(self.call("--recheck", "a", *state), 0)
+            for i in range(3):
                 with self.assertRaisesRegex(ValueError, "after marking"):
-                    recheck(**moved)
-            path.write_text(gate.canonical(dict(self.receipt, started="2001-01-01T00:00:00Z")))
-            with self.assertRaisesRegex(ValueError, "fresh comparison"):
-                recheck()
-            paths.return_value = []
-            self.assertEqual(recheck(), 0)
-            with self.assertRaisesRegex(ValueError, "after marking"):
-                recheck(live="x")
+                    self.call("--recheck", "a", *state[:i], "x", *state[i + 1:])
+            with patch.object(gate.time, "time", return_value=gate.time.time() + 86400), \
+                 self.assertRaisesRegex(ValueError, "fresh comparison"):
+                self.call("--recheck", "a", *state)
             collect.assert_not_called()
+
+    def test_recheck_refuses_a_replaced_comparison(self):
+        with self.checkout("bill.sql"):
+            self.record.write_text(gate.canonical(self.receipt))
+            state = self.mark()
+            for other in [dict(self.receipt, run="124"), dict(self.receipt, started=datetime.now(timezone.utc).isoformat())]:
+                self.record.write_text(gate.canonical(other))
+                with self.assertRaisesRegex(ValueError, "Comparison changed"):
+                    self.call("--recheck", "a", *state)
+            self.record.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing billing comparison"):
+                self.call("--recheck", "a", *state)
+
+    def test_evidence_that_expires_while_marking_is_refused(self):
+        with self.checkout("bill.sql") as (_, collect):
+            self.record.write_text(gate.canonical(self.receipt))
+            later = gate.time.time() + 86400
+            def slow(run, refs):
+                clock.return_value = later
+                return dict(self.receipt)
+            collect.side_effect = slow
+            with patch.object(gate.time, "time", return_value=gate.time.time()) as clock, \
+                 self.assertRaisesRegex(ValueError, "fresh comparison"):
+                self.mark()
+            self.assertFalse(self.marker.exists())
+
+    def test_a_new_comparison_voids_the_mark(self):
+        with self.checkout() as (_, collect):
+            self.marker = self.record.with_name("swimsync-deploy-ok")
+            self.mark()
+            collect.side_effect = ValueError("no run")
+            with self.assertRaisesRegex(ValueError, "no run"):
+                self.call("--run", "123")
+            self.assertFalse(self.marker.exists())
+            with self.assertRaisesRegex(ValueError, "Finish the billing comparison"):
+                self.mark()
+
+    def test_billing_classed_by_hand_needs_evidence(self):
+        with self.checkout() as (git, _):
+            state = self.mark()
+            self.assertEqual(state[3], "none")
+            self.assertEqual(self.call("--recheck", "a", *state), 0)
+            with patch.object(gate, "billing_paths", return_value=["bill.sql"]), self.assertRaisesRegex(ValueError, "Mark the release again"):
+                self.call("--recheck", "a", *state)
+            with self.assertRaisesRegex(ValueError, "Missing billing comparison"):
+                self.mark("--billing")
+            self.record.write_text(gate.canonical(dict(self.receipt, differences=1)))
+            with self.assertRaisesRegex(ValueError, "Comparison changed"):
+                self.call("--recheck", "a", *state)
+            self.record.write_text(gate.canonical(self.receipt))
+            for alone in [["--billing"], ["--mark", str(self.marker)]]:
+                with self.assertRaises(SystemExit):
+                    self.call(*alone)
+                self.assertTrue(self.record.exists())
+            self.assertNotEqual(self.mark("--billing")[3], "none")
+            self.assertNotEqual(self.mark()[3], "none")
+            self.record.write_text(gate.canonical(dict(self.receipt, started="2001-01-01T00:00:00Z")))
+            with self.assertRaisesRegex(ValueError, "fresh comparison"):
+                self.mark()
+            self.record.write_text(gate.canonical(dict(self.receipt, live="older release")))
+            self.assertEqual(self.mark()[3], "none")
+            self.record.write_text(gate.canonical(dict(self.receipt, head="other branch")))
+            answer, code = git.side_effect, 1
+            def unrelated(*args):
+                if args[0] == "merge-base":
+                    raise subprocess.CalledProcessError(code, args)
+                return answer(*args)
+            git.side_effect = unrelated
+            self.assertEqual(self.mark()[3], "none")
+            code = 128
+            with self.assertRaisesRegex(ValueError, "relate the comparison"):
+                self.mark()
+            git.side_effect = answer
+            self.record.write_text(gate.canonical(dict(self.receipt, head="b", started="2001-01-01T00:00:00Z")))
+            self.assertEqual(self.mark()[3], "none")
 
     def test_a_silent_remote_times_out(self):
         with patch.object(gate, "REMOTE_TIMEOUT", 0.2), \

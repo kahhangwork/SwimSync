@@ -40,6 +40,38 @@ t 'git push -u origin feat' allow
 t 'git commit -m "then git push origin x:main"' allow
 t 'grep -n "git push origin x:main" file' allow
 t $'git commit -F - <<\'EOF\'\nmsg: git push origin x:main\nEOF' allow
+start="$(git rev-parse HEAD)"
+git checkout -q -B main
+t 'git push origin "$(git branch --show-current)"' BLOCK
+t 'git push origin $BRANCH' BLOCK
+t 'git push origin `git branch --show-current`' BLOCK
+t 'git push origin "HEAD:${TARGET:-main}"' BLOCK
+t 'git push origin HEAD:${TARGET:-main}' BLOCK
+t 'git push origin HEAD' BLOCK
+t 'git push origin @' BLOCK
+t 'git push origin feat' allow
+git checkout -q -B feat
+t 'git push origin HEAD' allow
+t 'git push origin "HEAD:${TARGET:-main}"' BLOCK
+t 'git push origin HEAD:${TARGET:-main}' BLOCK
+t 'git push origin $(git branch --show-current):main' BLOCK
+t 'git push origin $(git rev-parse $(git branch --show-current)):main' BLOCK
+t 'git push origin $(git branch --show-current)' allow
+t 'echo $(git push origin HEAD:main)' BLOCK
+t 'git push origin prototype/$NAME' BLOCK
+t 'TARGET=main; git push origin "HEAD:$TARGET"' BLOCK
+t 'output="$(supabase functions deploy package-emails --yes)"' BLOCK
+t 'output="$(git push origin HEAD:main 2>&1)"' BLOCK
+t $'output="$(git push origin \'HEAD:main\')"' BLOCK
+t 'sha="$(git rev-parse HEAD)"; git push origin feat' allow
+t $'git commit -m "$(printf \'%s\' \'then git push origin HEAD:main\')"' allow
+t $'# example\\\n# it\'s ready\ngit push origin HEAD:main # it\'s reviewed' BLOCK
+t 'git push -u origin "$(git branch --show-current)"' allow
+t 'git push' allow
+t 'git --git-dir="$PWD/.git" push origin' BLOCK
+t 'git -C "$WT" push' BLOCK
+t 'git -C "$WT" push origin feat' allow
+git checkout -q --detach "$start"; git branch -q -D feat
 t 'supabase functions deploy package-emails --yes' BLOCK
 t 'sleep 1 & supabase db push --yes --remote' BLOCK
 t 'supabase db push --yes --remote' BLOCK
@@ -54,6 +86,47 @@ t 'ls -la' allow
 t 'git push origin HEAD:main>out.log' BLOCK
 t 'git push origin HEAD:main 2>&1' BLOCK
 t '>out.log git push origin HEAD:main' BLOCK
+t $'git push origin \\\n  HEAD:main' BLOCK
+t $'git pu\\\nsh origin HEAD:main' BLOCK
+t $'supabase \\\n  db push --yes --remote' BLOCK
+t $'ls # done \\\ngit push origin HEAD:main' BLOCK
+t $'cat <<EOF && git push origin HEAD:main\nx\nEOF' BLOCK
+t $'supabase db push --yes --remote \\\n# --dry-run done' BLOCK
+t $'echo x\\\n#y; git push origin HEAD:main' BLOCK
+t $'cat <<EOF && \\\ngit push origin HEAD:main\nx\nEOF' BLOCK
+t $'cat <<EOF >notes.txt \\\n  2>&1\ngit push origin x:main\nEOF' allow
+t $'cat <<\'EOF\' # ends in \\\nexample \\\nEOF\ngit push origin HEAD:main\ncat <<EOF\nx\nEOF' BLOCK
+t $'supabase db push --yes "--re\\\nmote"' BLOCK
+t $'git push origin "HEAD:\\\nmain"' BLOCK
+t $'cat <<\'EOF\'\n  EOF\nIt\'s an example\nEOF\ngit push origin HEAD:main # it\'s reviewed' BLOCK
+t $'cat <<\'EOF\'\nEOF \nIt\'s an example\nEOF\ngit push origin HEAD:main # it\'s reviewed' BLOCK
+t $'cat <<\'EOF\'\n  EOF\ngit push origin HEAD:main\nEOF' allow
+t $'cat <<-EOF\n\tgit push origin HEAD:main\n\tEOF' allow
+t $'cat <<-EOF\n\tx\n\tEOF\ngit push origin HEAD:main' BLOCK
+t $'echo it\\\'s\ngit push origin HEAD:main\necho \'a > b\'' BLOCK
+t $'echo it\\\'s & git push origin "HEAD:main"; echo \'a b\'' BLOCK
+t 'git push origin HEAD:ma\in' BLOCK
+t $'git commit -m \'it\'\\\'\'s; git push origin HEAD:main\'' allow
+t $'cat <<EOF && echo "Release #42" && \\\ngit push origin HEAD:main\nmessage\nEOF' BLOCK
+t 'git push origin HEAD:refs\/heads\/main' BLOCK
+t $'cat <<END-MSG\nEND\nIt\'s a note\nEND-MSG\ngit push origin HEAD:main\n# it\'s reviewed' BLOCK
+t $'cat <<\'END MSG\'\nIt\'s a note\nEND MSG\ngit push origin HEAD:main; echo \'a b\'' BLOCK
+t $'cat <<\\EOF\ngit push origin HEAD:main\nEOF' allow
+t $'echo $\'it\\\'s\'; git push origin HEAD:main; echo \'a b\'' BLOCK
+t 'git push "$REMOTE" HEAD:main' BLOCK
+t 'git -C "a b" push origin HEAD:main' BLOCK
+t $'ls # see <<EOF\ngit push origin HEAD:main\nEOF' BLOCK
+t 'git push origin "HEAD~1:main"' BLOCK
+t "git push origin 'HEAD^{commit}:main'" BLOCK
+t 'git -c "color.ui=false" push origin HEAD:main' BLOCK
+t 'git -c color.ui=false push origin HEAD:main' BLOCK
+t 'git --work-tree . push origin HEAD:main' BLOCK
+t $'echo "Release #42"; cat <<\'EOF\'\nIt\'s a note\nEOF\ngit push origin HEAD:main # it\'s reviewed' BLOCK
+t $'git commit -m "fix #42 $(cat <<\'EOF\'\nit\'s "git push origin HEAD:main"\nEOF\n)"' allow
+t $'cat <<EOF; supabase functions deploy x --yes\nx\nEOF' BLOCK
+t $'cat <<EOF\nEOF\ngit push origin HEAD:main\ncat <<EOF\nx\nEOF' BLOCK
+t $'cat <<EOF >notes.txt\ngit push origin x:main\nEOF' allow
+t $'git commit -m "x" \\\n  -m "git push origin main"' allow
 t 'supabase db push --yes --remote 2>&1 # --dry-run done' BLOCK
 t 'supabase db push --yes --remote # --dry-run done' BLOCK
 t 'supabase functions deploy x --yes 2>&1 # see --help first' BLOCK
@@ -67,6 +140,10 @@ t 'cd SwimSyncAdmin && npm test' allow
 bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
 t 'git push origin HEAD~1:main' allow
+git checkout -q main
+t 'git push origin $BRANCH' BLOCK
+t 'git push origin main' allow
+git checkout -q --detach
 t 'supabase functions deploy package-emails --yes' allow
 t 'supabase functions deploy generate-invoices --workdir /different' BLOCK
 t 'supabase --workdir=/different functions deploy generate-invoices' BLOCK
@@ -76,6 +153,7 @@ t 'git checkout other && supabase db push --yes --remote' BLOCK
 t 'SUPABASE_WORKDIR=/different supabase functions deploy generate-invoices --yes' BLOCK
 t 'supabase db push --yes --remote' allow
 t 'supabase functions deploy x --yes 2>&1' allow
+t $'supabase functions deploy x \\\n  --yes 2>&1' allow
 t 'supabase functions deploy x --yes >out.log 2>&1' allow
 t 'supabase functions deploy x --yes &>out.log' allow
 t 'supabase functions deploy x --yes &>>logs/out.log' allow
@@ -124,6 +202,8 @@ t 'git push origin HEAD:refs/heads/prototype/x' BLOCK
 t 'git push origin :prototype/x' allow
 was="$(git rev-parse HEAD)"
 git checkout -q -b prototype/y
+t 'git push -u origin "$(git branch --show-current)"' BLOCK
+t 'git push origin $BRANCH' BLOCK
 t 'git push' BLOCK
 t 'git push origin HEAD' BLOCK
 t 'git push origin HEAD:main' BLOCK
@@ -144,6 +224,16 @@ moved() {
   t 'supabase db push --yes --remote' BLOCK
   t 'git push origin HEAD:main' BLOCK
 }
+git clone -q "$S/remote" "$S/other"
+t "git --git-dir $S/other/.git push origin HEAD:main" BLOCK
+t "git --git-dir=$S/other/.git push origin HEAD:main" BLOCK
+t "git --git-dir .git push origin HEAD:main" allow
+stray="$(git -c user.name=t -c user.email=t commit-tree -m stray 'HEAD^{tree}')"
+for name in 'fix/a#1 fix/a_1' 'fix/a&1 fix/a_1' 'fix/a(1 fix/a_1'; do
+  git update-ref "refs/heads/${name% *}" "$stray"; git update-ref "refs/heads/${name#* }" HEAD
+  t "git push origin \"${name% *}:main\"" BLOCK
+  git update-ref -d "refs/heads/${name% *}"; git update-ref -d "refs/heads/${name#* }"
+done
 git branch probe HEAD
 t 'git push origin probe:main' allow
 printf '#!/bin/sh\ngit -C "%s" branch -f probe HEAD~1 >/dev/null\nexec git-upload-pack "$@"\n' "$S/c" >"$S/advance"
@@ -178,20 +268,23 @@ t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK
 says() {
   local out want="$1"; shift
-  out="$(bash "$H" mark HEAD "$@" 2>&1)" && out="marked: ${out##*$'\n'}" || out="refused: $out"
+  out="$(bash "$H" mark "$@" 2>&1)" && out="marked: ${out##*$'\n'}" || out="refused: $out"
   if [[ "$out" == *"$want"* ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL mark: want "%s" got "%s"\n' "$want" "$out"; fi
 }
 git update-ref refs/remotes/origin/main HEAD
 commit() { git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -qm "$1"; }
 echo x >docs-probe.txt; git add docs-probe.txt; commit docs
-says 'marked: ✓ /deploy gate marked'
+says 'marked: ✓ /deploy gate marked' HEAD
 echo x >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe
 rm -f "$M"
 t 'git push origin HEAD:main' BLOCK
-says 'refused: usage' --waived "retired"
+says 'refused: usage' HEAD --waived "retired"
+says 'refused: usage' HEAD --unknown
 says 'refused: usage' --unknown
+says 'refused: usage' --billing HEAD extra
+says 'refused: Billing comparison blocked: Missing billing comparison' --billing HEAD
 [[ ! -f "$M" ]] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL refused mark wrote a marker"; }
-says 'marked: ✓ /deploy gate marked'
+says 'marked: ✓ /deploy gate marked' HEAD
 t 'git push origin HEAD:main' allow
 echo y >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe2
 t 'git push origin HEAD:main' BLOCK
@@ -208,7 +301,7 @@ commit billing
 t 'supabase functions deploy generate-invoices --yes' BLOCK
 E="$(git rev-parse --absolute-git-dir)/swimsync-billing-comparison.json"
 evidence() {
-  python3 - "$E" "$1" "$(git rev-parse HEAD)" "${state%% *}" "${state##* }" <<'PY'
+  python3 - "$E" "$1" "$(git rev-parse HEAD)" "${remote%% *}" "${remote##* }" <<'PY'
 import datetime, json, sys
 path, hours, head, main, live = sys.argv[1:]
 started = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=int(hours))
@@ -216,12 +309,21 @@ json.dump(dict(head=head, main=main, live=live, run="1", differences=0, digest="
                started=started.isoformat()), open(path, "w"))
 PY
 }
-printf '%s %s %s\n' "$(git rev-parse HEAD)" "$(date +%s)" "$state" >"$M"
+remember() {
+  printf '%s %s %s %s\n' "$(git rev-parse HEAD)" "$(date +%s)" "$remote" \
+    "$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$E")" >"$M"
+}
+remote="${state% *}"
 evidence 1
+remember
 t 'supabase functions deploy generate-invoices --yes' allow
 t 'supabase db push --yes --remote' allow
 t 'git push origin HEAD:main' allow
+t 'git push origin HEAD~1:main' BLOCK
+evidence 2
+t 'supabase functions deploy generate-invoices --yes' BLOCK
 evidence 25
+remember
 t 'supabase functions deploy generate-invoices --yes' BLOCK
 t 'supabase db push --yes --remote' BLOCK
 t 'git push origin HEAD:main' BLOCK
@@ -229,13 +331,13 @@ echo '^nothing$' >scripts/lib/billing-paths.txt
 t 'supabase functions deploy generate-invoices --yes' BLOCK
 git checkout -q HEAD -- scripts/lib/billing-paths.txt
 rm -f "$E" "$M"
-says 'refused: Billing comparison blocked: Missing billing comparison'
+says 'refused: Billing comparison blocked: Missing billing comparison' HEAD
 t 'git push origin HEAD:main' BLOCK
 t 'supabase functions deploy generate-invoices --yes' BLOCK
 git -C "$S/remote" fetch -q "$S/c" HEAD
 git -C "$S/remote" update-ref refs/heads/main FETCH_HEAD
 git update-ref refs/remotes/origin/main HEAD
-says 'refused: Billing comparison blocked: Missing billing comparison'
+says 'refused: Billing comparison blocked: Missing billing comparison' HEAD
 real_after="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
 [[ "$real_before" == "$real_after" ]] || { echo "✗ the real checkout's marker changed during the test"; fail=$((fail+1)); }
 echo "pass=$pass fail=$fail"

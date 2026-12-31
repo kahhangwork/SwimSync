@@ -7,16 +7,15 @@ marker_path() { printf '%s/swimsync-deploy-ok' "$(git rev-parse --absolute-git-d
 comparison="$(cd "$(dirname "$0")/../.." && pwd)/scripts/compare-billing.sh"
 
 if [[ "${1:-}" == "mark" ]]; then
+  scope=()
+  if [[ "${2:-}" == --billing ]]; then scope=(--billing); shift; fi
   if (( $# > 2 )) || [[ "${2:-HEAD}" == -* ]]; then
-    echo "usage: require-deploy-skill.sh mark [<sha>]" >&2
+    echo "usage: require-deploy-skill.sh mark [--billing] [<sha>]" >&2
     exit 1
   fi
   sha="$(git rev-parse --verify "${2:-HEAD}^{commit}")"
   rm -f "$(marker_path)"
-  marked="$(date +%s)"
-  state="$("$comparison" --remote-state)"
-  "$comparison" --gate "$sha"
-  printf '%s %s %s\n' "$sha" "$marked" "$state" >"$(marker_path)"
+  "$comparison" --gate "$sha" --mark "$(marker_path)" ${scope[@]+"${scope[@]}"}
   echo "✓ /deploy gate marked for ${sha:0:8} — push to main / functions deploy / db push --remote allowed for 2 h"
   exit 0
 fi
@@ -28,12 +27,24 @@ cmd="$(jq -r '.tool_input.command // empty')"
 [[ -z "$cmd" ]] && exit 0
 
 stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
-  s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;  # heredoc bodies
-  my $q = qr/\x27[^\x27]*\x27|"(?:[^"\\]|\\.)*"|\\./s;
-  s/($q)|(?<![^\s;&|()])#[^\n]*|(?:(?<![^\s;&|()<>])\d+)?(?:&>>?|<<<|<>|[<>]&|>>|>|<)[|!]?[ \t]*(?:$q|[^\s;&|()<>\x27"`\\])+/$1 \/\/ " "/gse;
-  s/([\x27"])([\w.\/:+@-]+)\1/$2/g;                                    # a quoted bare word, such as a ref
-  s/\x27[^\x27]*\x27//g;                                              # single-quoted text
-  s/"(?:[^"\\]|\\.)*"//g;                                             # double-quoted text
+  our @inner;
+  sub bare {
+    my $t = shift;
+    $t =~ s{\\\n}{}g;
+    if ($t =~ m{^"}) {
+      push @inner, $1 =~ s{(\x27[^\x27]*\x27)}{bare($1)}ger while $t =~ m{\$\(([^()]*)\)}g;
+    }
+    $t =~ s{^\$?([\x27"])(.*)\1$}{$2}s or $t =~ s{^\\}{};
+    return $t =~ s{[\s;&|()]}{?}gr;
+  }
+  my $q = qr{\$?\x27(?:(?<=\$\x27)(?:[^\x27\\]|\\.)*|(?<!\$\x27)[^\x27]*)\x27|"(?:[^"\\]|\\.)*"|\\.}s;
+  my $comment = qr{(?<![^\s;&|()])(?<![^\s;&|()]\\\n)#[^\n]*(?:\n[ \t]*#[^\n]*)*};
+  my $delimiter = qr{(?|\x27([^\x27\n]+)\x27|"([^"\\\n]+)"|\\?([^\s;&|()<>\x27"`\\]+))(?![^\s;&|()<>`])};
+  my $plain = qr{\x27(?:[^\x27<]|<(?!<))*\x27|"(?:[^"\\<]|\\.|<(?!<))*"}s;
+  s{(?:$plain|$comment)(*SKIP)(*FAIL)|(?<!<)<<(-)?[ \t]*$delimiter((?:$comment|$q|[^\n\\])*+)\n(?:.*?\n)??(?(1)\t*)\2(?=\n|\z)}{$3}gs;
+  s{$comment|(\\\n)|($q)|(?:(?<![^\s;&|()<>])\d+)?(?:&>>?|<<<|<>|[<>]&|>>|>|<)[|!]?[ \t]*(?:$q|[^\s;&|()<>\x27"`\\])+}{$1 ? "" : defined $2 ? bare($2) : " "}gse;
+  1 while s{\$\(([^()]*)\)}{push @inner, $1; "\$?"}ge;
+  $_ = join "\n", $_, @inner;
 ')"
 
 segs=()
@@ -52,11 +63,11 @@ block_prototype() {
 marker_ok() {
   local m; m="$(marker_path)"
   [[ -f "$m" ]] || return 1
-  local msha mts main tag live; read -r msha mts main tag live <"$m" || return 1
+  local msha mts main tag live evidence; read -r msha mts main tag live evidence <"$m" || return 1
   [[ "$mts" =~ ^[0-9]+$ && "$msha" =~ ^[0-9a-f]{40}$ ]] || return 1
-  [[ "$main $tag $live" =~ ^([0-9a-f]{40}\ ){2}[0-9a-f]{40}$ ]] || { echo "Mark the release again" >&2; return 1; }
+  [[ "$main $tag $live $evidence" =~ ^([0-9a-f]{40}\ ){3}(none|[0-9a-f]{64})$ ]] || { echo "Mark the release again" >&2; return 1; }
   (( $(date +%s) - mts <= TTL_SECS )) || return 1
-  "$comparison" --recheck "$msha" "$main" "$tag" "$live" >&2 || return 1
+  "$comparison" --recheck "$msha" "$main" "$tag" "$live" "$evidence" >&2 || return 1
   if [[ -z "${1:-}" ]]; then
     [[ "$msha" == "$(git rev-parse HEAD)" ]] || { echo "HEAD differs from the marked revision" >&2; return 1; }
     git diff --quiet "$msha" -- ':(top)supabase' || { echo "Supabase files changed after review" >&2; return 1; }
@@ -66,6 +77,7 @@ marker_ok() {
     return 0
   fi
   [[ "$1" == "$msha" ]] && return 0
+  [[ "$evidence" == none ]] || { echo "Push the exact compared commit" >&2; return 1; }
   git merge-base --is-ancestor "$1" "$msha" 2>/dev/null && "$comparison" --gate "$1"
 }
 
@@ -87,7 +99,13 @@ for seg in ${segs[@]+"${segs[@]}"}; do
   if [[ "${w[$i]}" == "git" ]]; then
     j=$((i+1)); gitc=()
     while [[ $j -lt ${#w[@]} && "${w[$j]}" == -* ]]; do
-      if [[ "${w[$j]}" == "-C" ]]; then gitc+=(-C "${w[$((j+1))]:-.}"); j=$((j+2)); else j=$((j+1)); fi
+      case "${w[$j]}" in
+        -C) gitc+=(-C "${w[$((j+1))]:-.}"); j=$((j+2)) ;;
+        --git-dir|--work-tree) gitc+=("${w[$j]}" "${w[$((j+1))]:-.}"); j=$((j+2)) ;;
+        --git-dir=*|--work-tree=*) gitc+=("${w[$j]}"); j=$((j+1)) ;;
+        -c|--namespace|--config-env) j=$((j+2)) ;;
+        *) j=$((j+1)) ;;
+      esac
     done
     [[ "${w[$j]:-}" == "push" ]] || continue
     args=(); allref=0
@@ -101,17 +119,21 @@ for seg in ${segs[@]+"${segs[@]}"}; do
       r="${r#+}"; [[ "$r" == :* ]] && continue
       for side in "${r%%:*}" "${r##*:}"; do
         [[ "$side" == HEAD || "$side" == @ ]] && side="$here"
+        [[ "$side" == *[\$\`]* && "$here" == prototype/* ]] && block_prototype "$here"
         [[ "${side#refs/heads/}" == prototype/* ]] && block_prototype "$side"
       done
     done
     src=""; tomain=0
     (( allref )) && { tomain=1; src=main; }
     if [[ ${#args[@]} -le 1 ]]; then
-      [[ "$(git ${gitc[@]+"${gitc[@]}"} rev-parse --abbrev-ref HEAD 2>/dev/null)" == "main" ]] && { tomain=1; src=HEAD; }
+      [[ "$here" == main || -z "$here" ]] && { tomain=1; src=HEAD; }
     else
       for r in ${args[@]+"${args[@]:1}"}; do
         r="${r#+}"
-        if [[ "$r" == *:* ]]; then
+        if [[ "$r" == *[\$\`]* && ( "$here" == main || -z "$here" || "$r" == *main* || "$r" == *:*[\$\`]* ) ]]; then tomain=1; src="$r"
+        elif [[ "$r" == HEAD || "$r" == @ ]]; then
+          [[ "$here" == main || -z "$here" ]] && { tomain=1; src=HEAD; }
+        elif [[ "$r" == *:* ]]; then
           dst="${r##*:}"
           if [[ "$dst" == "main" || "$dst" == "refs/heads/main" ]]; then
             [[ -z "${r%%:*}" ]] && block "git push that DELETES main"

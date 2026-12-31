@@ -199,14 +199,16 @@ needed" is a decision, not an omission.
 
 ```bash
 .claude/hooks/require-deploy-skill.sh mark <sha>    # <sha> = the tip being deployed (default HEAD)
+.claude/hooks/require-deploy-skill.sh mark --billing <sha>    # a release you classed as billing by hand in Step 2c
 ```
 
 The active hook blocks the agent's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
 and covers the marked commit. A billing release must land as the exact tested tip in one push.
-Only non-billing ancestors can share a mark. A changed main requires a fresh mark.
+Use `--billing` whenever Step 2c found billing work, even if no listed path matched. The mark then needs a comparison.
+Only a non-billing release can push an ancestor on its mark. A changed main requires a fresh mark.
 Before each production command the hook reads the remote again. It refuses if main or the
-`swimsync-live` tag moved since the mark, if billing evidence expired or if the remote cannot
-be read. Fetch, reassess the release and mark again. Output redirection such as `2>&1` is
+`swimsync-live` tag moved since the mark, if the marked billing comparison expired or was
+replaced or if the remote cannot be read. Fetch, reassess the release and mark again. Output redirection such as `2>&1` is
 accepted to a plain path outside `supabase/`. Pipes and chained commands are refused.
 Keep logs outside the checkout: an untracked file blocks the next billing command.
 Put the literal function name straight after `functions deploy`.
