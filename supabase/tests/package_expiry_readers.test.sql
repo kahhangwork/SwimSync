@@ -15,6 +15,7 @@ INSERT INTO reviewed VALUES
   ('private.package_undated_at(uuid, boolean, timestamp with time zone)', 'says whether it had an end date when the lesson started'),
   ('private.packages_for_mark(uuid, uuid, uuid, date, timestamp with time zone, timestamp with time zone, boolean)', 'lists it for any lesson from its start, and charges a miss to it only while it had no end date'),
   ('private.redistribute_open_lessons(uuid, uuid[], uuid)', 'locks in expiry order with undated packages last'),
+  ('private.take_in_marks(uuid, jsonb, text[])', 'when a voided miss is restored, frees it if the package had an end date again by the lesson'),
   ('private.settle_absences(uuid, jsonb)', 'reads the end date only to lock packages in draw order'),
   ('private.settle_open_marks(uuid, jsonb)', 'uses the expiry policy at lesson time when correcting an already funded lesson'),
   ('public.apply_cancel_reconcile(uuid, date)', 'keeps the extension records of an undated package'),

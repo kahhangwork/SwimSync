@@ -16,6 +16,9 @@ export function markPayoutPaid(args: MarkPayoutPaidArgs) {
   return supabase.rpc("mark_payout_paid", args);
 }
 
+export const lessonPaidAs = (sessionId: string, coachId: string) =>
+  supabase.rpc("coach_attribution_kind", { p_session_id: sessionId, p_coach_id: coachId });
+
 export const presenceQuestions = (tenantId: string, month: string) =>
   supabase.rpc("month_presence_questions", { p_tenant: tenantId, p_month: month });
 export type PresenceQuestion = RlsNullable<DataOf<typeof presenceQuestions>[number], "was_there">;
