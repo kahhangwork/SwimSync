@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
 _Last updated: 2026-12-31 — **December billing comes first from 1 January 2027 SGT.**
-Readiness passed. Invoicing and delivery are pending. The release hold is active, and two finished
-fixes [wait on local branches](#finished-branches-waiting-for-the-hold). Keep reviewed billing off. See [§9](#next)._
+Readiness passed. Invoicing and delivery are pending. The release hold covers
+[three local branches](#finished-branches-waiting-for-the-hold). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -86,21 +86,8 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 ## 3. Current state — what works (verified end to end, local stack)
 
-> **§3 does TWO jobs and nothing else: the VERIFIED-vs-SPECIFIED distinction, and the
-> PROHIBITIONS that live nowhere else.** `PRD.md` is the spec — if it describes the
-> behaviour in full and there is no prohibition attached, the PRD is the home and this
-> section carries a pointer, not a copy.
->
-> *Graduated 2026-08-10: 469 lines → ~150, 38 KB → ~13 KB.* Restating the PRD is what
-> made this section 42% of the file. It had carried a note at its own top naming it the
-> next thing to cut since 2026-08-08, and grew from 410 to 469 lines anyway — which is
-> the evidence that **a bullet must pay for itself**. Adding one is fine. Adding one
-> without deleting one needs a reason you can say out loud.
->
-> *Graduated again 2026-08-22 (the Wave D docs-tax item):* DORMANT trimmed to one line per area,
-> and the *Production reality* deploy/rollback narrative dropped in favour of a pointer to
-> `docs/DEPLOYMENT.md` §11, which already held it — restated here it was a fourth copy that drifts.
-> Verified table + prohibitions kept intact.
+> Keep verified behaviour and prohibitions here. The PRD holds the specification.
+> Move durable detail to its reference document and remove one row for each new row.
 
 The **entire MVP core loop works and is verified across the UI + backend**:
 parent register → add child → superadmin assign → coach attendance →
@@ -339,20 +326,17 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 ## 8. Session log
 
-Keep the two latest sessions here. First move lasting decisions, checks and open work
-to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), one
-pointer per session, at most 200 characters. Preserve every number and row because
-applied migrations cite them.
+Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
+
+## 8.279 (2026-12-31) — Hook audit
+
+**Codex blocked an unmarked dry run to a temporary local remote.** The new migration check
+uses the existing deploy hook and [waits for billing](#finished-branches-waiting-for-the-hold).
 
 ## 8.278 (2026-12-31) — Two fixes built, held back
 
 **Staff login recovery and the deploy hook checks are finished on two local branches.** Neither is merged,
 pushed or released. See [waiting branches](#finished-branches-waiting-for-the-hold).
-
-## 8.277 (2026-12-31) — Execution order
-
-**The [execution checklist](#pending-execution) now lists all eight tasks in order.**
-All remain pending.
 
 ## 9. Next steps (pick with the user)
 
@@ -375,13 +359,14 @@ Ask for missing notes if unavailable. No purchases.
 
 ### Finished branches waiting for the hold
 
-**Do not merge either into `main` before December is billed.** An urgent push from `main` would release them. Both start at
-`7ef5f199` and merge cleanly together. They can share one release. Neither has a migration.
+**Keep all three branches off `main` until December is billed and the owner clears the hold.**
+None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
 
 | Local branch | Before release |
 |---|---|
 | `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
-| `fix/deploy-hook-checks` | When it lands, `git rm docs/handoff/deploy-hook-checks.md`, delete its two `BACKLOG.md` items and correct the "34 cases, not in CI" line in `docs/TESTING.md`: it has 235 and CI runs it. Its other items are recorded |
+| `fix/deploy-hook-checks` | On landing, remove `docs/handoff/deploy-hook-checks.md` and its two completed backlog items. If this lands first, correct “34 cases, not in CI” in `docs/TESTING.md`. CI runs the suite |
+| `fix/deploy-migration-check` | `efb5cf5d` passed 81 cases locally and 242 with the other hook branch. At release verify the production migration list returns within ten seconds |
 
 **Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
 the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).

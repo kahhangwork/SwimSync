@@ -686,10 +686,13 @@ separated by `&`. Accept ordinary output redirection while still refusing chaine
 
 **Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
 
-### Prove the deploy hook runs in a Codex session — **S** `[2026-12-31, deploy hook worktree]`
-In a Codex session, try an unmarked push to a throwaway local remote's `main` and confirm the hook refuses it.
+### Protect GitHub main after December billing — **S** `[2026-12-31]`
+After the owner clears the hold, block force pushes and deletion of `main` on GitHub.
+Preserve the existing fast-forward release workflow and leave pull request and status check requirements unchanged.
 
-**Why:** `.codex/hooks.json` sets the hook up, but nobody has seen it fire there. If it doesn't, Codex can deploy without `/deploy`.
+**Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
+bypassed an earlier ruleset. Verify the effective rules cover the owner for both force pushes and deletion
+without changing live history.
 
 ### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
 `block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
