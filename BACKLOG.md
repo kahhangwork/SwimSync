@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-30 — The rename still comes first after December billing, freeze removal and approval. Backup planning now includes recovery checks._
+_Last updated: 2026-12-31 — Added recovery and verification for interrupted school suspensions and reactivations._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -461,6 +461,22 @@ role with an area at View; every standard role is Edit or None on each area exce
 roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
+
+### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
+
+Show the platform admin which staff logins have been verified and which still need attention.
+Resume unfinished work in small batches. Check the current school state and each person's
+eligibility again before retrying. Keep individually disabled coaches and admins blocked.
+
+**Why** The school can change state before every staff login is updated. A retry can hit
+the same limit again. On reactivation, a failed verification read can look like a cleared ban.
+
+**Checks** Interrupt both operations after the school changes state and partway through
+the staff list. Test a failed write, a missing user and a failed final read, including when the
+write succeeded. Require positive confirmation of each intended login state before reporting
+success. Prove retries make progress without undoing newer decisions, granting access to a
+suspended school or changing another school's staff. Cover 23 and 24 staff under a simulated
+50-call limit and verify the outcome independently.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
