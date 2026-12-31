@@ -13,9 +13,8 @@ description: Verify the SwimSync deploy SEQUENCE before shipping, then ship in o
 > column, RPC, or table the production database does not have yet, pushing apps
 > first breaks production for every user until the migration catches up.
 
-This has gone wrong more than once (§11.9). It is invisible from inside the app deploy — a push succeeds, the bundle
-greps clean — and only `supabase migration list --remote` reveals it. No hook or CI step can see the order
-(enforcement: none — vigilance), so **do not skip to `git push`. Walk the steps.**
+This has gone wrong more than once (§11.9). The hook checks migration versions before the app push.
+You still need to verify functions, grants and release CI. **Walk the steps in order.**
 
 ---
 
@@ -292,9 +291,10 @@ supabase functions list                               # confirm the new version
 
 Before pushing apps to `main`, assert **all** of:
 
-- [ ] `supabase migration list --remote` shows **0 pending** — every migration this
-      app change depends on is already on prod. *(This one check would have caught
-      the recurring mistake.)*
+- [ ] **Zero pending migrations.** Before each push to `main`, the hook checks every outgoing migration
+      version against the [production project](../../../docs/DEPLOYMENT.md) with a ten-second deadline.
+      If it stops, inspect `supabase migration list --remote=cdmjeyauhxcgulhbxmsb` and resolve pending
+      migrations through Step 3a. Update the hook and its test if the production project changes.
 - [ ] Any engine/function this app change depends on is deployed and bundle-grep
       confirmed.
 - [ ] Grant dump clean (if privileges changed).
