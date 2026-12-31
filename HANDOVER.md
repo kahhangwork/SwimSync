@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-31 — **December billing comes first from 1 January 2027 SGT.**
 Readiness passed. Invoicing and delivery are pending. The release hold covers
-[three local branches](#finished-branches-waiting-for-the-hold). Keep reviewed billing off. See [§9](#next)._
+[five local branches](#finished-branches-waiting-for-the-hold). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -328,15 +328,16 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.280 (2026-12-31) — Product choices settled
+
+**The owner answered all five round 2 choices.** They are in the [plan index](docs/plans/README.md#round-2--product-readiness) and the
+backlog items they shape. Two more branches from parallel sessions now
+[wait for the hold](#finished-branches-waiting-for-the-hold). Nothing shipped.
+
 ## 8.279 (2026-12-31) — Hook audit
 
 **Codex blocked an unmarked dry run to a temporary local remote.** The new migration check
 uses the existing deploy hook and [waits for billing](#finished-branches-waiting-for-the-hold).
-
-## 8.278 (2026-12-31) — Two fixes built, held back
-
-**Staff login recovery and the deploy hook checks are finished on two local branches.** Neither is merged,
-pushed or released. See [waiting branches](#finished-branches-waiting-for-the-hold).
 
 ## 9. Next steps (pick with the user)
 
@@ -345,7 +346,7 @@ pushed or released. See [waiting branches](#finished-branches-waiting-for-the-ho
 **No releases or live changes during the hold.** Keep the [execution checklist](#pending-execution)
 at the top and tick a task only after verifying completion. On the owner’s Mac open the
 private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
-separates round 1’s six decisions from round 2’s proposals. Keep private evidence outside Git.
+covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
 1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
@@ -359,7 +360,7 @@ Ask for missing notes if unavailable. No purchases.
 
 ### Finished branches waiting for the hold
 
-**Keep all three branches off `main` until December is billed and the owner clears the hold.**
+**Keep all five branches off `main` until December is billed and the owner clears the hold.**
 None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
 
 | Local branch | Before release |
@@ -367,6 +368,8 @@ None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main
 | `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
 | `fix/deploy-hook-checks` | On landing, remove `docs/handoff/deploy-hook-checks.md` and its two completed backlog items. If this lands first, correct “34 cases, not in CI” in `docs/TESTING.md`. CI runs the suite |
 | `fix/deploy-migration-check` | `efb5cf5d` passed 81 cases locally and 242 with the other hook branch. At release verify the production migration list returns within ten seconds |
+| `fix/split-hook-commands` | `6f19a838` passed 90 and 111 cases locally. On landing, delete `docs/handoff/split-hooks.md` and its [backlog item](BACKLOG.md#read-split-commands-in-the-other-two-hooks--s-2026-12-31-deploy-hook-worktree) |
+| `test/driver-visible-checks` | Browser tests only. Both drivers passed 10/10 on GitHub, and the new checks were seen failing first. On landing, delete `docs/handoff/driver-visible-checks.md` |
 
 **Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
 the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).

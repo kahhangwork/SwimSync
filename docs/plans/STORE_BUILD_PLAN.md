@@ -13,13 +13,15 @@ store checklist and fictional school walkthrough. Verify these points before the
 
 - Both profiles in `SwimSyncApp/eas.json` select the production environment. Verify the actual
   endpoints and isolate rehearsal data before using a preview for account or billing tests.
-- For step 9, resolve cancellation during completion and a final email failure near the deadline.
-  Check the timing and coach route against store rules. Prove sole-owner recovery before MFA enforcement.
-- Before enrolment, verify the eligible seller type. Before review, prove that a deleted reviewer
+- For step 9, resolve cancellation during completion. Check the coach route against store rules. Prove sole-owner recovery before MFA enforcement.
+- The seller type is decided and recorded privately. Before review, prove that a deleted reviewer
   can be replaced with a fresh fictional identity without reviving old access. Keep admin factors
   private. Confirm school isolation, payment safety and suppression of real sends independently.
 
 ## Decided with you
+- **31 December 2026.** Submit with the 125-day wait. Build and test the fallback in step 20 as well, as a server setting, for both stores. The 125-day limit applies to both versions, so contact details never outlast it. Test that with a bill that is never paid and one that is never issued. In the fallback, closing the account and erasing contact details are two steps: sign-in stops at once, and the erasing still waits as step 9 says. Decide how a parent who can't sign in cancels or sees what is owed. Test both versions.
+- Reviewers get coach and parent logins only, never an admin login. The QR picture upload is [removed](../../BACKLOG.md#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) before the store builds.
+- Rehearse on a separate test system beside a second made-up school that must stay untouched. Then make one sample school on live for reviewers and testers (step 14).
 - Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
 - No account is deleted while money is owed, apart from the time limit below. The app saves the request and finishes it once nothing is owed.
 - The request ends the child's classes that day and tells the school.
@@ -95,9 +97,11 @@ store checklist and fictional school walkthrough. Verify these points before the
      - ⚠ RISK 3, step: no email is ever sent to an erased address.
    - **Telling the parent**
      - Show the rule and the real latest date in all of these: the screen before they confirm, the Account page while the request waits, the email after they ask, the web page, the privacy policy, and a parent guide on the guides site.
+     - The confirm screen shows dates first: classes end today, then the latest closing date. Money owed, lessons left and credit come below (owner, 31 December).
+     - Beside "classes end today", say: "If you change your mind, your school will need to add them back to a class."
      - Before they confirm: "Your account will be deleted once your last bill is paid, and no later than 29 April 2027. Any unpaid bill stays on your school's records."
      - While it waits, the Account page also says what is left to pay.
-     - Send a last email when the deletion is finished, before the address is erased.
+     - Send a last email when the deletion is finished, before the address is erased. If it can't be sent, try a few times that day and erase anyway. Keep only a note that one email failed, with no name or address. The policy says "we try to email you when it's done" (owner, 31 December).
      - ⚠ RISK 2, pass/fail: the date in the app, the email and the web page is the one saved with the request. The policy and guide say "within 125 days".
    - **Changing their mind**
      - The Account page shows "Keep my account" while the request waits. The school is told, so it can add the child back to a class.
@@ -116,13 +120,14 @@ store checklist and fictional school walkthrough. Verify these points before the
 ## Stage 3: Try it on real phones
 11. Build the Android app. Check it on phones with 16 KB memory pages, which Google requires for updates from 1 February 2027.
     - ⚠ RISK 8, pass/fail: the built file asks for no camera and no microphone, and its App ID is `com.swimchapter.app`.
-    - ⚠ RISK 8, step: on Android 10 to 12 and on 13 or newer, a coach picks a QR picture and a parent saves one. The phone tests can't check this, because they run inside Expo Go.
+    - ⚠ RISK 8, step: on Android 10 to 12 and on 13 or newer, a parent saves a QR picture. Nobody picks one once the upload is removed, so recheck the photo permissions and step 5's "Choosing" text. The phone tests can't check this, because they run inside Expo Go.
 12. **[ONLY YOU]** Confirm the eligible Apple Developer account type and fee before enrolling. Enrol only when ready to start the first iPhone build and after spending approval.
 13. Build the iPhone app and send it to TestFlight, Apple's testing app. Your own phone needs no Apple review.
     - ⚠ RISK 8, pass/fail: the built file has no camera or microphone text, and both photo texts are the approved ones.
 14. Make a sample school on the live system, for reviewers and testers. **[ONLY YOU]** Approve it first, because it is live data. *Moved up, so nobody tests deletion on a real account.*
     - ⚠ RISK 5, step: make a coach login and two parent logins: one owes nothing, one has a bill. Have a script that makes them again after a reviewer deletes one.
     - ⚠ RISK 12, step: make its bills only from the sample school's own admin login, and leave it out of platform totals.
+    - ⚠ RISK 12, step: it sends no real bills, reminders or WhatsApp messages. Sign-in and password reset emails still reach the tester who asked. Its PayNow number is the owner's, so a payment made by mistake reaches them.
     - ⚠ RISK 12, never: put testers in Little Orcas or Epic Swim.
 15. **[ONLY YOU]** On your own phone, try sign-in, attendance, saving the PayNow QR, password reset and account deletion.
     - ⚠ RISK 5, never: test deletion with your own login or a real family's. Use a sample parent.
@@ -138,7 +143,7 @@ store checklist and fictional school walkthrough. Verify these points before the
 18. **[ONLY YOU]** Invite the 12 testers to the sample school and keep them in the test for 14 days in a row. Then ask Google for permission to publish, usually up to 7 days.
 19. **[ONLY YOU]** Press Submit on each store, or tell Claude to. Apple reviews 90% within 48 hours. Google can take 7 days or longer. The iPhone app can go first.
     - ⚠ RISK 11, pass/fail: Singapore is the only country chosen on both stores.
-20. If a store rejects the app, Claude fixes the reason and you resubmit. If Apple objects to "pay first", switch to closing the account at once and keeping contact details until the bill is paid.
+20. If a store rejects the app, Claude fixes the reason and you resubmit. If Apple or Google objects to "pay first", switch to closing the account at once and keeping contact details until the bill is paid, or day 125 at the latest.
 
 ## After launch
 - Phone fixes need a new build and a store review. Database changes must keep working for people on an older phone version.

@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) reviewed. Eight execution tasks ordered. Design proposals await decisions._
+_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) choices settled by the owner. Eight execution tasks ordered._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -82,7 +82,7 @@ independent work where the hold permits.
 | 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans-after-the-freeze) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
-| 7. Mobile readiness | Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
+| 7. Mobile readiness | Ship [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
 | 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
 
 #### Wave 15 — workflow reference
@@ -209,7 +209,7 @@ work: real complexity, no requester yet.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
-See [B3](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) for open funding decisions.
+See [B3](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) for the owner's booking and funding rules.
 
 **Why:** A student misses the final lesson on Monday, the package expires on Tuesday and the first
 available make-up is Wednesday. The family risks an extra charge because coverage uses the lesson date.
@@ -310,6 +310,26 @@ name *and* the same birthday at one business. That has never happened, and the i
 index would refuse the second one loudly rather than silently confusing them.
 
 ---
+
+### Make payment QRs only from a checked PayNow number — **M** `[2026-12-31]`
+Stop schools uploading a QR picture. Refuse a PayNow number that can't work, then show the admin a test QR to scan.
+
+**Why:** a mobile number with the wrong number of digits saves with only a warning, and UENs aren't checked. Parents then get no QR.
+A wrong but valid number could send their payments to a stranger. Store reviewers also can't reach the upload, because it needs an admin login.
+
+**Notes:** decided by the owner on 2026-12-31. It replaces PRD §7.10 and §7.21, which say the upload is always kept.
+- **Order:** the number check ships before or with the removal. Build after December is billed and before the store builds. It touches frozen files.
+- **Check:** a mobile number needs 8 digits and a UEN a valid format. After saving, the admin scans a test QR with their bank app, checks the account name and leaves without paying.
+  When both numbers are saved the UEN is used, so test each one by itself.
+- **Remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
+- Keep the PayNow number, amount and reference as text when no QR can be made (PRD §7.21). Check the public invoice and package links too: they show *not found* today.
+- **Tests that expect the upload:** `verify-paynow-fallback`, `verify-app-coach-settings` and the app and Admin unit tests found by searching for `paynow_qr_url` and `image-picker`.
+  Change them in the same release, with the photo texts in [store plan](docs/plans/STORE_BUILD_PLAN.md) steps 5 and 11.
+- **Before removing the picture,** every school that has one needs a number that can make a QR. An empty number or an old nine-digit mobile can't. On
+  2026-12-31 the one live school with a picture had a valid 8-digit mobile.
+- **Then retire the stored pictures.** Each stays open to anyone with its old link in the public `paynow-qr` bucket. Plan their removal and check the links stop working.
+- **Ask the owner before building:** bills use a new number the moment it saves, before the admin scans the test QR. Should the old number stay
+  in use until the admin confirms the account name?
 
 ## Notifications and reminders
 
@@ -456,6 +476,9 @@ Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Att
 **Why:** Admins can sort and filter lessons independently, including two lessons on the same day.
 Each row keeps the class, times, mark and remarks together.
 
+**Payment model** (owner, 2026-12-31) says how that lesson was actually paid: Package, Ad-hoc, Not charged or Not decided yet, and Unknown
+where an old lesson can't be proven. Show the type only, never an amount. Anyone who can export attendance sees it.
+
 **Notes:** Use the official level effective on the lesson date, from `student_level_history` (kept since v1.3.2, 2026-12-24).
 A later promotion must leave earlier lessons unchanged. Default to blank when history is unavailable.
 
@@ -527,6 +550,13 @@ reviewed allocation. Verify historical balances against posting order before dis
 
 **Why:** each can make a family's own sum disagree with the app.
 
+**Decided by the owner, 2026-12-31:**
+- **Shared last lesson:** say it isn't decided yet, such as "1 lesson left for 2 lessons on Saturday. If both attend, one will cost S$35."
+  Name the child once attendance is marked. If the prices differ, show both possible amounts.
+- **Package history:** list used and given-back lessons by lesson date with today's total at the top. Remove *Balance after*. Don't show
+  parents when a lesson was marked, because it invites questions about late marking.
+- **For admins:** show the time beside who marked each child on the lesson page. `attendance.marked_at` already stores it.
+
 ### Native store builds (iOS / Android) — **M** `[handover]`
 Put the parent and coach app on the App Store and Google Play, in Singapore only.
 
@@ -575,6 +605,7 @@ in the owner's private folder passed on a database copy and have never run on li
 - **Parts:** the button and screens, the saved request, one database rule for "nothing is owed", a daily timer (the project has none), the erasing, the school's notice, the emails, the web page and a parent guide.
 - Erase the old copies too: `audit_log`, `student_claims` and `students.provisional_contact_*` keep a child's or parent's earlier details.
 - Coaches have no button. They ask their school.
+- **Screen and final email** (owner, 2026-12-31): see step 9 of the store plan. Dates come first, and a failed final email never delays the erasing.
 
 ### Publish the full privacy policy with account deletion — **S** `[2026-12-25, store build planning]`
 Replace the short policy on the website with the full one, which covers deleting an account inside the app.
@@ -598,7 +629,10 @@ An admin enters a code from their phone as well as a password.
 
 **Scope agreed 31 December.** Require two-step sign-in for school and platform admins, including
 owners and admins who coach. Initially optional for coach-only accounts. Prove sole-owner recovery
-before enforcement. [Round 2, report A](docs/plans/README.md#round-2--product-readiness) covers proposed checks.
+before enforcement. School owners and the platform owner must set up a second way to get codes. Other admins can skip it.
+Supabase's guides don't confirm a backup authenticator for app users, so prove one works first. Removing a lost authenticator doesn't end
+its sessions, so recovery must also sign the person out everywhere. The recovery steps are in the private
+[round 2 decisions](docs/plans/README.md#round-2--product-readiness).
 
 ### Back up the live database every day — **M** `[2026-12-25, privacy check]`
 Back up the database and the actual school logos and payment images every day.
@@ -667,7 +701,7 @@ These aren't features; they're the things that will make future features cost mo
 that are quietly waiting to break something.
 
 [Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers both release checks below and the
-browser audit. Verify the join-code and edit-child assertions against stale screens before changing them.
+browser audit. The join-code and edit-child checks are fixed on local branch `test/driver-visible-checks`, not merged.
 
 ### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
 **Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
@@ -695,11 +729,13 @@ bypassed an earlier ruleset. Verify the effective rules cover the owner for both
 without changing live history.
 
 ### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
+**Built on local branch `fix/split-hook-commands`, not merged.** Delete this item when the branch lands.
+
 `block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
 Add both shapes to their tests and refuse them.
 
 **Why:** a split `supabase db reset` got through, which would wipe the shared local test data. Low priority: overnight runs hold no
-production credentials. Do it when either hook is next edited.
+production credentials.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
