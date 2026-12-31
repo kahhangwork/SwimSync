@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
 _Last updated: 2027-01-01 — **December 2026 is billed, delivered and closed. The owner lifted the billing freeze.**
-Nothing shipped. Local `main` holds unpushed documentation and the freeze removal.
-[Five finished branches](#finished-branches-waiting-for-release) can now be released. Keep reviewed billing off. See [§9](#next)._
+The deploy hook and browser check branches ship together, with the freeze removal.
+[One finished branch](#finished-branches-waiting-for-release) follows on its own. Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -350,9 +350,8 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Release the [five finished branches](#finished-branches-waiting-for-release)** through `/deploy` once the
-   owner approves. The freeze removal is only on local `main` and none of the five has it. Merge local `main` into
-   the first release and check that `scripts/billing-freeze.txt` is gone.
+1. **Release the [finished staff access branch](#finished-branches-waiting-for-release)** through `/deploy` on its own.
+   Merge `main` into it first.
 2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
    and fallback. The [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
    fix is built but unreleased. See round 1 report D for privacy and retention.
@@ -368,10 +367,6 @@ None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main
 | Local branch | Before release |
 |---|---|
 | `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
-| `fix/deploy-hook-checks` | On landing, remove `docs/handoff/deploy-hook-checks.md` and its two completed backlog items. If this lands first, correct “34 cases, not in CI” in `docs/TESTING.md`. CI runs the suite |
-| `fix/deploy-migration-check` | `efb5cf5d` passed 81 cases locally and 242 with the other hook branch. At release verify the production migration list returns within ten seconds |
-| `fix/split-hook-commands` | `6f19a838` passed 90 and 111 cases locally. On landing, delete `docs/handoff/split-hooks.md` and its [backlog item](BACKLOG.md#read-split-commands-in-the-other-two-hooks--s-2026-12-31-deploy-hook-worktree) |
-| `test/driver-visible-checks` | Browser tests only. Both drivers passed 10/10 on GitHub, and the new checks were seen failing first. On landing, delete `docs/handoff/driver-visible-checks.md` |
 
 **Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
 the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).

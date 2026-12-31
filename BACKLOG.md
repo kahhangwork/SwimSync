@@ -686,25 +686,8 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-[Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers both release checks below and the
-browser audit. The join-code and edit-child checks are fixed on local branch `test/driver-visible-checks`, not merged.
-
-### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
-**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
-
-Test a second checkout moving remote main or the live tag after the release is marked.
-Refuse the next production command if the remote state changed or comparison evidence expired.
-
-**Why** The hook checks remote state when marking. During the next two hours it checks the
-local tracking branch, which only reflects another checkout’s push after a fetch.
-
-### Distinguish shell redirection from a second deployment command — **S** `[2026-12-29]`
-**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
-
-Test the deploy hook with a plain command, the same command with `2>&1` and two commands
-separated by `&`. Accept ordinary output redirection while still refusing chained deployments.
-
-**Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
+[Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers the finished
+release checks and the browser audit.
 
 ### Protect GitHub main after December billing — **S** `[2026-12-31]`
 The hold ended on 1 January 2027. Block force pushes and deletion of `main` on GitHub.
@@ -713,15 +696,6 @@ Preserve the existing fast-forward release workflow and leave pull request and s
 **Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
 bypassed an earlier ruleset. Verify the effective rules cover the owner for both force pushes and deletion
 without changing live history.
-
-### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
-**Built on local branch `fix/split-hook-commands`, not merged.** Delete this item when the branch lands.
-
-`block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
-Add both shapes to their tests and refuse them.
-
-**Why:** a split `supabase db reset` got through, which would wipe the shared local test data. Low priority: overnight runs hold no
-production credentials.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
@@ -794,7 +768,7 @@ Kept so the reasoning doesn't get re-litigated.
 | Idea | Why not |
 |---|---|
 | **A Git pre-push check for deploys** | Declined 2026-12-31 after the user questioned the need. `/deploy` types its commands plainly, so the current hook covers normal deploys. |
-| **More text rules in the deploy hook for odd shell spellings** | Declined 2026-12-31. The accepted limits are listed in `features/deploy.md` once `fix/deploy-hook-checks` lands. |
+| **More text rules in the deploy hook for odd shell spellings** | Declined 2026-12-31. The accepted limits are listed in `features/deploy.md`. |
 | **A separate set of guides for each release** | Declined 2026-12-29. Schools use the current web apps. Keep instructions current in one place and link to them from dated updates. |
 | **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |
