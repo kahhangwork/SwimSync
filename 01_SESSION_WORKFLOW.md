@@ -101,8 +101,7 @@ runs on the isolated GitHub Actions stack under the policy below.
 - Inspect failed screenshots and logs. Separate product regressions from driver
   or infrastructure faults. Prioritise live regressions immediately and retest
   affected paths. Unrelated nightly failures do not block routine releases.
-  This supersedes the completed restyle plan's driver rules. Keep the
-  [December billing hold](docs/plans/COMMENT_PURGE_PLAN.md) and HANDOVER §9.
+  This supersedes the completed restyle plan's driver rules.
   A full manual sweep the user asked for satisfies its nightly. A single-driver run never does.
 
 ## Subagent cleanup

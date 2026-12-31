@@ -49,7 +49,8 @@ aimed at product records.
 
 ## Standing rules — apply to EVERY push in this plan
 
-**S1. The December billing window (option B).**
+**S1. The December billing window (option B).** Closed on 1 January 2027. December was billed and the owner deleted
+the freeze file. The environment and mode checks below still apply before activating reviewed billing.
 ⚠ RISK 4 + R2-1 + R2-2 MITIGATION (structural + assertion + prohibition). The December run is in early January 2027.
 - For billing paths use [the shared list](../../scripts/lib/billing-paths.txt) and the anchored
   expression in `scripts/check-billing-freeze.sh`. Include every function in Phase 5's batch B6.

@@ -67,8 +67,9 @@ document when the task touches it; don't read them all up front.
 
 ## Rules that bite
 
-Each rule is paired with what enforces it. A new trap becomes a check first (`/update-docs` Step 4); it gets a line
-here only when no check can see it. Read the matching `features/<area>.md` map before touching an unfamiliar subsystem.
+Prefer simple safeguards. Add or expand a hook only for a recurring mistake or a credible risk of data loss,
+financial harm or unintended production changes. Prefer an existing check and skip speculative edge cases.
+See `/update-docs` Step 4. Read the matching `features/<area>.md` map before touching an unfamiliar subsystem.
 
 ### Enforced — the check names the fix when it refuses
 
@@ -94,7 +95,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 **Deploying**
 - **`git push … :main` IS the app deploy** — Vercel builds both web apps from `main`. For a
   backend-first change the order is **migrations → engine → apps**, so land on `main`
-  *last*. The hook forces `/deploy`; it cannot see the order. (§7.60 — got wrong twice.)
+  *last*. The hook checks migration versions before the push. Verify deployed functions separately. (§7.60)
 - **A git push does NOT deploy Edge Functions.** `supabase functions deploy <name>`, one at
   a time. Confirm with `supabase functions list`, never assume.
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only the new
@@ -158,8 +159,6 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   or a lack of recovery. Never weaken a money or access safeguard to meet an event limit.
   See [family billing tests](docs/TESTING.md#three-months-of-family-billing).
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
-- **Billing-path pushes freeze from 2027-01-01** (user, 2026-12-22) until the user deletes `scripts/billing-freeze.txt`
-  (`scripts/check-billing-freeze.sh`).
 - The **test runner is the fact**; any count written in prose is a hint that has drifted.
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·
   `HANDOVER.md` = the state you're inheriting. A feature idea goes in `BACKLOG.md`, never

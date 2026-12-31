@@ -195,8 +195,9 @@ the command is the fact and this sentence is the hint). If you add a suite, add 
 > **`supabase/functions/_shared/cors.test.ts`** (2026-12-11, 18 tests) pins `withCors`: OPTIONS → 204 null body
 > without calling the handler, headers merged onto every response, origins parsed (never prefix-matched), loopback on
 > any port, no Origin → no refusal. Proven red by 3 mutations. It is the ONLY local proof — the local gateway answers
-> preflight itself (§7.408). **`.claude/hooks/test-require-deploy-skill.sh`** (34 cases, not in CI) is the table test
-> for the `/deploy` push hook (§7.409).
+> preflight itself (§7.408). **`.claude/hooks/test-require-deploy-skill.sh`** runs in CI against a scratch
+> clone with simulated migration listings (§7.409). On 2026-12-31 the Codex hook also blocked an unmarked
+> dry-run push to a temporary local remote's `main` in the root checkout.
 
 _Deno tests (run by `generate-invoices/test.sh`, which also carries
 `../package-emails/email.test.ts`, `../public-invoice/core.test.ts` and (added 2026-08-15)
@@ -2508,6 +2509,7 @@ referral discounts and missed-lesson charges separately. Keep the migration rehe
 Approval records a user decision in the current checkout. It cannot authorise a release.
 The comparison job remains red for differences. The deploy hook rechecks the report
 against the same GitHub run, attempt, main, live tag and candidate before unlocking
-a billing release. At that check, evidence must be less than 24 hours old. The hook detects
-listed paths and common indirect changes. Review the entire release for other billing effects. See [deploy](../.claude/skills/deploy/SKILL.md).
+a billing release. Evidence must be less than 24 hours old then and at each production command,
+and must be the comparison the mark verified. The hook detects listed paths and common indirect
+changes. Review the entire release for other billing effects and mark those with `--billing`. See [deploy](../.claude/skills/deploy/SKILL.md).
 Run the local evidence and difference tests with `python3 -B -m unittest discover -s scripts/billing`.

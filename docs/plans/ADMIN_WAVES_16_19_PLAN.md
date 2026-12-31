@@ -128,10 +128,22 @@ Persist the decision atomically with any immediate financial effect and have mon
 ### B3 · Post-expiry make-up
 
 [Round 2, report D](README.md#round-2--product-readiness) compares one form with three steps.
-An admin approves the exception. Decide which permissions that admin needs, whether a no-show
-allows rebooking and what happens if
-a sibling uses the last credit before attendance. The proposed hold for funding review is unapproved.
 Check both billing modes and preserve ordinary expiry and protected history.
+
+**Decided by the owner, 31 December 2026:**
+- **Booking:** three steps, check the miss, pick a lesson, confirm. Keep a short summary on every step with the child,
+  the missed lesson, the old package's lessons left and its expiry.
+- **Who:** an admin with Edit on both Operations and Packages. Tell anyone else to ask one. Normal make-ups don't change.
+- **Credit gone before the child swims:** save Present and pay the coach. Block that month's billing until an admin chooses the
+  new package, a normal charge or the school. Never take from the new package or charge automatically. Don't reserve the credit at booking.
+  A closed month can't be blocked. If a late correction to Present lands in one, never reopen it. Prove the lesson reaches
+  *Recorded after billing*. Also cover a family already invoiced while the month is still open, because a retry skips them.
+- **No-show:** the credit isn't used. An admin can approve another booking by the same deadline. If the school cancels the
+  make-up, the admin can also set a new deadline.
+
+**Ask the owner before building:**
+- Does choosing a normal charge or the school also need Billing Edit? The rule above covers booking only.
+- In a school that charges for missed lessons, does a no-show at the make-up cost the family anything?
 
 **⚠ RISK 3 MITIGATION** After B2 link one admin-approved booking to the miss, original dated purchase and deadline. Enforce unique use and check lesson date against deadline. Draw one remaining original credit atomically on attendance even with a renewal. Leave expiry and other credits unchanged. Test simultaneous bookings, exhausted balance, deadline boundaries, cancellation and rebooking. A charged absence requires admin waiver or restoration for free replacement. Otherwise charge separately. On failure pause new exceptions and reconcile existing obligations.
 
@@ -149,7 +161,7 @@ P2 assigns A coach observations, B admin timeline and review, C parent timeline.
 
 After T2 Attendance, B rules and P1 history stabilise, reuse the shared export path.
 [Round 2, report D](README.md#round-2--product-readiness) includes a fictional 14-column sample.
-Decide whether Payment model means the child’s preference or actual lesson funding.
+Payment model means how that lesson was actually paid (owner, 31 December). See the [backlog item](../../BACKLOG.md#attendance-log-csv-by-student-and-lesson--m-2026-12-20).
 Verify field access and reject incomplete exports.
 
 **⚠ RISK 4 MITIGATION** Assert one row per student ID and lesson identity, preserving filters and order. Retain Class title and Coach including cover and shadows. Include Student name, Payment model, Class type, Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks. Use official lesson-date level, blank when unknown. Compare exact IDs, marks, payment models, remarks and totals across boundaries, same-day lessons, namesakes and later promotions.

@@ -43,4 +43,6 @@ page text, in `.claude/skills/run-ui-playwright/drivers/verify-*.mjs`. The gener
    `flags.replace(/[gy]/g, "")`; keep that whenever a caller's pattern is run more than once.
 7. **A whole-body regex can pass on a row the driver does not own (§7.228).** `/SWIM-[A-Z2-9]{4}/` over the page matched
    the seed's `SWIM-TEST`. Scope the assertion to the element the action produced, and print what was observed, never a
-   success wording, in the failure detail.
+   success wording, in the failure detail. **A success toast carries the school or child name too** ("You've joined
+   <school>.", "<child>'s profile has been updated."), so a page-wide check for that name passes on the toast alone.
+   Scope it to the section or heading that should show the name.

@@ -27,12 +27,13 @@ index to find the dated folders. The report letters restart in each round.
 ### Round 2 · Product readiness
 
 Open `2026-12-31-product-readiness/README.md` for the review guide, two interactive offline
-previews, fictional CSV and four reports. Design choices remain proposals. Only the previews
-were exercised. No application, store, school or billing change was authorised.
+previews, fictional CSV and four reports. **The owner settled all five choices on 31 December.**
+`Decisions.md` in that folder records them and wins where a report differs. Don't ask them again.
+Only the previews were exercised. No application, store, school or billing change was authorised.
 
 | Private report | Resume here |
 |---|---|
-| A · Deletion, retention and admin sign-in | [Account deletion](STORE_BUILD_PLAN.md) and [two-step sign-in](../../BACKLOG.md#two-step-sign-in-for-school-admins--m-2026-12-25-privacy-check). Review cancellation and lost-device handling. |
+| A · Deletion, retention and admin sign-in | [Account deletion](STORE_BUILD_PLAN.md) and [two-step sign-in](../../BACKLOG.md#two-step-sign-in-for-school-admins--m-2026-12-25-privacy-check). Lost-device handling is decided and stays private. |
 | B · Stores and first school | [Store readiness](STORE_BUILD_PLAN.md#readiness-review) and [school rehearsal](../../BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31). |
 | C · Eight billing cases and Phase 7 | [Case list](../../BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25) and [activation checks](BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence). |
 | D · Expired packages, family balances and CSV | [Make-up booking](ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) and [export](ADMIN_WAVES_16_19_PLAN.md#e--wave-19). |
@@ -55,12 +56,11 @@ If unavailable, request just the missing notes. Implementation and releases need
 
 | Plan | Status | What it is |
 |---|---|---|
-| SWIMCHAPTER_RENAME_PLAN.md | NOT STARTED | [SwimChapter rename](SWIMCHAPTER_RENAME_PLAN.md) · B2 “Current” chosen in §2. Follow the [execution order](../../HANDOVER.md#pending-execution) after billing clearance and infrastructure checks. Replace public payment links at launch |
+| SWIMCHAPTER_RENAME_PLAN.md | NOT STARTED | [SwimChapter rename](SWIMCHAPTER_RENAME_PLAN.md) · B2 “Current” chosen in §2. Follow the [execution order](../../HANDOVER.md#pending-execution) after the infrastructure checks. Replace public payment links at launch |
 | STORE_BUILD_PLAN.md | IN PROGRESS — only steps 5, 6 and 7 are approved (user, 2026-12-25), without a release | [App stores](STORE_BUILD_PLAN.md) · put the parent and coach app on the App Store and Google Play as SwimChapter |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
-| ADMIN_REDESIGN_PLAN.md | IN PROGRESS — approved 2026-12-22; 3 pull requests, one full GitHub run each. PR 1 (releases 1 and 2) live 2026-12-22 as v1.2.5, PR 2 (releases 3a and 3b) as v1.2.6, PR 3 (release 4) 2026-12-23 as v1.2.8. Release 5 live 2026-12-23 as v1.2.10. Open until December is billed | [Admin redesign](ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look. 6 releases, by 2026-12-30 where they touch billing pages |
-| TEST_AUDIT_ADMIN.md | IN PROGRESS — most fixes merged 2026-12-23. Left: unused billing code, after December is billed | [Admin test audit](TEST_AUDIT_ADMIN.md) · which of the 3,321 admin tests can't fail, repeat another or cover unused code |
+| TEST_AUDIT_ADMIN.md | IN PROGRESS — most fixes merged 2026-12-23. Left: unused billing code | [Admin test audit](TEST_AUDIT_ADMIN.md) · which of the 3,321 admin tests can't fail, repeat another or cover unused code |
 | TEST_AUDIT_APP.md | DONE 2026-12-23; kept here while BACKLOG cites it | [App test audit](TEST_AUDIT_APP.md) · the same for the 1,047 app tests |
 | TEST_AUDIT_DATABASE.md | IN PROGRESS — approved fixes live 2026-12-23. Left: section 4, not approved | [Database test audit](TEST_AUDIT_DATABASE.md) · which of the 3,543 pgTAP tests can't fail or repeat another, and which permission rules nothing tests |
 | TEST_AUDIT_ENGINE_BROWSER.md | DONE — reported 2026-12-23; most fixes merged 2026-12-24, the rest are in BACKLOG | [Engine and browser test audit](TEST_AUDIT_ENGINE_BROWSER.md) · which breaks the 389 billing and email tests and the 82 browser drivers miss |
@@ -70,14 +70,13 @@ If unavailable, request just the missing notes. Implementation and releases need
 | BILLING_SIMPLIFICATION_PLAN.md | IN PROGRESS | [Simplifying lesson billing and package allocation](BILLING_SIMPLIFICATION_PLAN.md) · v1.5.3 deployed, Phase 7 reconciliation and activation pending |
 | LESSON_ORDER_PLAN.md | DONE — live as v1.5.1, 2026-12-26 | [Which lesson pays for a missed lesson](LESSON_ORDER_PLAN.md) · the family's lessons are paid for in date order, whatever order they are marked in |
 | REFERRAL_INVOICE_DISCOUNT_PLAN.md | IN PROGRESS — live 2026-12-25 (v1.4.6), switched off for every school. Left: the checks before a school switches it on | [Referral discount on invoices](REFERRAL_INVOICE_DISCOUNT_PLAN.md) · a friend's or referrer's discount on a monthly invoice, with its own amount |
-| COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the checks before billing and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2027-01-01 |
-| EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |
+| COMMENT_PURGE_PLAN.md | DONE 2027-01-01 — December billed under S1. Kept here while the billing plan and deploy checks cite it | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2027-01-01 |
+| EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here while CI cites it | Tiered Edge Functions (engine v41 on) |
 | FENCE_TRIAGE.md | REFERENCE — with `FENCE_RULINGS.tsv`, read by `scripts/lib/fences.mjs` | The comment purge's fence ledger |
 | GOTCHA_TRIAGE.md | REFERENCE — its `.json` is read by `scripts/lib/fences.mjs`; `features/pgtap.md` runs `comment-purge-phase4/` | The comment purge's gotcha ledger |
-| PIN_DRIVER_CLOCK_PLAN.md | DONE except step 5 — engine v35 on prod (deploy #81), proof = the next real Generate (§8.144) | Pin the clock for UI drivers — `run-all-drivers.sh --now`: browser + PostgREST (local-only lock-2 row) + engine reads `app_now()`; full driver sweep |
+| PIN_DRIVER_CLOCK_PLAN.md | DONE 2027-01-01 — step 5 closed by the December run. Kept here while CI and the clock scripts cite it | Pin the clock for UI drivers — `run-all-drivers.sh --now`: browser + PostgREST (local-only lock-2 row) + engine reads `app_now()`; full driver sweep |
 | ROLES_ENFORCEMENT_MAP.md | CURRENT | Step 0 of the roles plan — every admin-gated policy/function/route → area + level |
 | UI_RESTYLE_PLAN.md | DONE 2026-10-14 — retained as the DESIGN.md reference. The current UAT policy supersedes its release rules | Every surface to `DESIGN.md` |
-| WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md | DONE — kept here: the December run uses its prod queries 0.2 / 0.3 | Closed enrolment spans in the engine's weekday projection (§8.183) |
 | WORKFLOW_IMPROVEMENT_PLAN.md | IN PROGRESS — all units built; Unit 2 closed, Unit 4 closed not proven, Unit 3 not yet used on a real question | Outside review, conditional browser checks and post-deploy regression, prototypes, overnight loop, this prune |
 
 ## Archived — all finished
@@ -86,6 +85,8 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| ADMIN_REDESIGN_PLAN.md | DONE 2026-12-23, closed 2027-01-01 | [Admin redesign](archive/ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look · v1.2.5 to v1.2.10 · §8.245–8.248 |
+| WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md | DONE | [Closed enrolment spans](archive/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md) in the engine’s weekday projection · §8.183 |
 | BATCHES_1_5_PLAN.md | DONE 2026-12-25 | [Backlog batches 1 to 5](archive/BATCHES_1_5_PLAN.md) · small screen fixes, stronger tests, coach pay, family billing and who can see prices · v1.4.2 to v1.4.4 · §8.259 |
 | WAVE18_PROGRESS_PLAN.md | DONE 2026-12-24 | [Wave 18](archive/WAVE18_PROGRESS_PLAN.md) · dated grades and levels, coach updates an admin reviews, one timeline for parents · v1.3.2, v1.4.0 · §8.256 |
 | APP_REDESIGN_BUILD_PLAN.md | DONE 2026-12-24 | [App redesign](archive/APP_REDESIGN_BUILD_PLAN.md) · Expo 58, new coach app, new parent app · v1.2.17, v1.2.18, v1.3.0 · §8.254 |

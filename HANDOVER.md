@@ -1,13 +1,13 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-31 — **December billing comes first from 1 January 2027 SGT.**
-Readiness passed. Invoicing and delivery are pending. The release hold remains active.
-Keep reviewed billing off. See [§9](#next) for the next steps and safeguards._
+_Last updated: 2027-01-01 — **December 2026 is billed, delivered and closed. The owner lifted the billing freeze.**
+The deploy hook and browser check branches ship together, with the freeze removal.
+[One finished branch](#finished-branches-waiting-for-release) follows on its own. Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
-- [ ] **1. January billing** — Follow the [December checks](#december-delivery-and-rename-safeguards) to generate December 2026 invoices, verify WhatsApp delivery, reconcile exceptions and payments, and back up locally. Only the owner can [lift the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
-- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Before any [separate move](#pending-plans-after-the-freeze), resolve interrupted staff updates and verify rollback.
+- [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
+- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Before any [separate move](#pending-plans), resolve interrupted staff updates and verify rollback.
 - [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
 - [ ] **4. Billing** — Investigate the [eight billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25), fix confirmed issues, improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
 - [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), correct package estimates and balance displays for parents, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
@@ -17,8 +17,6 @@ Keep reviewed billing off. See [§9](#next) for the next steps and safeguards._
 
 Each task needs separate approval. Billing activation requires its own explicit approval. See the [build order](BACKLOG.md#build-order) for dependencies
 and the [planning results](docs/plans/README.md#parallel-planning-results) for decisions, proposals and previews.
-
-_Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
 
 > **If you are the human driving this, read `01_SESSION_WORKFLOW.md` first.**
 
@@ -88,21 +86,8 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 ## 3. Current state — what works (verified end to end, local stack)
 
-> **§3 does TWO jobs and nothing else: the VERIFIED-vs-SPECIFIED distinction, and the
-> PROHIBITIONS that live nowhere else.** `PRD.md` is the spec — if it describes the
-> behaviour in full and there is no prohibition attached, the PRD is the home and this
-> section carries a pointer, not a copy.
->
-> *Graduated 2026-08-10: 469 lines → ~150, 38 KB → ~13 KB.* Restating the PRD is what
-> made this section 42% of the file. It had carried a note at its own top naming it the
-> next thing to cut since 2026-08-08, and grew from 410 to 469 lines anyway — which is
-> the evidence that **a bullet must pay for itself**. Adding one is fine. Adding one
-> without deleting one needs a reason you can say out loud.
->
-> *Graduated again 2026-08-22 (the Wave D docs-tax item):* DORMANT trimmed to one line per area,
-> and the *Production reality* deploy/rollback narrative dropped in favour of a pointer to
-> `docs/DEPLOYMENT.md` §11, which already held it — restated here it was a fourth copy that drifts.
-> Verified table + prohibitions kept intact.
+> Keep verified behaviour and prohibitions here. The PRD holds the specification.
+> Move durable detail to its reference document and remove one row for each new row.
 
 The **entire MVP core loop works and is verified across the UI + backend**:
 parent register → add child → superadmin assign → coach attendance →
@@ -178,7 +163,7 @@ first-firing trigger is what to watch for.
   **Single-child packages (§8.146): 0 one-child products** — D11, Change child, per-child renewal rows and PK001's
   per-child count have fired only locally. First firing: a product flip.
 - **Missed lesson charges, packages with no end date, referral discounts on monthly invoices** (§8.259) — **0 schools have any switched on**. First firing: the first school that does.
-- **The coach question** (§8.261) — on for lessons from 1 January 2027. First firing: the first lesson from that day where no child came or it rained.
+- **The coach question** (§8.261) — on for lessons from 1 January 2027. A coach who attended must press Yes to be paid. The owner declined an advance notice. First firing: the first lesson from that day where no child came or it rained.
 - **Billing a month LATE** — no late month billed, so `markable_floor`'s reopened window is unused
   insurance, shipped ahead of its own trigger.
 - **Retired classes** — **0** inactive classes on prod (re-confirmed 2026-08-10); none retired on real data.
@@ -341,39 +326,50 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 ## 8. Session log
 
-Keep the two latest sessions here. First move lasting decisions, checks and open work
-to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), one
-pointer per session, at most 200 characters. Preserve every number and row because
-applied migrations cite them.
+Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
-## 8.277 (2026-12-31) — Execution order
+## 8.281 (2027-01-01) — December billed
 
-**The [execution checklist](#pending-execution) now lists all eight tasks in order.**
-All remain pending.
+**One clean Generate closed December for the only school with lessons.** The owner confirmed delivery and
+payment access, then removed the freeze marker. The [runbook](INVOICE_RUNBOOK.md#december-2026-delivery)
+holds the method and the private index holds the evidence. The [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) closed too.
 
-## 8.276 (2026-12-31) — Product readiness
+## 8.280 (2026-12-31) — Product choices settled
 
-**Four planning reviews and two offline previews completed.** See [round 2](docs/plans/README.md#round-2--product-readiness).
-Only fictional interactions were exercised. No implementation, activation or release.
+**The owner answered all five round 2 choices.** They are in the [plan index](docs/plans/README.md#round-2--product-readiness) and the
+backlog items they shape. Two more branches from parallel sessions now
+[wait for release](#finished-branches-waiting-for-release). Nothing shipped.
 
 ## 9. Next steps (pick with the user)
 
 ### Next
 
-**Planning only during the release hold.** Keep the [execution checklist](#pending-execution)
+Keep the [execution checklist](#pending-execution)
 at the top and tick a task only after verifying completion. On the owner’s Mac open the
 private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
-separates round 1’s six decisions from round 2’s proposals. Keep private evidence outside Git.
-Ask for missing notes if unavailable. No purchases, releases or live changes.
+covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
+Ask for missing notes if unavailable. No purchases.
 
-1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
-   Use round 1 report A and the private backup guide. Delivery still needs verification.
+1. **Release the [finished staff access branch](#finished-branches-waiting-for-release)** through `/deploy` on its own.
+   Merge `main` into it first.
 2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
-   and fallback. Review [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   and release checks with round 1 report C. See round 1 report D for privacy and retention.
+   and fallback. The [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
+   fix is built but unreleased. See round 1 report D for privacy and retention.
 3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
-   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after billing clearance,
+   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
+
+### Finished branches waiting for release
+
+**The hold ended on 1 January 2027. Each release still needs the owner's approval.**
+None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
+
+| Local branch | Before release |
+|---|---|
+| `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
+
+**Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
+the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).
 
 ### The nightly sweep
 
@@ -384,7 +380,7 @@ Ask for missing notes if unavailable. No purchases, releases or live changes.
 **31 December scheduled sweep passed.** [Run 52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405)
 passed 87/87 drivers on `4a4bb5f7`, the verified live revision. The owner accepted this full run
 for [S1](docs/plans/COMMENT_PURGE_PLAN.md) and skipped a duplicate dispatch. Issue #56 is closed.
-No post-deploy run is outstanding. The release hold is active.
+No post-deploy run is outstanding.
 
 **Local readiness checks passed** on `c2d0dd71` with reviewed billing off. Its only changes
 from `4a4bb5f7` were documentation and artwork. Both engine runs passed 478/478,
@@ -401,7 +397,7 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Pending plans after the freeze
+### Pending plans
 
 Require an eligible host before the rename release. Any necessary move is a separate project
 with a [matched comparison and rollback rehearsal](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design).
@@ -423,41 +419,9 @@ Only store preparation steps 5–7 had prior approval, without release. Verify w
 **Fit alongside related work.** Before changing retries, take the [invoice email check](BACKLOG.md#check-invoice-emails-before-repeating-generate--s-2026-12-30-runbook-review).
 Review [rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25)
 with [round 2 report C](docs/plans/README.md#round-2--product-readiness) before package changes. [Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
-can continue now. Billing changes wait for clearance. Triage [unused Admin billing code](docs/plans/TEST_AUDIT_ADMIN.md),
+can continue now. Triage [unused Admin billing code](docs/plans/TEST_AUDIT_ADMIN.md),
 [database audit §4](docs/plans/TEST_AUDIT_DATABASE.md) and [engine and browser gaps](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md).
 Database §4 and function removals need separate approval.
-
-### December delivery and rename safeguards
-
-**Before generating December invoices on 1 January 2027 or later**, fetch `origin/main`.
-Use the verified live and sweep revision `4a4bb5f7` for the [S1](docs/plans/COMMENT_PURGE_PLAN.md)
-ancestry and full path comparison. The local documentation commits are unshipped.
-Recheck both deployed revisions, applied migrations, billing mode and indirect changes.
-Confirm the S1 catalog evidence still applies. Repeat affected comparisons if anything changed.
-Follow the [pre-generation checklist](INVOICE_RUNBOOK.md#before-you-generate--checklist).
-Check the latest verified manual backup in the private guide. If material data changed
-since that copy, take another local encrypted backup before Generate. Keep both billing
-backups local and record each [retention deadline](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
-Review provider terms and overseas processing before any external transfer.
-Keep billing code and schema aligned. Use S1's isolated fallback on any mismatch or
-uncertainty. Hold billing until the required checks pass. See the [Admin billing instructions](docs/plans/ADMIN_REDESIGN_PLAN.md#before-you-bill-december-1-or-2-jan).
-The coach attendance question starts 1 January. When no child comes or it rains, a coach who
-attended must press Yes to be paid. The owner declined an advance notice.
-
-Follow the [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Verify automatic
-invoice email is off and confirm intended sends before Generate. The owner approved verified
-WhatsApp delivery for December only. Reconcile exceptions and complete [After generating](INVOICE_RUNBOOK.md#after-generating).
-Only the owner may remove the freeze marker after all checks and the post-billing backup.
-
-After the real December run, match the response to `billing_runs` by school, month and run time.
-Review `status` and `error` privately. For [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) step 5,
-silent function logs prove nothing. Missing or conflicting evidence means unverified.
-Never generate just for proof.
-
-Keep existing links working until launch. At launch the owner wants every existing public
-invoice and package link replaced, including links for settled items and open claims.
-For messages, apply §5 of the rename plan to each item. Send only approved replacements for
-items still due. Send no reminder for settled items or unresolved payment claims.
 
 ### Missed lesson charges · live, switched off
 
@@ -466,17 +430,10 @@ items still due. Send no reminder for settled items or unresolved payment claims
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
 **Local branch to keep, not on GitHub:** `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
-### December billing hold
+### Before activating reviewed billing or restoring v1.5.2
 
-From the start of the 31 December full run until December is billed, do not activate reviewed billing.
-Only a separately approved revert that passes every deployment check can ship during this hold. The billing freeze starts on 1 January 2027. Only the user changes
-`scripts/billing-freeze.txt`. Check the actual deployed revision, including later docs-only builds.
-Review every changed path under S1, including indirect billing changes outside the
-[freeze list](scripts/lib/billing-paths.txt). Holiday and shared review screens are covered.
-The last billing product change was `7162819f`. Engine v56 first shipped in v1.5.2.
-From 1 January the freeze blocks a normal revert to v1.5.2. See [deployment 205](docs/DEPLOYMENT.md) before considering activation.
+Read [deployment 205](docs/DEPLOYMENT.md). The last billing product change was `7162819f`. Engine v56 first shipped in v1.5.2.
 Do not rely on the recovery apps for active holiday changes or family schedules.
-Schools should wait until December invoices are out before uploading logos.
 
 ### Standing checks
 
@@ -496,7 +453,6 @@ Schools should wait until December invoices are out before uploading logos.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
-For December billing, S1 says which manual runs count.
 
 **Production** · All 321 migrations through `20261228001800` verified on 2026-12-31. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
@@ -506,25 +462,19 @@ For December billing, S1 says which manual runs count.
 
 ### When the sweep reddens, and when you deploy — both graduated
 
-**Reading a red sweep → `docs/TESTING.md` §5, "Reading a RED nightly sweep".** The four triage
-rules, the screenshots-first instruction and the cold-compile check moved there on 2026-09-18.
-They were 5 KB of reference sitting inside *Next steps*, which is where reference goes to be
-re-written every session and read by nobody.
+**Reading a red sweep → `docs/TESTING.md` §5, "Reading a RED nightly sweep".**
 
-**Deploying → `docs/DEPLOYMENT.md` §11 and CLAUDE.md's "Deploying" rules.** The narrative that
-used to sit here cited ten §11.x entries that already held every word of it — §11.44 (freshest
-same-signature `CREATE OR REPLACE`), §11.43 (freshest CONTRACT half), §11.42 (freshest full
-sequence in order), §11.29 (the expand/contract worked example). Read those, not a fourth copy.
+**Deploying → `docs/DEPLOYMENT.md` §11 and CLAUDE.md's "Deploying" rules.** Worked examples: §11.44 (freshest
+same-signature `CREATE OR REPLACE`), §11.43 (freshest CONTRACT half), §11.42 (freshest full sequence in order), §11.29
+(the expand/contract pattern).
 **Every push to `main` goes through `/deploy`** — hook-enforced since 2026-12-11 (§7.409); it hard-gates the app
 deploy behind 0-pending.
 
 ### The documents are on a THIRD attempt at discipline-by-instruction — watch it
 
-**Measure BEFORE writing, not after** — that is the whole of it, and §7.119 is why (two
-previous attempts to hold a limit by writing it down reached 290 KB and then 91 KB). The
+**Measure BEFORE writing, not after** (§7.119: two earlier attempts reached 290 KB and 91 KB). The
 mechanism that works: graduate everything to `docs/` first, demote the third-newest §8 entry
-to a ledger row, and pay for a new §3 row by deleting one. A session can add a feature and
-leave the file smaller. Three commands, ten seconds:
+to a ledger row, and pay for a new §3 row by deleting one. Three commands:
 
 ```bash
 wc -c HANDOVER.md                                              # budget 45000

@@ -1033,7 +1033,7 @@ item blocks another; ordered by what lateness costs (`/backlog-prioritisation`).
 13. ~~*The engine's weekday projection ignores CLOSED enrolment spans*~~ — **SHIPPED 2026-12-12**: engine
     (`generate-invoices` v45, `domain/tally.ts` + `orderingGuard.ts`), admin Generate pre-check (`classCoverage.ts`),
     and the CHECK `20261212000400` (an inactive enrolment must record when it ended). Plan:
-    `docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`; PRD §7.5.
+    `docs/plans/archive/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`; PRD §7.5.
 14. ~~*A CI grep for click-then-sleep in UI drivers*~~ — **SHIPPED 2026-12-13** (`4c5edcce`): `check-click-sleep.sh` in
     CI; 37 sites in 18 drivers now wait for the outcome (`lib.mjs` `untilText` / `settles` / `pollUntil`). TESTING §5, §7.228.
 15. ~~*Rename the deprecated `enable_signup` keys before Supabase CLI v4*~~ — **SHIPPED 2026-12-13** (`cb9f1a11`): it
