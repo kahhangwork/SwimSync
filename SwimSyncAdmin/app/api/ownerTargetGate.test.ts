@@ -47,6 +47,7 @@ vi.mock("@/lib/coAdminInviteEmail", () => ({
 import { POST as deleteAdmin } from "./delete-admin/route";
 import { POST as deactivateAdmin } from "./deactivate-admin/route";
 import { POST as reactivateAdmin } from "./reactivate-admin/route";
+import { POST as removeAdminRole } from "./remove-admin-role/route";
 import { POST as resendAdminInvite } from "./resend-admin-invite/route";
 
 const req = () =>
@@ -65,6 +66,7 @@ const routes = [
   ["delete-admin", deleteAdmin],
   ["deactivate-admin", deactivateAdmin],
   ["reactivate-admin", reactivateAdmin],
+  ["remove-admin-role", removeAdminRole],
   ["resend-admin-invite", resendAdminInvite],
 ] as const;
 

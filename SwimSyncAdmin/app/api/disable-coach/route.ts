@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireArea, BAN_FOREVER } from "@/lib/adminManagementGate";
+import { requireArea } from "@/lib/adminManagementGate";
+import { settleStaffLogin } from "@/lib/staffLogins";
 
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "operations", "edit");
   if (!gate.ok) return gate.response;
-  const { adminClient, callerClient } = gate;
+  const { adminClient, callerClient, tenantId } = gate;
 
   const { coachId, replacementCoachId } = await req.json();
   if (!coachId) {
@@ -24,38 +25,22 @@ export async function POST(req: NextRequest) {
     .select("profile_id")
     .eq("id", coachId)
     .single();
-  const profileId = coach?.profile_id;
-  if (!profileId) {
-    return NextResponse.json({ success: true, banned: false });
+  const login = coach && (await settleStaffLogin(adminClient, tenantId, coach.profile_id));
+  if (login && login.coach !== "disabled") {
+    return NextResponse.json(
+      { error: "Someone else changed this coach's access at the same time. Reload the page to see it now." },
+      { status: 409 }
+    );
   }
-  const { data: profile } = await adminClient
-    .from("profiles")
-    .select("role")
-    .eq("id", profileId)
-    .single();
-  if (profile?.role !== "coach") {
-    return NextResponse.json({ success: true, banned: false });
-  }
-
-  const { error: banErr } = await adminClient.auth.admin.updateUserById(
-    profileId,
-    { ban_duration: BAN_FOREVER }
-  );
-
-  const { data: after } = await adminClient.auth.admin.getUserById(profileId);
-  const bannedUntil = (after?.user as { banned_until?: string } | undefined)
-    ?.banned_until;
-  const banStuck = !!bannedUntil && new Date(bannedUntil) > new Date();
-
-  if (banErr || !banStuck) {
+  if (!login?.verified) {
     return NextResponse.json(
       {
         error:
-          "The coach was disabled, but blocking their login failed — press Disable again to finish.",
+          "The coach was disabled, but their login could not be confirmed — press Disable again to finish.",
       },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ success: true, banned: true });
+  return NextResponse.json({ success: true, banned: login.expected === "blocked" });
 }

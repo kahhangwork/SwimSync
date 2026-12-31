@@ -126,7 +126,7 @@ it("asks before deactivating, naming the person, and leaves them alone on no", (
   click("Go back");
   expect(rowAction).not.toHaveBeenCalled();
   ask(invited);
-  expect(screen.getByText(/loses admin access at once/).textContent).toBe("mail-a loses admin access at once. They can still use the coach app.");
+  expect(screen.getByText(/loses admin access at once/).textContent).toBe("mail-a loses admin access at once. They can still use the coach app unless their coaching is disabled.");
   click("Yes, deactivate");
   expect(screen.queryByText(/loses admin access at once/)).toBeNull();
   expect(rowAction.mock.calls).toEqual([[invited, "/api/deactivate-admin"]]);

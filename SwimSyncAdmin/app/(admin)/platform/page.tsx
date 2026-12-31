@@ -8,6 +8,7 @@ import { useOwnerTransfer } from "./domain/useOwnerTransfer";
 import { useProvisioning } from "./domain/useProvisioning";
 import { useFamilyStatus } from "./domain/useFamilyStatus";
 import { useStudentMove } from "./domain/useStudentMove";
+import { useStaffLogins } from "./domain/useStaffLogins";
 import { useSuspend } from "./domain/useSuspend";
 import { useTenants } from "./domain/useTenants";
 import { FamilyStatusSection } from "./ui/FamilyStatusSection";
@@ -16,6 +17,7 @@ import { NewBusinessForm } from "./ui/NewBusinessForm";
 import { NotPlatformAdmin } from "./ui/NotPlatformAdmin";
 import { OwnerModal } from "./ui/OwnerModal";
 import { StudentMoveSection } from "./ui/StudentMoveSection";
+import { StaffLoginsModal } from "./ui/StaffLoginsModal";
 import { SuspendModal } from "./ui/SuspendModal";
 import { ProvisionedBanner } from "./ui/ProvisionedBanner";
 import { StrandedPanel } from "./ui/StrandedPanel";
@@ -52,13 +54,14 @@ export default function PlatformPage() {
     closeOwnerModal,
     reassignOwner,
   } = useOwnerTransfer(setMessage, loadTenants);
+  const logins = useStaffLogins(setMessage);
   const {
     suspendModal,
     setSuspendModal,
     suspendBusy,
     suspendError,
     toggleSuspend,
-  } = useSuspend(setMessage, loadTenants);
+  } = useSuspend(setMessage, loadTenants, logins.finish);
   const {
     search,
     setSearch,
@@ -135,6 +138,7 @@ export default function PlatformPage() {
           onResend={resendInvite}
           onChangeOwner={openOwnerModal}
           onSuspend={setSuspendModal}
+          onCheckLogins={logins.open}
         />
 
         <OwnerModal
@@ -155,6 +159,19 @@ export default function PlatformPage() {
           suspendError={suspendError}
           onConfirm={toggleSuspend}
           onClose={() => setSuspendModal(null)}
+        />
+
+        <StaffLoginsModal
+          target={logins.target}
+          rows={logins.rows}
+          total={logins.total}
+          busy={logins.busy}
+          fixing={logins.fixing}
+          error={logins.error}
+          unfinished={logins.unfinished}
+          onFix={logins.fix}
+          onCheck={() => logins.target && logins.open(logins.target)}
+          onClose={logins.close}
         />
       </div>
 

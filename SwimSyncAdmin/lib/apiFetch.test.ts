@@ -13,7 +13,6 @@ vi.mock("@/app/(admin)/admins/dao/admins.repo", () => ({
   getUser: async () => ({ data: { user: { id: "me" } } }),
   loadProfiles: rows, loadTenants: rows, loadCoaches: rows, loadRoles: rows, loadRolePermissions: rows,
 }));
-vi.mock("@/app/(admin)/admins/dao/admins.rpc", () => ({ removeAdminRole: vi.fn() }));
 vi.mock("@/app/(admin)/coaches/dao/coaches.repo", () => ({
   fetchCoachPage: async () => ({ rows: [], total: 0, scopeTotal: 0, offset: 0, revision: "a".repeat(64) }),
   fetchCoachChoices: vi.fn(),

@@ -204,7 +204,7 @@ export function AdminsTable(p: Props) {
           if (leaving) p.rowAction(leaving, "/api/deactivate-admin");
         }}
       >
-        <p><strong className="text-ink">{leaving?.email}</strong> loses admin access at once.{leaving?.isCoach && " They can still use the coach app."}</p>
+        <p><strong className="text-ink">{leaving?.email}</strong> loses admin access at once.{leaving?.isCoach && " They can still use the coach app unless their coaching is disabled."}</p>
         <p>You can bring it back with Reactivate.</p>
       </ConfirmModal>
     </>

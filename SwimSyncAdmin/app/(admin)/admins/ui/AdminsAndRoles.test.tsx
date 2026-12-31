@@ -15,7 +15,6 @@ vi.mock("@/components/PermissionsProvider", () => ({
 }));
 vi.mock("../dao/admins.api", () => api);
 vi.mock("../dao/admins.repo", () => ({ assignRole: assign }));
-vi.mock("../dao/admins.rpc", () => ({ removeAdminRole: vi.fn() }));
 vi.mock("../../roles/dao/roles.repo", () => roles);
 
 import AdminsPage from "../page";

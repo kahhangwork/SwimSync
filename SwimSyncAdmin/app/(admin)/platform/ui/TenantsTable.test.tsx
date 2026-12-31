@@ -33,6 +33,7 @@ function setup(tenants: TenantRow[]) {
     onResend: vi.fn(),
     onChangeOwner: vi.fn(),
     onSuspend: vi.fn(),
+    onCheckLogins: vi.fn(),
   };
   render(<TenantsTable {...props} />);
   return props;
@@ -55,6 +56,8 @@ describe("TenantsTable", () => {
     expect(props.onSuspend).toHaveBeenCalledWith({ tenantId: "t2", tenantName: "Bravo Swim", suspended: false });
     fireEvent.click(menu("Bravo Swim").getByRole("button", { name: "Change owner" }));
     expect(props.onChangeOwner).toHaveBeenCalledWith(b);
+    fireEvent.click(menu("Bravo Swim").getByRole("button", { name: "Check staff logins" }));
+    expect(props.onCheckLogins).toHaveBeenCalledWith({ tenantId: "t2", tenantName: "Bravo Swim" });
   });
 
   it("a suspended business offers Unsuspend in its menu", () => {

@@ -355,11 +355,10 @@ still pays the July coach, that substitute beats shadow (and the coach is not do
 and the production-shape invariant (zero roster + no handover renders identically to the old
 access-axis output). Proven red by three sabotages (drop the date bound, ignore the
 substitute, skip the absence check → 6 of 13 fail). Wave 5
-chunk 3 added `lib/suspensionUnbanSet.test.ts` — the ⚠ RISK 3 unban set, (staff) MINUS
-(individually disabled), extracted pure so the exclusion is testable away from the auth
-admin API; proven red by the naive mirror `return staff` (3/6 — the deactivated admin, the
-disabled pure coach, and the deactivated admin-who-coaches all resurrected), with the
-surviving cases pinning that the exclusion never over-reaches. Wave 5
+chunk 3's login rule now lives in `lib/staffLogins.test.ts`: who should be able to sign in, the
+50-call limit at 23 and 24 staff, interrupted runs, failed reads and decisions that change part way.
+`app/api/staffAccessRoutes.test.ts` runs the suspend, unsuspend, staff login, coach and admin routes
+against the same fake school (`lib/testing/staffWorld.ts`). Wave 5
 chunk 2 added `lib/coachDisableImpact.test.ts` — the disable dialog's ⚠ RISK 8 list
 (unmarked override-carrying lessons up to TODAY, future ones excluded because the RPC
 deletes their overrides), reusing the shared completeness rule so guests count as expected

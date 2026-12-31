@@ -324,7 +324,8 @@ keeps coaching when deactivated (their classes, attendance and coach app are unt
 they see an "access suspended" notice on the admin panel), and their "delete" is a
 demotion to coach — profile, history and coaches record all survive. A **pure** admin is
 additionally blocked from logging in when deactivated, and their delete is real: the
-account is removed outright (the confirmation requires typing DELETE).
+account is removed outright (the confirmation requires typing DELETE). If the removal fails
+at the last step, the admin is left deactivated and Delete can be pressed again.
 
 *(implemented — corrected 2026-08-13)* **The audit trail now REFUSES the deletion instead
 of being destroyed by it.** Deleting an admin used to purge every audit-log entry they had
@@ -358,9 +359,10 @@ The Coaches table includes active and disabled coaches. Search by name, email, p
 **Coaches** page (staffing is the business's own; the admin half above is owner-only
 because it guards the owner). Disabling is the coach twin of admin deactivation:
 authority cut instantly at the database, plus a login ban for a **pure** coach. An
-**admin-who-coaches is never banned** — only their coach half goes dark; the admin
-panel stays theirs, and disabling the owner's own coach half is refused while they are
-the business's **only** active coach.
+**admin-who-coaches keeps their login** — only their coach half goes dark; the admin
+panel stays theirs unless their admin access is deactivated too, which blocks the login.
+Disabling the owner's own coach half is refused while they are the business's **only**
+active coach.
 
 **Disabling a coach with active classes is atomic.** The dialog requires a replacement
 coach; one step hands every active class over (effective-dated **today**, so wage
@@ -469,8 +471,14 @@ support rather than daily operation. Search and filter all businesses and parent
   invoice token is the access control and money can still come in on outstanding bills;
   settling receivables before suspension is the owner's responsibility (the confirm
   dialog says so). Unsuspending restores staff logins **except accounts individually
-  disabled beforehand** — a deactivated admin or disabled coach stays dead. Audited as
+  disabled** — a deactivated admin or disabled coach stays blocked, but a deactivated admin
+  who still coaches gets their login back for coaching. Audited as
   `tenant_suspended` / `tenant_unsuspended` rows.
+- **Check staff logins** — in the same menu for every business. It lists each staff login as
+  verified or needing attention, with the reason. **Fix logins** sets each one to match the
+  business and that person now, in small batches, and carries on after an interruption.
+  Suspending or unsuspending opens this list, and reports success only after a second reading
+  of every login agrees.
 - Has **no** invoice-generation or payroll controls of their own: those run for one
   business at a time and are the tenant admin's
 

@@ -6,8 +6,15 @@ import { ADMIN_AREAS, NO_ACCESS } from "@/lib/permissions";
 import { useAdmins } from "./useAdmins";
 
 let list: Mock;
-vi.mock("../dao/admins.api", () => ({ listAdmins: () => list(), authedFetch: async () => ({ ok: true, json: { phoneSaved: false } }) }));
-vi.mock("../dao/admins.rpc", () => ({}));
+let sent: string[] = [];
+let reply: Record<string, unknown> = {};
+vi.mock("../dao/admins.api", () => ({
+  listAdmins: () => list(),
+  authedFetch: async (path: string) => {
+    sent.push(path);
+    return { ok: !reply.error, json: reply };
+  },
+}));
 vi.mock("../dao/admins.repo", () => ({
   getUser: async () => ({ data: { user: null } }),
   loadProfiles: async () => ({ data: [] }),
@@ -28,7 +35,7 @@ const payload = {
   roles: [{ id: "role", name: "Admin", standard_key: null }],
   permissions: ADMIN_AREAS.map(area => ({ role_id: "role", area, level: "edit" })),
 };
-beforeEach(() => { list = vi.fn(); });
+beforeEach(() => { list = vi.fn(); sent = []; reply = { phoneSaved: false }; });
 
 it("publishes a complete result and respects assignment ceilings", async () => {
   list.mockResolvedValue(payload);
@@ -94,4 +101,34 @@ it("restores the same search after a failed refresh and retry", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await screen.findByText(account.email);
   expect(screen.getByLabelText("Search admins")).toHaveProperty("value", "Test");
+});
+
+it.each([[true, "/api/remove-admin-role"], [false, "/api/delete-admin"]])(
+  "deleting an admin (also a coach: %s) goes through %s and keeps its warning on the page",
+  async (isCoach, path) => {
+    list.mockResolvedValue(payload);
+    reply = { warning: "Their login could not be confirmed." };
+    const { result } = renderHook(useAdmins);
+    await waitFor(() => expect(result.current.admins).toHaveLength(1));
+    act(() => result.current.openDelete({ ...result.current.admins[0], isCoach }));
+    act(() => result.current.setDeleteWord("DELETE"));
+    await act(() => result.current.handleDelete());
+    expect(sent).toEqual([path]);
+    expect(result.current.deleteTarget).toBeNull();
+    expect(result.current.pageError).toBe("Their login could not be confirmed.");
+  }
+);
+
+it("a deletion that fails keeps its reason and shows the admin's new status", async () => {
+  list.mockResolvedValueOnce({ ...payload, admins: [{ ...account, status: "active", isCoach: false }] })
+    .mockResolvedValue({ ...payload, admins: [{ ...account, isCoach: false }] });
+  reply = { error: "The account is deactivated but not yet deleted" };
+  const { result } = renderHook(useAdmins);
+  await waitFor(() => expect(result.current.admins[0]?.status).toBe("active"));
+  act(() => result.current.openDelete(result.current.admins[0]));
+  act(() => result.current.setDeleteWord("DELETE"));
+  await act(() => result.current.handleDelete());
+  expect(result.current.deleteError).toBe("The account is deactivated but not yet deleted");
+  expect(result.current.admins[0].status).toBe("deactivated");
+  expect(result.current.deleteTarget).not.toBeNull();
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SuspendModal } from "./SuspendModal";
 
 function setup(suspended: boolean, suspendError: string | null = null) {
@@ -26,6 +26,22 @@ describe("SuspendModal", () => {
     setup(true);
     expect(screen.getByRole("button", { name: "Unsuspend this business" })).toBeTruthy();
     expect(screen.queryByText(/goes dark/)).toBeNull();
+  });
+
+  it("cannot be closed while the request is running", () => {
+    const onClose = vi.fn();
+    render(
+      <SuspendModal
+        suspendModal={{ tenantId: "t1", tenantName: "Alpha Swim", suspended: false }}
+        suspendBusy
+        suspendError={null}
+        onConfirm={vi.fn()}
+        onClose={onClose}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("an error renders with the confirm button still there to retry", () => {

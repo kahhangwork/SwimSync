@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/adminManagementGate";
+import { settleStaffLogin } from "@/lib/staffLogins";
 
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "operations", "edit");
   if (!gate.ok) return gate.response;
-  const { adminClient, callerClient } = gate;
+  const { adminClient, callerClient, tenantId } = gate;
 
   const { coachId } = await req.json();
   if (!coachId) {
@@ -23,31 +24,21 @@ export async function POST(req: NextRequest) {
     .select("profile_id")
     .eq("id", coachId)
     .single();
-  const profileId = coach?.profile_id;
-  const { data: profile } = profileId
-    ? await adminClient.from("profiles").select("role").eq("id", profileId).single()
-    : { data: null };
-
-  if (profileId && profile?.role === "coach") {
-    const { error: unbanErr } = await adminClient.auth.admin.updateUserById(
-      profileId,
-      { ban_duration: "none" }
+  const login = coach && (await settleStaffLogin(adminClient, tenantId, coach.profile_id));
+  if (login && (login.expected === "blocked" || login.coach !== "active")) {
+    return NextResponse.json(
+      { error: "Someone else changed this coach's access at the same time. Reload the page to see it now." },
+      { status: 409 }
     );
-
-    const { data: after } = await adminClient.auth.admin.getUserById(profileId);
-    const bannedUntil = (after?.user as { banned_until?: string } | undefined)
-      ?.banned_until;
-    const stillBanned = !!bannedUntil && new Date(bannedUntil) > new Date();
-
-    if (unbanErr || stillBanned) {
-      return NextResponse.json(
-        {
-          error:
-            "The coach was reactivated, but their login is still blocked — press Reactivate again to finish.",
-        },
-        { status: 500 }
-      );
-    }
+  }
+  if (!login?.verified) {
+    return NextResponse.json(
+      {
+        error:
+          "The coach was reactivated, but their login could not be confirmed — press Reactivate again to finish.",
+      },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ success: true });
