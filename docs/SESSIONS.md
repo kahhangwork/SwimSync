@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.276** | 2026-12-31 | Four product planning reviews and two offline previews | [Round 2](plans/README.md#round-2--product-readiness) |
 | **8.275** | 2026-12-31 | Four planning reviews and six owner decisions | [Round 1](plans/README.md#round-1--six-owner-decisions) · [Delivery](../INVOICE_RUNBOOK.md#december-2026-delivery) |
 | **8.274** | 2026-12-31 | December readiness passed. No invoices generated | [DEPLOYMENT #211](DEPLOYMENT.md) · [Delivery](../INVOICE_RUNBOOK.md#december-2026-delivery) |
 | **8.273** | 2026-12-30 | B2 Current approved and phone checks recorded | [Artwork](plans/assets/swimchapter-b2/README.md) · [Help](../BACKLOG.md#platform-and-reach) |

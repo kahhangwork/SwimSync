@@ -670,6 +670,7 @@ that are quietly waiting to break something.
 browser audit. Verify the join-code and edit-child assertions against stale screens before changing them.
 
 ### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
+**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
 
 Test a second checkout moving remote main or the live tag after the release is marked.
 Refuse the next production command if the remote state changed or comparison evidence expired.
@@ -678,11 +679,24 @@ Refuse the next production command if the remote state changed or comparison evi
 local tracking branch, which only reflects another checkout’s push after a fetch.
 
 ### Distinguish shell redirection from a second deployment command — **S** `[2026-12-29]`
+**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
 
 Test the deploy hook with a plain command, the same command with `2>&1` and two commands
 separated by `&`. Accept ordinary output redirection while still refusing chained deployments.
 
 **Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
+
+### Prove the deploy hook runs in a Codex session — **S** `[2026-12-31, deploy hook worktree]`
+In a Codex session, try an unmarked push to a throwaway local remote's `main` and confirm the hook refuses it.
+
+**Why:** `.codex/hooks.json` sets the hook up, but nobody has seen it fire there. If it doesn't, Codex can deploy without `/deploy`.
+
+### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
+`block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
+Add both shapes to their tests and refuse them.
+
+**Why:** a split `supabase db reset` got through, which would wipe the shared local test data. Low priority: overnight runs hold no
+production credentials. Do it when either hook is next edited.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
@@ -754,6 +768,8 @@ Kept so the reasoning doesn't get re-litigated.
 
 | Idea | Why not |
 |---|---|
+| **A Git pre-push check for deploys** | Declined 2026-12-31 after the user questioned the need. `/deploy` types its commands plainly, so the current hook covers normal deploys. |
+| **More text rules in the deploy hook for odd shell spellings** | Declined 2026-12-31. The accepted limits are listed in `features/deploy.md` once `fix/deploy-hook-checks` lands. |
 | **A separate set of guides for each release** | Declined 2026-12-29. Schools use the current web apps. Keep instructions current in one place and link to them from dated updates. |
 | **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |

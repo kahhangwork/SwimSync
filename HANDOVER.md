@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
 _Last updated: 2026-12-31 — **December billing comes first from 1 January 2027 SGT.**
-Readiness passed. Invoicing and delivery are pending. The release hold remains active.
-Keep reviewed billing off. See [§9](#next) for the next steps and safeguards._
+Readiness passed. Invoicing and delivery are pending. The release hold is active, and two finished
+fixes [wait on local branches](#finished-branches-waiting-for-the-hold). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -17,8 +17,6 @@ Keep reviewed billing off. See [§9](#next) for the next steps and safeguards._
 
 Each task needs separate approval. Billing activation requires its own explicit approval. See the [build order](BACKLOG.md#build-order) for dependencies
 and the [planning results](docs/plans/README.md#parallel-planning-results) for decisions, proposals and previews.
-
-_Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
 
 > **If you are the human driving this, read `01_SESSION_WORKFLOW.md` first.**
 
@@ -346,34 +344,47 @@ to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), 
 pointer per session, at most 200 characters. Preserve every number and row because
 applied migrations cite them.
 
+## 8.278 (2026-12-31) — Two fixes built, held back
+
+**Staff login recovery and the deploy hook checks are finished on two local branches.** Neither is merged,
+pushed or released. See [waiting branches](#finished-branches-waiting-for-the-hold).
+
 ## 8.277 (2026-12-31) — Execution order
 
 **The [execution checklist](#pending-execution) now lists all eight tasks in order.**
 All remain pending.
 
-## 8.276 (2026-12-31) — Product readiness
-
-**Four planning reviews and two offline previews completed.** See [round 2](docs/plans/README.md#round-2--product-readiness).
-Only fictional interactions were exercised. No implementation, activation or release.
-
 ## 9. Next steps (pick with the user)
 
 ### Next
 
-**Planning only during the release hold.** Keep the [execution checklist](#pending-execution)
+**No releases or live changes during the hold.** Keep the [execution checklist](#pending-execution)
 at the top and tick a task only after verifying completion. On the owner’s Mac open the
 private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
 separates round 1’s six decisions from round 2’s proposals. Keep private evidence outside Git.
-Ask for missing notes if unavailable. No purchases, releases or live changes.
+Ask for missing notes if unavailable. No purchases.
 
 1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
    Use round 1 report A and the private backup guide. Delivery still needs verification.
 2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
-   and fallback. Review [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   and release checks with round 1 report C. See round 1 report D for privacy and retention.
+   and fallback. The [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
+   fix is built but unreleased. See round 1 report D for privacy and retention.
 3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after billing clearance,
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
+
+### Finished branches waiting for the hold
+
+**Do not merge either into `main` before December is billed.** An urgent push from `main` would release them. Both start at
+`7ef5f199` and merge cleanly together. They can share one release. Neither has a migration.
+
+| Local branch | Before release |
+|---|---|
+| `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
+| `fix/deploy-hook-checks` | When it lands, `git rm docs/handoff/deploy-hook-checks.md`, delete its two `BACKLOG.md` items and correct the "34 cases, not in CI" line in `docs/TESTING.md`: it has 235 and CI runs it. Its other items are recorded |
+
+**Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
+the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).
 
 ### The nightly sweep
 
@@ -506,25 +517,19 @@ For December billing, S1 says which manual runs count.
 
 ### When the sweep reddens, and when you deploy — both graduated
 
-**Reading a red sweep → `docs/TESTING.md` §5, "Reading a RED nightly sweep".** The four triage
-rules, the screenshots-first instruction and the cold-compile check moved there on 2026-09-18.
-They were 5 KB of reference sitting inside *Next steps*, which is where reference goes to be
-re-written every session and read by nobody.
+**Reading a red sweep → `docs/TESTING.md` §5, "Reading a RED nightly sweep".**
 
-**Deploying → `docs/DEPLOYMENT.md` §11 and CLAUDE.md's "Deploying" rules.** The narrative that
-used to sit here cited ten §11.x entries that already held every word of it — §11.44 (freshest
-same-signature `CREATE OR REPLACE`), §11.43 (freshest CONTRACT half), §11.42 (freshest full
-sequence in order), §11.29 (the expand/contract worked example). Read those, not a fourth copy.
+**Deploying → `docs/DEPLOYMENT.md` §11 and CLAUDE.md's "Deploying" rules.** Worked examples: §11.44 (freshest
+same-signature `CREATE OR REPLACE`), §11.43 (freshest CONTRACT half), §11.42 (freshest full sequence in order), §11.29
+(the expand/contract pattern).
 **Every push to `main` goes through `/deploy`** — hook-enforced since 2026-12-11 (§7.409); it hard-gates the app
 deploy behind 0-pending.
 
 ### The documents are on a THIRD attempt at discipline-by-instruction — watch it
 
-**Measure BEFORE writing, not after** — that is the whole of it, and §7.119 is why (two
-previous attempts to hold a limit by writing it down reached 290 KB and then 91 KB). The
+**Measure BEFORE writing, not after** (§7.119: two earlier attempts reached 290 KB and 91 KB). The
 mechanism that works: graduate everything to `docs/` first, demote the third-newest §8 entry
-to a ledger row, and pay for a new §3 row by deleting one. A session can add a feature and
-leave the file smaller. Three commands, ten seconds:
+to a ledger row, and pay for a new §3 row by deleting one. Three commands:
 
 ```bash
 wc -c HANDOVER.md                                              # budget 45000
