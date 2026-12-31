@@ -164,7 +164,7 @@ export async function settleStaffLogins(
     total: start.staff.length,
     rows: now.staff.map(member => {
       const expected = expectedLogin(member, now.suspended);
-      const state = actual.get(member.id) ?? null;
+      const state = wanted.get(member.id) === expected ? actual.get(member.id) ?? null : null;
       return {
         id: member.id,
         email: member.email,

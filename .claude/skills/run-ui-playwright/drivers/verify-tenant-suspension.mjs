@@ -49,6 +49,27 @@ const businesses = page.locator("[data-platform-card]")
   .filter({ has: page.getByRole("heading", { name: "Businesses", exact: true }) });
 const row = (text) => rowIn(businesses, text);
 
+async function confirmsLogins(when, sentence, expected) {
+  const list = page.locator("div.shadow-float")
+    .filter({ has: page.getByRole("heading", { name: "Staff logins at SuspendCov School", exact: true }) });
+  const said = page.getByText(sentence, { exact: true });
+  const confirmed = await said.waitFor({ state: "attached", timeout: 90000 }).then(() => true, () => false);
+  check(`${when}: the final confirmation counts all five staff`, confirmed,
+    (await list.innerText().catch(() => "no staff login list")).slice(0, 600));
+  const shown = {};
+  for (const item of await list.getByRole("listitem").all()) {
+    const lines = (await item.innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
+    shown[lines[0]] = lines.at(-1);
+  }
+  const names = Object.keys(expected);
+  check(`${when}: the list shows each person's own login state`,
+    Object.keys(shown).length === names.length && names.every((name) => shown[name] === expected[name]),
+    JSON.stringify(shown));
+  check(`${when}: the list says 5 of 5 verified`,
+    (await list.getByRole("status").innerText().catch(() => "")).trim() === "5 of 5 staff logins verified.",
+    await list.getByRole("status").innerText().catch(() => "no status line"));
+}
+
 try {
   const parentDied = await appLoginDies("ts-parent@swimsync.test");
   check("control: the parent logs in before the suspend", parentDied === false,
@@ -79,10 +100,12 @@ try {
     body.slice(0, 600));
   await page.screenshot({ path: shot("02-dialog.png"), fullPage: true });
 
-  const suspendResp = page.waitForResponse(
-    (r) => r.url().includes("/api/suspend-tenant"), { timeout: 15000 });
   await page.getByRole("button", { name: "Suspend this business", exact: true }).click();
-  await suspendResp;
+  await confirmsLogins("suspend",
+    "SuspendCov School is suspended — its app is dark and all 5 staff logins are blocked.",
+    { "SuspendCov Admin": "Blocked", "SuspendCov Coach": "Blocked", "SuspendCov Active Coach": "Blocked",
+      "SuspendCov Off Admin": "Blocked", "SuspendCov Admin Coach": "Blocked" });
+  await page.screenshot({ path: shot("02b-logins-blocked.png"), fullPage: true });
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   check("the row now shows the suspended badge and an Unsuspend action",
@@ -114,10 +137,12 @@ try {
   await page.waitForTimeout(1500);
   await (await rowAction(await row("SuspendCov School"), "Unsuspend")).click();
   await page.waitForTimeout(800);
-  const unsuspendResp = page.waitForResponse(
-    (r) => r.url().includes("/api/unsuspend-tenant"), { timeout: 15000 });
   await page.getByRole("button", { name: "Unsuspend this business", exact: true }).click();
-  await unsuspendResp;
+  await confirmsLogins("unsuspend",
+    "SuspendCov School is operating — all 5 staff logins are as they should be (individually disabled staff stay disabled).",
+    { "SuspendCov Admin": "Not blocked", "SuspendCov Coach": "Blocked", "SuspendCov Active Coach": "Not blocked",
+      "SuspendCov Off Admin": "Blocked", "SuspendCov Admin Coach": "Not blocked" });
+  await page.screenshot({ path: shot("05b-logins-restored.png"), fullPage: true });
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   check("the suspended badge is gone",
@@ -126,6 +151,10 @@ try {
 
   check("the admin's login WORKS again (the unban half)",
     (await adminLoginDies("ts-admin@swimsync.test")) === false);
+  check("the deactivated admin is STILL dead after the unsuspend",
+    (await adminLoginDies("ts-admin-off@swimsync.test")) === true);
+  const activeDied = await appLoginDies("ts-coach-active@swimsync.test");
+  check("the working coach's login WORKS again", activeDied === false, loginVerdictDetail(activeDied));
   const coachDied = await appLoginDies("ts-coach@swimsync.test");
   check("⚠ RISK 3 — the coach disabled BEFORE the suspend is STILL dead after the unsuspend",
     coachDied === true, loginVerdictDetail(coachDied));

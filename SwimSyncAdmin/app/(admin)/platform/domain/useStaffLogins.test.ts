@@ -3,7 +3,9 @@ import { renderHook, act } from "@testing-library/react";
 
 const { api } = vi.hoisted(() => ({ api: { postAs: vi.fn() } }));
 
-vi.mock("../dao/platform.api", () => api);
+vi.mock("../dao/platform.api", () => ({
+  postAs: (...sent: unknown[]) => api.postAs(...sent),
+}));
 
 import { useStaffLogins } from "./useStaffLogins";
 import type { StaffLogin, StaffLoginBatch } from "@/lib/staffLogins";
@@ -28,7 +30,7 @@ const sent = () => api.postAs.mock.calls.map(([, body]) => [body.after, body.fix
 const [a, b] = [person("a"), person("b")];
 
 beforeEach(() => {
-  api.postAs.mockReset();
+  api.postAs = vi.fn();
 });
 
 describe("useStaffLogins", () => {

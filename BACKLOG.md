@@ -498,8 +498,8 @@ the payment destination is correct or who handles a failed invitation or dispute
 
 ### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
 
-**Built locally on 31 December 2026, not released.** Branch `fix/staff-access-recovery`, no migration. It waits for
-the December release hold to lift. After release, run *Check staff logins* for each school, then delete this item.
+**Built on 31 December 2026**, no migration. Once live, the platform admin runs *Check staff logins* for each school, and
+*Fix logins* until every login is verified. Then delete this item.
 
 **Known limit, accepted by the owner on 31 December 2026.** The database decision and the login are saved separately. If someone changes a person's or school's access
 in the same moment as another request that then dies, a login can be left wrong. The database still refuses that person's
@@ -507,7 +507,9 @@ staff access, and *Check staff logins* finds it. Closing it fully needs a lock i
 Someone added or replaced while a check runs can be missed until the next check. A deletion that fails after
 `prepare_admin_delete` leaves an `admin_deleted` history row, as it did before.
 If the connection drops while suspending, run *Check staff logins*: the suspended badge alone does not show unfinished logins.
-Before release, extend `verify-tenant-suspension` to five staff and wait for the final confirmation.
+Found in the release check on 1 January 2027: deleting an active admin blocks their login first. If that request dies before the database refuses the
+delete, the admin stays active but can't sign in. Press Delete again, or use *Fix logins*. *Fix logins* also lifts a block someone set by hand in the
+Supabase dashboard, so check that no staff member was blocked there on purpose.
 
 Keep this item open until verified, even if the current host stays. Complete it before any host migration.
 

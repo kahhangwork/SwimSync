@@ -235,6 +235,26 @@ describe("settleStaffLogins", () => {
     expect(world.writes).toEqual([]);
   });
 
+  it("a check does not confirm logins it read before the school was suspended", async () => {
+    for (const id of ids(2)) {
+      world.coach(id);
+      world.bans.set(id, FOREVER);
+    }
+    world.onRead = id => {
+      if (id === "c01") {
+        world.bans.set("c00", null);
+        world.suspended[SCHOOL] = "2026-01-02";
+      }
+      return "ok";
+    };
+    const batch = await settleStaffLogins(world.client(), SCHOOL, { fix: false });
+    expect(batch.suspended).toBe(true);
+    expect(batch.rows).toMatchObject([
+      { expected: "blocked", actual: null, verified: false },
+      { expected: "blocked", actual: null, verified: false },
+    ]);
+  });
+
   it("a school with no staff has nothing left to do", async () => {
     expect(await settleStaffLogins(world.client(), SCHOOL, { fix: true })).toEqual({
       success: true, suspended: false, total: 0, rows: [], next: null,

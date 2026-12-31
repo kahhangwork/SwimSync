@@ -1032,7 +1032,8 @@ is correct and is pinned by pgTAP. ⚠ **Not re-runnable by hand** — settling 
 whole act and a live settlement is exactly what empties the report; the fixture guard names
 the leftover settlements and says to apply the teardown first;
 `verify-tenant-suspension.mjs` (+ `fixtures-tenant-suspension.sql` and its `-teardown.sql`)
-drives **Wave 5 chunk 3's suspend/unsuspend** — 12 checks across BOTH apps, proving the part
+drives **Wave 5 chunk 3's suspend/unsuspend** — 20 checks across BOTH apps. Its school has five staff, one more than a
+batch, so it waits for the final confirmation and reads each person's state in the staff login list. It proves the part
 pgTAP cannot see (the bulk ban/unban is auth-layer): the Platform-page confirm dialog
 carrying the accepted-consequence copy; the suspend badging the row, KILLING the fixture
 admin's login, while the two-tenant parent still logs in (never banned) and sees their
