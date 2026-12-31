@@ -18,6 +18,19 @@ run() {
 t() { run on "$1" "$2"; }
 
 t 'git push' BLOCK
+t $'git \\\n  push' BLOCK
+t $'git pu\\\nsh' BLOCK
+t $'cat <<EOF && git push\ntext\nEOF' BLOCK
+t $'cat <<"EOF" | git pu\\\nsh\ntext\nEOF' BLOCK
+t $'cat <<EOF && npm install "left-pad"\ntext\nEOF' BLOCK
+t $'cat <<EOF\ngit push\nEOF' allow
+t $'cat <<EOF\nEOF\ngit push' BLOCK
+t $'echo "git pu\\\nsh"' allow
+t $'cat <<EOF && git status\ntext\nEOF' allow
+t $'cat <<ONE <<TWO\nfirst\nONE\ngit push\nTWO' allow
+t $'git commit -m "$(cat <<\'EOF\'\nfix: refuse a git push overnight\nEOF\n)"' allow
+t $'echo "<<EOF"\ngit push\nEOF' BLOCK
+t $'bash -c "git pu\\\nsh"' BLOCK
 t 'git push origin HEAD:refs/heads/x' BLOCK
 t 'git -C /wt push --dry-run origin HEAD' BLOCK
 t 'git -c core.sshCommand=ssh push' BLOCK
@@ -68,6 +81,7 @@ t 'supabase functions serve generate-invoices --no-verify-jwt' allow
 t 'supabase migration list' allow
 
 t 'scripts/prod-query-ro.sh "select 1"' BLOCK
+t $'scripts/prod-que\\\nry-ro.sh "select 1"' BLOCK
 t 'bash scripts/prod-query-ro.sh "select 1"' BLOCK
 t 'bash "$ROOT/scripts/prod-query-ro.sh" "select 1"' BLOCK
 t 'cat scripts/prod-query-ro.sh' BLOCK

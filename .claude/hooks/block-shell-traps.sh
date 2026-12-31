@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cmd="$(jq -r '.tool_input.command // empty')"
+cmd="$(jq -r '.tool_input.command // empty' | perl "$(dirname "$0")/shell-command-text.pl")" || exit 2
 
 stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
-  s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;
   s/\x27[^\x27]*\x27//g;
   s/"(?:[^"\\]|\\.)*"//g;
 ')"
@@ -39,7 +38,6 @@ has "${AT}for[[:space:]]+path[[:space:]]+in([[:space:]]|\$)" \
 has "${AT}for[[:space:]]+[[:alnum:]_]+[[:space:]]+in[[:space:]]+\\\$[[:alnum:]_{]" \
   && block "zsh does not word-split \`for x in \$LIST\` — it runs once with the whole string. Put it in a bash script or an array (§7.340)."
 tab_read="$(perl -0777 -ne '
-  s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;
   s/\$\x27[^\x27]*\\(?:t|x09|011)[^\x27]*\x27/TAB/g;
   s/\x27[^\x27]*\x27//g;
   s/"(?:[^"\\]|\\.)*"//g;
