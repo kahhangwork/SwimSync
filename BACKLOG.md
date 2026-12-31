@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed and the freeze is lifted. Tasks 2 to 8 remain._
+_Last updated: 2027-01-01 — December 2026 is billed, and staff login recovery is live as v1.5.4. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -63,7 +63,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 
 | Task | Dependencies and scope |
 |---|---|
-| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first resolve [interrupted staff updates](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
+| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first finish the [staff login check](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
 | 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
 | 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
@@ -498,21 +498,14 @@ the payment destination is correct or who handles a failed invitation or dispute
 
 ### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
 
-Keep this item open until verified, even if the current host stays. Complete it before any host migration.
+**Live since 1 January 2027 as v1.5.4.** One step is left, for the owner: as platform admin, run *Check staff logins* for each school,
+then *Fix logins* if any need attention. Delete this item once every login is verified. Do it before any host migration.
 
-Show the platform admin which staff logins have been verified and which still need attention.
-Resume unfinished work in small batches. Check the current school state and each person's
-eligibility again before retrying. Keep individually disabled coaches and admins blocked.
+*Fix logins* also lifts a block someone set by hand in the Supabase dashboard, so check that no staff member was blocked there on purpose.
 
-**Why** The school can change state before every staff login is updated. A retry can hit
-the same limit again. On reactivation, a failed verification read can look like a cleared ban.
+**Why** Before this release a suspension could stop part way, so an existing login may still not match its school.
 
-**Checks** Interrupt both operations after the school changes state and partway through
-the staff list. Test a failed write, a missing user and a failed final read, including when the
-write succeeded. Require positive confirmation of each intended login state before reporting
-success. Prove retries make progress without undoing newer decisions, granting access to a
-suspended school or changing another school's staff. Cover 23 and 24 staff under a simulated
-50-call limit and verify the outcome independently.
+**Notes** The accepted limits are in [ARCHITECTURE §6al](docs/ARCHITECTURE.md). Closing them fully needs a database lock, so a migration.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
@@ -686,25 +679,8 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-[Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers both release checks below and the
-browser audit. The join-code and edit-child checks are fixed on local branch `test/driver-visible-checks`, not merged.
-
-### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
-**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
-
-Test a second checkout moving remote main or the live tag after the release is marked.
-Refuse the next production command if the remote state changed or comparison evidence expired.
-
-**Why** The hook checks remote state when marking. During the next two hours it checks the
-local tracking branch, which only reflects another checkout’s push after a fetch.
-
-### Distinguish shell redirection from a second deployment command — **S** `[2026-12-29]`
-**Built on local branch `fix/deploy-hook-checks`, not merged.** Delete this item when the branch lands.
-
-Test the deploy hook with a plain command, the same command with `2>&1` and two commands
-separated by `&`. Accept ordinary output redirection while still refusing chained deployments.
-
-**Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
+[Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers the finished
+release checks and the browser audit.
 
 ### Protect GitHub main after December billing — **S** `[2026-12-31]`
 The hold ended on 1 January 2027. Block force pushes and deletion of `main` on GitHub.
@@ -713,15 +689,6 @@ Preserve the existing fast-forward release workflow and leave pull request and s
 **Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
 bypassed an earlier ruleset. Verify the effective rules cover the owner for both force pushes and deletion
 without changing live history.
-
-### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
-**Built on local branch `fix/split-hook-commands`, not merged.** Delete this item when the branch lands.
-
-`block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
-Add both shapes to their tests and refuse them.
-
-**Why:** a split `supabase db reset` got through, which would wipe the shared local test data. Low priority: overnight runs hold no
-production credentials.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
@@ -794,7 +761,7 @@ Kept so the reasoning doesn't get re-litigated.
 | Idea | Why not |
 |---|---|
 | **A Git pre-push check for deploys** | Declined 2026-12-31 after the user questioned the need. `/deploy` types its commands plainly, so the current hook covers normal deploys. |
-| **More text rules in the deploy hook for odd shell spellings** | Declined 2026-12-31. The accepted limits are listed in `features/deploy.md` once `fix/deploy-hook-checks` lands. |
+| **More text rules in the deploy hook for odd shell spellings** | Declined 2026-12-31. The accepted limits are listed in `features/deploy.md`. |
 | **A separate set of guides for each release** | Declined 2026-12-29. Schools use the current web apps. Keep instructions current in one place and link to them from dated updates. |
 | **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |

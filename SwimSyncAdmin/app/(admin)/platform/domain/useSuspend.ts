@@ -1,43 +1,50 @@
-
 import { useState } from "react";
+import type { StaffLoginBatch } from "@/lib/staffLogins";
 import { postAs } from "../dao/platform.api";
-import type { SuspendTenantResponse } from "@/app/api/suspend-tenant/route";
-import type { UnsuspendTenantResponse } from "@/app/api/unsuspend-tenant/route";
+import type { LoginTarget } from "./useStaffLogins";
+
+type Target = { tenantId: string; tenantName: string; suspended: boolean };
 
 export function useSuspend(
   setMessage: (m: string | null) => void,
-  load: () => Promise<void>
+  load: () => Promise<void>,
+  finishLogins: (to: LoginTarget, first: StaffLoginBatch) => Promise<void>
 ) {
-const [suspendModal, setSuspendModal] = useState<{
-  tenantId: string;
-  tenantName: string;
-  suspended: boolean;
-} | null>(null);
+const [suspendModal, showSuspendModal] = useState<Target | null>(null);
 const [suspendBusy, setSuspendBusy] = useState(false);
 const [suspendError, setSuspendError] = useState<string | null>(null);
+
+function setSuspendModal(target: Target | null) {
+  setSuspendError(null);
+  showSuspendModal(target);
+}
 
 async function toggleSuspend() {
   if (!suspendModal) return;
   setSuspendBusy(true);
   setSuspendError(null);
-  const path = suspendModal.suspended
-    ? "/api/unsuspend-tenant"
-    : "/api/suspend-tenant";
-  const { res, json } = await postAs<SuspendTenantResponse | UnsuspendTenantResponse>(path, {
-    tenantId: suspendModal.tenantId,
-  });
-  setSuspendBusy(false);
-  if (!res.ok) {
-    setSuspendError(json.error ?? "Something went wrong — press again.");
+  setMessage(null);
+  const { tenantId, tenantName, suspended } = suspendModal;
+  const path = suspended ? "/api/unsuspend-tenant" : "/api/suspend-tenant";
+  let json: StaffLoginBatch;
+  try {
+    const answer = await postAs<StaffLoginBatch>(path, { tenantId, batched: true });
+    if (!answer.res.ok) throw new Error(answer.json.error);
+    json = answer.json;
+  } catch (cause) {
+    setSuspendBusy(false);
+    setSuspendError((cause instanceof Error && cause.message) || "Something went wrong — press again.");
+    await load();
     return;
   }
-  setMessage(
-    suspendModal.suspended
-      ? `${suspendModal.tenantName} is operating again — staff logins restored (individually disabled staff stay disabled).`
-      : `${suspendModal.tenantName} is suspended — its app is dark and staff logins are blocked.`
-  );
+  setSuspendBusy(false);
   setSuspendModal(null);
-  await load();
+  if (json.suspended === suspended) {
+    setMessage(`Someone changed ${tenantName} at the same time. Check its status below.`);
+    await load();
+    return;
+  }
+  await Promise.all([finishLogins({ tenantId, tenantName }, json), load()]);
 }
 
   return { suspendModal, setSuspendModal, suspendBusy, suspendError, toggleSuspend };

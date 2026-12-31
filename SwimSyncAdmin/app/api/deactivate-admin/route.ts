@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireArea, refuseOwnerTarget, isPureAdmin, BAN_FOREVER } from "@/lib/adminManagementGate";
+import { requireArea, refuseOwnerTarget } from "@/lib/adminManagementGate";
+import { settleStaffLogin } from "@/lib/staffLogins";
 
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");
   if (!gate.ok) return gate.response;
-  const { adminClient, callerClient } = gate;
+  const { adminClient, callerClient, tenantId } = gate;
 
   const { profileId } = await req.json();
   if (!profileId) {
@@ -20,30 +21,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: rpcErr.message }, { status: 400 });
   }
 
-  const pure = await isPureAdmin(adminClient, profileId);
-  if (!pure) {
-    return NextResponse.json({ success: true, banned: false });
+  const login = await settleStaffLogin(adminClient, tenantId, profileId);
+  if (login && !login.adminDisabled) {
+    return NextResponse.json(
+      { error: "Someone else changed this admin's access at the same time. Reload the page to see it now." },
+      { status: 409 }
+    );
   }
-
-  const { error: banErr } = await adminClient.auth.admin.updateUserById(
-    profileId,
-    { ban_duration: BAN_FOREVER }
-  );
-
-  const { data: after } = await adminClient.auth.admin.getUserById(profileId);
-  const bannedUntil = (after?.user as { banned_until?: string } | undefined)
-    ?.banned_until;
-  const banStuck = !!bannedUntil && new Date(bannedUntil) > new Date();
-
-  if (banErr || !banStuck) {
+  if (!login?.verified) {
     return NextResponse.json(
       {
         error:
-          "Admin access was suspended, but blocking their login failed — press Deactivate again to finish.",
+          "Admin access was suspended, but their login could not be confirmed — press Deactivate again to finish.",
       },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ success: true, banned: true });
+  return NextResponse.json({ success: true, banned: login.expected === "blocked" });
 }

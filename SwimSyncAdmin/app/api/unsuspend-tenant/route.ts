@@ -1,47 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.overrides";
-import {
-  suspensionUnbanSet,
-  type StaffProfile,
-} from "@/lib/suspensionUnbanSet";
-
-export type UnsuspendTenantResponse = {
-  success: true;
-  unbanned: number;
-  keptBanned: number;
-};
+import { requirePlatformAdmin } from "@/lib/platformGate";
+import { settleStaffLogins, type StaffLoginBatch } from "@/lib/staffLogins";
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const token = authHeader?.replace("Bearer ", "") ?? "";
+  const gate = await requirePlatformAdmin(req, "Only the platform admin may unsuspend a business");
+  if (!gate.ok) return gate.response;
+  const { adminClient, callerClient } = gate;
 
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${token}` } } }
-  );
-
-  const { data: userData } = await callerClient.auth.getUser(token);
-  if (!userData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const adminClient = createAdminClient();
-  const { data: profile } = await adminClient
-    .from("profiles")
-    .select("role")
-    .eq("id", userData.user.id)
-    .single();
-  if (profile?.role !== "platform_admin") {
-    return NextResponse.json(
-      { error: "Only the platform admin may unsuspend a business" },
-      { status: 403 }
-    );
-  }
-
-  const { tenantId } = await req.json();
+  const { tenantId, batched } = await req.json();
   if (!tenantId) {
     return NextResponse.json({ error: "tenantId is required" }, { status: 400 });
   }
@@ -53,59 +19,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: rpcErr.message }, { status: 400 });
   }
 
-  const { data: staff, error: staffErr } = await adminClient
-    .from("profiles")
-    .select("id, email, role, admin_disabled_at")
-    .eq("tenant_id", tenantId)
-    .in("role", ["tenant_admin", "coach"]);
-  const { data: disabledCoaches, error: coachErr } = await adminClient
-    .from("coaches")
-    .select("profile_id")
-    .eq("tenant_id", tenantId)
-    .not("disabled_at", "is", null);
-  if (staffErr || coachErr) {
+  try {
+    const batch = await settleStaffLogins(adminClient, tenantId, { fix: true });
+    if (batched !== true && (batch.suspended || batch.next || !batch.rows.every((row) => row.verified))) {
+      return NextResponse.json(
+        {
+          error:
+            "The business was unsuspended, but some staff logins are not finished. " +
+            "Reload the page, then choose Check staff logins from the business's menu.",
+        },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json<StaffLoginBatch>(batch);
+  } catch {
     return NextResponse.json(
       {
         error:
-          "The business was unsuspended, but the staff list could not be " +
-          "read so no logins were restored — press Unsuspend again to finish.",
+          "The business was unsuspended, but its staff logins could not be checked. " +
+          "Choose Check staff logins from the business's menu to finish.",
       },
       { status: 500 }
     );
   }
-
-  const toUnban = suspensionUnbanSet(
-    (staff ?? []) as StaffProfile[],
-    (disabledCoaches ?? []).map((c) => c.profile_id as string)
-  );
-
-  const stillBanned: string[] = [];
-  for (const s of toUnban) {
-    const { error: unbanErr } = await adminClient.auth.admin.updateUserById(
-      s.id,
-      { ban_duration: "none" }
-    );
-    const { data: after } = await adminClient.auth.admin.getUserById(s.id);
-    const bannedUntil = (after?.user as { banned_until?: string } | undefined)
-      ?.banned_until;
-    const banGone = !bannedUntil || new Date(bannedUntil) <= new Date();
-    if (unbanErr || !banGone) stillBanned.push(s.email ?? s.id);
-  }
-
-  if (stillBanned.length > 0) {
-    return NextResponse.json(
-      {
-        error:
-          `The business was unsuspended, but restoring these staff logins ` +
-          `failed: ${stillBanned.join(", ")} — press Unsuspend again to finish.`,
-      },
-      { status: 500 }
-    );
-  }
-
-  return NextResponse.json<UnsuspendTenantResponse>({
-    success: true,
-    unbanned: toUnban.length,
-    keptBanned: (staff ?? []).length - toUnban.length,
-  });
 }

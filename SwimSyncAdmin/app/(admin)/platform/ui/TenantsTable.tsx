@@ -23,6 +23,7 @@ type Props = {
   onResend: (tenantId: string) => void;
   onChangeOwner: (t: TenantRow) => void;
   onSuspend: (m: { tenantId: string; tenantName: string; suspended: boolean }) => void;
+  onCheckLogins: (m: { tenantId: string; tenantName: string }) => void;
 };
 
 export function TenantsTable({
@@ -32,6 +33,7 @@ export function TenantsTable({
   onResend,
   onChangeOwner,
   onSuspend,
+  onCheckLogins,
 }: Props) {
   const columns = useMemo<LocalColumn<TenantRow, Column>[]>(() => {
     const counts = new Map<string, number>();
@@ -186,6 +188,11 @@ export function TenantsTable({
                   {t.admin_status !== "none" && (
                     <RowMenuItem onClick={() => onChangeOwner(t)}>Change owner</RowMenuItem>
                   )}
+                  <RowMenuItem
+                    onClick={() => onCheckLogins({ tenantId: t.tenant_id, tenantName: t.display_name })}
+                  >
+                    Check staff logins
+                  </RowMenuItem>
                   <RowMenuItem
                     destructive={!t.suspended_at}
                     onClick={() =>

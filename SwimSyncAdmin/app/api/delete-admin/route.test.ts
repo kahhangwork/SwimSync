@@ -6,11 +6,14 @@ const { calls, state } = vi.hoisted(() => ({
   state: {
     rpcError: null as { message: string } | null,
     deleteError: null as { message: string } | null,
+    settled: { verified: true, adminDisabled: true } as { verified: boolean; adminDisabled?: boolean } | null,
   },
 }));
 
 function client(label: string) {
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { id: "co-admin" }, error: null }) };
   return {
+    from: () => query,
     rpc: vi.fn(async (name: string) => {
       calls.push(`${label}.rpc:${name}`);
       return { data: null, error: state.rpcError };
@@ -44,6 +47,12 @@ vi.mock("@/lib/adminManagementGate", () => ({
   refuseOwnerTarget: vi.fn(() => null),
   isPureAdmin: vi.fn(async () => true),
 }));
+vi.mock("@/lib/staffLogins", () => ({
+  settleStaffLogin: vi.fn(async (_client: unknown, tenantId: string, profileId: string) => {
+    calls.push(`settle:${tenantId}:${profileId}`);
+    return state.settled;
+  }),
+}));
 
 import { POST } from "./route";
 
@@ -58,6 +67,7 @@ beforeEach(() => {
   calls.length = 0;
   state.rpcError = null;
   state.deleteError = null;
+  state.settled = { verified: true, adminDisabled: true };
 });
 
 describe("delete-admin: ban, then the caller's RPC, then deleteUser", () => {
@@ -67,11 +77,12 @@ describe("delete-admin: ban, then the caller's RPC, then deleteUser", () => {
     expect(calls).toEqual([
       "adminClient.ban:876000h",
       "callerClient.rpc:prepare_admin_delete",
+      "callerClient.rpc:deactivate_admin",
       "adminClient.deleteUser",
     ]);
   });
 
-  it("a refused RPC unbans the account and deletes nothing", async () => {
+  it("a refused RPC puts the login back to what their record says and deletes nothing", async () => {
     state.rpcError = { message: "This admin has recorded activity." };
     const res = await POST(req());
     expect(res.status).toBe(400);
@@ -79,15 +90,23 @@ describe("delete-admin: ban, then the caller's RPC, then deleteUser", () => {
     expect(calls).toEqual([
       "adminClient.ban:876000h",
       "callerClient.rpc:prepare_admin_delete",
-      "adminClient.ban:none",
+      "settle:tenant-A:co-admin",
     ]);
   });
 
-  it("a failed deleteUser leaves the account banned and asks to press Delete again", async () => {
+  it.each([null, { verified: false }])("a refused RPC says so when the login cannot be confirmed (%j)", async (settled) => {
+    state.rpcError = { message: "This admin has recorded activity." };
+    state.settled = settled;
+    expect((await (await POST(req())).json()).error).toBe(
+      "This admin has recorded activity. Their login could not be confirmed. Ask SwimSync support to check it."
+    );
+  });
+
+  it("a failed deleteUser records the admin as deactivated, so the block lasts, and asks to press Delete again", async () => {
     state.deleteError = { message: "boom" };
     const res = await POST(req());
     expect(res.status).toBe(500);
     expect((await res.json()).error).toMatch(/press Delete again/);
-    expect(calls).not.toContain("adminClient.ban:none");
+    expect(calls.slice(-2)).toEqual(["adminClient.deleteUser", "settle:tenant-A:co-admin"]);
   });
 });

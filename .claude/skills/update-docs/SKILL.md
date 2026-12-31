@@ -208,9 +208,11 @@ re-discovered. For each trap the session found:
 
 1. **Is something already enforcing it?** A CI grep, a pgTAP scan (`supabase/tests/recurring_gotchas.test.sql`),
    a lib selftest (`drivers/check-lib-press.mjs`, `selftest-lib.mjs`), a checker rule. Name it. Then nothing to file.
-2. **If not, build the check this session** when it is small — proven red against the mistake (§7.25), and
+2. **Prefer an existing check.** Apply the [simple safeguards rule](../../../CLAUDE.md#rules-that-bite)
+   before proposing or changing a hook. Skip speculative edge cases. Build a small check this session when justified,
+   proven red against the mistake (§7.25), and
    say how in the commit message.
-3. **Otherwise file it in `BACKLOG.md` as an S-item that names the check**: what it scans, what it refuses, the
+3. **If a justified check needs more work, file it in `BACKLOG.md`** with what it scans, what it refuses, the
    incident that showed the gap. Not "remember to …".
 4. **A habit no check can see** goes in the *Gotchas* section of its `features/<area>.md` map (10 at most: an 11th means
    building a check for one, or merging two). `CLAUDE.md`'s *Rules that bite* only rarely; that file is loaded every session.

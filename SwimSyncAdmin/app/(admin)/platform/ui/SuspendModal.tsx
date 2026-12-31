@@ -23,6 +23,7 @@ export function SuspendModal({
           }
           open={suspendModal !== null}
           onClose={onClose}
+          dismissDisabled={suspendBusy}
         >
           {suspendModal?.suspended ? (
             <p className="mb-4 text-body text-ink-secondary">
@@ -68,7 +69,8 @@ export function SuspendModal({
             </button>
             <button
               onClick={onClose}
-              className="rounded-control border border-border bg-surface px-4 py-2 text-body font-medium text-ink-secondary"
+              disabled={suspendBusy}
+              className="rounded-control border border-border bg-surface px-4 py-2 text-body font-medium text-ink-secondary disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancel
             </button>

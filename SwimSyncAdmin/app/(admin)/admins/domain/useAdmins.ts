@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import type { AdminRow } from "../types";
 import * as repo from "../dao/admins.repo";
-import { removeAdminRole } from "../dao/admins.rpc";
 import { authedFetch, listAdmins } from "../dao/admins.api";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { can } from "@/lib/permissions";
@@ -155,27 +154,22 @@ export function useAdmins(rolesChanged = 0, onChanged?: () => void) {
     setDeleting(true);
     setDeleteError(null);
 
-    if (deleteTarget.isCoach) {
-      const { error } = await removeAdminRole(deleteTarget.id);
-      setDeleting(false);
-      if (error) {
-        setDeleteError(error.message);
-        return;
-      }
-    } else {
-      const { ok, json } = await authedFetch("/api/delete-admin", {
-        profileId: deleteTarget.id,
-      });
-      setDeleting(false);
-      if (!ok) {
-        setDeleteError(json.error ?? "Failed to delete the admin.");
-        return;
-      }
+    const { ok, json } = await authedFetch(
+      deleteTarget.isCoach ? "/api/remove-admin-role" : "/api/delete-admin",
+      { profileId: deleteTarget.id }
+    );
+    setDeleting(false);
+    if (!ok) {
+      setDeleteError(json.error ?? "Failed to delete the admin.");
+      onChanged?.();
+      await loadAdmins(false, true);
+      return;
     }
 
     setDeleteTarget(null);
     setDeleteWord("");
     await reloadChanged();
+    if (json.warning) setPageError(previous => [previous, json.warning].filter(Boolean).join(" "));
   }
 
   function openInvite() {

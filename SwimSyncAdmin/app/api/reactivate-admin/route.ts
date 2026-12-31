@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireArea, refuseOwnerTarget, isPureAdmin } from "@/lib/adminManagementGate";
+import { requireArea, refuseOwnerTarget } from "@/lib/adminManagementGate";
+import { settleStaffLogin } from "@/lib/staffLogins";
 
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");
   if (!gate.ok) return gate.response;
-  const { adminClient, callerClient } = gate;
+  const { adminClient, callerClient, tenantId } = gate;
 
   const { profileId } = await req.json();
   if (!profileId) {
@@ -20,26 +21,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: rpcErr.message }, { status: 400 });
   }
 
-  if (await isPureAdmin(adminClient, profileId)) {
-    const { error: unbanErr } = await adminClient.auth.admin.updateUserById(
-      profileId,
-      { ban_duration: "none" }
+  const login = await settleStaffLogin(adminClient, tenantId, profileId);
+  if (login && (login.expected === "blocked" || login.adminDisabled)) {
+    return NextResponse.json(
+      { error: "Someone else changed this admin's access at the same time. Reload the page to see it now." },
+      { status: 409 }
     );
-
-    const { data: after } = await adminClient.auth.admin.getUserById(profileId);
-    const bannedUntil = (after?.user as { banned_until?: string } | undefined)
-      ?.banned_until;
-    const stillBanned = !!bannedUntil && new Date(bannedUntil) > new Date();
-
-    if (unbanErr || stillBanned) {
-      return NextResponse.json(
-        {
-          error:
-            "Admin access was restored, but their login is still blocked — press Reactivate again to finish.",
-        },
-        { status: 500 }
-      );
-    }
+  }
+  if (!login?.verified) {
+    return NextResponse.json(
+      {
+        error:
+          "Admin access was restored, but their login could not be confirmed — press Reactivate again to finish.",
+      },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ success: true });

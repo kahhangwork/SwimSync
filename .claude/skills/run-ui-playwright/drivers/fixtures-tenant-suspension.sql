@@ -44,6 +44,27 @@ INSERT INTO auth.users (
    NOW(), NOW(), '', '', '', '')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+SELECT u.instance_id, v.id, u.aud, u.role, v.email, u.encrypted_password,
+       u.email_confirmed_at, u.raw_app_meta_data, v.meta,
+       u.created_at, u.updated_at, '', '', '', ''
+  FROM auth.users u,
+       (VALUES
+         ('e6aa0000-0000-0000-0000-000000000004'::uuid,'ts-coach-active@swimsync.test',
+          '{"full_name":"SuspendCov Active Coach","role":"coach","tenant_id":"e6aa0000-0000-0000-0000-000000000001"}'::jsonb),
+         ('e6aa0000-0000-0000-0000-000000000005'::uuid,'ts-admin-off@swimsync.test',
+          '{"full_name":"SuspendCov Off Admin","role":"tenant_admin","tenant_id":"e6aa0000-0000-0000-0000-000000000001"}'::jsonb),
+         ('e6aa0000-0000-0000-0000-000000000006'::uuid,'ts-admin-coach@swimsync.test',
+          '{"full_name":"SuspendCov Admin Coach","role":"tenant_admin","is_coach":true,"tenant_id":"e6aa0000-0000-0000-0000-000000000001"}'::jsonb)
+       ) AS v(id, email, meta)
+ WHERE u.id = 'e6aa0000-0000-0000-0000-000000000001'
+ON CONFLICT (id) DO NOTHING;
+
 UPDATE tenants SET owner_profile_id = 'e6aa0000-0000-0000-0000-000000000001'
  WHERE id = 'e6aa0000-0000-0000-0000-000000000001'
    AND owner_profile_id IS DISTINCT FROM 'e6aa0000-0000-0000-0000-000000000001';
@@ -80,6 +101,18 @@ UPDATE coaches SET disabled_at = COALESCE(disabled_at, NOW())  -- clock-real: di
 UPDATE auth.users SET banned_until = NOW() + INTERVAL '100 years'  -- clock-real: an auth ban is a REAL-TIME window (§6af)
  WHERE id = 'e6aa0000-0000-0000-0000-000000000002'
    AND (banned_until IS NULL OR banned_until <= NOW());  -- clock-real: the same real ban window
+
+UPDATE profiles SET admin_disabled_at = c.disabled_at
+  FROM coaches c
+ WHERE c.profile_id = 'e6aa0000-0000-0000-0000-000000000002'
+   AND profiles.id IN ('e6aa0000-0000-0000-0000-000000000005','e6aa0000-0000-0000-0000-000000000006');
+UPDATE auth.users SET banned_until = b.banned_until
+  FROM auth.users b
+ WHERE b.id = 'e6aa0000-0000-0000-0000-000000000002'
+   AND auth.users.id = 'e6aa0000-0000-0000-0000-000000000005';
+UPDATE auth.users SET banned_until = NULL
+ WHERE id IN ('e6aa0000-0000-0000-0000-000000000001','e6aa0000-0000-0000-0000-000000000004',
+              'e6aa0000-0000-0000-0000-000000000006');
 
 INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id)
 VALUES
@@ -119,7 +152,7 @@ SELECT v.sid, v.cid, TRUE
 
 DO $$
 DECLARE
-  v_susp TIMESTAMPTZ; v_dis INT; v_ban INT; v_memb INT; v_kids INT;
+  v_susp TIMESTAMPTZ; v_dis INT; v_ban INT; v_memb INT; v_kids INT; v_staff INT; v_off INT; v_open INT;
 BEGIN
   SELECT suspended_at INTO v_susp FROM tenants
    WHERE id = 'e6aa0000-0000-0000-0000-000000000001';
@@ -139,6 +172,23 @@ BEGIN
     RAISE EXCEPTION 'fixture: ts-coach must be disabled (%) AND banned (%) '
                     'BEFORE the suspend — they are the ⚠ RISK 3 subject.',
                     v_dis, v_ban;
+  END IF;
+
+  SELECT count(*) INTO v_staff FROM profiles
+   WHERE tenant_id = 'e6aa0000-0000-0000-0000-000000000001' AND role IN ('tenant_admin','coach');
+  SELECT count(*) INTO v_off FROM profiles
+   WHERE id IN ('e6aa0000-0000-0000-0000-000000000005','e6aa0000-0000-0000-0000-000000000006')
+     AND admin_disabled_at IS NOT NULL;
+  SELECT count(*) INTO v_open FROM auth.users
+   WHERE id IN ('e6aa0000-0000-0000-0000-000000000001','e6aa0000-0000-0000-0000-000000000004',
+                'e6aa0000-0000-0000-0000-000000000006')
+     AND banned_until IS NULL;
+  IF v_open <> 3 THEN
+    RAISE EXCEPTION 'fixture: three staff must be able to sign in before the suspend (%).', v_open;
+  END IF;
+  IF v_staff <> 5 OR v_off <> 2 THEN
+    RAISE EXCEPTION 'fixture: five staff (%) with two deactivated admins (%) — more than '
+                    'one batch of four, or the second batch is never tried.', v_staff, v_off;
   END IF;
 
   SELECT count(*) INTO v_memb FROM parent_tenants pt

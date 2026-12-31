@@ -195,8 +195,9 @@ the command is the fact and this sentence is the hint). If you add a suite, add 
 > **`supabase/functions/_shared/cors.test.ts`** (2026-12-11, 18 tests) pins `withCors`: OPTIONS → 204 null body
 > without calling the handler, headers merged onto every response, origins parsed (never prefix-matched), loopback on
 > any port, no Origin → no refusal. Proven red by 3 mutations. It is the ONLY local proof — the local gateway answers
-> preflight itself (§7.408). **`.claude/hooks/test-require-deploy-skill.sh`** (34 cases, not in CI) is the table test
-> for the `/deploy` push hook (§7.409).
+> preflight itself (§7.408). **`.claude/hooks/test-require-deploy-skill.sh`** runs in CI against a scratch
+> clone with simulated migration listings (§7.409). On 2026-12-31 the Codex hook also blocked an unmarked
+> dry-run push to a temporary local remote's `main` in the root checkout.
 
 _Deno tests (run by `generate-invoices/test.sh`, which also carries
 `../package-emails/email.test.ts`, `../public-invoice/core.test.ts` and (added 2026-08-15)
@@ -355,11 +356,10 @@ still pays the July coach, that substitute beats shadow (and the coach is not do
 and the production-shape invariant (zero roster + no handover renders identically to the old
 access-axis output). Proven red by three sabotages (drop the date bound, ignore the
 substitute, skip the absence check → 6 of 13 fail). Wave 5
-chunk 3 added `lib/suspensionUnbanSet.test.ts` — the ⚠ RISK 3 unban set, (staff) MINUS
-(individually disabled), extracted pure so the exclusion is testable away from the auth
-admin API; proven red by the naive mirror `return staff` (3/6 — the deactivated admin, the
-disabled pure coach, and the deactivated admin-who-coaches all resurrected), with the
-surviving cases pinning that the exclusion never over-reaches. Wave 5
+chunk 3's login rule now lives in `lib/staffLogins.test.ts`: who should be able to sign in, the
+50-call limit at 23 and 24 staff, interrupted runs, failed reads and decisions that change part way.
+`app/api/staffAccessRoutes.test.ts` runs the suspend, unsuspend, staff login, coach and admin routes
+against the same fake school (`lib/testing/staffWorld.ts`). Wave 5
 chunk 2 added `lib/coachDisableImpact.test.ts` — the disable dialog's ⚠ RISK 8 list
 (unmarked override-carrying lessons up to TODAY, future ones excluded because the RPC
 deletes their overrides), reusing the shared completeness rule so guests count as expected
@@ -1032,7 +1032,8 @@ is correct and is pinned by pgTAP. ⚠ **Not re-runnable by hand** — settling 
 whole act and a live settlement is exactly what empties the report; the fixture guard names
 the leftover settlements and says to apply the teardown first;
 `verify-tenant-suspension.mjs` (+ `fixtures-tenant-suspension.sql` and its `-teardown.sql`)
-drives **Wave 5 chunk 3's suspend/unsuspend** — 12 checks across BOTH apps, proving the part
+drives **Wave 5 chunk 3's suspend/unsuspend** — 20 checks across BOTH apps. Its school has five staff, one more than a
+batch, so it waits for the final confirmation and reads each person's state in the staff login list. It proves the part
 pgTAP cannot see (the bulk ban/unban is auth-layer): the Platform-page confirm dialog
 carrying the accepted-consequence copy; the suspend badging the row, KILLING the fixture
 admin's login, while the two-tenant parent still logs in (never banned) and sees their
@@ -2509,6 +2510,7 @@ referral discounts and missed-lesson charges separately. Keep the migration rehe
 Approval records a user decision in the current checkout. It cannot authorise a release.
 The comparison job remains red for differences. The deploy hook rechecks the report
 against the same GitHub run, attempt, main, live tag and candidate before unlocking
-a billing release. At that check, evidence must be less than 24 hours old. The hook detects
-listed paths and common indirect changes. Review the entire release for other billing effects. See [deploy](../.claude/skills/deploy/SKILL.md).
+a billing release. Evidence must be less than 24 hours old then and at each production command,
+and must be the comparison the mark verified. The hook detects listed paths and common indirect
+changes. Review the entire release for other billing effects and mark those with `--billing`. See [deploy](../.claude/skills/deploy/SKILL.md).
 Run the local evidence and difference tests with `python3 -B -m unittest discover -s scripts/billing`.
