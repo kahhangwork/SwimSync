@@ -13,9 +13,10 @@ if [[ "${1:-}" == "mark" ]]; then
   fi
   sha="$(git rev-parse --verify "${2:-HEAD}^{commit}")"
   rm -f "$(marker_path)"
-  base="$(git rev-parse --verify refs/remotes/origin/main)"
+  marked="$(date +%s)"
+  state="$("$comparison" --remote-state)"
   "$comparison" --gate "$sha"
-  printf '%s %s %s\n' "$sha" "$(date +%s)" "$base" >"$(marker_path)"
+  printf '%s %s %s\n' "$sha" "$marked" "$state" >"$(marker_path)"
   echo "✓ /deploy gate marked for ${sha:0:8} — push to main / functions deploy / db push --remote allowed for 2 h"
   exit 0
 fi
@@ -28,6 +29,8 @@ cmd="$(jq -r '.tool_input.command // empty')"
 
 stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
   s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;  # heredoc bodies
+  my $q = qr/\x27[^\x27]*\x27|"(?:[^"\\]|\\.)*"|\\./s;
+  s/($q)|(?<![^\s;&|()])#[^\n]*|(?:(?<![^\s;&|()<>])\d+)?(?:&>>?|<<<|<>|[<>]&|>>|>|<)[|!]?[ \t]*(?:$q|[^\s;&|()<>\x27"`\\])+/$1 \/\/ " "/gse;
   s/([\x27"])([\w.\/:+@-]+)\1/$2/g;                                    # a quoted bare word, such as a ref
   s/\x27[^\x27]*\x27//g;                                              # single-quoted text
   s/"(?:[^"\\]|\\.)*"//g;                                             # double-quoted text
@@ -49,10 +52,11 @@ block_prototype() {
 marker_ok() {
   local m; m="$(marker_path)"
   [[ -f "$m" ]] || return 1
-  local msha mts base; read -r msha mts base <"$m" || return 1
+  local msha mts main tag live; read -r msha mts main tag live <"$m" || return 1
   [[ "$mts" =~ ^[0-9]+$ && "$msha" =~ ^[0-9a-f]{40}$ ]] || return 1
-  [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" == "$(git rev-parse --verify refs/remotes/origin/main)" ]] || { echo "Deployment base changed" >&2; return 1; }
+  [[ "$main $tag $live" =~ ^([0-9a-f]{40}\ ){2}[0-9a-f]{40}$ ]] || { echo "Mark the release again" >&2; return 1; }
   (( $(date +%s) - mts <= TTL_SECS )) || return 1
+  "$comparison" --recheck "$msha" "$main" "$tag" "$live" >&2 || return 1
   if [[ -z "${1:-}" ]]; then
     [[ "$msha" == "$(git rev-parse HEAD)" ]] || { echo "HEAD differs from the marked revision" >&2; return 1; }
     git diff --quiet "$msha" -- ':(top)supabase' || { echo "Supabase files changed after review" >&2; return 1; }
@@ -67,6 +71,11 @@ marker_ok() {
 
 production_call() {
   [[ ${#segs[@]} == 1 && "$1" == 0 ]] || block "run each production command alone in the reviewed checkout"
+  local rest reviewed='>[|!&]?[[:space:]]*[^[:space:]]*supabase/'
+  rest="$(sed -E 's#>>?[|!&]?[[:space:]]*[[:alnum:]_./-]+([[:space:]]|$)#\1#g' <<<"$cmd")"
+  [[ "$rest" != *">"* && ! "$(tr A-Z a-z <<<"$cmd")" =~ $reviewed ]] || block "send output to a plain path outside supabase/, without quotes or variables"
+  rest="$(sed -E 's#>&[0-9-]##g' <<<"$cmd")"
+  [[ "$rest" != *">"* || "$(git rev-parse --show-prefix)" != supabase/* ]] || block "run from the repository root to write output to a file"
 }
 
 for seg in ${segs[@]+"${segs[@]}"}; do
@@ -118,6 +127,7 @@ for seg in ${segs[@]+"${segs[@]}"}; do
     sha="$(git ${gitc[@]+"${gitc[@]}"} rev-parse --verify -q "${src:-HEAD}^{commit}" 2>/dev/null || true)"
     [[ -n "$sha" ]] || block "git push to main (could not resolve '${src}')"
     marker_ok "$sha" || block "git push of ${sha:0:8} to main"
+    [[ "$(git rev-parse --verify -q "${src:-HEAD}^{commit}")" == "$sha" ]] || block "git push to main ('${src}' moved during the check)"
     continue
   fi
 
@@ -126,6 +136,7 @@ for seg in ${segs[@]+"${segs[@]}"}; do
     [[ "$rest" == *" --help "* || "$rest" == *" -h "* ]] && continue
     if [[ "$rest" =~ [[:space:]]functions[[:space:]]+deploy([[:space:]]|$) ]]; then
       production_call "$i"
+      [[ "$rest" =~ [[:space:]]functions[[:space:]]+deploy[[:space:]]+[[:alnum:]][[:alnum:]_-]*[[:space:]] ]] || block "put the literal function name straight after supabase functions deploy"
       [[ -z "${SUPABASE_WORKDIR:-}" && "$rest" != *" --workdir"* ]] || block "deploy from the reviewed checkout without cd or --workdir"
       marker_ok "" || block "supabase functions deploy"
     elif [[ "$rest" =~ [[:space:]]db[[:space:]]+push([[:space:]]|$) ]]; then

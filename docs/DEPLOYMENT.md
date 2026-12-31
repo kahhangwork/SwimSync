@@ -4,8 +4,8 @@ Follow [verification](../01_SESSION_WORKFLOW.md#verification), [Local UAT](../01
 
 For every billing release, complete the [comparison](TESTING.md#release-billing-comparison)
 before any production change, including a revert. The hook checks remote main and the live tag
-when granting the two-hour mark. Fetch again immediately before production. Use the plain
-commands in [deploy](../.claude/skills/deploy/SKILL.md) individually without shell redirection.
+when granting the two-hour mark and again before each production command. Run the commands in
+[deploy](../.claude/skills/deploy/SKILL.md) individually. Only plain output redirection is accepted.
 
 _Split out of `HANDOVER.md` on 2026-07-26. What is live, where it lives, and the config
 traps hit while getting it there._

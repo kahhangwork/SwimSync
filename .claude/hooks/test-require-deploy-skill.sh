@@ -51,6 +51,18 @@ t 'supabase functions list' allow
 t 'supabase functions deploy --help' allow
 t 'echo supabase functions deploy x' allow
 t 'ls -la' allow
+t 'git push origin HEAD:main>out.log' BLOCK
+t 'git push origin HEAD:main 2>&1' BLOCK
+t '>out.log git push origin HEAD:main' BLOCK
+t 'supabase db push --yes --remote 2>&1 # --dry-run done' BLOCK
+t 'supabase db push --yes --remote # --dry-run done' BLOCK
+t 'supabase functions deploy x --yes 2>&1 # see --help first' BLOCK
+t $'ls # it\'s fine\ngit push origin HEAD:main # it\'s reviewed' BLOCK
+t 'git push origin feat # not git push origin HEAD:main; git push origin main' allow
+t 'git commit -m "fix #12" && git push origin HEAD:main' BLOCK
+t 'git commit -m "a > b" && git push origin HEAD:main' BLOCK
+t 'git commit -m "a > b" 2>&1' allow
+t 'git push origin feat 2>&1' allow
 t 'cd SwimSyncAdmin && npm test' allow
 bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
@@ -63,6 +75,44 @@ t 'cd /different && git push origin HEAD:main' BLOCK
 t 'git checkout other && supabase db push --yes --remote' BLOCK
 t 'SUPABASE_WORKDIR=/different supabase functions deploy generate-invoices --yes' BLOCK
 t 'supabase db push --yes --remote' allow
+t 'supabase functions deploy x --yes 2>&1' allow
+t 'supabase functions deploy x --yes >out.log 2>&1' allow
+t 'supabase functions deploy x --yes &>out.log' allow
+t 'supabase functions deploy x --yes &>>logs/out.log' allow
+t 'supabase functions deploy x --yes &>> "my out.log"' BLOCK
+t 'supabase functions deploy x --yes > "$log"' BLOCK
+t 'supabase functions deploy x --yes >$log' BLOCK
+t 'supabase functions deploy x --yes &> "supabase"/functions/x/index.ts' BLOCK
+t 'supabase functions deploy $NAME --yes 2>&1' BLOCK
+t 'supabase functions deploy "$NAME" --yes' BLOCK
+t 'supabase functions deploy x --yes >&2' allow
+t 'supabase functions deploy >out.log x --yes' allow
+t 'supabase functions deploy --yes 2>&1' BLOCK
+t 'supabase functions deploy --yes >out.log' BLOCK
+t 'supabase functions deploy --project-ref abc --yes 2>&1' BLOCK
+t 'supabase functions deploy --project-ref abc --yes' BLOCK
+t 'supabase db push --yes --remote &>supabase/migrations/1_x.sql' BLOCK
+t 'supabase db push --yes --remote &>Supabase/config.toml' BLOCK
+cd supabase || exit 2
+t 'supabase functions deploy x --yes &>functions/x/index.ts' BLOCK
+t 'supabase functions deploy x --yes 2>&1' allow
+cd .. || exit 2
+t 'supabase db push --yes --remote > "supabase/migrations/1_x.sql"' BLOCK
+t 'supabase db push --yes --remote 2>&1' allow
+t 'supabase db push --yes --remote 2>/dev/null </dev/null' allow
+t 'git push origin HEAD:main 2>&1' allow
+t 'supabase functions deploy x --yes & supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes& supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes 2>&1 & supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes 2>&1& supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes &>out.log& supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes 2>&1 && supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes >out.log; supabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes 2>&1 | tee out.log' BLOCK
+t 'supabase functions deploy x --yes |& tee out.log' BLOCK
+t 'echo x > "a b" & supabase functions deploy y --yes' BLOCK
+t $'supabase functions deploy x --yes 2>&1\nsupabase functions deploy y --yes' BLOCK
+t 'supabase functions deploy x --yes > >(supabase functions deploy y --yes)' BLOCK
 t 'git push origin :main' BLOCK
 t 'git push origin :refs/heads/main' BLOCK
 t 'git push origin prototype/x' BLOCK
@@ -87,7 +137,41 @@ git update-ref refs/remotes/origin/main HEAD~1
 t 'supabase functions deploy x --yes' BLOCK
 git update-ref refs/remotes/origin/main HEAD
 t 'supabase functions deploy x --yes' allow
-read -r s ts base <"$M"; printf '%s %s %s\n' "$s" "$((ts-7300))" "$base" >"$M"
+live_tag="$(git -C "$S/remote" rev-parse refs/tags/swimsync-live)"
+remote_tag() { git -C "$S/remote" -c user.name=t -c user.email=t tag -fam moved swimsync-live "$1" >/dev/null; }
+moved() {
+  t 'supabase functions deploy x --yes' BLOCK
+  t 'supabase db push --yes --remote' BLOCK
+  t 'git push origin HEAD:main' BLOCK
+}
+git branch probe HEAD
+t 'git push origin probe:main' allow
+printf '#!/bin/sh\ngit -C "%s" branch -f probe HEAD~1 >/dev/null\nexec git-upload-pack "$@"\n' "$S/c" >"$S/advance"
+chmod +x "$S/advance"
+git config remote.origin.uploadpack "$S/advance"
+t 'git push origin probe:main' BLOCK
+git config --unset remote.origin.uploadpack
+git branch -q -D probe
+git -C "$S/remote" update-ref refs/heads/main HEAD~1
+moved
+git -C "$S/remote" update-ref refs/heads/main "$(git rev-parse HEAD)"
+t 'supabase functions deploy x --yes' allow
+remote_tag HEAD~1
+moved
+git -C "$S/remote" tag -d swimsync-live >/dev/null
+moved
+remote_tag HEAD
+moved
+git -C "$S/remote" update-ref refs/tags/swimsync-live "$live_tag"
+t 'supabase functions deploy x --yes' allow
+git remote set-url origin "$S/missing"
+moved
+git remote set-url origin "$S/remote"
+t 'supabase functions deploy x --yes' allow
+read -r s ts state <"$M"
+printf '%s %s %s\n' "$s" "$ts" "${state%% *}" >"$M"
+t 'supabase functions deploy x --yes' BLOCK
+printf '%s %s %s\n' "$s" "$((ts-7300))" "$state" >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
@@ -122,6 +206,29 @@ t 'supabase db push --yes --remote' BLOCK
 git add supabase/migrations/test.sql
 commit billing
 t 'supabase functions deploy generate-invoices --yes' BLOCK
+E="$(git rev-parse --absolute-git-dir)/swimsync-billing-comparison.json"
+evidence() {
+  python3 - "$E" "$1" "$(git rev-parse HEAD)" "${state%% *}" "${state##* }" <<'PY'
+import datetime, json, sys
+path, hours, head, main, live = sys.argv[1:]
+started = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=int(hours))
+json.dump(dict(head=head, main=main, live=live, run="1", differences=0, digest="d" * 64, attempt=1,
+               started=started.isoformat()), open(path, "w"))
+PY
+}
+printf '%s %s %s\n' "$(git rev-parse HEAD)" "$(date +%s)" "$state" >"$M"
+evidence 1
+t 'supabase functions deploy generate-invoices --yes' allow
+t 'supabase db push --yes --remote' allow
+t 'git push origin HEAD:main' allow
+evidence 25
+t 'supabase functions deploy generate-invoices --yes' BLOCK
+t 'supabase db push --yes --remote' BLOCK
+t 'git push origin HEAD:main' BLOCK
+echo '^nothing$' >scripts/lib/billing-paths.txt
+t 'supabase functions deploy generate-invoices --yes' BLOCK
+git checkout -q HEAD -- scripts/lib/billing-paths.txt
+rm -f "$E" "$M"
 says 'refused: Billing comparison blocked: Missing billing comparison'
 t 'git push origin HEAD:main' BLOCK
 t 'supabase functions deploy generate-invoices --yes' BLOCK

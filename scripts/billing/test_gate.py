@@ -53,6 +53,40 @@ class Gate(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed"):
                 gate.main()
 
+    @patch.dict(os.environ, SWIMSYNC_UNATTENDED="0")
+    def test_recheck_refuses_a_moved_release_or_expired_evidence(self):
+        def recheck(main="c", tag="t", live="b"):
+            with patch("sys.argv", ["gate", "--recheck", "a", main, tag, live]):
+                return gate.main()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(gate, "git", side_effect=lambda *args: tmp if args[0] == "rev-parse" else ""), \
+             patch.object(gate, "billing_paths", return_value=["bill.sql"]) as paths, \
+             patch.object(gate, "remote_state", return_value=["c", "t", "b"]), \
+             patch.object(gate, "revisions", return_value=self.refs), \
+             patch.object(gate, "collect") as collect:
+            self.addCleanup(os.chdir, os.getcwd())
+            path = Path(tmp) / "swimsync-billing-comparison.json"
+            with self.assertRaisesRegex(ValueError, "Missing billing comparison"):
+                recheck()
+            path.write_text(gate.canonical(self.receipt))
+            self.assertEqual(recheck(), 0)
+            for moved in [dict(main="x"), dict(tag="x"), dict(live="x")]:
+                with self.assertRaisesRegex(ValueError, "after marking"):
+                    recheck(**moved)
+            path.write_text(gate.canonical(dict(self.receipt, started="2001-01-01T00:00:00Z")))
+            with self.assertRaisesRegex(ValueError, "fresh comparison"):
+                recheck()
+            paths.return_value = []
+            self.assertEqual(recheck(), 0)
+            with self.assertRaisesRegex(ValueError, "after marking"):
+                recheck(live="x")
+            collect.assert_not_called()
+
+    def test_a_silent_remote_times_out(self):
+        with patch.object(gate, "REMOTE_TIMEOUT", 0.2), \
+             patch.object(gate, "git", side_effect=lambda *args, **kw: gate.run("sleep", "5", **kw)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                gate.remote_state()
+
     def test_no_unattended_comparison(self):
         with patch.dict(os.environ, SWIMSYNC_UNATTENDED="1"), self.assertRaisesRegex(ValueError, "attended"):
             gate.main()
