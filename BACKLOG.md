@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — Added recovery and verification for interrupted school suspensions and reactivations._
+_Last updated: 2026-12-31 — Track interrupted school access changes. The owner chose manual backups and deferred automation._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -78,8 +78,8 @@ The owner must resolve the [email delivery question](HANDOVER.md#9-next-steps-pi
 4. **Phone app** — *Delete an account* (**L**) and publish the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
 
 Before step 4, settle retention for [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
-The policy needs that decision even if automation is deferred. See the [handover recommendations](HANDOVER.md#9-next-steps-pick-with-the-user)
-for where operations and activation reviews could fit. Their timing remains open.
+The policy needs that decision even if automation is deferred. The [hosting and billing reviews](HANDOVER.md#pending-plans-after-the-freeze)
+are proposals. Their timing remains open.
 
 #### Wave 15 — workflow reference
 
@@ -88,7 +88,7 @@ for the verification status and HANDOVER §9 for the current verification workfl
 
 #### Parked work
 
-- [Daily backups and file recovery](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) await the owner's choice of storage and scheduling.
+- [Daily backups and file recovery](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) are deferred. Follow the manual routine in the private infrastructure guide.
 - [Prioritise Home's to-do list](#prioritise-homes-to-do-list) when the school is ready to review dashboard tasks.
 - Adjustment invoices need an `invoices.kind` as the first step of the feature that issues one.
 - PayNow statement import and household split billing remain parked. Agree how to split credits before splitting invoices.
@@ -553,6 +553,7 @@ Replace the short policy on the website with the full one, which covers deleting
 
 **Notes:** the short policy and the accept step shipped on 2026-12-25 (PRD §5.1). The full draft is kept privately, not in this public project.
 - Check the full policy against the completed deletion feature, obtain owner approval and publish both together before store submission.
+- Review current providers and overseas processing now, including encrypted storage, before another transfer.
 - Confirm the actual retention period for deleted families in [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) before approving the wording. Distinguish current practice from proposed automation.
 - **Change both dates together:** `PRIVACY_VERSION` in the app and `private.privacy_version()` in a new migration. A test fails if they differ. A new date shows every family the Home note again.
 - When the policy changes in a way that matters, tell everyone before it starts.
@@ -574,11 +575,16 @@ Never put copies or keys in this public project, including branches, releases an
 
 **Why:** a mistake or a fault could lose every family's records and bills for good.
 
-**Notes** Compare managed daily database copies with independently scheduled exports.
-Both need separate file protection. Check costs, retention and recovery-key custody with the owner.
-Use the private index in [HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user) to check current practice.
-Verify the last successful copy and restore test with the owner before relying on either.
-The policy must say how long a deleted family's details remain in a copy.
+**Owner decision, 31 December.** Keep backups manual. Reconsider managed backups only after
+the first actual school onboards. Independent coaches alone do not trigger that review.
+Check both projects' costs and file coverage then. See the private infrastructure guide in
+[HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user) for current practice and recovery evidence.
+
+**Checks before automation** Compare the source against an approved table and column list.
+The prototype's minimum list allowed unexpected fields. Stop on unreviewed changes or
+missing school data. Test a restricted reader on two fictional schools, including denied writes
+and denied access to sessions. A failed replacement must invalidate the current success status.
+Verify that failure after restart and confirm delivery of recovery alerts.
 
 **Required recovery checks** Restored rows can still point at the previous project's files.
 Use fictional schools to prove the file check fails on a stale address, missing file or wrong image.

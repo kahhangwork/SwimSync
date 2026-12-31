@@ -1981,4 +1981,12 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The [billing control](https://github.com/kahhangwork/SwimSync/actions/runs/52537920334) matched 771 synthetic records per mode against `7162819f` with identical backend code.
     The [make-ups and trials run](https://github.com/kahhangwork/SwimSync/actions/runs/52488941456) passed 15 and 18 checks on `6c6cfd02`. Those drivers and fixtures were unchanged in the merge.
     Both production bundles contained the full release commit (Admin `8933172414`, App `8933192061`). All 321 migrations matched through `20261228001800`.
-    No backend deploy, billing activation or product tag. The 31 December sweep still needs the exact live build including subsequent docs pushes.
+    No backend deploy, billing activation or product tag. See #211 for the subsequent documentation build and December checks.
+211. **December readiness · v1.5.3 unchanged (§8.274, 2026-12-31).** Both production bundles served
+    `4a4bb5f7bceb657373f7d9aa897cdbb74d9afd08` (Admin `8933659647`, App `8933602571`).
+    Only documentation changed since #210. The [scheduled sweep](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405) covered that exact build.
+    Local `c2d0dd71` matched the live application and tests. Engine v56, reviewed billing off,
+    321 migrations through `20261228001800`. The read-only S1 comparison covered 455 shared
+    routines, definitions and privileges, tables, columns, policies, triggers, constraints,
+    indexes and sequences. Expected environment differences are recorded privately.
+    No application or database deployment during this check. Reverify before Generate.

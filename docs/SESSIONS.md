@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.272** | 2026-12-30 | Local rename plan and invoice delivery guidance | [Rename](plans/SWIMCHAPTER_RENAME_PLAN.md) · [Runbook](../INVOICE_RUNBOOK.md#after-generating) |
 | **8.271** | 2026-12-29 | Billing release verification, freeze and browser checks | [Comparison](TESTING.md#release-billing-comparison) · DEPLOYMENT #210 |
 | **8.270** | 2026-12-29 | Release notes for all three audiences | PRD §12 · DEPLOYMENT #209 · [Guide checks](TESTING.md#customer-guides-and-release-notes) |
 | **8.269** | 2026-12-29 | Expanded billing freeze coverage | [TESTING §5](TESTING.md#billing-freeze-coverage) · DEPLOYMENT #208 · COMMENT_PURGE_PLAN S1 |
