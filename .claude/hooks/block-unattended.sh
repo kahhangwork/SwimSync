@@ -11,7 +11,7 @@ block() {
 
 cmd="$(jq -r '.tool_input.command // empty')"
 
-unheredoc="$(printf '%s' "$cmd" | perl -0777 -pe 's/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs')"
+unheredoc="$(printf '%s' "$cmd" | perl "$(dirname "$0")/shell-command-text.pl")"
 stripped="$(printf '%s' "$unheredoc" | perl -0777 -pe 's/\x27[^\x27]*\x27//g; s/"(?:[^"\\]|\\.)*"//g')"
 held="$(printf '%s' "$unheredoc" | perl -0777 -pe 's/\x27[^\x27]*\x27/Q/g; s/"(?:[^"\\]|\\.)*"/Q/g')"
 
@@ -45,7 +45,7 @@ has "${W}supabase[^;&|]*[[:space:]](--remote|--linked|--db-url|--project-ref)([[
   && block "a supabase command aimed at the cloud project."
 has "${W}supabase${A}(functions[[:space:]]+(deploy|delete|download)|db[[:space:]]+push|config[[:space:]]+push|link|unlink|secrets|storage|branches|projects|orgs|backups|domains|sso|postgres-config|ssl-enforcement|network-bans|network-restrictions|encryption|snippets|vanity-subdomains|login)${E}" \
   && block "a supabase command that acts on the cloud project."
-m "prod-query-ro\.sh" "$cmd" \
+m "prod-query-ro\.sh" "$cmd"$'\n'"$unheredoc" \
   && block "reading production."
 has "${W}vercel${E}" \
   && block "the vercel CLI."

@@ -20,6 +20,15 @@ t() {
   if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-60s want %s got %s\n' "$1" "$2" "$got"; cat "$S/err"; fi
 }
 t 'supabase db reset' BLOCK
+t $'supabase db \\\n  reset' BLOCK
+t $'supa\\\nbase db reset' BLOCK
+t $'cat <<EOF && supabase db reset\ntext\nEOF' BLOCK
+t $'cat <<-\'END-TEXT\' | supabase db \\\n  reset\n\ttext\n\tEND-TEXT' BLOCK
+t $'cat <<EOF\nsupabase db reset\nEOF' allow
+t $'cat <<EOF\nEOF\nsupabase db reset' BLOCK
+t $'git commit -m "$(cat <<\'EOF\'\nfix: don\'t retry\nEOF\n)" && supabase db reset && echo \'done\'' BLOCK
+t $'echo "supabase db \\\n  reset"' allow
+t $'cat <<< "text"\nsupabase db reset' BLOCK
 t 'cd /x && supabase db reset' BLOCK
 t 'supabase db reset --yes' BLOCK
 t 'scripts/db-reset.sh' allow
@@ -67,6 +76,8 @@ t 'left="1 2"; for id in $left; do echo $id; done' BLOCK
 t 'for id in ${ids[@]}; do :; done' BLOCK
 t 'for id in "${ids[@]}"; do :; done' allow
 TABS="IFS=\$'\\t'"
+t "$TABS"$' read -r a \\\n  b' BLOCK
+t "cat <<EOF | $TABS"$' read -r a b\ntext\nEOF' BLOCK
 t "while $TABS read -r a b c; do echo \$a; done < f.tsv" BLOCK
 t "$TABS read -r a b <<< \"\$row\"" BLOCK
 t "cut -f1-3 f.tsv | while $TABS read -r -u 3 a b; do :; done" BLOCK
