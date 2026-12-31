@@ -690,6 +690,10 @@ separated by `&`. Accept ordinary output redirection while still refusing chaine
 After the owner clears the hold, block force pushes and deletion of `main` on GitHub.
 Preserve the existing fast-forward release workflow and leave pull request and status check requirements unchanged.
 
+**Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
+bypassed an earlier ruleset. Verify the effective rules cover the owner for both force pushes and deletion
+without changing live history.
+
 ### Read split commands in the other two hooks — **S** `[2026-12-31, deploy hook worktree]`
 `block-unattended.sh` and `block-shell-traps.sh` miss a command split by a backslash line break or placed on a heredoc's opening line.
 Add both shapes to their tests and refuse them.
