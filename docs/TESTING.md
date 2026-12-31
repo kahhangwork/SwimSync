@@ -2509,6 +2509,7 @@ referral discounts and missed-lesson charges separately. Keep the migration rehe
 Approval records a user decision in the current checkout. It cannot authorise a release.
 The comparison job remains red for differences. The deploy hook rechecks the report
 against the same GitHub run, attempt, main, live tag and candidate before unlocking
-a billing release. At that check, evidence must be less than 24 hours old. The hook detects
-listed paths and common indirect changes. Review the entire release for other billing effects. See [deploy](../.claude/skills/deploy/SKILL.md).
+a billing release. Evidence must be less than 24 hours old then and at each production command,
+and must be the comparison the mark verified. The hook detects listed paths and common indirect
+changes. Review the entire release for other billing effects and mark those with `--billing`. See [deploy](../.claude/skills/deploy/SKILL.md).
 Run the local evidence and difference tests with `python3 -B -m unittest discover -s scripts/billing`.

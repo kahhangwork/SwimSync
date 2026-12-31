@@ -14,19 +14,20 @@ from report import canonical, compare, require
 
 WORKFLOW = "compare-billing.yml"
 MAIN = "refs/remotes/origin/main"
-LIVE = "refs/tags/swimsync-live^{}"
+REMOTE = ["refs/heads/main", "refs/tags/swimsync-live", "refs/tags/swimsync-live^{}"]
+REMOTE_TIMEOUT = 30
 INDIRECT = re.compile(
     r"/(?:students\.rpc|readTableRows|tableQuery|scheduleWeek|timeOfDay)\.ts$"
     r"|/(?:add-child|students|unassigned|disable-coach|reactivate-coach|suspend-tenant|unsuspend-tenant)/"
     r"|(?:claim|transfer|enrol|booking|assignment)", re.I)
 
 
-def run(*args):
-    return subprocess.check_output(args, text=True).strip()
+def run(*args, **options):
+    return subprocess.check_output(args, text=True, **options).strip()
 
 
-def git(*args):
-    return run("git", *args)
+def git(*args, **options):
+    return run("git", *args, **options)
 
 
 def billing_paths(base, head):
@@ -41,11 +42,16 @@ def billing_paths(base, head):
              and ".test." not in p and INDIRECT.search(p))]
 
 
-def revisions():
+def remote_state():
+    lines = git("ls-remote", "origin", *REMOTE, timeout=REMOTE_TIMEOUT).splitlines()
+    refs = dict(reversed(line.split()) for line in lines)
+    require(all(name in refs for name in REMOTE), "Missing remote main or the annotated live tag")
+    return [refs[name] for name in REMOTE]
+
+
+def revisions(remote=None):
     head = git("rev-parse", "HEAD")
-    refs = dict(reversed(line.split()) for line in git("ls-remote", "origin", "refs/heads/main", LIVE).splitlines())
-    live = refs[LIVE]
-    main = refs["refs/heads/main"]
+    main, _, live = remote or remote_state()
     require(main == git("rev-parse", MAIN), "Fetch origin and reassess the release")
     git("merge-base", "--is-ancestor", live, main)
     return dict(head=head, live=live, main=main)
@@ -109,6 +115,34 @@ def validate(proof, refs):
             "Review the differences and obtain explicit approval")
 
 
+def is_billing(record, refs, candidate):
+    if billing_paths(refs["live"], candidate) or billing_paths(MAIN, candidate):
+        return True
+    if not record.is_file():
+        return False
+    proof = json.loads(record.read_text())
+    if proof["live"] != refs["live"] or proof["head"] == proof["live"]:
+        return False
+    try:
+        git("merge-base", "--is-ancestor", proof["head"], candidate)
+        return True
+    except subprocess.CalledProcessError as error:
+        require(error.returncode == 1, "Could not relate the comparison to this release")
+        return False
+
+
+def evidence(record, refs, candidate):
+    require(record.is_file(), "Missing billing comparison. Run scripts/compare-billing.sh")
+    require(not git("status", "--porcelain"), "Billing release needs a clean tree")
+    git("merge-base", "--is-ancestor", refs["main"], candidate)
+    require(candidate == refs["head"], "Billing release must be the checked-out revision")
+    text = record.read_text()
+    proof = json.loads(text)
+    require("run" in proof, "Finish the billing comparison")
+    validate(proof, refs)
+    return proof, hashlib.sha256(text.encode()).hexdigest()
+
+
 def main():
     require(os.getenv("SWIMSYNC_UNATTENDED") != "1", "Billing comparisons require an attended session")
     parser = argparse.ArgumentParser()
@@ -116,25 +150,39 @@ def main():
     choice.add_argument("--run", help="collect a comparison run on this exact commit")
     choice.add_argument("--approve", help="record explicit user approval for the displayed difference digest")
     choice.add_argument("--gate", help="check a deploy candidate SHA")
+    choice.add_argument("--recheck", nargs=5, metavar=("SHA", "MAIN", "TAG", "LIVE", "EVIDENCE"),
+                        help="check a marked SHA again before a production command")
+    parser.add_argument("--billing", action="store_true", help="with --gate, require a comparison classed by hand")
+    parser.add_argument("--mark", type=Path, help="with --gate, write the deploy mark to this absolute path")
     args = parser.parse_args()
+    if (args.billing or args.mark) and not args.gate:
+        parser.error("--billing and --mark need --gate")
+    started = int(time.time())
     os.chdir(git("rev-parse", "--show-toplevel"))
     record = Path(git("rev-parse", "--absolute-git-dir")) / "swimsync-billing-comparison.json"
-    refs = revisions()
-    require(not git("status", "--porcelain", "--", "supabase"), "Commit the exact Supabase tree before deployment")
+    remote = remote_state()
+    if args.recheck:
+        candidate, *marked, digest = args.recheck
+        require(remote == marked, "Remote main or the live release changed after marking")
+    refs = revisions(remote)
+    require(not git("status", "--porcelain", "--", "supabase", "scripts"), "Commit supabase/ and scripts/ before deployment")
+    if args.recheck:
+        same = not is_billing(record, refs, candidate) if digest == "none" else evidence(record, refs, candidate)[1] == digest
+        require(same, "Comparison changed. Mark the release again")
+        return 0
     if args.gate:
-        if not billing_paths(refs["live"], args.gate) and not billing_paths(MAIN, args.gate):
+        digest = "none"
+        if args.billing or is_billing(record, refs, args.gate):
+            proof, digest = evidence(record, refs, args.gate)
+            proof.pop("approved", None)
+            require(collect(proof["run"], refs) == proof, "Comparison changed. Review it again.")
+            require(revisions() == refs, "Release changed during verification")
+            fresh(proof)
+            print("Verified billing comparison", proof["run"], proof["digest"])
+        else:
             print("No automatic billing path matched. Confirm indirect effects under deploy Step 2c.")
-            return 0
-        require(record.is_file(), "Missing billing comparison. Run scripts/compare-billing.sh")
-        require(not git("status", "--porcelain"), "Billing release needs a clean tree")
-        git("merge-base", "--is-ancestor", refs["main"], args.gate)
-        require(args.gate == refs["head"], "Billing release must be the checked-out revision")
-        proof = json.loads(record.read_text())
-        validate(proof, refs)
-        proof.pop("approved", None)
-        require(collect(proof["run"], refs) == proof, "Comparison changed. Review it again.")
-        require(revisions() == refs, "Release changed during verification")
-        print("Verified billing comparison", proof["run"], proof["digest"])
+        if args.mark:
+            args.mark.write_text(" ".join([args.gate, str(started), *remote, digest]) + "\n")
         return 0
     require(not git("status", "--porcelain"), "Commit and review the clean candidate first")
     git("merge-base", "--is-ancestor", refs["main"], refs["head"])
@@ -145,7 +193,8 @@ def main():
         require(collect(proof["run"], refs) == proof, "Comparison changed. Review it again.")
         proof["approved"] = args.approve
     else:
-        record.unlink(missing_ok=True)
+        record.with_name("swimsync-deploy-ok").unlink(missing_ok=True)
+        record.write_text(canonical(refs) + "\n")
         proof = collect(args.run or dispatch(refs["head"]), refs)
     fresh(proof)
     require(revisions() == refs, "Release changed during comparison")

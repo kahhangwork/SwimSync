@@ -17,7 +17,11 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 ## How to drive it
 
 - Before any push run `scripts/check-repo-invariants.sh` and apply [release verification](../01_SESSION_WORKFLOW.md#release-and-milestone-verification). The deploy hook checks release authorisation independently of browser diagnostics.
-- Hooks: `.claude/hooks/require-deploy-skill.sh`, `.claude/hooks/block-shell-traps.sh` (tests beside each).
+- Hooks: `.claude/hooks/require-deploy-skill.sh`, `.claude/hooks/block-shell-traps.sh` (tests beside each). The deploy hook runs
+  `scripts/compare-billing.sh --recheck` before every production command, so each one needs the network.
+- The deploy hook reads the command's text and never runs it. It cannot see a push or deploy in a `$(…)` inside a heredoc body or with
+  nested double quotes, in a script or `bash -c`, or a whole refspec held in a variable (`git push origin "$REFSPEC"`). Type production commands
+  literally.
 
 ## Gotchas
 
