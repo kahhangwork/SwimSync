@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
 _Last updated: 2026-12-31 — **December delivery agreed. Invoicing and delivery pending.**
-[Start here](#next) for the four planning reports and six decisions.
+[Start here](#next) for two planning rounds, six decisions and interactive previews.
 Readiness passed. The release hold remains active. Keep reviewed billing off._
 
 _Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
@@ -332,18 +332,16 @@ to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), 
 pointer per session, at most 200 characters. Preserve every number and row because
 applied migrations cite them.
 
+## 8.276 (2026-12-31) — Product readiness
+
+**Four planning reviews and two offline previews completed.** See [round 2](docs/plans/README.md#round-2--product-readiness).
+Only fictional interactions were exercised. No implementation, activation or release.
+
 ## 8.275 (2026-12-31) — Parallel planning
 
-**Four reviews completed.** See the [results index](docs/plans/README.md#parallel-planning-results)
+**Four reviews completed.** See the [first round](docs/plans/README.md#round-1--six-owner-decisions)
 and [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). No implementation,
 invoicing or release.
-
-## 8.274 (2026-12-31) — December readiness and recovery
-
-**December technical checks passed.** See [the sweep](#the-nightly-sweep) and
-[delivery checks](#december-delivery-and-rename-safeguards). No invoices were generated.
-The owner chose [manual backups](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check)
-after the recovery rehearsal. No application release or daily backup schedule went live.
 
 ## 9. Next steps (pick with the user)
 
@@ -351,15 +349,17 @@ after the recovery rehearsal. No application release or daily backup schedule we
 
 **Planning only during the release hold.** On the owner’s Mac open the private SwimChapter
 index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
-locates the four reports, six decisions and offline previews. Keep private evidence outside Git.
+covers both rounds. Round 1 records six owner decisions. Round 2 covers accounts, store and
+school readiness, billing risks and product previews. Its recommendations await review.
+Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases, releases or live changes.
 
 1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
-   Use report A and the private backup guide. Delivery still needs verification.
-2. **Hosting and privacy.** The preferred host is recorded in report A. Confirm eligibility
+   Use round 1 report A and the private backup guide. Delivery still needs verification.
+2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
    and fallback. Review [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   and release checks with report C. Use D for the provider agreement, short notice and retention checks.
-3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with report B and the
+   and release checks with round 1 report C. See round 1 report D for privacy and retention.
+3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). It remains the first
    implementation priority after clearance and owner approval. See [build order](BACKLOG.md#build-order).
 
@@ -410,7 +410,7 @@ Only store preparation steps 5–7 had prior approval, without release. Verify w
 
 **Fit alongside related work.** Before changing retries, take the [invoice email check](BACKLOG.md#check-invoice-emails-before-repeating-generate--s-2026-12-30-runbook-review).
 Review [rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25)
-against current code before package changes. [Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
+with [round 2 report C](docs/plans/README.md#round-2--product-readiness) before package changes. [Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
 can continue now. Billing changes wait for clearance. Triage [unused Admin billing code](docs/plans/TEST_AUDIT_ADMIN.md),
 [database audit §4](docs/plans/TEST_AUDIT_DATABASE.md) and [engine and browser gaps](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md).
 Database §4 and function removals need separate approval.

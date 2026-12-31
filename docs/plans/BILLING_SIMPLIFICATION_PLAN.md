@@ -399,6 +399,11 @@ wording, the comparison method and local performance. Keep the shared switch off
 
 ### Required release sequence
 
+Use [round 2, report C](README.md#round-2--product-readiness) to prepare the isolated rehearsal.
+It reviews the eight backlog cases against existing evidence. A changed mark test does not cover
+a newly payable or missing mark during invoicing. Recheck the two school-specific package readers.
+The review grants no activation authority and cannot replace the operator checks below.
+
 1. **Deployment complete.** The operator verified the expanded database, grants, compatible
    invoice engine and both app releases with the switch off. The release records identify both
    recovery builds. Continue with the activation checks below. The earlier rehearsal notes

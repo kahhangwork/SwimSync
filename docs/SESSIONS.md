@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.274** | 2026-12-31 | December readiness passed. No invoices generated | [DEPLOYMENT #211](DEPLOYMENT.md) · [Delivery](../INVOICE_RUNBOOK.md#december-2026-delivery) |
 | **8.273** | 2026-12-30 | B2 Current approved and phone checks recorded | [Artwork](plans/assets/swimchapter-b2/README.md) · [Help](../BACKLOG.md#platform-and-reach) |
 | **8.272** | 2026-12-30 | Local rename plan and invoice delivery guidance | [Rename](plans/SWIMCHAPTER_RENAME_PLAN.md) · [Runbook](../INVOICE_RUNBOOK.md#after-generating) |
 | **8.271** | 2026-12-29 | Billing release verification, freeze and browser checks | [Comparison](TESTING.md#release-billing-comparison) · DEPLOYMENT #210 |

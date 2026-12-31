@@ -127,6 +127,12 @@ Persist the decision atomically with any immediate financial effect and have mon
 
 ### B3 · Post-expiry make-up
 
+[Round 2, report D](README.md#round-2--product-readiness) compares one form with three steps.
+An admin approves the exception. Decide which permissions that admin needs, whether a no-show
+allows rebooking and what happens if
+a sibling uses the last credit before attendance. The proposed hold for funding review is unapproved.
+Check both billing modes and preserve ordinary expiry and protected history.
+
 **⚠ RISK 3 MITIGATION** After B2 link one admin-approved booking to the miss, original dated purchase and deadline. Enforce unique use and check lesson date against deadline. Draw one remaining original credit atomically on attendance even with a renewal. Leave expiry and other credits unchanged. Test simultaneous bookings, exhausted balance, deadline boundaries, cancellation and rebooking. A charged absence requires admin waiver or restoration for free replacement. Otherwise charge separately. On failure pause new exceptions and reconcile existing obligations.
 
 ## P0–P2 · Wave 18
@@ -142,6 +148,9 @@ P2 assigns A coach observations, B admin timeline and review, C parent timeline.
 ## E · Wave 19
 
 After T2 Attendance, B rules and P1 history stabilise, reuse the shared export path.
+[Round 2, report D](README.md#round-2--product-readiness) includes a fictional 14-column sample.
+Decide whether Payment model means the child’s preference or actual lesson funding.
+Verify field access and reject incomplete exports.
 
 **⚠ RISK 4 MITIGATION** Assert one row per student ID and lesson identity, preserving filters and order. Retain Class title and Coach including cover and shadows. Include Student name, Payment model, Class type, Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks. Use official lesson-date level, blank when unknown. Compare exact IDs, marks, payment models, remarks and totals across boundaries, same-day lessons, namesakes and later promotions.
 

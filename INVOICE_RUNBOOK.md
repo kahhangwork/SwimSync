@@ -64,6 +64,36 @@ The freeze remains in force until the owner completes the checks and removes the
 1. From 1 January SGT, follow the [December checks](HANDOVER.md#december-delivery-and-rename-safeguards)
    and the checklist below. Confirm intended sends with the owner. Verify automatic invoice email
    is off before Generate. If enabled or uncertain, stop and resolve the discrepancy first.
+   Coordinate a quiet window for attendance and holiday edits. Confirm the schools in scope.
+   Before Generate, open the browser’s Network panel and check that it is recording.
+   Before any reload or retry, inspect the original response per [After generating](#after-generating).
+   Privately record only the school, month, time, outcome, any refusal and delivery counters
+   needed for reconciliation. Never export network logs or credentials. Some refusals have
+   no history. If evidence is missing, flag it to the owner. Never rerun solely for proof.
+
+   Reload **Monthly invoices**. Find December 2026 in the main month list first, then expand
+   **Past months** if needed. Verify the **Closed** badge where generation is required.
+   **Nothing to bill** does not prove closure. Check the
+   timetable, attendance, actual package draws and settlements at the lesson’s school,
+   especially for transferred children. Resolve failed runs, missing evidence and discrepancies
+   with the owner. Ordinary package-only generation remains optional. Neither that rule nor
+   an inactive month waives S1. If scope or closure is uncertain, hold clearance and escalate.
+
+   For each closed school month, check **Recorded after billing**. Confirm a fresh, successful,
+   complete `unbilled_sealed_lessons` response for that school in the browser’s Network panel.
+   Keep it private. A hidden panel alone cannot establish that the list is empty.
+   Reconcile each December line with the owner against attendance, invoices and receipts.
+   Correct genuine marking errors through the normal workflow first and reload. Never change
+   attendance to clear a warning. Generate cannot add lessons to an existing invoice.
+
+   For a confirmed unbilled amount, arrange separate collection. Record **Paid outside SwimSync**
+   only for verified payment of the whole line. **Write off** requires the owner’s explicit
+   approval to forgo the entire line and saves immediately. Neither action has an Admin undo.
+   Reload and verify after each action. Leave partial or disputed lines open and escalate.
+   Hold clearance for unresolved discrepancies. Once the owner has reconciled the charge,
+   receipts and remaining balance and confirmed follow-up, that balance alone need not block
+   clearance. Keep the line open until the whole line can be settled correctly.
+   Send confirmed invoices promptly while resolving exceptions.
 2. Reconcile against **all December invoices for the school**. Clear searches and filters,
    check every page and account for each December reference, including settled, credit-covered
    and claimed invoices. The WhatsApp reminders queue keeps the search, spans months and
@@ -75,8 +105,12 @@ The freeze remains in force until the owner completes the checks and removes the
    or backfill send timestamps to clear the freeze.
 4. Complete [After generating](#after-generating). Check totals, due dates and payment access,
    reconcile payments received and take the encrypted local post-billing backup. Record each
-   copy’s capture time and [retention deadline](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Outstanding
-   balances alone do not delay clearance. Only the owner deletes `scripts/billing-freeze.txt`.
+   copy’s capture time and [retention deadline](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
+5. Immediately before clearance, pause December edits briefly. Recheck every school in scope,
+   including closure, fresh late-lesson results and any package-only or inactive months.
+   Resolve new discrepancies and refresh the backup if records changed. Hold clearance on
+   missing evidence or an unmet S1 check. Outstanding balances alone do not delay clearance.
+   Only the owner deletes `scripts/billing-freeze.txt` after all checks pass.
 
 ## Before you generate — checklist
 

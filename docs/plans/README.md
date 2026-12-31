@@ -21,7 +21,25 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 ## Parallel planning results
 
-For the **31 December 2026** review, open `2026-12-31-parallel-planning/README.md` in the
+Both rounds are dated 31 December 2026. On the owner’s Mac, use the private SwimChapter
+index to find the dated folders. The report letters restart in each round.
+
+### Round 2 · Product readiness
+
+Open `2026-12-31-product-readiness/README.md` for the review guide, two interactive offline
+previews, fictional CSV and four reports. Design choices remain proposals. Only the previews
+were exercised. No application, store, school or billing change was authorised.
+
+| Private report | Resume here |
+|---|---|
+| A · Deletion, retention and admin sign-in | [Account deletion](STORE_BUILD_PLAN.md) and [two-step sign-in](../../BACKLOG.md#two-step-sign-in-for-school-admins--m-2026-12-25-privacy-check). Review cancellation and lost-device handling. |
+| B · Stores and first school | [Store readiness](STORE_BUILD_PLAN.md#readiness-review) and [school rehearsal](../../BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31). |
+| C · Eight billing cases and Phase 7 | [Case list](../../BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25) and [activation checks](BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence). |
+| D · Expired packages, family balances and CSV | [Make-up booking](ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) and [export](ADMIN_WAVES_16_19_PLAN.md#e--wave-19). |
+
+### Round 1 · Six owner decisions
+
+For the first review, open `2026-12-31-parallel-planning/README.md` in the
 owner’s private SwimChapter folder on the Mac. It indexes the six decisions and the reports
 below. Read the relevant report before reopening a question. Keep private material outside Git.
 If unavailable, request just the missing notes. Implementation and releases need separate approval.

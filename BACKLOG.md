@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — [Parallel planning results](docs/plans/README.md#parallel-planning-results) and outstanding implementation checks._
+_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) reviewed. Proposals await decisions. Build order unchanged._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -205,6 +205,7 @@ work: real complexity, no requester yet.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
+See [B3](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) for open funding decisions.
 
 **Why:** A student misses the final lesson on Monday, the package expires on Tuesday and the first
 available make-up is Wednesday. The family risks an extra charge because coverage uses the lesson date.
@@ -367,6 +368,15 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
+### Refresh Recorded after billing when a month closes — **S** `[2026-12-31]`
+
+Refresh the late-lesson report after a run. Distinguish loading, failure and a confirmed
+empty result. Test closing a month without leaving the page, a failed reload and a retry.
+
+**Why** Monthly invoices currently loads this report on entry. A stale or failed read
+can look like no lessons need attention. Use the [December check](INVOICE_RUNBOOK.md#december-2026-delivery)
+pending a separately approved fix after clearance.
+
 ### Check invoice emails before repeating Generate — **S** `[2026-12-30, runbook review]`
 Prepare a read-only operator check for one school and month. List references, email
 states, amounts, payment status and open payment claims for possible retries.
@@ -416,7 +426,9 @@ require attention first, even after the school has contacted every family whose 
 package follow-up and annual holiday review.
 
 ### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
-None was seen happening. Each was found by reading the code.
+The original list came from source review. The [second review, report C](docs/plans/README.md#round-2--product-readiness)
+compares each hypothesis with later tests. Reproduce before calling any item a current bug.
+Start with school boundaries (4) and newly payable lessons during Generate (2).
 
 1. **An invoiced package lesson set to Absent and back to Present** gives the package lesson back but doesn't take it again (`handle_attendance_update`).
 2. **A lesson marked, or a day restored, in the seconds while Generate runs** is left off that invoice. It shows under *Recorded after billing*.
@@ -462,6 +474,15 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
+### Rehearse the first external school onboarding — **S** `[2026-12-31]`
+
+Walk a fictional school through the existing setup checklist, staff access, first attendance,
+billing, a payment claim and handover. [Round 2, report B](docs/plans/README.md#round-2--product-readiness)
+has the proposed walkthrough. No live school creation or self-service signup.
+
+**Why** Completing configuration alone cannot establish who can see each family, whether
+the payment destination is correct or who handles a failed invitation or disputed payment.
+
 ### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
 
 Show the platform admin which staff logins have been verified and which still need attention.
@@ -492,6 +513,9 @@ and TalkBack announce each help button and return to the right form field on a p
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
 ### Small parent app gaps — **S** `[2026-12-24]`
+[Round 2, report D](docs/plans/README.md#round-2--product-readiness) compares current and
+reviewed allocation. Verify historical balances against posting order before displaying them.
+
 - When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
 - *Balance after* in a package's used lessons follows lesson dates, not the order they were marked.
 
@@ -513,7 +537,7 @@ went out on 2026-12-25 and nothing was sent to a store. The full plan is `docs/p
   two-slash form as well. Without them the reset email opens the website.
 - **Small choice:** the Account and Me pages would say "Build local" on a phone, because `EXPO_PUBLIC_BUILD_ID` is set only for the website.
 - **Before the first submission**, settle hosting and the data agreement. Check each provider against the privacy policy. See the private index in [HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user).
-- **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and starts only when the first iPhone build is ready.
+- **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and waits until we are ready to start the first iPhone build.
 - **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
 
 ### Rename the product to SwimChapter — **M** `[2026-12-25, store build planning]`
@@ -557,7 +581,7 @@ Replace the short policy on the website with the full one, which covers deleting
 - Confirm the actual retention period for deleted families in [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) before approving the wording. Distinguish current practice from proposed automation.
 - **Change both dates together:** `PRIVACY_VERSION` in the app and `private.privacy_version()` in a new migration. A test fails if they differ. A new date shows every family the Home note again.
 - When the policy changes in a way that matters, tell everyone before it starts.
-- Recheck the applicable Supabase data agreement on 1 January 2027. See [report D](docs/plans/README.md#parallel-planning-results).
+- Recheck the applicable Supabase data agreement on 1 January 2027. See [round 1, report D](docs/plans/README.md#round-1--six-owner-decisions).
 - The user wants a written agreement with each school, drafted without a lawyer. The draft is kept outside this public project.
 - Someone who signs up while the policy is being replaced can be recorded under the new date, though they read the old one.
 
@@ -568,7 +592,7 @@ An admin enters a code from their phone as well as a password.
 
 **Scope agreed 31 December.** Require two-step sign-in for school and platform admins, including
 owners and admins who coach. Initially optional for coach-only accounts. Prove sole-owner recovery
-before enforcement. [Report D](docs/plans/README.md#parallel-planning-results) covers proposed checks.
+before enforcement. [Round 2, report A](docs/plans/README.md#round-2--product-readiness) covers proposed checks.
 
 ### Back up the live database every day — **M** `[2026-12-25, privacy check]`
 Back up the database and the actual school logos and payment images every day.
@@ -636,7 +660,7 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-[Report C](docs/plans/README.md#parallel-planning-results) covers both release checks below and the
+[Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers both release checks below and the
 browser audit. Verify the join-code and edit-child assertions against stale screens before changing them.
 
 ### Recheck the remote release during the deploy window — **S** `[2026-12-29]`

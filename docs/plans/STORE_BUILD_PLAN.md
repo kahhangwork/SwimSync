@@ -6,6 +6,19 @@ Lines marked ⚠ were added by the review. They are for whoever builds the step,
 
 The [rename](SWIMCHAPTER_RENAME_PLAN.md) is first after December billing and your removal of `scripts/billing-freeze.txt`. Both the rename and account deletion touch frozen billing files. Each still needs approval.
 
+## Readiness review
+
+[Round 2, reports A and B](README.md#round-2--product-readiness) contain the account prototype,
+store checklist and fictional school walkthrough. Verify these points before the relevant steps.
+
+- Both profiles in `SwimSyncApp/eas.json` select the production environment. Verify the actual
+  endpoints and isolate rehearsal data before using a preview for account or billing tests.
+- For step 9, resolve cancellation during completion and a final email failure near the deadline.
+  Check the timing and coach route against store rules. Prove sole-owner recovery before MFA enforcement.
+- Before enrolment, verify the eligible seller type. Before review, prove that a deleted reviewer
+  can be replaced with a fresh fictional identity without reviving old access. Keep admin factors
+  private. Confirm school isolation, payment safety and suppression of real sends independently.
+
 ## Decided with you
 - Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
 - No account is deleted while money is owed, apart from the time limit below. The app saves the request and finishes it once nothing is owed.
@@ -104,7 +117,7 @@ The [rename](SWIMCHAPTER_RENAME_PLAN.md) is first after December billing and you
 11. Build the Android app. Check it on phones with 16 KB memory pages, which Google requires for updates from 1 February 2027.
     - ⚠ RISK 8, pass/fail: the built file asks for no camera and no microphone, and its App ID is `com.swimchapter.app`.
     - ⚠ RISK 8, step: on Android 10 to 12 and on 13 or newer, a coach picks a QR picture and a parent saves one. The phone tests can't check this, because they run inside Expo Go.
-12. **[ONLY YOU]** Open the personal Apple Developer account (US$99 a year). Wait until now, because the yearly fee starts when you pay.
+12. **[ONLY YOU]** Confirm the eligible Apple Developer account type and fee before enrolling. Enrol only when ready to start the first iPhone build and after spending approval.
 13. Build the iPhone app and send it to TestFlight, Apple's testing app. Your own phone needs no Apple review.
     - ⚠ RISK 8, pass/fail: the built file has no camera or microphone text, and both photo texts are the approved ones.
 14. Make a sample school on the live system, for reviewers and testers. **[ONLY YOU]** Approve it first, because it is live data. *Moved up, so nobody tests deletion on a real account.*
