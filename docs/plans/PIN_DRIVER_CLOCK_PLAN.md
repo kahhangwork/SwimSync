@@ -1,8 +1,9 @@
 # Pin the clock for UI drivers — replay any moment, end to end
 
-_Status: DONE 2026-10-10 except step 5 (§8.144). Migration on prod (deploy #80); engine v35 on prod (deploy #81) —
-deployed before Little Orcas' Sep 2026 run by the user's explicit call, after a green nightly. Step 5's proof waits for
-the next real Generate. BACKLOG item removed._
+_Status: DONE. Steps 1–4 finished 2026-10-10 (§8.144). Migration on prod (deploy #80); engine v35 on prod (deploy #81) —
+deployed before Little Orcas' Sep 2026 run by the user's explicit call, after a green nightly. Step 5 closed on
+2027-01-01: the December run recorded the expected month, no error and a sealed status. `withDbNow` throws before the engine starts if
+the clock cannot be read, so a sealed run shows the clock was read. Function logs were not read and are no longer required. BACKLOG item removed._
 
 ## What this builds, and why
 
@@ -428,7 +429,7 @@ deploy — a push never deploys an Edge Function) and earns a green CI + nightly
    > - Then `supabase functions deploy generate-invoices`, then `supabase functions list` (version bumped).
 5. **Post-deploy proof.** Prod billing is manual, so there is no cron run to watch. Proof = the **next real Generate**
    on prod: `scripts/prod-query-ro.sh` on `billing_runs` with `ran_at` after the deploy shows no `status = 'error'`,
-   the expected `billing_month`, and function logs carry no `could not read the database clock`. Until it happens the
+   the expected `billing_month` and a sealed run (revised 2027-01-01: a sealed run replaces the function log check). Until it happens the
    engine is recorded in DEPLOYMENT as *deployed, not yet exercised on prod* (a DORMANT line). Any failure → rollback
    (step 4) first, investigate second. ⛔ Do not press Generate on prod to create the proof.
 

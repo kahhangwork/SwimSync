@@ -30,7 +30,8 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
-| **8.278** | 2026-12-31 | Staff login recovery and deploy hook checks built, held back | [Waiting branches](../HANDOVER.md#finished-branches-waiting-for-the-hold) |
+| **8.279** | 2026-12-31 | Hook audit; a migration check built, held back | [Waiting branches](../HANDOVER.md#finished-branches-waiting-for-release) |
+| **8.278** | 2026-12-31 | Staff login recovery and deploy hook checks built, held back | [Waiting branches](../HANDOVER.md#finished-branches-waiting-for-release) |
 | **8.277** | 2026-12-31 | Ordered the eight pending tasks | [Execution checklist](../HANDOVER.md#pending-execution) |
 | **8.276** | 2026-12-31 | Four product planning reviews and two offline previews | [Round 2](plans/README.md#round-2--product-readiness) |
 | **8.275** | 2026-12-31 | Four planning reviews and six owner decisions | [Round 1](plans/README.md#round-1--six-owner-decisions) · [Delivery](../INVOICE_RUNBOOK.md#december-2026-delivery) |
@@ -60,10 +61,10 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.252** | 2026-12-23 | Test audit finished; class prices follow Pricing access, live as v1.2.13 | plans/TEST_AUDIT_ENGINE_BROWSER.md · TEST_AUDIT_DATABASE.md · DEPLOYMENT #182 |
 | **8.250** | 2026-12-23 | Admin billing pages match the mock-up, live as v1.2.14 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #183 |
 | **8.249** | 2026-12-23 | Admin pages outside billing match the mock-up, live as v1.2.12; Roles fixes as v1.2.11 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #180 · #181 |
-| **8.248** | 2026-12-23 | Admin redesign release 5 and the test audit fixes live as v1.2.10 | plans/ADMIN_REDESIGN_PLAN.md · TEST_AUDIT_ADMIN.md · DEPLOYMENT #179 |
-| **8.247** | 2026-12-23 | Admin redesign release 4 live as v1.2.8, small fixes as v1.2.7 and v1.2.9 | plans/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #176 · #177 · #178 |
-| **8.246** | 2026-12-22 | Admin redesign releases 3a and 3b live as v1.2.6 | plans/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #175 |
-| **8.245** | 2026-12-22 | Admin redesign releases 1 and 2 live as v1.2.5; shipping changed to a few pull requests | plans/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #174 |
+| **8.248** | 2026-12-23 | Admin redesign release 5 and the test audit fixes live as v1.2.10 | plans/archive/ADMIN_REDESIGN_PLAN.md · TEST_AUDIT_ADMIN.md · DEPLOYMENT #179 |
+| **8.247** | 2026-12-23 | Admin redesign release 4 live as v1.2.8, small fixes as v1.2.7 and v1.2.9 | plans/archive/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #176 · #177 · #178 |
+| **8.246** | 2026-12-22 | Admin redesign releases 3a and 3b live as v1.2.6 | plans/archive/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #175 |
+| **8.245** | 2026-12-22 | Admin redesign releases 1 and 2 live as v1.2.5; shipping changed to a few pull requests | plans/archive/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #174 |
 | **8.244** | 2026-12-22 | Wave 17 B1 and the draw lock released as v1.2.2 to v1.2.4, B2 rules settled | plans/ADMIN_WAVES_16_19_PLAN.md · DEPLOYMENT #171 · #173 |
 | **8.243** | 2026-12-22 | Wave 17 B1 built locally: Extend fixes, packages with no end date, database work | plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md · DEPLOYMENT #171 |
 | **8.242** | 2026-12-22 | Push CI and the nightly run on parallel runners, 76 minutes down to 21 | DEPLOYMENT #169 · #170 |

@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) choices settled by the owner. Eight execution tasks ordered._
+_Last updated: 2027-01-01 — December 2026 is billed and the freeze is lifted. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -51,35 +51,21 @@ when the order changes. Keep proposals separate until the owner accepts them.
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
 > document for its name before you close the file.** Tick the matching handover task only when its full scope is complete.
 
-### Current build order — 31 December 2026
+### Current build order — 1 January 2027
 
-The owner requested this eight-task sequence at the top of the handover so each session
-can see what remains. Check infrastructure first to avoid combining a host move with the rename.
+The owner ordered eight tasks on 31 December 2026. Task 1, January billing, finished on 1 January 2027.
+Check infrastructure first to avoid combining a host move with the rename.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### 1. January billing
-
-Bill December 2026 from 1 January 2027 SGT. Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the automated freeze.
-Follow the [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Only the owner
-can clear the freeze after billing, verified delivery, reconciliation and backup.
-
-#### Any time
-
-*Audit every test for stale ones* can continue with non-billing tests alone. Billing code and schema changes wait until December is billed. Removing database functions still needs separate approval.
-
-#### After December is billed
-
-The owner must complete [After generating](INVOICE_RUNBOOK.md#after-generating) and remove
-`scripts/billing-freeze.txt` before execution resumes. Outstanding balances alone do not delay
-development. Each task needs separate approval. Engineering checks can run alongside
-independent work where the hold permits.
+Each task needs separate approval. Engineering checks can run alongside independent work.
+*Audit every test for stale ones* can continue at any time. Removing database functions still needs separate approval.
 
 | Task | Dependencies and scope |
 |---|---|
 | 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first resolve [interrupted staff updates](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
 | 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
-| 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans-after-the-freeze) before package changes. Activation needs separate approval. |
+| 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
 | 7. Mobile readiness | Ship [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
@@ -318,7 +304,7 @@ Stop schools uploading a QR picture. Refuse a PayNow number that can't work, the
 A wrong but valid number could send their payments to a stranger. Store reviewers also can't reach the upload, because it needs an admin login.
 
 **Notes:** decided by the owner on 2026-12-31. It replaces PRD §7.10 and §7.21, which say the upload is always kept.
-- **Order:** the number check ships before or with the removal. Build after December is billed and before the store builds. It touches frozen files.
+- **Order:** the number check ships before or with the removal. Build before the store builds.
 - **Check:** a mobile number needs 8 digits and a UEN a valid format. After saving, the admin scans a test QR with their bank app, checks the account name and leaves without paying.
   When both numbers are saved the UEN is used, so test each one by itself.
 - **Remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
@@ -399,7 +385,7 @@ empty result. Test closing a month without leaving the page, a failed reload and
 
 **Why** Monthly invoices currently loads this report on entry. A stale or failed read
 can look like no lessons need attention. Use the [December check](INVOICE_RUNBOOK.md#december-2026-delivery)
-pending a separately approved fix after clearance.
+until a separately approved fix ships.
 
 ### Check invoice emails before repeating Generate — **S** `[2026-12-30, runbook review]`
 Prepare a read-only operator check for one school and month. List references, email
@@ -583,7 +569,7 @@ Change the name in the app, the admin panel, the guides and the emails.
 
 The [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) covers the public brand, internal names and launch checks. The owner still needs to approve implementation.
 - Keep current payment links working until launch. [§5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once) requires recovery proof before replacement and separate delivery approvals.
-- `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push. `public-invoice` is under the billing freeze.
+- `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push.
 - `web.name` in `app.json` holds the website's title at SwimSync until this ships, and `storeIdentity.drift.test.ts` checks it. Change both together.
 
 ### Delete an account — **L** `[2026-12-25, store build planning]`
@@ -721,7 +707,7 @@ separated by `&`. Accept ordinary output redirection while still refusing chaine
 **Why** The hook currently treats both ampersands as command separators and can stop a valid deployment.
 
 ### Protect GitHub main after December billing — **S** `[2026-12-31]`
-After the owner clears the hold, block force pushes and deletion of `main` on GitHub.
+The hold ended on 1 January 2027. Block force pushes and deletion of `main` on GitHub.
 Preserve the existing fast-forward release workflow and leave pull request and status check requirements unchanged.
 
 **Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
@@ -756,7 +742,7 @@ A test is stale if it:
 - Two parts. Part 1 is a report only: a table with each stale test, the reason, the proof and what to do. Part 2 makes the changes the user approves.
 - Never delete a test because it is slow or always green. Break the code it covers and show that another named test goes red first.
 - Billing, permission and tenant-separation tests are checked last, and each deletion there needs its own yes.
-- Many of these files match `scripts/lib/billing-paths.txt`, so Part 2 waits for the freeze to lift. Part 1 changes nothing, but its
+- Many of these files match `scripts/lib/billing-paths.txt`, so check for a new freeze before Part 2. Part 1 changes nothing, but its
   break-the-code checks need the local database, so run it when no other session is using that.
 - Update `docs/TESTING.md` in the same pass. Its command block still says 397 database tests in 22 files. Eight database test files and two drivers
   (`verify-class-terms`, `verify-coach-wages`) aren't mentioned in it.
@@ -765,7 +751,7 @@ A test is stale if it:
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
   [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. Also Part 1 for the
   [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests. The 7 HTTP tests were audited on 2026-12-24: all can fail.
-- **Left from those reports:** after December is billed, the unused billing code. From the database report, only
+- **Left from those reports:** the unused billing code. From the database report, only
   its section 4, which the user has not approved yet. Smaller gaps are in section 1 of the billing, email and browser report.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`

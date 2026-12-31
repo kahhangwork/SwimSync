@@ -169,8 +169,8 @@ is possible.
 - A missing, incomplete, expired or stale comparison blocks deployment. Repeat after any
   change to the candidate, main or live release. No manual acceptance of a failed run.
 
-Keep the billing freeze, both engine runs, database checks, independent verification,
-targeted coverage and all December restrictions. The comparison covers a sample school.
+Keep both engine runs, database checks, independent verification and targeted coverage.
+Follow a billing freeze while `scripts/billing-freeze.txt` exists. The December 2026 freeze ended on 1 January 2027. The comparison covers a sample school.
 Require separate evidence for scenarios outside the sample, especially missed-lesson
 charges and referral discounts.
 

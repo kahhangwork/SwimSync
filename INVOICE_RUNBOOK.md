@@ -9,10 +9,10 @@ the "bill the *previous* month" detail.
 
 ## TL;DR
 
-> On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
+> On/after the **1st**: finish marking last month's attendance → finish the [checklist](#before-you-generate--checklist), backup last → **admin.swimsync.sg → Billing → Monthly invoices** →
 > check the card says **Close LAST month** (it does by default) → [verify the email setting](#invoice-emails-switched-off-2026-11-19) and confirm intended sends with the owner →
 > **Generate invoices for LAST month** → if it says lessons are unmarked, **get them marked and come
-> back** (there is no override) → if it says a class is still priced S$0, **set its price there and generate again** → confirm → eyeball the results → tell parents to pay →
+> back** (there is no override) → if it says a class is still priced S$0, **set its price there, recheck the backup and generate again** → confirm → eyeball the results → tell parents to pay →
 > mark **Paid** as money lands.
 
 ---
@@ -59,10 +59,13 @@ you generate manually every month.
 
 For December 2026 only, the owner approved **verified WhatsApp delivery with exceptions reconciled**
 on 31 December. This satisfies the email condition in [S1](docs/plans/COMMENT_PURGE_PLAN.md).
-The freeze remains in force until the owner completes the checks and removes the marker.
 
-1. From 1 January SGT, follow the [December checks](HANDOVER.md#december-delivery-and-rename-safeguards)
-   and the checklist below. Confirm intended sends with the owner. Verify automatic invoice email
+**Finished on 1 January 2027.** The owner completed these checks and removed the freeze marker. The steps stay
+as the method for a month sent by WhatsApp. The delivery approval covered December only, so agree the channel
+again for the next month. When reusing the steps, read “December” as the month being billed and
+ignore every S1, clearance and freeze condition. Those applied to December 2026 only. Keep the reconciliation checks.
+
+1. Follow the checklist below. Confirm intended sends with the owner. Verify automatic invoice email
    is off before Generate. If enabled or uncertain, stop and resolve the discrepancy first.
    Coordinate a quiet window for attendance and holiday edits. Confirm the schools in scope.
    Before Generate, open the browser’s Network panel and check that it is recording.
@@ -119,7 +122,9 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] **Confirm how invoices will be sent.** Before pressing Generate, ask the operator to
       [verify the invoice email setting](#invoice-emails-switched-off-2026-11-19) and confirm
       the intended sends with the owner. Generate can send emails immediately when enabled.
-      If off, invoices can still be generated. For December 2026 use the [delivery rule](#december-2026-delivery).
+      If off, invoices can still be generated. Agree the delivery channel with the owner.
+      For WhatsApp, read [the December 2026 steps](#december-2026-delivery) **before** Generate. They cover
+      the quiet window and recording the original response in the Network panel.
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
@@ -142,6 +147,8 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] Any needed attendance corrections are done. (Correcting a billable → non-billable
       status *after* an invoice exists auto-issues a **credit note** applied to the next
       month — that's expected, not something to avoid.)
+- [ ] **The latest encrypted backup is current. Do this last,** after every edit above. Check it in the private guide. If attendance, prices or
+      payments changed since that copy, take another before Generate. This includes edits made after a refused run.
 
 > **Finalize attendance first.** Once you generate, re-running for the same month
 > **skips** parents who already have an invoice (no double-billing), so extra
@@ -232,7 +239,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
   and `emails_retried`. An explicit `invoice_emails` value of `off` confirms the run skipped
   invoice email. Zero sends alone cannot establish why. Never repeat Generate just to
   inspect the response. If off, follow [Invoice emails switched off](#invoice-emails-switched-off-2026-11-19)
-  and use the agreed channel. For December 2026 verify [WhatsApp delivery](#december-2026-delivery).
+  and use the agreed channel. For WhatsApp, verify delivery [as in December 2026](#december-2026-delivery).
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
   the app (`swimsync.sg`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:
@@ -293,7 +300,12 @@ Fixing this properly was dropped (`BACKLOG.md` → *Deliberately not doing* → 
 `supabase secrets unset INVOICE_EMAILS` restores them after the checks below. Neither requires a deploy.
 The operator can verify the setting using
 the digest comparison in [deployment 118](docs/DEPLOYMENT.md). The name alone in `supabase secrets list`
-does not establish the value. Invoices are still created. Parents see them in the app. Use the WhatsApp queue.
+does not establish the value. Invoices are still created. Parents see them in the app. Send a new month from each invoice
+row: **…** → **WhatsApp**, or **Send reminder** when it is overdue. Reload the page before each send, check the month and
+invoice reference because a reload can bring back an old filter, then send only to
+**Outstanding** and **Overdue** rows. The menu still offers WhatsApp for a parent
+who says they paid. **WhatsApp reminders** leaves those parents out, but it keeps your search and puts overdue invoices
+from earlier months first, so it can remind a family you just chased. WhatsApp shows two ticks once a message is delivered.
 The switch does not affect [Resend for earlier uncertain attempts](#after-generating),
 package emails, credit-note emails or unmarked-lesson alerts (PRD §7.7).
 

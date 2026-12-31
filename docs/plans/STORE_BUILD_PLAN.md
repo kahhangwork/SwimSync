@@ -4,7 +4,7 @@
 
 Lines marked ⚠ were added by the review. They are for whoever builds the step, so you can skip them.
 
-The [rename](SWIMCHAPTER_RENAME_PLAN.md) follows December billing, your removal of `scripts/billing-freeze.txt` and the [infrastructure checks](../../HANDOVER.md#pending-execution). Both the rename and account deletion touch frozen billing files. Each still needs approval.
+The [rename](SWIMCHAPTER_RENAME_PLAN.md) follows the [infrastructure checks](../../HANDOVER.md#pending-execution). You lifted the billing freeze on 1 January 2027. The rename and account deletion each still need approval.
 
 ## Readiness review
 

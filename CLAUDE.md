@@ -158,8 +158,6 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   or a lack of recovery. Never weaken a money or access safeguard to meet an event limit.
   See [family billing tests](docs/TESTING.md#three-months-of-family-billing).
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
-- **Billing-path pushes freeze from 2027-01-01** (user, 2026-12-22) until the user deletes `scripts/billing-freeze.txt`
-  (`scripts/check-billing-freeze.sh`).
 - The **test runner is the fact**; any count written in prose is a hint that has drifted.
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·
   `HANDOVER.md` = the state you're inheriting. A feature idea goes in `BACKLOG.md`, never

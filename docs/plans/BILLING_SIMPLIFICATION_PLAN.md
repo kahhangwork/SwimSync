@@ -3,9 +3,8 @@
 **Phase 7 · deployed 28 December 2026, activation pending.** The user approved the rules on
 26 December and the staged release on 28 December. See [deployments 205–206](../DEPLOYMENT.md).
 The production switch is off. Check every open month at every school, including schools that have
-never charged for misses. Keep current billing for December if the checks below are incomplete.
-The 31 December full run must cover the exact live build. Observe the [December hold](COMMENT_PURGE_PLAN.md)
-from the start of that run. No change to individual schools’ missed-lesson settings is authorised.
+never charged for misses. December was billed on 1 January 2027 under current billing.
+Before activation, a green full run must cover the exact live build. No change to individual schools’ missed-lesson settings is authorised.
 
 **Enrolment reserves a place. A package pays for eligible lessons.** When a package ends, the enrolment
 continues until the school closes it. When a lesson becomes free, its credit can pay for another eligible
@@ -480,14 +479,14 @@ The review grants no activation authority and cannot replace the operator checks
    `billing-simplification/open-lesson-impact.sql` in one snapshot. A local rehearsal as
    `supabase_read_only_user` succeeded before activation and refused afterwards. App roles
    cannot run it. Both production reads on 28 December succeeded. Repeat during the pause.
-5. **Do not activate from the start of the 31 December full run until December is billed.**
-   Before any earlier activation, verify recovery and reviewed mode under [S1](COMMENT_PURGE_PLAN.md).
+5. **December was billed on 1 January 2027 with the switch off.**
+   Before any activation, verify recovery and reviewed mode under [S1](COMMENT_PURGE_PLAN.md).
    Obtain explicit activation approval and repeat the checks under the write pause.
    Follow the [single-transaction changeover](../TESTING.md#three-months-of-family-billing).
    Enabling the switch alone leaves earlier allocations unchanged. Redistribute open lessons for
    every affected student in every school and compare with the approved preview before committing.
    Roll back on any discrepancy. Reload all open tabs. Keep each school's missed-lesson setting unchanged.
-   The full 31 December run must cover the exact live version.
+   Before activation, a green full run must cover the exact live version. The 31 December run covers only `4a4bb5f7`.
 
 ### Known limits after activation
 

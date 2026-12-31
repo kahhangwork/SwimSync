@@ -1,6 +1,6 @@
 # Admin redesign: 6 releases in 3 pull requests, live before you bill December
 
-Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin panel only. The parent and coach apps don't change. Reviewed by `plan-reviewer` and approved by the user on 22 Dec 2026. Status is in the [plan index](README.md).
+Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin panel only. The parent and coach apps don't change. Reviewed by `plan-reviewer` and approved by the user on 22 Dec 2026. Status is in the [plan index](../README.md).
 
 ## Decided with you (22 Dec 2026)
 - Deep navy menu. Every table keeps every column it has today.
@@ -204,7 +204,7 @@ Built differently from the text below:
 - Undo: revert.
 
 ## Before you bill December (1 or 2 Jan)
-- ⚠ RISK 2 MITIGATION: Nightly 2 is green on the exact version that is live. Then come the final checks in [standing rule S1](COMMENT_PURGE_PLAN.md): billing engine tests twice, database tests, and eight browser tests with your yes. Then you bill.
+- ⚠ RISK 2 MITIGATION: Nightly 2 is green on the exact version that is live. Then come the final checks in [standing rule S1](../COMMENT_PURGE_PLAN.md): billing engine tests twice, database tests, and eight browser tests with your yes. Then you bill.
 - If time runs short, release 5 waits first, then the Students list part of release 4, then all of release 4.
 
 ## Columns every table keeps
