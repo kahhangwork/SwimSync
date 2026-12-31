@@ -492,7 +492,7 @@ the payment destination is correct or who handles a failed invitation or dispute
 **Built locally on 31 December 2026, not released.** Branch `fix/staff-access-recovery`, no migration. It waits for
 the December release hold to lift. After release, run *Check staff logins* for each school, then delete this item.
 
-**Known limit.** The database decision and the login are saved separately. If someone changes a person's or school's access
+**Known limit, accepted by the owner on 31 December 2026.** The database decision and the login are saved separately. If someone changes a person's or school's access
 in the same moment as another request that then dies, a login can be left wrong. The database still refuses that person's
 staff access, and *Check staff logins* finds it. Closing it fully needs a lock in the database, so a migration.
 Someone added or replaced while a check runs can be missed until the next check. A deletion that fails after
