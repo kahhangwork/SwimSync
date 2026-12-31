@@ -30,8 +30,9 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
-| **8.279** | 2026-12-31 | Hook audit; a migration check built, held back | [Waiting branches](../HANDOVER.md#finished-branches-waiting-for-release) |
-| **8.278** | 2026-12-31 | Staff login recovery and deploy hook checks built, held back | [Waiting branches](../HANDOVER.md#finished-branches-waiting-for-release) |
+| **8.280** | 2026-12-31 | Five round 2 product choices settled | [Round 2](plans/README.md#round-2--product-readiness) |
+| **8.279** | 2026-12-31 | Hook audit; a migration check built, held back | [DEPLOYMENT #212](DEPLOYMENT.md) |
+| **8.278** | 2026-12-31 | Staff login recovery and deploy hook checks built, held back | [DEPLOYMENT #212, #213](DEPLOYMENT.md) |
 | **8.277** | 2026-12-31 | Ordered the eight pending tasks | [Execution checklist](../HANDOVER.md#pending-execution) |
 | **8.276** | 2026-12-31 | Four product planning reviews and two offline previews | [Round 2](plans/README.md#round-2--product-readiness) |
 | **8.275** | 2026-12-31 | Four planning reviews and six owner decisions | [Round 1](plans/README.md#round-1--six-owner-decisions) · [Delivery](../INVOICE_RUNBOOK.md#december-2026-delivery) |

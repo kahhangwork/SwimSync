@@ -1990,3 +1990,13 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     routines, definitions and privileges, tables, columns, policies, triggers, constraints,
     indexes and sequences. Expected environment differences are recorded privately.
     No application or database deployment during this check. Reverify before Generate.
+212. **Deploy checks, split command hooks and browser checks · v1.5.3 unchanged (§8.282, 2027-01-01).** [#63](https://github.com/kahhangwork/SwimSync/pull/63) landed at `d79d57b5`.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53007459822) passed on that commit. The [billing control](https://github.com/kahhangwork/SwimSync/actions/runs/53009948089)
+    matched 771 synthetic records per mode. It was required because an earlier comparison sits in this history, not because billing files changed.
+    Both bundles served the commit (Admin `8990242793`, App `8990259693`). The hook's production migration check answered in 0.6 seconds.
+    The billing freeze marker went with this release. No migration, function or product change.
+213. **Staff login recovery · v1.5.4 (§8.282, 2027-01-01).** [#64](https://github.com/kahhangwork/SwimSync/pull/64) landed at `00f3f867`.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53009960527) passed, the [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53010489678) was identical, and
+    the [browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/53009989402) passed: admins 24, coach-disable 13, tenant-suspension 20.
+    Both bundles served the commit (Admin `8990443278`, App `8990400318`) and all nine staff access routes refused signed-out calls.
+    No migration or function deploy. 321 migrations, 0 pending. The signed-in screen was not opened on production: the owner runs *Check staff logins*.

@@ -1,8 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-01 — **December 2026 is billed, delivered and closed. The owner lifted the billing freeze.**
-The deploy hook and browser check branches ship together, with the freeze removal.
-[One finished branch](#finished-branches-waiting-for-release) follows on its own. Keep reviewed billing off. See [§9](#next)._
+_Last updated: 2027-01-01 — **All five finished branches are live, as v1.5.4.** The billing freeze is gone.
+The owner still has to run [Check staff logins](#next) for each school. Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -328,17 +327,18 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.282 (2027-01-01) — Five waiting branches released
+
+**Two releases, [deployments 212 and 213](docs/DEPLOYMENT.md).** The first shipped the deploy hook, split command hooks and two browser
+checks, with no product change. The second is v1.5.4, staff login recovery. Reviews before release fixed one hook gap and one
+check that could confirm a login too early. The remaining limits are in [the deploy map](features/deploy.md) and
+[ARCHITECTURE §6al](docs/ARCHITECTURE.md).
+
 ## 8.281 (2027-01-01) — December billed
 
 **One clean Generate closed December for the only school with lessons.** The owner confirmed delivery and
 payment access, then removed the freeze marker. The [runbook](INVOICE_RUNBOOK.md#december-2026-delivery)
 holds the method and the private index holds the evidence. The [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) closed too.
-
-## 8.280 (2026-12-31) — Product choices settled
-
-**The owner answered all five round 2 choices.** They are in the [plan index](docs/plans/README.md#round-2--product-readiness) and the
-backlog items they shape. Two more branches from parallel sessions now
-[wait for release](#finished-branches-waiting-for-release). Nothing shipped.
 
 ## 9. Next steps (pick with the user)
 
@@ -350,26 +350,20 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Release the [finished staff access branch](#finished-branches-waiting-for-release)** through `/deploy` on its own.
-   Merge `main` into it first.
+1. **Check staff logins (owner, platform admin sign-in).** On admin.swimsync.sg open **Platform**, then **…** → **Check staff logins** for
+   each school. Read [the note on hand-set blocks](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
+   before pressing **Fix logins**. Delete that backlog item only when every school shows all its logins verified.
 2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
-   and fallback. The [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   fix is built but unreleased. See round 1 report D for privacy and retention.
+   and fallback. See round 1 report D for privacy and retention.
 3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
 
-### Finished branches waiting for release
+Also ready when the owner approves it: [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
 
-**The hold ended on 1 January 2027. Each release still needs the owner's approval.**
-None adds a migration. Then [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
-
-| Local branch | Before release |
-|---|---|
-| `fix/staff-access-recovery` | Extend `verify-tenant-suspension` to five staff and wait for the final confirmation. Run it with `--on mac`. After release run *Check staff logins* for each school and *Fix logins* until all are verified. Its `BACKLOG.md` lists the accepted limits |
-
-**Owner decision at release.** The staff routes need the billing comparison, which runs only on a published branch. Keep
-the staff branch local until the owner approves how to publish it (`/deploy` Step 2c).
+**Waiting, unreleased:** local branch `fix/billing-eight-cases` (`a60acd63`), work on the [eight rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25).
+It holds migration `20270101000100_rare_billing_cases.sql`, already applied to the shared **local** database and not to production. Read
+`docs/handoff/billing-eight-cases.md` on that branch and merge `main` into it first. Until it lands, a local database that matches `main` needs a rebuild.
 
 ### The nightly sweep
 
@@ -380,7 +374,7 @@ the staff branch local until the owner approves how to publish it (`/deploy` Ste
 **31 December scheduled sweep passed.** [Run 52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405)
 passed 87/87 drivers on `4a4bb5f7`, the verified live revision. The owner accepted this full run
 for [S1](docs/plans/COMMENT_PURGE_PLAN.md) and skipped a duplicate dispatch. Issue #56 is closed.
-No post-deploy run is outstanding.
+The next scheduled run is the first to cover v1.5.4 (`00f3f867`). No extra run was requested.
 
 **Local readiness checks passed** on `c2d0dd71` with reviewed billing off. Its only changes
 from `4a4bb5f7` were documentation and artwork. Both engine runs passed 478/478,
@@ -454,7 +448,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · All 321 migrations through `20261228001800` verified on 2026-12-31. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.4. All 321 migrations through `20261228001800` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

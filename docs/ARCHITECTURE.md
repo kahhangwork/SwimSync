@@ -1226,3 +1226,19 @@ as Monthly, and "no shadow rate" as a rate nobody had set.
   it, and say "Unavailable" otherwise. Three places do: the payment tag, the class drawer's shadow rates and the rates on Coaches.
 - Ask only when the reply is empty. A reply with rows proves the access.
 - It protects the wording, not the data: the database already refuses.
+
+### 6al. A staff login FOLLOWS the database decision; one shared step sets every ban (2027-01-01)
+
+`SwimSyncAdmin/lib/staffLogins.ts` compares the decision (school, person, coach record) with the Supabase Auth login, corrects it, reads it back,
+then looks at the decision again. Every route that blocks or restores staff uses it, except the first block in `delete-admin`. **Don't write a
+ban straight from a route, and don't report success from a write's reply.** Only a read counts, and only if the expected state hasn't changed since.
+Fixes run four staff to a request, to stay inside a 50-call limit a host may set.
+
+Accepted limits (owner, 2026-12-31). The decision and the login are saved separately, so a request that dies while someone else changes the same
+access can leave a login wrong. The database still refuses that person's staff access, and *Check staff logins* finds it. If the connection drops while
+suspending, the suspended badge alone does not show unfinished logins. Someone added or replaced during a check can be missed until the next one. A
+deletion that fails after `prepare_admin_delete` leaves an `admin_deleted` history row.
+
+Found on 2027-01-01: `delete-admin` blocks the login first. If that request dies before the database refuses the delete, an active
+admin can't sign in. *Fix logins* restores it, and also lifts any block set by hand in the Supabase
+dashboard anywhere in that school, so check for those first. Don't press Delete again to recover: an admin with no history is then really deleted.
