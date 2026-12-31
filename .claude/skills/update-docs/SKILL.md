@@ -273,12 +273,18 @@ perl -CSD -nle 'print length, " ", $_ if /^\| \*\*8/ && length>200' HANDOVER.md 
      migrations (`core.ts` says `§8a`), so a missing row is a dangling reference.
    - **Verify each pointer resolves before you write it.** `grep` the target for the number.
    - **The ledger lives in `docs/SESSIONS.md`**; §8 holds the two full entries and a pointer.
-3. **Rewrite §9 (Next steps).** This is the section that rots fastest.
+3. **Preserve the [execution checklist](../../../HANDOVER.md#pending-execution) above the index.**
+   Check off a task only when its full scope is verified. Keep partially completed tasks open.
+   Compare the unchecked tasks with [Build order](../../../BACKLOG.md#build-order) after any
+   completed work or approved change of order. Match task numbers and names in both files
+   from the root checkout. Keep the checklist brief and detailed dependencies in the backlog.
+
+   **Rewrite §9 (Next steps).** This is the section that rots fastest.
    Carry open [post-deploy nightly](../../../01_SESSION_WORKFLOW.md#post-deploy-nightly)
    checks separately from scheduled runs. Include deployed SHA, run URL and ID
    or dispatch blocker, current status, owner and next action.
-   - **The 2–3 things to actually pick up next**, no more. For the wider queue, **point at
-     `BACKLOG.md`** rather than restating it — restating is how the two drift.
+   - Keep §9 to the 2–3 immediate actions. Link to the opening checklist for the sequence
+     and `BACKLOG.md` for detail.
    - Move anything finished this session out of the "open" list, and delete DONE tails:
      git history is the record of what shipped.
 4. **Keep §3 ("what works") honest — and pay for a new bullet by removing one.**

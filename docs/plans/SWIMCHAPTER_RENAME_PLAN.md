@@ -1,20 +1,25 @@
 # Rename SwimSync to SwimChapter
 
-Decisions of 29–31 December 2026. Planning only. This is the first development priority after December billing and removal of the freeze. Obtain separate authority for implementation, deployment, production changes, spending and sending messages. No general announcement, new marketing site, store submission or paid subscription.
+Decisions of 29–31 December 2026. Planning only. The [execution checklist](../../HANDOVER.md#pending-execution) puts the rename after December billing, owner freeze removal and infrastructure checks. Obtain separate authority for implementation, deployment, production changes, spending and sending messages. No general announcement, new marketing site, store submission or paid subscription.
 
 Keep existing payment links working until launch. Replace the public links for all previously linked invoices and packages at launch. Preserve accounts, records, payment history and school identities. Sign-in again is acceptable.
 
-**Before publishing this plan**, the root owner must align [HANDOVER §9](../../HANDOVER.md#9-next-steps-pick-with-the-user) and the build order, store prerequisites and rename entry in [BACKLOG.md](../../BACKLOG.md) on local `main` after integration. Link here, put the rename first after billing and replace the earlier permanent compatibility instructions with the launch rule above. Verify all three documents agree before any push to `main`.
+**Before publishing this plan**, the root owner must align [HANDOVER §9](../../HANDOVER.md#9-next-steps-pick-with-the-user) and the build order, store prerequisites and rename entry in [BACKLOG.md](../../BACKLOG.md) on local `main` after integration. Link here, keep infrastructure checks before the rename and preserve the launch rule above. Verify all three documents agree before any push to `main`.
 
 ## 1. Establish when work can begin
 
 Generate December invoices after the billing checks pass and send the usual WhatsApp messages promptly. Due dates run from generation. Do not hold those messages for the rename. After launch, send replacements only under the eligibility and approval rules in §5. If nobody still needs to pay, send nothing.
 
 - **⚠ RISK 2 MITIGATION** Follow [S1](COMMENT_PURGE_PLAN.md) and [HANDOVER §9](../../HANDOVER.md#9-next-steps-pick-with-the-user). Keep billing code and schema aligned with production. The hold begins with the 31 December 2026 full run. Check the exact live build including documentation pushes, applied database objects and billing mode. Use S1’s isolated fallback for any mismatch or uncertainty. Obtain approval for the full sweep and separate approval for the eight resetting drivers. Require the sweep, two consecutive engine runs, database tests and required drivers to pass before billing from 1 January.
-- **⚠ RISK 2 MITIGATION** The automated freeze starts at 00:00 SGT on 1 January 2027. Only a separately approved revert passing every gate can ship during the hold. Begin rename development only after the owner confirms December invoices generated and delivered, completes [After generating](../../INVOICE_RUNBOOK.md#after-generating), personally deletes `scripts/billing-freeze.txt` and authorises implementation. Follow the [December WhatsApp delivery checks](../../INVOICE_RUNBOOK.md#december-2026-delivery) under S1. Outstanding balances alone do not delay development. Continue checking the bank as payments arrive. Never enable email, retry old months or backfill delivery stamps for the rename. Keep reviewed billing, missed lesson charges and cron off.
+- **⚠ RISK 2 MITIGATION** The automated freeze starts at 00:00 SGT on 1 January 2027. Only a separately approved revert passing every gate can ship during the hold. Begin rename development only after the [infrastructure checks](../../BACKLOG.md#build-order) are complete and the owner confirms December invoices generated and delivered, completes [After generating](../../INVOICE_RUNBOOK.md#after-generating), personally deletes `scripts/billing-freeze.txt` and authorises implementation. Follow the [December WhatsApp delivery checks](../../INVOICE_RUNBOOK.md#december-2026-delivery) under S1. Outstanding balances alone do not delay development. Continue checking the bank as payments arrive. Never enable email, retry old months or backfill delivery stamps for the rename. Keep reviewed billing, missed lesson charges and cron off.
 - **⚠ RISK 3 MITIGATION** Confirm DNS control, registrar and recovery contacts. Keep domain decisions, dates, responsible owner, risks and the launch checklist in the private operations record. Record the live revision and provider settings without secret values.
 
 ## 2. Confirm hosting, mail and design
+
+Before development, record the eligible hosting route and fallback, privacy gaps and recovery
+readiness in the private review. Identify any unresolved launch blockers. If the current host
+qualifies, the staff-access fix can wait. Before relying on a new host, resolve interrupted
+staff updates and verify each login. The release checks below and §5 still apply.
 
 - **⚠ RISK 6 MITIGATION** Confirm an eligible host and fallback before release. Use the [hosting review](README.md#parallel-planning-results). Require a matched hosted comparison and a successful rollback rehearsal before migrating. Keep the move separate from the rename. No purchase or provider move without approval.
 - **⚠ RISK 6 MITIGATION** Confirm available Resend sender domains, quotas and a tested transition sequence. If both domains cannot coexist, rehearse a bounded mail pause, verification, recovery and queue reconciliation before proceeding. Verify `noreply@swimchapter.com` for Auth SMTP, Admin API and Edge API sends. Check SPF, DKIM, DMARC, return path and MX against the chosen support mailbox and transactional sender. Verify receipt at the support mailbox and the intended reply identity before enabling replies. Use approved test recipients only.
@@ -72,7 +77,7 @@ On 30 December 2026 the owner approved the [B2 “Current” artwork, icons, fav
 
 Block any change with an unchecked applicable item. Keep launch evidence separate from rehearsal.
 
-- [ ] **Critical** December delivery, checklist, owner freeze removal and implementation authority confirmed before development.
+- [ ] **Critical** December delivery, billing checklist, owner freeze removal, infrastructure checks and implementation authority confirmed before development.
 - [ ] **Critical** Rotation rehearsal proves zero old-token access, stale claims, fresh links to legacy hosts or financial changes.
 - [ ] **Critical** Recovery preserves link revocations. Role access, hosting eligibility and mail transition proven. Replacement preparation sends nothing.
 - [x] The owner approved the final B2 artwork and the size and contrast previews in §2 on 30 December 2026.

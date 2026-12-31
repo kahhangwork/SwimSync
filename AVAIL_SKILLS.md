@@ -207,8 +207,9 @@ something already built?"
   order stops making sense once the reasoning behind it is gone.
 - ⚠ **A worktree may not write `BACKLOG.md`** (`docs/WORKTREES.md`). Run from
   the root checkout, or stage the output as a hand-off file under `docs/plans/`
-  and apply it from the root — then **delete the hand-off**, because the ranking
-  lives only in `## Build order` and two copies drift.
+  and apply it from the root, then **delete the hand-off**. Mirror approved changes
+  to [Build order](BACKLOG.md#build-order) in the [execution checklist](HANDOVER.md#pending-execution)
+  in the same commit.
 - **Invoke:** `/backlog-prioritisation`, or ask to prioritise / re-order the backlog.
 - **Details:** [.claude/skills/backlog-prioritisation/SKILL.md](.claude/skills/backlog-prioritisation/SKILL.md)
 
@@ -241,6 +242,8 @@ Per-change documentation is a shipping gate and belongs to `/commit-review`.
 What lands here is the session log, next steps, test counts, and drift *between*
 documents.
 
+- **Execution checklist** — Check off only fully verified tasks. Match the remaining
+  tasks to [Build order](BACKLOG.md#build-order).
 - **Invoke:** `/update-docs`, or say you're wrapping up / "update the docs".
 - **Then run:** `/session-close`.
 - **Details:** [.claude/skills/update-docs/SKILL.md](.claude/skills/update-docs/SKILL.md)

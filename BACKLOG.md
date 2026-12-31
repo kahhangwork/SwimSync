@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) reviewed. Proposals await decisions. Build order unchanged._
+_Last updated: 2026-12-31 — [Product readiness](docs/plans/README.md#round-2--product-readiness) reviewed. Eight execution tasks ordered. Design proposals await decisions._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -41,26 +41,28 @@ finishing it never sends you back into something already built. Where two items 
 edge between them they share a wave and are picked by value. Method:
 `.claude/skills/backlog-prioritisation/SKILL.md`. Sizes as above (**S**/**M**/**L**).
 
-The agreed ranking lives **only here**. Keep dated proposals separate until the owner
-accepts them. The item bodies below stay grouped by theme.
+This section governs build order. Mirror it in the [handover checklist](HANDOVER.md#pending-execution)
+when the order changes. Keep proposals separate until the owner accepts them.
 
-> ⚠ **A SHIP HAS TO BE MARKED IN TWO PLACES, AND THE RANKED LIST IS THE ONE THAT GETS
-> FORGOTTEN.** Three items were found listed here as unbuilt while their own sections read
+> **Update the ranking, item body and handover together.** Three items were found listed here as unbuilt while their own sections read
 > SHIPPED — *Makeup lessons* (6 days), *Editing a student's contact details* (6 weeks), and
 > *Pay and claim from the parent's invoice list* (caught during the session that shipped
 > it). The item bodies were correct every time; these lists were not, and a list is what
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
-> document for its name before you close the file.**
+> document for its name before you close the file.** Tick the matching handover task only when its full scope is complete.
 
-### Current build order — re-ranked 2026-12-30 with the user
+### Current build order — 31 December 2026
 
-Each item comes before the ones that would otherwise reopen it.
+The owner requested this eight-task sequence at the top of the handover so each session
+can see what remains. Check infrastructure first to avoid combining a host move with the rename.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-#### Before the 31 December hold
+#### 1. January billing
 
-Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the automated freeze.
+Bill December 2026 from 1 January 2027 SGT. Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the automated freeze.
+Follow the [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Only the owner
+can clear the freeze after billing, verified delivery, reconciliation and backup.
 
 #### Any time
 
@@ -68,18 +70,20 @@ Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the auto
 
 #### After December is billed
 
-Start only after the owner confirms December billing and delivery under [S1](docs/plans/COMMENT_PURGE_PLAN.md),
-completes [After generating](INVOICE_RUNBOOK.md#after-generating) and deletes `scripts/billing-freeze.txt`.
-Follow the [December WhatsApp delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Outstanding balances alone do not delay development. Each step needs separate approval.
+The owner must complete [After generating](INVOICE_RUNBOOK.md#after-generating) and remove
+`scripts/billing-freeze.txt` before execution resumes. Outstanding balances alone do not delay
+development. Each task needs separate approval. Engineering checks can run alongside
+independent work where the hold permits.
 
-1. [Rename the product to SwimChapter](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**).
-2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
-3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
-4. **Phone app** — *Delete an account* (**L**) and publish the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
-
-Before step 4, verify [manual backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check)
-against actual practice. [Hosting prerequisites](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design)
-apply before the rename release. [Billing activation](HANDOVER.md#pending-plans-after-the-freeze) remains a separate decision.
+| Task | Dependencies and scope |
+|---|---|
+| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first resolve [interrupted staff updates](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
+| 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
+| 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans-after-the-freeze) before package changes. Activation needs separate approval. |
+| 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
+| 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
+| 7. Mobile readiness | Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
+| 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
 
 #### Wave 15 — workflow reference
 
@@ -484,6 +488,8 @@ has the proposed walkthrough. No live school creation or self-service signup.
 the payment destination is correct or who handles a failed invitation or disputed payment.
 
 ### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
+
+Keep this item open until verified, even if the current host stays. Complete it before any host migration.
 
 Show the platform admin which staff logins have been verified and which still need attention.
 Resume unfinished work in small batches. Check the current school state and each person's

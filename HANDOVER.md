@@ -1,8 +1,22 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-31 — **December delivery agreed. Invoicing and delivery pending.**
-[Start here](#next) for two planning rounds, six decisions and interactive previews.
-Readiness passed. The release hold remains active. Keep reviewed billing off._
+_Last updated: 2026-12-31 — **December billing comes first from 1 January 2027 SGT.**
+Readiness passed. Invoicing and delivery are pending. The release hold remains active.
+Keep reviewed billing off. See [§9](#next) for the next steps and safeguards._
+
+## Pending execution
+
+- [ ] **1. January billing** — Follow the [December checks](#december-delivery-and-rename-safeguards) to generate December 2026 invoices, verify WhatsApp delivery, reconcile exceptions and payments, and back up locally. Only the owner can [lift the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
+- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Before any [separate move](#pending-plans-after-the-freeze), resolve interrupted staff updates and verify rollback.
+- [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
+- [ ] **4. Billing** — Investigate the [eight billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25), fix confirmed issues, improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+- [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), correct package estimates and balance displays for parents, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
+- [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
+- [ ] **7. Mobile readiness** — Verify backup retention, implement account deletion, publish the matching full privacy policy and test [signed Android and iPhone builds](docs/plans/STORE_BUILD_PLAN.md).
+- [ ] **8. Distribution** — Submit to Google Play and the Apple App Store, then implement [push notifications](BACKLOG.md#push-notifications--m-mvp-excluded).
+
+Each task needs separate approval. Billing activation requires its own explicit approval. See the [build order](BACKLOG.md#build-order) for dependencies
+and the [planning results](docs/plans/README.md#parallel-planning-results) for decisions, proposals and previews.
 
 _Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
 
@@ -332,26 +346,24 @@ to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), 
 pointer per session, at most 200 characters. Preserve every number and row because
 applied migrations cite them.
 
+## 8.277 (2026-12-31) — Execution order
+
+**The [execution checklist](#pending-execution) now lists all eight tasks in order.**
+All remain pending.
+
 ## 8.276 (2026-12-31) — Product readiness
 
 **Four planning reviews and two offline previews completed.** See [round 2](docs/plans/README.md#round-2--product-readiness).
 Only fictional interactions were exercised. No implementation, activation or release.
 
-## 8.275 (2026-12-31) — Parallel planning
-
-**Four reviews completed.** See the [first round](docs/plans/README.md#round-1--six-owner-decisions)
-and [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). No implementation,
-invoicing or release.
-
 ## 9. Next steps (pick with the user)
 
 ### Next
 
-**Planning only during the release hold.** On the owner’s Mac open the private SwimChapter
-index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
-covers both rounds. Round 1 records six owner decisions. Round 2 covers accounts, store and
-school readiness, billing risks and product previews. Its recommendations await review.
-Keep private evidence outside Git.
+**Planning only during the release hold.** Keep the [execution checklist](#pending-execution)
+at the top and tick a task only after verifying completion. On the owner’s Mac open the
+private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
+separates round 1’s six decisions from round 2’s proposals. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases, releases or live changes.
 
 1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
@@ -360,8 +372,8 @@ Ask for missing notes if unavailable. No purchases, releases or live changes.
    and fallback. Review [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
    and release checks with round 1 report C. See round 1 report D for privacy and retention.
 3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
-   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). It remains the first
-   implementation priority after clearance and owner approval. See [build order](BACKLOG.md#build-order).
+   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after billing clearance,
+   infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
 
 ### The nightly sweep
 
@@ -404,7 +416,7 @@ and payment links on the new domains and reconcile allocations and totals under 
 Keep the existing billing mode unless the owner approves activation separately.
 
 **Separate decisions.** Keep [referral discounts](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md#before-a-school-switches-it-on)
-and missed-lesson charging off pending their school checks. Neither follows automatically from Phase 7.
+and missed-lesson charging off pending their school checks. Neither follows automatically from reviewed billing activation.
 Leave device screen readers deferred.
 Only store preparation steps 5–7 had prior approval, without release. Verify what shipped before resuming.
 

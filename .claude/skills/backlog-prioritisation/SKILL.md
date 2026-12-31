@@ -109,9 +109,9 @@ catches the edges step 2 missed, and it is quick.
 
 ## Writing it back
 
-The order lives in **`BACKLOG.md` → `## Build order`, and only there** — that section is
-the single source of truth by design. Do not put a rank number on each item heading; two
-copies of an ordering always drift, and the headings are the copy nobody updates.
+**`BACKLOG.md` → `## Build order`** governs the ranking. When the owner approves a change,
+the root coordinator mirrors the remaining tasks in [HANDOVER](../../../HANDOVER.md#pending-execution)
+in the same commit. Compare the unchecked tasks with the build order. Keep item headings unranked.
 
 Keep the existing wave shape (`The near-term plan` / `Later — clusters with a fixed
 internal order` / `Unordered — no dependencies, pick by value` / `Later — big features`)
