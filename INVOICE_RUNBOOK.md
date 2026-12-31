@@ -55,6 +55,29 @@ you generate manually every month.
 
 ---
 
+## December 2026 delivery
+
+For December 2026 only, the owner approved **verified WhatsApp delivery with exceptions reconciled**
+on 31 December. This satisfies the email condition in [S1](docs/plans/COMMENT_PURGE_PLAN.md).
+The freeze remains in force until the owner completes the checks and removes the marker.
+
+1. From 1 January SGT, follow the [December checks](HANDOVER.md#december-delivery-and-rename-safeguards)
+   and the checklist below. Confirm intended sends with the owner. Verify automatic invoice email
+   is off before Generate. If enabled or uncertain, stop and resolve the discrepancy first.
+2. Reconcile against **all December invoices for the school**. Clear searches and filters,
+   check every page and account for each December reference, including settled, credit-covered
+   and claimed invoices. The WhatsApp reminders queue keeps the search, spans months and
+   includes only Outstanding and Overdue invoices. Never use queue completion as proof.
+3. Recheck the family, amount and payment status before each intended WhatsApp send.
+   Send promptly. Skip payment reminders for settled bills or open claims. Verify delivery
+   and reconcile exceptions with the owner privately, including any missing contacts or skipped
+   messages. Opening a chat alone does not confirm delivery. Never enable email, repeat Generate
+   or backfill send timestamps to clear the freeze.
+4. Complete [After generating](#after-generating). Check totals, due dates and payment access,
+   reconcile payments received and take the encrypted local post-billing backup. Record each
+   copy’s capture time and [retention deadline](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Outstanding
+   balances alone do not delay clearance. Only the owner deletes `scripts/billing-freeze.txt`.
+
 ## Before you generate — checklist
 
 Billing is based on **actual attendance**, so make sure last month is complete:
@@ -62,7 +85,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] **Confirm how invoices will be sent.** Before pressing Generate, ask the operator to
       [verify the invoice email setting](#invoice-emails-switched-off-2026-11-19) and confirm
       the intended sends with the owner. Generate can send emails immediately when enabled.
-      If off, invoices can still be generated. Follow the agreed delivery process.
+      If off, invoices can still be generated. For December 2026 use the [delivery rule](#december-2026-delivery).
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
@@ -175,8 +198,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
   and `emails_retried`. An explicit `invoice_emails` value of `off` confirms the run skipped
   invoice email. Zero sends alone cannot establish why. Never repeat Generate just to
   inspect the response. If off, follow [Invoice emails switched off](#invoice-emails-switched-off-2026-11-19)
-  and use the agreed delivery channel. The owner must resolve [S1](docs/plans/COMMENT_PURGE_PLAN.md)
-  separately before removing the December freeze.
+  and use the agreed channel. For December 2026 verify [WhatsApp delivery](#december-2026-delivery).
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
   the app (`swimsync.sg`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:

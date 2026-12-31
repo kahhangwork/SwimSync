@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-31 — **1. Decide web hosting. 2. Prepare the SwimChapter rename.**
-[Start here](#next). Planning only during the December release hold.
-Readiness passed. December invoicing and delivery are pending. Keep reviewed billing off._
+_Last updated: 2026-12-31 — **December delivery agreed. Invoicing and delivery pending.**
+[Start here](#next) for the four planning reports and six decisions.
+Readiness passed. The release hold remains active. Keep reviewed billing off._
 
 _Keep the dateline to three lines and at most one previous entry. See §8 for recent history._
 
@@ -332,6 +332,12 @@ to their permanent homes. Move older entries to [the ledger](docs/SESSIONS.md), 
 pointer per session, at most 200 characters. Preserve every number and row because
 applied migrations cite them.
 
+## 8.275 (2026-12-31) — Parallel planning
+
+**Four reviews completed.** See the [results index](docs/plans/README.md#parallel-planning-results)
+and [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). No implementation,
+invoicing or release.
+
 ## 8.274 (2026-12-31) — December readiness and recovery
 
 **December technical checks passed.** See [the sweep](#the-nightly-sweep) and
@@ -339,35 +345,23 @@ applied migrations cite them.
 The owner chose [manual backups](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check)
 after the recovery rehearsal. No application release or daily backup schedule went live.
 
-## 8.273 (2026-12-30) — Artwork and private rehearsals
-
-**The owner approved [B2 Current](docs/plans/assets/swimchapter-b2/README.md).**
-[Contextual help](BACKLOG.md#verify-contextual-help-with-device-screen-readers--s-2026-12-20-info-help-handoff)
-records the iPhone results and deferred checks. See §9 for the private studies.
-No production changes shipped.
-
 ## 9. Next steps (pick with the user)
 
 ### Next
 
-**Planning only during the release hold.** Read `README.md` and `INFRASTRUCTURE.md`
-in the owner's private SwimChapter folder on the Mac. Keep private evidence outside Git.
-If the files are unavailable, ask for the relevant notes. No purchases, releases or live changes.
+**Planning only during the release hold.** On the owner’s Mac open the private SwimChapter
+index and `INFRASTRUCTURE.md`. The [results index](docs/plans/README.md#parallel-planning-results)
+locates the four reports, six decisions and offline previews. Keep private evidence outside Git.
+Ask for missing notes if unavailable. No purchases, releases or live changes.
 
-1. **Web hosting first.** Use the existing performance comparison and Phase 3 plan.
-   Decide whether Vercel or Cloudflare meets the commercial, cost, privacy and reliability
-   requirements. Review [interrupted staff access changes](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   and plan a rollback rehearsal with fictional data. Record the decision privately.
-   Keep any hosting migration separate from the rename.
-2. **Prepare the SwimChapter rename.** Review the [rename plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)
-   and [approved B2 Current artwork](docs/plans/assets/swimchapter-b2/README.md). Check DNS,
-   business email, sign-in and reset redirects, branding and the payment-link transition.
-   Revise the unpublished privacy policy for actual providers, processing locations and backup
-   retention. Leave live names, domains, links and settings alone.
-
-**From 1 January SGT**, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).
-The rename remains the first implementation after clearance and owner approval.
-See [build order](BACKLOG.md#build-order) for later work.
+1. **From 1 January SGT, prioritise [December billing and delivery](#december-delivery-and-rename-safeguards).**
+   Use report A and the private backup guide. Delivery still needs verification.
+2. **Hosting and privacy.** The preferred host is recorded in report A. Confirm eligibility
+   and fallback. Review [interrupted staff access](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
+   and release checks with report C. Use D for the provider agreement, short notice and retention checks.
+3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with report B and the
+   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). It remains the first
+   implementation priority after clearance and owner approval. See [build order](BACKLOG.md#build-order).
 
 ### The nightly sweep
 
@@ -397,14 +391,11 @@ which mutate shared seed state — are in the same section.
 
 ### Pending plans after the freeze
 
-**Proposed sequence alongside the agreed build order.** Resolve hosting eligibility before
-releasing the rename. [Rename §5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once)
-recommends verifying recovery without reviving retired links before rotation. The owner
-has yet to adopt that cutover condition. Backup automation is parked.
+Require an eligible host before the rename release. Any necessary move is a separate project
+with a [matched comparison and rollback rehearsal](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design).
+[Rename §5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once)
+requires recovery proof before rotating payment links. Backup automation stays parked.
 
-Hold the rename release until an eligible host is in place. If that requires a move,
-plan it separately before launch. If the current host qualifies, a later move is optional.
-Either way, test signed-in workflows and rehearse rollback before migrating.
 Review billing mode before the post-expiry make-up feature.
 The owner has not approved a migration or activation.
 [Reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence)
@@ -434,22 +425,17 @@ Confirm the S1 catalog evidence still applies. Repeat affected comparisons if an
 Follow the [pre-generation checklist](INVOICE_RUNBOOK.md#before-you-generate--checklist).
 Check the latest verified manual backup in the private guide. If material data changed
 since that copy, take another local encrypted backup before Generate. Keep both billing
-backups local. Review provider terms and overseas processing before any external transfer.
+backups local and record each [retention deadline](BACKLOG.md#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
+Review provider terms and overseas processing before any external transfer.
 Keep billing code and schema aligned. Use S1's isolated fallback on any mismatch or
 uncertainty. Hold billing until the required checks pass. See the [Admin billing instructions](docs/plans/ADMIN_REDESIGN_PLAN.md#before-you-bill-december-1-or-2-jan).
 The coach attendance question starts 1 January. When no child comes or it rains, a coach who
 attended must press Yes to be paid. The owner declined an advance notice.
 
-[Recheck invoice email mode and the retry warning](INVOICE_RUNBOOK.md#invoice-emails-switched-off-2026-11-19).
-Email was off at readiness. Confirm intended sends with the owner. Generation can proceed
-with email off. The owner sends the usual WhatsApp messages promptly. The owner must resolve S1's
-email requirement before lifting the freeze. Do not assume WhatsApp satisfies it or enable email
-to clear the freeze.
-
-Confirm delivery, complete [After generating](INVOICE_RUNBOOK.md#after-generating), check totals,
-due dates and payment access, and reconcile payments received. Take a fresh encrypted local
-backup after billing. Outstanding balances alone do not delay development. Only the owner
-can lift the freeze by deleting `scripts/billing-freeze.txt` after the delivery checks.
+Follow the [December delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Verify automatic
+invoice email is off and confirm intended sends before Generate. The owner approved verified
+WhatsApp delivery for December only. Reconcile exceptions and complete [After generating](INVOICE_RUNBOOK.md#after-generating).
+Only the owner may remove the freeze marker after all checks and the post-billing backup.
 
 After the real December run, match the response to `billing_runs` by school, month and run time.
 Review `status` and `error` privately. For [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) step 5,

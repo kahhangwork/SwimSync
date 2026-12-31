@@ -55,8 +55,12 @@ aimed at product records.
   expression in `scripts/check-billing-freeze.sh`. Include every function in Phase 5's batch B6.
 - **Structural (R2-1):** `scripts/check-billing-freeze.sh`, added to CI's `repo-invariants` job in Phase 2 so
   `/deploy` Step 0 runs it on every push. It reads a tracked `scripts/billing-freeze.txt` holding a start date (SGT).
-  On or after that date, if the push range touches a listed billing path, it fails. The user deletes the file when the
-  December run is generated, emailed and INVOICE_RUNBOOK "After generating" is ticked. Prove it red on a scratch
+  On or after that date, a push touching a listed billing path fails. Only the owner deletes the file
+  after generation, [December delivery](../../INVOICE_RUNBOOK.md#december-2026-delivery) and
+  [After generating](../../INVOICE_RUNBOOK.md#after-generating). For December 2026 only, verified
+  WhatsApp delivery with exceptions reconciled satisfies S1 in place of email
+  (owner, 31 December). Keep automatic invoice email off. All other checks still apply.
+  Prove the freeze red on a scratch
   commit touching `SwimSyncAdmin/app/api/generate-invoices/route.ts` with a past date.
   - File contents: freeze start **2027-01-01**. The user moved it from 2026-12-28 on 2026-12-22.
   - Prohibition: from the start date until the user deletes the file, no `supabase functions deploy` and no

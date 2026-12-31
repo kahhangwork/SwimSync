@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-31 — Track interrupted school access changes. The owner chose manual backups and deferred automation._
+_Last updated: 2026-12-31 — [Parallel planning results](docs/plans/README.md#parallel-planning-results) and outstanding implementation checks._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -70,16 +70,16 @@ Keep [S1’s manual review](docs/plans/COMMENT_PURGE_PLAN.md) alongside the auto
 
 Start only after the owner confirms December billing and delivery under [S1](docs/plans/COMMENT_PURGE_PLAN.md),
 completes [After generating](INVOICE_RUNBOOK.md#after-generating) and deletes `scripts/billing-freeze.txt`.
-The owner must resolve the [email delivery question](HANDOVER.md#9-next-steps-pick-with-the-user) before lifting the freeze. Invoice generation can proceed after the billing checks pass. Outstanding balances alone do not delay development. Each step needs separate approval.
+Follow the [December WhatsApp delivery rule](INVOICE_RUNBOOK.md#december-2026-delivery). Outstanding balances alone do not delay development. Each step needs separate approval.
 
 1. [Rename the product to SwimChapter](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**).
 2. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*.
 3. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
 4. **Phone app** — *Delete an account* (**L**) and publish the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) with that feature, then *Native store builds* (**M**) and *Push notifications* (**M**).
 
-Before step 4, settle retention for [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check).
-The policy needs that decision even if automation is deferred. The [hosting and billing reviews](HANDOVER.md#pending-plans-after-the-freeze)
-are proposals. Their timing remains open.
+Before step 4, verify [manual backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check)
+against actual practice. [Hosting prerequisites](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design)
+apply before the rename release. [Billing activation](HANDOVER.md#pending-plans-after-the-freeze) remains a separate decision.
 
 #### Wave 15 — workflow reference
 
@@ -522,7 +522,7 @@ Change the name in the app, the admin panel, the guides and the emails.
 **Why:** another app is already called SwimSync in both stores. A phone app called SwimChapter that still says SwimSync inside looks like a mistake to parents and store reviewers.
 
 The [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) covers the public brand, internal names and launch checks. The owner still needs to approve implementation.
-- Keep existing invoice and package links working until launch. Replace them at launch and follow §5 for individual delivery approvals and payment checks.
+- Keep current payment links working until launch. [§5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once) requires recovery proof before replacement and separate delivery approvals.
 - `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push. `public-invoice` is under the billing freeze.
 - `web.name` in `app.json` holds the website's title at SwimSync until this ships, and `storeIdentity.drift.test.ts` checks it. Change both together.
 
@@ -557,7 +557,7 @@ Replace the short policy on the website with the full one, which covers deleting
 - Confirm the actual retention period for deleted families in [backup copies](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check) before approving the wording. Distinguish current practice from proposed automation.
 - **Change both dates together:** `PRIVACY_VERSION` in the app and `private.privacy_version()` in a new migration. A test fails if they differ. A new date shows every family the Home note again.
 - When the policy changes in a way that matters, tell everyone before it starts.
-- Supabase's data agreement changes on 2027-01-01, so check the new one.
+- Recheck the applicable Supabase data agreement on 1 January 2027. See [report D](docs/plans/README.md#parallel-planning-results).
 - The user wants a written agreement with each school, drafted without a lawyer. The draft is kept outside this public project.
 - Someone who signs up while the policy is being replaced can be recorded under the new date, though they read the old one.
 
@@ -566,7 +566,9 @@ An admin enters a code from their phone as well as a password.
 
 **Why:** an admin's password opens every family's details at that school. Singapore's guide on children's data lists two-step sign-in for admins, and a log of their access, as extra protection to consider.
 
-**Notes:** not decided. Decide whether it is required or optional, and whether coaches need it too.
+**Scope agreed 31 December.** Require two-step sign-in for school and platform admins, including
+owners and admins who coach. Initially optional for coach-only accounts. Prove sole-owner recovery
+before enforcement. [Report D](docs/plans/README.md#parallel-planning-results) covers proposed checks.
 
 ### Back up the live database every day — **M** `[2026-12-25, privacy check]`
 Back up the database and the actual school logos and payment images every day.
@@ -575,7 +577,9 @@ Never put copies or keys in this public project, including branches, releases an
 
 **Why:** a mistake or a fault could lose every family's records and bills for good.
 
-**Owner decision, 31 December.** Keep backups manual. Reconsider managed backups only after
+**Owner decision, 31 December.** Keep backups manual. Limit recovery copies to 30 days from
+capture or the earlier applicable erasure deadline. Verify replacement and removal before
+promising this in the policy. Reconsider managed backups only after
 the first actual school onboards. Independent coaches alone do not trigger that review.
 Check both projects' costs and file coverage then. See the private infrastructure guide in
 [HANDOVER §9](HANDOVER.md#9-next-steps-pick-with-the-user) for current practice and recovery evidence.
@@ -631,6 +635,9 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
+
+[Report C](docs/plans/README.md#parallel-planning-results) covers both release checks below and the
+browser audit. Verify the join-code and edit-child assertions against stale screens before changing them.
 
 ### Recheck the remote release during the deploy window — **S** `[2026-12-29]`
 

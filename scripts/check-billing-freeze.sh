@@ -32,6 +32,8 @@ if [[ -z "$hits" ]]; then
 fi
 echo "✗ billing freeze in force since $start (SGT): this push touches the billing path:"
 sed 's/^/    /' <<<"$hits"
-echo "  Only a revert the user said yes to may ship. The user deletes scripts/billing-freeze.txt once the"
-echo "  December run is generated, emailed and INVOICE_RUNBOOK 'After generating' is ticked (COMMENT_PURGE_PLAN S1)."
+echo "  A revert needs owner approval and must still pass the freeze check."
+echo "  Only the owner may delete scripts/billing-freeze.txt after all S1 checks pass."
+echo "  See INVOICE_RUNBOOK.md for December 2026 generation, verified WhatsApp delivery,"
+echo "  reconciliation of exceptions and 'After generating'. Keep automatic invoice email off."
 exit 1

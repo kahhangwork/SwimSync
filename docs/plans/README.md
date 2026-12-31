@@ -19,6 +19,20 @@ this table, checked against `docs/SESSIONS.md`, is the fact.
 
 Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)` · `SUPERSEDED` · `REFERENCE`.
 
+## Parallel planning results
+
+For the **31 December 2026** review, open `2026-12-31-parallel-planning/README.md` in the
+owner’s private SwimChapter folder on the Mac. It indexes the six decisions and the reports
+below. Read the relevant report before reopening a question. Keep private material outside Git.
+If unavailable, request just the missing notes. Implementation and releases need separate approval.
+
+| Private report | Shared instructions and outstanding work |
+|---|---|
+| A · Hosting and billing | [December delivery](../../INVOICE_RUNBOOK.md#december-2026-delivery) and [staff access recovery](../../BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal). Confirm host eligibility and fallback. |
+| B · Rename and offline previews | [Rename §§2–5](SWIMCHAPTER_RENAME_PLAN.md) and [approved artwork](assets/swimchapter-b2/README.md). Prove recovery before link replacement. |
+| C · Engineering | [Browser audit](TEST_AUDIT_ENGINE_BROWSER.md) and [release checks](../../BACKLOG.md#foundations-and-engineering-debt). Static findings need targeted verification. |
+| D · Privacy, recovery and sign-in | [Store plan](STORE_BUILD_PLAN.md) and [platform backlog](../../BACKLOG.md#platform-and-reach). Verify retention and account recovery before rollout. |
+
 ## Open, or still cited by a live rule
 
 | Plan | Status | What it is |

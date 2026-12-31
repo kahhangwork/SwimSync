@@ -45,6 +45,18 @@ not a skipped step. Prefer deleting a stale line to adding a new one.
 
 ---
 
+## Closing parallel planning
+
+Run this pass after a parallel planning session even if nothing shipped. The coordinator
+collects each report before retiring agents. Separate owner decisions, proposals, checks
+actually run and outstanding approvals. File private results together in a dated folder
+outside Git and add a relative link to its private index. Keep sensitive details there.
+
+Update the [plan index](../../../docs/plans/README.md#parallel-planning-results), relevant
+plans, backlog, operator instructions and HANDOVER §9 with safe pointers and applicable
+rules. From a fresh session’s perspective, follow each path from §9, check the linked
+results and search for superseded instructions. Never treat a decision as execution.
+
 ## Step 0 — Consume any hand-off files FIRST
 
 ```bash
