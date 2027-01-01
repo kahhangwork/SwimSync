@@ -17,13 +17,12 @@
 -- ============================================================
 
 -- ---- The tenant (one business) ----
-INSERT INTO tenants (id, slug, display_name, join_code, paynow_qr_url)
+INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES (
   '70000000-0000-0000-0000-000000000001',
   'marcus-swim',
   'Coach Marcus Swim School',
-  'SWIM-TEST',
-  NULL
+  'SWIM-TEST'
 );
 
 -- ---- Superadmin auth user ----

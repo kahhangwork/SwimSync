@@ -29,7 +29,7 @@ beforeEach(() => {
   h.level = "edit";
   inUse = { uen: null, mobile: "91112222" };
   waiting = { uen: null, mobile: null };
-  h.loadNumbers.mockImplementation(async () => ({ data: { display_name: "Look Swim", paynow_uen: inUse.uen, paynow_mobile: inUse.mobile, paynow_qr_url: "https://x/qr" }, error: null }));
+  h.loadNumbers.mockImplementation(async () => ({ data: { display_name: "Look Swim", paynow_uen: inUse.uen, paynow_mobile: inUse.mobile }, error: null }));
   h.loadWaiting.mockImplementation(async () => ({ data: (["uen", "mobile"] as const).flatMap((kind) => (waiting[kind] ? [{ kind, value: waiting[kind] }] : [])), error: null }));
   h.saveNumber.mockImplementation(async (_t: string, kind: PayNowKind, typed: string) => { waiting[kind] = typed.replace(/\s|\+65/g, ""); return ok; });
   h.confirmNumber.mockImplementation(async (_t: string, kind: PayNowKind, value: string) => { inUse[kind] = value; waiting[kind] = null; return ok; });
@@ -124,7 +124,7 @@ it("removing asks first, says what bills will show, and sends the number on the 
   expect(h.removeNumber.mock.calls).toEqual([["t1", "uen", { uen: "T08LL1234A", mobile: "91112222" }]]);
 });
 
-it("an old QR picture is never mentioned: with no other number, bills show no PayNow", async () => {
+it("with no other number, bills show no PayNow", async () => {
   waiting.uen = "T08LL1234A";
   inUse.mobile = null;
   await open();

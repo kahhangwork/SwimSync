@@ -45,7 +45,7 @@ type Answer = { data: unknown; error: unknown };
 const mockDb: { rows: ReturnType<typeof sampleFamily>; fail: Set<string>; calls: unknown[][]; answers: Record<string, () => Answer | Promise<Answer>> } = {
   rows: sampleFamily(), fail: new Set(), calls: [], answers: {},
 };
-const mockTenant = { display_name: "Splash Swim School", paynow_qr_url: null as string | null, paynow_uen: "202312345K" as string | null, paynow_mobile: null };
+const mockTenant = { display_name: "Splash Swim School", paynow_uen: "202312345K" as string | null, paynow_mobile: null };
 function mockRead(name: string, value: () => unknown) {
   return async (...args: unknown[]) => {
     mockDb.calls.push([name, ...args]);
@@ -125,7 +125,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.replaceProperty(Platform, "OS", "web");
   Object.assign(mockDb, { rows: sampleFamily(), fail: new Set(), calls: [], answers: {} });
-  Object.assign(mockTenant, { paynow_uen: "202312345K", paynow_qr_url: null });
+  Object.assign(mockTenant, { paynow_uen: "202312345K" });
   mockParams.now = {};
   mockSignedIn.now = { id: "me" };
 });
@@ -406,8 +406,8 @@ describe("Payments", () => {
     expect(toast()).toEqual([]);
   });
 
-  it("no PayNow ID: ask the school, even if it once uploaded a picture", async () => {
-    Object.assign(mockTenant, { paynow_uen: null, paynow_qr_url: "https://pic" });
+  it("no PayNow ID: ask the school", async () => {
+    Object.assign(mockTenant, { paynow_uen: null });
     await open(Payments);
     press("Pay");
     await settle();

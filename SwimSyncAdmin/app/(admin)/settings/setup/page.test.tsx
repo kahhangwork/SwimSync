@@ -154,7 +154,6 @@ it("does not call an optional step not done when the choice could not be read", 
 
 it.each([
   [{ paynow_mobile: "81234567" }, "Mobile number added"],
-  [{ paynow_qr_url: "https://x/qr" }, "No PayNow details yet"],
   [{ paynow_uen: " " }, "No PayNow details yet"],
 ])("reads PayNow as the payment page does: %j", async (over, text) => {
   payNow(over);

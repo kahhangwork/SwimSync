@@ -47,7 +47,7 @@ jest.mock("@/lib/qrPicture", () => ({
 const mockToast = jest.fn();
 jest.mock("@/store/useAppStore", () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ showToast: mockToast }) }));
 jest.mock("@/components/Toast", () => () => null);
-const mockTenant = { display_name: "Splash", paynow_uen: "202312345K", paynow_mobile: null, paynow_qr_url: "https://pic" };
+const mockTenant = { display_name: "Splash", paynow_uen: "202312345K", paynow_mobile: null };
 jest.mock("./dao/family.repo", () => ({
   fetchInvoiceForPay: async () => ({
     data: { net_amount: 160, status: "outstanding", paid_claimed_at: null, reference_number: "INV-2026-0142", tenants: mockTenant },
@@ -101,7 +101,7 @@ describe.each(["ios", "android"] as const)("paying on %s", (os) => {
     expect(screen.getByText(/The amount and reference are already filled in/)).toBeTruthy();
   });
 
-  it("a QR that can't be drawn shows the PayNow ID, amount and reference, never the school's old picture", async () => {
+  it("a QR that can't be drawn shows the PayNow ID, amount and reference", async () => {
     mockQr.breaks = true;
     await open(os);
     expect(screen.queryByLabelText("PayNow QR code")).toBeNull();
