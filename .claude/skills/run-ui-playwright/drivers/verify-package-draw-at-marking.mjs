@@ -108,7 +108,8 @@ await section("4a. parent: what the package paid for", async () => {
   const text = (await sheetText(parentAva, /Ava W6pd/)).replace(/\n+/g, "\n");
   await parentAva.screenshot({ path: shot("parent-usage"), fullPage: true });
   check("Lessons used opened the list", /10 lessons for S\$300\.00/.test(text), text);
-  check("the live draw is listed (Ava, 1 lesson, 9 left)", /, Ava W6pd\n1 lesson, 9 left\n/.test(text), text);
+  check("the list opens with the lessons left today (9 of 10)", /Lessons left today\n9 of 10\n/.test(text), text);
+  check("the live draw is listed (Ava, 1 lesson), with no count beside it", /, Ava W6pd\n1 lesson\n/.test(text), text);
   check("the returned lesson is listed AND labelled — not hidden", /, Ava W6pd\nReturned\n/.test(text), text);
   const struck = await parentAva.evaluate(() =>
     [...document.querySelectorAll("*")].some((e) => e.children.length === 0 && /, Ava W6pd$/.test(e.textContent ?? "")

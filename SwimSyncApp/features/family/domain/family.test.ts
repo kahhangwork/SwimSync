@@ -285,6 +285,91 @@ describe("what a lesson costs", () => {
     expect(packsFor(ended, ended.children[0]).packs).toEqual([]);
   });
 
+  describe("the last shared lessons, when more children swim that day", () => {
+    const sameDay = (left: number, change: (r: FamilyRows) => void = () => {}, now = TEN_AM, today = TODAY) =>
+      build((r) => {
+        r.packages[0].student_id = null;
+        r.balances[0].live_lessons_remaining = left;
+        const late = { ...STROKE, id: "late", start_time: "11:00:00", end_time: "11:45:00" };
+        r.parent.parent_students[1].students!.student_class_enrolments = [{ is_active: true, enrolled_at: "2026-12-21T09:00:00+08:00", classes: late }];
+        r.prices.push({ ...r.prices[0], class_id: "late" });
+        r.sessions = [];
+        change(r);
+      }, now, today);
+    const says = (f: ReturnType<typeof build>, key: string) => costText(at(f, key)!.cost!, f);
+    const SAT = "2026-12-26";
+
+    it("neither child is told the package pays, and both see the price one of them will owe", () => {
+      const f = sameDay(1);
+      const text = "1 lesson left for 2 lessons on Saturday. If both attend, one will cost S$45.00.";
+      expect([says(f, `ava:stroke:${SAT}`), says(f, `ben:late:${SAT}`)]).toEqual([text, text]);
+      expect(says(f, "ava:stroke:2027-01-02")).toBe("S$45.00, on January's invoice");
+    });
+
+    it("shows both prices when they differ, and no price when one is not set", () => {
+      const priced = (price: number) => sameDay(1, (r) => { r.prices.find((p) => p.class_id === "late")!.price_per_lesson = price; });
+      expect(says(priced(50), `ava:stroke:${SAT}`)).toBe("1 lesson left for 2 lessons on Saturday. If both attend, one will cost S$45.00 or S$50.00.");
+      const unset = sameDay(1, (r) => { r.prices.find((p) => p.class_id === "stroke")!.price_per_lesson = 0; });
+      expect(says(unset, `ben:late:${SAT}`)).toBe("1 lesson left for 2 lessons on Saturday. If both attend, one will be charged. Ask the school for the price.");
+    });
+
+    it("says will be left when earlier lessons use some first", () => {
+      const f = sameDay(3);
+      expect(says(f, `ava:stroke:${SAT}`)).toBe("1 lesson from your package");
+      expect(says(f, "ava:stroke:2027-01-02")).toBe("1 lesson will be left for 2 lessons on Saturday. If both attend, one will cost S$45.00.");
+    });
+
+    it("counts three lessons that day", () => {
+      const third = (r: FamilyRows) => r.makeups.push({ student_id: "ben", session_date: SAT, category_id: "group", home_class_id: "late", classes: { ...STROKE, id: "third", start_time: "14:00:00", end_time: "14:45:00" } });
+      expect(says(sameDay(1, third), `ben:third:${SAT}`)).toBe("1 lesson left for 3 lessons on Saturday. If all 3 go ahead, 2 will cost S$45.00 each.");
+    });
+
+    it("is decided when there is enough, when one child is away, and when only one child swims", () => {
+      expect(says(sameDay(2), `ben:late:${SAT}`)).toBe("1 lesson from your package");
+      const away = sameDay(1, (r) => r.notices.push({ id: "n", student_id: "ava", class_id: "stroke", session_date: SAT, source: "parent" }));
+      expect(says(away, `ben:late:${SAT}`)).toBe("1 lesson from your package");
+      const oneChild = sameDay(1, (r) => {
+        const [ava, ben] = r.parent.parent_students.map((p) => p.students!);
+        ava.student_class_enrolments.push(...ben.student_class_enrolments);
+        ben.student_class_enrolments = [];
+      });
+      expect([says(oneChild, `ava:stroke:${SAT}`), says(oneChild, `ava:late:${SAT}`)]).toEqual(["1 lesson from your package", "S$45.00, on December's invoice"]);
+    });
+
+    it("an unpriced lesson still counts, whichever comes first", () => {
+      const unset = sameDay(1, (r) => { r.prices.find((p) => p.class_id === "late")!.price_per_lesson = 0; });
+      const text = "1 lesson left for 2 lessons on Saturday. If both attend, one will be charged. Ask the school for the price.";
+      expect([says(unset, `ava:stroke:${SAT}`), says(unset, `ben:late:${SAT}`)]).toEqual([text, text]);
+    });
+
+    it.each([
+      ["has charged for missed lessons, so it pays in lesson order", [{ tenant_id: SCHOOL, enabled: false, notice_hours: 4 }, { tenant_id: SCHOOL, enabled: true, notice_hours: 4 }]],
+      ["has settings that could not be read", null],
+    ])("keeps the usual forecast for a school that %s", (_why, terms) => {
+      const f = sameDay(1, (r) => { r.terms = terms; });
+      expect([says(f, `ava:stroke:${SAT}`), says(f, `ben:late:${SAT}`)]).toEqual(["1 lesson from your package", "S$45.00, on December's invoice"]);
+    });
+
+    it("keeps the usual forecast when another package could pay", () => {
+      const f = sameDay(1, (r) => {
+        r.packages.push({ ...r.packages[0], id: "ava-own", student_id: "ava" });
+        r.balances.push({ ...r.balances[0], parent_package_id: "ava-own" });
+      });
+      expect([says(f, `ava:stroke:${SAT}`), says(f, `ben:late:${SAT}`)]).toEqual(["1 lesson from Ava's package", "1 lesson from your package"]);
+    });
+
+    it("stays undecided after the first lesson ends, until it is marked", () => {
+      const noon = 10 * 60 + 30;
+      expect(says(sameDay(1, undefined, noon, SAT), `ben:late:${SAT}`)).toContain("1 lesson left for 2 lessons");
+      const marked = sameDay(0, (r) => { r.past.push({ ...r.past[0], id: "now", class_id: "stroke", session_date: SAT, attendance: [{ student_id: "ava", status: "present" as never }] }); }, noon, SAT);
+      expect(says(marked, `ben:late:${SAT}`)).toBe("S$45.00, on December's invoice");
+    });
+
+    it("a child's own package is never undecided", () => {
+      expect(says(sameDay(1, (r) => { r.packages[0].student_id = "ava"; }), `ben:late:${SAT}`)).toBe("S$45.00, on December's invoice");
+    });
+  });
+
   it("the price list follows who has a package", () => {
     expect(priceRows(build()).map((p) => [p.name, p.rate])).toEqual([["Ava, from the package", 35], ["Ben, Little Fins", 40]]);
   });
