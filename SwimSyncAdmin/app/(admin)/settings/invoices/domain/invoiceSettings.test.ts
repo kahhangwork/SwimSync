@@ -9,19 +9,18 @@ const { calls, from } = vi.hoisted(() => {
 });
 vi.mock("@/lib/supabase", () => ({ supabase: { from } }));
 
-import { invoiceExample, invoiceSettings, qrWarning, readMobile, readUen } from "./invoiceSettings";
+import { invoiceExample, invoiceSettings } from "./invoiceSettings";
 import type { InvoiceSettings } from "../types";
 
-const columns = "auto_invoice_enabled, invoice_run_day, invoice_payment_days, paynow_uen, paynow_mobile";
+const columns = "auto_invoice_enabled, invoice_run_day, invoice_payment_days";
 const on: InvoiceSettings = {
-  auto_invoice_enabled: true, invoice_run_day: 7, invoice_payment_days: 14, paynow_uen: null, paynow_mobile: null,
+  auto_invoice_enabled: true, invoice_run_day: 7, invoice_payment_days: 14,
 };
 
 beforeEach(() => { calls.length = 0; });
 
 it.each<[Partial<InvoiceSettings>]>([
   [{}], [{ invoice_payment_days: 1 }], [{ invoice_payment_days: 90 }],
-  [{ paynow_mobile: "964" }],
 ])("accepts %j", (patch) => expect(invoiceSettings.check({ ...on, ...patch })).toBeNull());
 
 it.each([null, NaN, 0, -1, 91, 1.5])("refuses %s days to pay", (invoice_payment_days) => {
@@ -37,39 +36,25 @@ it.each([
   expect(invoiceExample({ ...on, auto_invoice_enabled, invoice_payment_days }, today)).toBe(
     `Invoices are made when you press Generate invoices on Monthly invoices. An invoice created today is due by ${due}.`));
 
-it.each([
-  ["9123 4567", "91234567"], ["+65 9123 4567", "91234567"], ["0065 9123 4567", "91234567"], ["964", "964"], ["  ", null], ["", null],
-])("reads mobile %j as %s", (typed, value) => expect(readMobile(typed)).toBe(value));
-
-it("trims a UEN, and reads blank as none", () => {
-  expect([readUen(" 201403121W "), readUen("  ")]).toEqual(["201403121W", null]);
-});
-
-it("warns about a mobile that can't make a QR code, and only then", () => {
-  expect(qrWarning("964", null)).toMatch(/isn't 8 digits.*no QR/);
-  expect([qrWarning("91234567", null), qrWarning(null, null), qrWarning("964", "201403121W")]).toEqual([null, null, null]);
-});
-
 it("describes each value in plain words", () => {
   const { describe } = invoiceSettings;
   expect([describe("auto_invoice_enabled", true), describe("auto_invoice_enabled", false)]).toEqual(["On", "Off"]);
   expect([describe("invoice_run_day", 7), describe("invoice_payment_days", 1), describe("invoice_payment_days", 14)])
     .toEqual(["Day 7 of the month", "1 day", "14 days"]);
-  expect([describe("paynow_uen", "T12LL3456A"), describe("paynow_uen", null), describe("paynow_mobile", null)]).toEqual(["T12LL3456A", "None", "None"]);
 });
 
-it("saves days to pay on its own and where parents pay in one go, never automatic billing, behind the billing permission", () => {
-  expect(invoiceSettings.groups).toEqual([["invoice_payment_days"], ["paynow_uen", "paynow_mobile"]]);
+it("saves days to pay only, never automatic billing or a PayNow number, behind the billing permission", () => {
+  expect(invoiceSettings.groups).toEqual([["invoice_payment_days"]]);
   expect([invoiceSettings.id, invoiceSettings.area]).toEqual(["invoices", "billing"]);
 });
 
-it("loads the business's five columns", async () => {
+it("loads the business's three columns", async () => {
   await invoiceSettings.load("t1");
   expect(calls).toEqual([["from", "tenants"], ["select", columns], ["eq", "id", "t1"], ["single"]]);
 });
 
 it("saves exactly the patch it is given, only over the value it saw, and reads every column back", async () => {
-  expect(await invoiceSettings.save("t1", { paynow_mobile: "91234567" }, { paynow_mobile: null })).toEqual({ data: "row", error: null });
-  expect(calls).toEqual([["from", "tenants"], ["update", { paynow_mobile: "91234567" }], ["eq", "id", "t1"],
-    ["is", "paynow_mobile", null], ["select", columns], ["single"]]);
+  expect(await invoiceSettings.save("t1", { invoice_payment_days: 21 }, { invoice_payment_days: null })).toEqual({ data: "row", error: null });
+  expect(calls).toEqual([["from", "tenants"], ["update", { invoice_payment_days: 21 }], ["eq", "id", "t1"],
+    ["is", "invoice_payment_days", null], ["select", columns], ["single"]]);
 });

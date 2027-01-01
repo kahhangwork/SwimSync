@@ -5,7 +5,7 @@ import { NO_ACCESS, type Grid } from "@/lib/permissions";
 const h = vi.hoisted(() => ({ permissions: { current: {} as object }, repo: {} as Record<string, ReturnType<typeof vi.fn>> }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
 vi.mock("./dao/setup.repo", () => Object.fromEntries(
-  ["loadName", "loadPayNow", "countLocations", "countClassTypes", "countCoaches", "countClasses",
+  ["loadName", "loadPayNow", "countPayNowWaiting", "countLocations", "countClassTypes", "countCoaches", "countClasses",
     "loadClassTypeNames", "loadPricedClassTypes", "loadLevelSkills", "countPackages", "countFamilies", "loadNotUsed", "saveNotUsed"]
     .map((name) => {
       h.repo[name] = vi.fn();
@@ -19,6 +19,7 @@ const FULL: Partial<Grid> = { profile: "edit", pricing: "edit", billing: "edit",
 const signIn = (levels: Partial<Grid>) => {
   h.permissions.current = { status: "ready", tenantId: "t1", perms: { levels: { ...NO_ACCESS, operations: "edit", ...levels } } };
 };
+const waiting = (count: number) => h.repo.countPayNowWaiting.mockResolvedValue({ count, error: null });
 const payNow = (over: object) =>
   h.repo.loadPayNow.mockResolvedValue({ data: { paynow_uen: null, paynow_mobile: null, paynow_qr_url: null, ...over }, error: null });
 const classTypes = (all: string[], priced: string[]) => {
@@ -37,6 +38,7 @@ beforeEach(() => {
   for (const name of Object.keys(h.repo)) h.repo[name] = vi.fn().mockResolvedValue({ count: 2, error: null });
   h.repo.loadName.mockResolvedValue({ data: { display_name: "Bluefin" }, error: null });
   payNow({ paynow_uen: "2026A" });
+  waiting(0);
   classTypes(["Group", "Private"], ["Group", "Private"]);
   levels({ Starfish: 6, Marlin: 3 });
   let saved: string[] = [];
@@ -158,6 +160,13 @@ it.each([
   payNow(over);
   render(<SetupPage />);
   expect(await screen.findByText(text)).toBeTruthy();
+});
+
+it("PayNow isn't done while its only number is waiting to be checked", async () => {
+  payNow({ paynow_qr_url: "https://x/qr" });
+  waiting(1);
+  render(<SetupPage />);
+  expect(await screen.findByText("Number not checked yet")).toBeTruthy();
 });
 
 it.each([

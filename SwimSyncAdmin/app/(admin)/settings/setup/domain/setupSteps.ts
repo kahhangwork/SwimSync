@@ -8,6 +8,7 @@ import {
   countFamilies,
   countLocations,
   countPackages,
+  countPayNowWaiting,
   loadClassTypeNames,
   loadLevelSkills,
   loadName,
@@ -50,6 +51,9 @@ async function payNow(tenantId: string) {
   if (error) throw new Error("Could not check");
   if (data.paynow_uen?.trim()) return "UEN added";
   if (data.paynow_mobile?.trim()) return "Mobile number added";
+  const waiting = await countPayNowWaiting(tenantId);
+  if (waiting.error) throw new Error("Could not check");
+  if (waiting.count) return { missing: "Number not checked yet" };
   return data.paynow_qr_url?.trim() ? "QR image added" : null;
 }
 

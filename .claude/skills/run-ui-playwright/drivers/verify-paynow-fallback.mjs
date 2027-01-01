@@ -76,9 +76,20 @@ try {
     "no payable ID is offered when the business has none");
   check((await dynamicQrCount()) === 0, "no QR is rendered");
 
-  console.log("\n[case B] PayNow mobile stored but UNENCODABLE (9 digits), no image");
-  setPayNow({ mobile: "912345678" });
+  console.log("\n[case B] a PayNow mobile that can't make a QR (9 digits, which the database now refuses), no image");
+  setPayNow({ mobile: "91234567" });
+  let changed = 0;
+  const isPay = (u) => u.pathname === "/rest/v1/parent_packages" && /paynow_mobile/.test(u.search);
+  const giveNineDigits = async (route) => {
+    const bill = await (await route.fetch()).json();
+    bill.tenants.paynow_mobile = "912345678";
+    changed++;
+    return route.fulfill({ json: bill });
+  };
+  await page.route(isPay, giveNineDigits);
   text = await openPackagePayNow();
+  await page.unroute(isPay, giveNineDigits);
+  check(changed === 1, "PRECONDITION: the parent was given the 9-digit number", String(changed));
   check((await dynamicQrCount()) === 0,
     "no QR is built — lib/paynow refuses a 9-digit mobile rather than encoding it");
   check(/\nPayNow ID\n/.test(text),
@@ -101,7 +112,7 @@ try {
   check(text.includes(reference), `the reference renders beside it (${reference})`);
 
   console.log("\n[coach] the fallback upload survives every PayNow state");
-  setPayNow({ mobile: "912345678" });
+  setPayNow({ mobile: "91234567" });
   await freshLogin("coach@swimsync.test");
   await page.waitForTimeout(2500);
   await tap(page.getByText("Me", { exact: true }), "Me tab");

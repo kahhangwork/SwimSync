@@ -12,7 +12,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 34;
+const EXPECTED_CHECKS = 36;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n === "supabase_db_SwimSync");
@@ -65,6 +65,9 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 
 const settingsQ = `SELECT coalesce(paynow_uen,'∅')||'/'||coalesce(paynow_mobile,'∅')||'/'||invoice_run_day||'/'||invoice_payment_days
                      FROM tenants WHERE id='${TENANT}'`;
+const waitingQ = `SELECT coalesce(string_agg(kind||'='||value, ',' ORDER BY kind),'') FROM paynow_checks WHERE tenant_id='${TENANT}'`;
+const box = (kind) => page.getByTestId(`paynow-${kind}`);
+const press = (kind, name) => box(kind).getByRole("button", { name, exact: true }).click();
 const uen = page.locator("#paynow-uen");
 const mobile = page.locator("#paynow-mobile");
 const runDay = page.locator("#run-day");
@@ -78,6 +81,7 @@ async function save() {
 const openSettings = async () => {
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   await toPay.and(page.locator(":enabled")).waitFor();
+  await box("uen").waitFor();
 };
 const exportBtn = page.getByRole("button", { name: "Export CSV" });
 const exportError = page.getByText(/^Could not export the complete list/);
@@ -99,41 +103,58 @@ try {
   await openSettings();
 
   check("PRECONDITION: no PayNow proxy, run day 7, 14 days to pay", sql(settingsQ) === "∅/∅/7/14", sql(settingsQ));
-  check("PRECONDITION: the inputs read the tenant's values (blank, blank, 7)",
+  check("PRECONDITION: both PayNow boxes are empty and ready to type in",
     (await uen.inputValue()) === "" && (await mobile.inputValue()) === "" && (await runDay.inputValue()) === "7",
     `${await uen.inputValue()}|${await mobile.inputValue()}|${await runDay.inputValue()}`);
 
-  await uen.fill("201403121W");
-  await uen.blur();
-  await page.waitForTimeout(500);
-  check("nothing saves until Save changes is pressed", sql(settingsQ) === "∅/∅/7/14", sql(settingsQ));
-  const uenMsg = await save();
-  check("UEN saves, and says so", uenMsg === "Saved" && sql(settingsQ) === "201403121W/∅/7/14", `${uenMsg} · ${sql(settingsQ)}`);
+  await uen.fill("2014A");
+  await press("uen", "Save and test");
+  const refusedUen = flat(await box("uen").getByRole("alert").innerText());
+  check("⚠ a UEN with a wrong format is refused, and nothing is kept",
+    /isn't a UEN/.test(refusedUen) && sql(settingsQ) === "∅/∅/7/14" && sql(waitingQ) === "", `${refusedUen} · ${sql(waitingQ)}`);
 
+  await uen.fill("201403121w");
+  await press("uen", "Save and test");
+  await box("uen").getByAltText("Test QR for 201403121W").waitFor();
+  check("⚠ a saved UEN shows its test QR and waits, while bills still have no number",
+    sql(settingsQ) === "∅/∅/7/14" && sql(waitingQ) === "uen=201403121W" && await box("uen").getByText("Bills show no PayNow until you confirm.").isVisible(),
+    `${sql(settingsQ)} · ${sql(waitingQ)}`);
+  await press("uen", "The name is right");
+  await box("uen").getByText("Used on bills").waitFor();
+  check("confirming the name puts the UEN on bills", sql(settingsQ) === "201403121W/∅/7/14" && sql(waitingQ) === "", `${sql(settingsQ)} · ${sql(waitingQ)}`);
+
+  await mobile.fill("9123456");
+  await press("mobile", "Save and test");
+  check("⚠ a 7-digit mobile is refused even beside a working UEN",
+    /has 8 digits/.test(flat(await box("mobile").getByRole("alert").innerText())) && sql(waitingQ) === "", sql(waitingQ));
   await mobile.fill("+65 9123 4567");
-  await save();
-  check("a +65-prefixed, spaced mobile is stored as the bare 8 digits", sql(settingsQ) === "201403121W/91234567/7/14", sql(settingsQ));
+  await press("mobile", "Save and test");
+  await box("mobile").getByAltText("Test QR for 91234567").waitFor();
+  await press("mobile", "The name is right");
+  await box("mobile").getByText("Spare", { exact: true }).waitFor();
+  check("a +65-prefixed, spaced mobile is tested by itself and kept as the bare 8 digits", sql(settingsQ) === "201403121W/91234567/7/14", sql(settingsQ));
 
   await page.reload({ waitUntil: "networkidle" });
   await toPay.and(page.locator(":enabled")).waitFor();
+  await box("uen").waitFor();
   check("a reload reads both back from the tenant",
-    (await uen.inputValue()) === "201403121W" && (await mobile.inputValue()) === "91234567",
-    `${await uen.inputValue()}|${await mobile.inputValue()}`);
+    await box("uen").getByText("201403121W", { exact: true }).isVisible() && await box("mobile").getByText("91234567", { exact: true }).isVisible());
 
-  await uen.fill("");
-  await save();
-  check("clearing the UEN stores NULL", sql(settingsQ) === "∅/91234567/7/14", sql(settingsQ));
+  await press("uen", "Remove");
+  const warning = page.getByText("Unpaid bills will use your mobile number, 91234567, straight away.");
+  check("removing the UEN first says what bills will use", await warning.waitFor({ timeout: 5000 }).then(() => true, () => false) && sql(settingsQ) === "201403121W/91234567/7/14", sql(settingsQ));
+  await page.getByRole("button", { name: "Keep it" }).locator("..").getByRole("button", { name: "Remove" }).click();
+  await box("mobile").getByText("Used on bills").waitFor();
+  check("…and then bills use the mobile", sql(settingsQ) === "∅/91234567/7/14", sql(settingsQ));
 
-  await mobile.fill("9123456");
-  const warned = await page.getByText("That mobile number isn't 8 digits, so a payment QR can't be built from it — parents will see no QR until it's fixed.")
-    .waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  check("⚠ with no UEN, a 7-digit mobile warns that no QR can be built", warned);
-  await save();
-  check("…but STILL saves (advisory, never a blocked save)", sql(settingsQ) === "∅/9123456/7/14", sql(settingsQ));
-  await mobile.fill("91234567");
-  await save();
-  check("…and the warning clears once the number is whole",
-    (await page.getByText("isn't 8 digits").count()) === 0 && sql(settingsQ) === "∅/91234567/7/14", sql(settingsQ));
+  await press("mobile", "Change");
+  await mobile.fill("81234567");
+  await press("mobile", "Save and test");
+  await box("mobile").getByText("Bills use 91234567 until you confirm.").waitFor();
+  check("⚠ a changed mobile waits, and bills keep the old one", sql(settingsQ) === "∅/91234567/7/14" && sql(waitingQ) === "mobile=81234567", `${sql(settingsQ)} · ${sql(waitingQ)}`);
+  await press("mobile", "Wrong name, discard");
+  await box("mobile").getByText("Check 81234567 before bills use it").waitFor({ state: "detached" });
+  check("discarding it leaves bills alone", sql(settingsQ) === "∅/91234567/7/14" && sql(waitingQ) === "", `${sql(settingsQ)} · ${sql(waitingQ)}`);
 
   for (const days of ["91", "0"]) {
     await toPay.fill(days);

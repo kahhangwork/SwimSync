@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop, settles } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
@@ -18,25 +18,20 @@ const context = page.context();
 try {
   await loginAdmin(page, "pay-driver-admin@swimsync.test", "password123");
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
-  await settles(page, () => document.querySelector("#paynow-mobile")?.value === "91234567");
+  const box = (kind) => page.getByTestId(`paynow-${kind}`);
+  await box("mobile").getByText("Used on bills").waitFor();
+  check("settings: both PayNow numbers have their own box",
+    (await box("uen").count()) === 1 && (await box("mobile").count()) === 1);
+  check("settings: the fixture's mobile number is shown as the one on bills",
+    await box("mobile").getByText("91234567", { exact: true }).isVisible());
 
-  const uenField = page.locator("#paynow-uen");
-  const mobileField = page.locator("#paynow-mobile");
-  check("settings: both PayNow proxy fields render",
-    (await uenField.count()) === 1 && (await mobileField.count()) === 1);
-  check("settings: the fixture's mobile proxy is loaded",
-    (await mobileField.inputValue()) === "91234567");
-
-  const bar = page.getByTestId("save-bar");
-  await mobileField.fill("98765432");
-  await bar.getByText("Unsaved changes").waitFor();
-  await mobileField.fill("+65 9123 4567");
-  await mobileField.blur();
-  await bar.waitFor({ state: "detached" }).catch(() => {});
-  check("settings: the saved number typed another way is not a change", (await bar.count()) === 0);
-  check("settings: +65 form is read as bare digits",
-    (await mobileField.inputValue()) === "91234567",
-    await mobileField.inputValue());
+  await box("mobile").getByRole("button", { name: "Change", exact: true }).click();
+  await box("mobile").getByRole("textbox").fill("+65 9123 4567");
+  await box("mobile").getByRole("button", { name: "Save and test" }).click();
+  check("settings: the number in use, typed another way, has nothing to check",
+    (await box("mobile").getByRole("alert").innerText()) === "This number is already in use.");
+  check("settings: …and nothing waits",
+    sql("SELECT count(*) FROM paynow_checks c JOIN tenants t ON t.id = c.tenant_id WHERE t.paynow_mobile = '91234567'") === "0");
 
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
   await waitForAny(page.locator("tbody tr").filter({ hasText: "Pay Driver Parent" }));

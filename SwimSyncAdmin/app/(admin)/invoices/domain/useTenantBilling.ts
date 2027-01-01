@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { blankToNull, normalizeSgPhone } from "@/lib/sgPhone";
 import * as repo from "../dao/invoices.repo";
-import { payNowProxyWarning } from "./paynow";
 import { paymentDaysOf, paymentDaysSaveOutcome } from "./paymentDays";
 
 export function useTenantBilling() {
@@ -10,9 +8,6 @@ export function useTenantBilling() {
   const [paymentDays, setPaymentDays] = useState<number | null>(null);
   const [savingPaymentDays, setSavingPaymentDays] = useState(false);
   const [paymentDaysMessage, setPaymentDaysMessage] = useState<string | null>(null);
-  const [paynowUen, setPaynowUen] = useState<string | null>(null);
-  const [paynowMobile, setPaynowMobile] = useState<string | null>(null);
-  const [paynowSaved, setPaynowSaved] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState("your swim school");
 
   async function loadTenant(): Promise<string | null> {
@@ -30,29 +25,7 @@ export function useTenantBilling() {
 
     setBusinessName((tenant?.display_name as string | null) ?? "your swim school");
     setPaymentDays(paymentDaysOf(tenant?.invoice_payment_days));
-    setPaynowUen((tenant?.paynow_uen as string | null) ?? "");
-    setPaynowMobile((tenant?.paynow_mobile as string | null) ?? "");
     return tid;
-  }
-
-  async function handleSavePaynow(field: "paynow_uen" | "paynow_mobile", raw: string) {
-    if (!tenantId) return;
-    const value =
-      field === "paynow_mobile" ? blankToNull(normalizeSgPhone(raw)) : blankToNull(raw);
-    const { error } = await repo.updateTenant(tenantId, {
-      [field]: value,
-      updated_at: new Date().toISOString(),
-    });
-    const warning = error ? null : payNowProxyWarning(field, value);
-    setPaynowSaved(
-      error
-        ? `Error: ${error.message}`
-        : warning
-          ? `Saved — ⚠ ${warning}`
-          : "PayNow details saved."
-    );
-    if (!error && field === "paynow_mobile") setPaynowMobile(value ?? "");
-    if (!error && field === "paynow_uen") setPaynowUen(value ?? "");
   }
 
   async function handleSavePaymentDays(next: number) {
@@ -83,13 +56,7 @@ export function useTenantBilling() {
     savingPaymentDays,
     paymentDaysMessage,
     handleSavePaymentDays,
-    paynowUen,
-    setPaynowUen,
-    paynowMobile,
-    setPaynowMobile,
-    paynowSaved,
     businessName,
     loadTenant,
-    handleSavePaynow,
   };
 }
