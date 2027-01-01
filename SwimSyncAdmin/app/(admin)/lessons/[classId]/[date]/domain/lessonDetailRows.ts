@@ -3,7 +3,7 @@ import { toSgDate } from "@/lib/lessonDates";
 import type { LabelledChild } from "@/lib/childLabels";
 import { expectedStudentsOn, studentsEnrolledOn, type EnrolmentSpan } from "@/lib/attendanceCompleteness";
 import type { DbStatus, RosterKind } from "./lessonMarking";
-import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
+import type { ClassInfo, CoachOpt, EligibleKid, Marked, Marks, Notices, RosterRow } from "../types";
 import type { ClassReadRow, CoachReadRow, EnrolmentReadRow, GuestReadRow, KidReadRow, NoticeReadRow } from "../dao/lessonDetail.repo";
 
 export function classInfoFrom(c: ClassReadRow): ClassInfo {
@@ -29,14 +29,24 @@ export function coachListFrom(rows: CoachReadRow[]): CoachOpt[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+type Saver = { status: string; marked_by: string; last_edited_by?: string | null; marker?: { full_name: string } | null; editor?: { full_name: string } | null };
+
+export function lastChangedBy(mark: Saver): { id: string; name: string | null } {
+  const edited = mark.status !== "holiday" && mark.last_edited_by;
+  return edited ? { id: edited, name: mark.editor?.full_name ?? null } : { id: mark.marked_by, name: mark.marker?.full_name ?? null };
+}
+
+export const markedFrom = (mark: Saver & { marked_at: string }): Marked => ({ at: mark.marked_at, by: lastChangedBy(mark).name });
+
 export function buildRoster(input: {
   date: string;
   enrolments: EnrolmentReadRow[];
   trials: GuestReadRow[];
   makeups: GuestReadRow[];
   marks: Map<string, DbStatus>;
+  marked?: ReadonlyMap<string, Marked>;
 }): RosterRow[] {
-  const { date, marks } = input;
+  const { date, marks, marked } = input;
   const spans: EnrolmentSpan[] = input.enrolments.map((e) => ({
     studentId: e.student_id,
     from: toSgDate(e.enrolled_at),
@@ -61,10 +71,11 @@ export function buildRoster(input: {
       bookingId: enrolledSet.has(id) ? null : g?.id ?? null,
       expected: true,
       prev: marks.get(id) ?? null,
+      marked: marked?.get(id),
     };
   });
   for (const [id, st] of marks) {
-    if (!expected.includes(id)) rows.push({ studentId: id, name: names.get(id) ?? "Former student", kind: "enrolled", bookingId: null, expected: false, prev: st });
+    if (!expected.includes(id)) rows.push({ studentId: id, name: names.get(id) ?? "Former student", kind: "enrolled", bookingId: null, expected: false, prev: st, marked: marked?.get(id) });
   }
   rows.sort((a, b) => a.name.localeCompare(b.name));
   return rows;

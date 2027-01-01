@@ -4,17 +4,31 @@ import * as repo from "../dao/invoices.repo";
 import * as rpc from "../dao/invoices.rpc";
 import { settlementPayload } from "./settlementPayload";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 
 export function useOrphans(tenantId: string | null) {
   const [orphans, setOrphans] = useState<OrphanLine[]>([]);
+  const [orphansRead, setOrphansRead] = useState(false);
+  const [orphansLoading, setOrphansLoading] = useState(false);
+  const [orphansLoadError, setOrphansLoadError] = useState<string | null>(null);
   const [orphanSettling, setOrphanSettling] = useState<string | null>(null);
   const [orphanAmount, setOrphanAmount] = useState<Record<string, string>>({});
   const [orphanError, setOrphanError] = useState<string | null>(null);
 
-  async function loadOrphans(tid: string) {
+  const loadOrphans = useGuardedLoad(async (isStale, tid: string) => {
+    setOrphansLoading(true);
     const { data, error } = await rpc.unbilledSealedLessons(tid);
-    if (!error) setOrphans((data ?? []) as OrphanLine[]);
-  }
+    if (isStale()) return;
+    setOrphansLoading(false);
+    if (error || !data) {
+      setOrphansLoadError(error?.message || "the list did not arrive");
+      return;
+    }
+    setOrphansLoadError(null);
+    setOrphans(data as OrphanLine[]);
+    setOrphanAmount({});
+    setOrphansRead(true);
+  });
 
   async function handleSettleOrphan(
     line: OrphanLine,
@@ -37,7 +51,7 @@ export function useOrphans(tenantId: string | null) {
     const latest = ((now ?? []) as OrphanLine[]).find((l) => l.student_id === line.student_id && l.billing_month === line.billing_month);
     if (unread || latest?.lessons !== line.lessons || latest.earliest_session_date !== line.earliest_session_date || latest.latest_session_date !== line.latest_session_date) {
       setOrphanSettling(null);
-      if (!unread) setOrphans((now ?? []) as OrphanLine[]);
+      if (!unread) await loadOrphans(tenantId);
       setOrphanError(unread ? unread.message : "These lessons have just changed. Check the list, then try again.");
       return;
     }
@@ -66,6 +80,9 @@ export function useOrphans(tenantId: string | null) {
 
   return {
     orphans,
+    orphansRead,
+    orphansLoading,
+    orphansLoadError,
     orphanSettling,
     orphanAmount,
     setOrphanAmount,

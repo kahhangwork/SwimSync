@@ -10,7 +10,7 @@ import type {
 } from "../dao/family.repo";
 import type { ClassPriceRow, LessonCoachRow, LiveBalanceRow } from "../dao/family.rpc";
 import { callName, shortNames } from "./format";
-import { classesOf, firstDay, hasHadLessonDay, lastDay, pastLessons, unmarkedLessons, withCosts, type Prices } from "./lessons";
+import { classesOf, firstDay, hasHadLessonDay, lastDay, pastLessons, undecidedShares, unmarkedLessons, withCosts, type Prices } from "./lessons";
 import { billsOf, creditsOf, invoicesOf, issuedName, packsOf, paymentsOf, productsOf } from "./money";
 
 export type FamilyRows = {
@@ -136,7 +136,8 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     ...rows, holidays: billing === "active" ? [] : rows.holidays,
     students, names, prices, marked, from: from < today ? from : today, today, nowMins,
   });
-  const upcoming = billing === "legacy" ? withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over) : unmarked;
+  const mayPayInOrder = (schoolId: string) => !rows.terms || rows.terms.some((t) => t.tenant_id === schoolId && t.enabled);
+  const upcoming = billing === "legacy" ? undecidedShares(withCosts(unmarked, packs, lastDay(today)), packs, mayPayInOrder).filter((l) => !l.over) : unmarked;
   const billed = issuedName(students, names);
   const credits = creditsOf(rows.credits, billed);
   const invoices = invoicesOf(rows.invoices, credits, billed, today);

@@ -12,7 +12,7 @@ import { Problem } from "../bits";
 const titleOf = (child: string | null) => packOwner(child).replace(/^y/, "Y");
 
 export function UsedSheet({ pack, school, onClose }: { pack: Pack; school: string | null; onClose: () => void }) {
-  const { rows, failed } = usePackageUsage(pack.id);
+  const { rows, left, failed } = usePackageUsage(pack.id);
   const all = rows ?? [];
   const used = all.filter((r) => r.reversed_at === null);
   const evenly = used.every((r) => Number(r.amount) === pack.rate);
@@ -28,12 +28,13 @@ export function UsedSheet({ pack, school, onClose }: { pack: Pack; school: strin
     >
       {failed ? <Problem text="The lessons used could not be loaded. Close this and try again." /> : null}
       {!rows && !failed ? <ActivityIndicator color="#2563eb" className="my-6" accessibilityLabel="Loading" /> : null}
-      {rows && all.length === 0 ? <Text className="text-app-row text-ink-secondary">No lessons used yet.</Text> : null}
+      {rows && all.length === 0 ? <Text className="mt-2 text-app-row text-ink-secondary">No lessons used yet.</Text> : null}
+      {rows ? <KeyValue name="Lessons left today" value={`${left} of ${pack.count}`} last={all.length === 0} /> : null}
       {all.map((r, i) => (
         <KeyValue
           key={`${r.lesson_date}:${r.student_id}:${r.applied_at}`}
           name={[shortDay(r.lesson_date), pack.childId ? null : r.student_name, r.missed && r.reversed_at === null ? "missed without notice" : null].filter(Boolean).join(", ")}
-          value={r.reversed_at !== null ? "Returned" : evenly ? `1 lesson, ${pack.left + used.indexOf(r)} left` : formatSgd(r.amount)}
+          value={r.reversed_at !== null ? "Returned" : evenly ? "1 lesson" : formatSgd(r.amount)}
           struck={r.reversed_at !== null}
           last={i === all.length - 1}
         />

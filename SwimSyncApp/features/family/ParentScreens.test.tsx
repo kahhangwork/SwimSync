@@ -96,6 +96,7 @@ jest.mock("./dao/family.rpc", () => ({
   fetchClassPrices: mockRead("fetchClassPrices", () => mockDb.rows.prices),
   fetchLessonCoaches: mockRead("fetchLessonCoaches", () => mockDb.rows.coaches),
   fetchPackageUsage: mockRead("fetchPackageUsage", () => []),
+  fetchLiveBalance: mockRead("fetchLiveBalance", () => mockDb.rows.balances.slice(0, 1)),
   fetchReferrals: mockRead("fetchReferrals", () => []),
   claimInvoicePaid: mockRead("claimInvoicePaid", () => "now"),
   claimPackagePaid: mockRead("claimPackagePaid", () => "now"),
@@ -502,12 +503,28 @@ describe("Payments", () => {
     await open(Payments);
     press("Lessons used");
     await settle();
-    expect(screen.getByText("1 lesson, 6 left")).toBeTruthy();
-    expect(screen.getByText("1 lesson, 7 left")).toBeTruthy();
+    expect(screen.getByText("Lessons left today")).toBeTruthy();
+    expect(screen.getByText("6 of 10")).toBeTruthy();
+    expect(screen.getAllByText("1 lesson")).toHaveLength(2);
+    expect(screen.queryByText(/1 lesson, \d+ left/)).toBeNull();
     expect(screen.getByText("Returned")).toBeTruthy();
     expect(screen.getAllByText(/missed without notice/).map((t) => t.props.children)).toEqual(["Sat 5 Dec, missed without notice"]);
     expect(screen.getByText(/12 Dec/).props.className).toContain("line-through");
     expect(screen.getByText(/19 Dec/).props.className).not.toContain("line-through");
+  });
+
+  it("the lessons left are read again with the lessons used, and never shown from an old page", async () => {
+    await open(Payments);
+    mockDb.rows.balances[0].live_lessons_remaining = 5;
+    press("Lessons used");
+    await settle();
+    expect(screen.getByText("5 of 10")).toBeTruthy();
+    press("Close");
+    mockDb.fail.add("fetchLiveBalance");
+    press("Lessons used");
+    await settle();
+    expect(screen.getByText("The lessons used could not be loaded. Close this and try again.")).toBeTruthy();
+    expect(screen.queryByText("Lessons left today")).toBeNull();
   });
 
   it("an order said to be paid can still be cancelled, with a warning about the money", async () => {

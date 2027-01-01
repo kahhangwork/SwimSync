@@ -43,6 +43,7 @@ export type Child = {
 export type Cost =
   | { from: "package"; packageId: string }
   | { from: "invoice"; price: number; month: string }
+  | { from: "shared"; left: number; lessons: number; later: boolean; date: string; prices: number[] }
   | { from: "trial" }
   | { from: "ask" };
 

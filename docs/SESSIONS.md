@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.282** | 2027-01-01 | Five waiting branches released: deploy and command hooks, browser checks, staff login recovery (v1.5.4) | DEPLOYMENT #212, #213 · [ARCHITECTURE §6al](ARCHITECTURE.md) |
 | **8.281** | 2027-01-01 | December 2026 billed in one run, freeze lifted | [Runbook](../INVOICE_RUNBOOK.md#december-2026-delivery) · [clock proof](plans/PIN_DRIVER_CLOCK_PLAN.md) |
 | **8.280** | 2026-12-31 | Five round 2 product choices settled | [Round 2](plans/README.md#round-2--product-readiness) |
 | **8.279** | 2026-12-31 | Hook audit; a migration check built, held back | [DEPLOYMENT #212](DEPLOYMENT.md) |
