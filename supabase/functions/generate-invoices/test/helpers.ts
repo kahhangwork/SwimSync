@@ -38,6 +38,23 @@ export function svcSeeingOnly(tenantIds: string[]): SupabaseClient {
   });
 }
 
+export function svcLinkReplacedAfterLookup(table: "invoices" | "parent_packages", token: string, next: string, claimedAt: string | null = null): SupabaseClient {
+  let replaced = false;
+  return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      fetch: async (input, init) => {
+        const answer = await fetch(input, init);
+        if (!replaced) {
+          replaced = true;
+          await svc().from(table).update({ public_token: next, paid_claimed_at: claimedAt }).eq("public_token", token).throwOnError();
+        }
+        return answer;
+      },
+    },
+  });
+}
+
 export type BillingWindow = {
   billingMonth: string;
   now: Date;

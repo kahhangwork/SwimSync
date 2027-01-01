@@ -103,6 +103,7 @@ export async function claimInvoice(
     .from("invoices")
     .update({ paid_claimed_at: new Date().toISOString() })
     .eq("id", data.id)
+    .eq("public_token", token)
     .is("paid_claimed_at", null)
     .select("paid_claimed_at")
     .maybeSingle();
@@ -114,6 +115,7 @@ export async function claimInvoice(
     .from("invoices")
     .select("paid_claimed_at")
     .eq("id", data.id)
+    .eq("public_token", token)
     .maybeSingle();
   return winner?.paid_claimed_at ? { paid_claimed_at: winner.paid_claimed_at } : null;
 }

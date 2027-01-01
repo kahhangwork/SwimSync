@@ -32,7 +32,8 @@ These lines replace older wording below where they differ.
 - Release this only after the new domain, its three sites and the verified email sender work. From that release, every link and email uses the new addresses, whatever the old setting says.
 - No built site or function holds `swimsync.sg` as a link it sends. Both read their address setting, and ignore an old or empty one.
 - Count package offers still waiting for payment. Packages has no way to send a pending offer's link again, so replacing those tokens needs an answer first.
-- Pause “I have paid” on both public pages before replacing the link tokens (section 5). Today a press already in progress can be lost, or can still go through on the old link.
+- Pause “I have paid” on both public pages before replacing the link tokens, and let requests in progress finish (section 5). As a second safeguard, a press that reads the old link just before the swap and saves just after is refused. A press saved before the swap stays recorded.
+- Decide what a family sees when they press on a replaced link. Today both pages say to check the connection and press again, which never works. They should ask the school for a new link, and not pay twice.
 - Invite an admin, a coach and a parent once the sender address is verified. Package emails report success even when Resend refuses them.
 - Ask each admin to save any half-finished settings first. Unsaved edits stay behind on the old address.
 

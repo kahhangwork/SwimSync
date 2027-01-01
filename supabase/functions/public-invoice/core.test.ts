@@ -3,7 +3,7 @@ import {
   assertEquals,
   assertNotEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { newScenario } from "../generate-invoices/test/helpers.ts";
+import { newScenario, svcLinkReplacedAfterLookup } from "../generate-invoices/test/helpers.ts";
 import { claimInvoice, lookupInvoice, serializePublicInvoice } from "./core.ts";
 
 
@@ -152,6 +152,30 @@ Deno.test("claim: stamps once, then stays idempotent at the first timestamp", as
 
     const inv = await lookupInvoice(s.db, token);
     assertEquals(inv!.paid_claimed_at, first!.paid_claimed_at);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("claim: a link replaced while it is being pressed records nothing", async () => {
+  const { s, token } = await invoiceFixture();
+  try {
+    const next = crypto.randomUUID().replaceAll("-", "");
+    assertEquals(await claimInvoice(svcLinkReplacedAfterLookup("invoices", token, next), token), null);
+    assertEquals((await lookupInvoice(s.db, next))!.paid_claimed_at, null);
+    assertNotEquals(await claimInvoice(s.db, next), null);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("claim: a payment recorded on the new link is not shown to the old one", async () => {
+  const { s, token } = await invoiceFixture();
+  try {
+    const next = crypto.randomUUID().replaceAll("-", "");
+    const old = svcLinkReplacedAfterLookup("invoices", token, next, new Date().toISOString());
+    assertEquals(await claimInvoice(old, token), null);
+    assertNotEquals((await lookupInvoice(s.db, next))!.paid_claimed_at, null);
   } finally {
     await s.teardown();
   }

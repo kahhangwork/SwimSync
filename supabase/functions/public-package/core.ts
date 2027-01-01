@@ -125,6 +125,7 @@ export async function claimPackage(
     .from("parent_packages")
     .update({ paid_claimed_at: new Date().toISOString() })
     .eq("id", row.id)
+    .eq("public_token", token)
     .is("paid_claimed_at", null)
     .select("paid_claimed_at")
     .maybeSingle();
@@ -138,6 +139,7 @@ export async function claimPackage(
     .from("parent_packages")
     .select("paid_claimed_at")
     .eq("id", row.id)
+    .eq("public_token", token)
     .maybeSingle();
   return winner?.paid_claimed_at
     ? { paid_claimed_at: winner.paid_claimed_at as string }

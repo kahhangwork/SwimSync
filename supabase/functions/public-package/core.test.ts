@@ -3,7 +3,7 @@ import {
   assertEquals,
   assertNotEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { newScenario } from "../generate-invoices/test/helpers.ts";
+import { newScenario, svcLinkReplacedAfterLookup } from "../generate-invoices/test/helpers.ts";
 import {
   claimPackage,
   lookupPackage,
@@ -186,6 +186,30 @@ Deno.test("claim: stamps once on a pending offer, then idempotent", async () => 
     assertEquals(second!.paid_claimed_at, first!.paid_claimed_at);
     const p = await lookupPackage(s.db, token);
     assertEquals(p!.paid_claimed_at, first!.paid_claimed_at);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("claim: a link replaced while it is being pressed records nothing", async () => {
+  const { s, token } = await offerFixture();
+  try {
+    const next = crypto.randomUUID().replaceAll("-", "");
+    assertEquals(await claimPackage(svcLinkReplacedAfterLookup("parent_packages", token, next), token), null);
+    assertEquals((await lookupPackage(s.db, next))!.paid_claimed_at, null);
+    assertNotEquals(await claimPackage(s.db, next), null);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("claim: a payment recorded on the new link is not shown to the old one", async () => {
+  const { s, token } = await offerFixture();
+  try {
+    const next = crypto.randomUUID().replaceAll("-", "");
+    const old = svcLinkReplacedAfterLookup("parent_packages", token, next, new Date().toISOString());
+    assertEquals(await claimPackage(old, token), null);
+    assertNotEquals((await lookupPackage(s.db, next))!.paid_claimed_at, null);
   } finally {
     await s.teardown();
   }
