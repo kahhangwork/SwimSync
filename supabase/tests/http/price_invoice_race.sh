@@ -15,7 +15,7 @@ U=ab5eace1-0000-0000-0000-0000000000
 OUT="$(mktemp -d)"
 clean() {
   sql "BEGIN; DELETE FROM invoices WHERE tenant_id = '$T'; DELETE FROM parent_tenant_balances WHERE tenant_id = '$T';
-DELETE FROM lesson_sessions WHERE class_id = '${U}31'; DELETE FROM classes WHERE id = '${U}31';
+DELETE FROM attendance WHERE lesson_session_id = '${U}41'; DELETE FROM lesson_sessions WHERE class_id = '${U}31'; DELETE FROM classes WHERE id = '${U}31';
 DELETE FROM parent_students WHERE student_id IN (SELECT id FROM students WHERE tenant_id = '$T');
 DELETE FROM students WHERE tenant_id = '$T'; DELETE FROM audit_log WHERE tenant_id = '$T'; DELETE FROM parent_tenants WHERE tenant_id = '$T';
 UPDATE tenants SET owner_profile_id = NULL WHERE id = '$T'; DELETE FROM coaches WHERE tenant_id = '$T';
@@ -67,7 +67,8 @@ INSERT INTO locations (id, tenant_id, name) VALUES ('${U}22', '$T', 'Race Pool')
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT '${U}31', id, 'Race Class', trim(to_char(app_today(), 'day'))::day_of_week, '10:00', '11:00', '${U}22', 30, '${U}21' FROM coaches WHERE profile_id = '${U}02';
 INSERT INTO students (id, tenant_id, full_name, assignment_status) VALUES ('${U}32', '$T', 'Race Kid', 'assigned');
-INSERT INTO lesson_sessions (id, class_id, session_date) VALUES ('${U}41', '${U}31', app_today() - 7);"
+INSERT INTO lesson_sessions (id, class_id, session_date) VALUES ('${U}41', '${U}31', app_today() - 7);
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES ('${U}41', '${U}32', 'present', '${U}02');"
 
 PRICE="SELECT set_config('request.jwt.claims', '{\"sub\":\"${U}01\",\"role\":\"authenticated\"}', false) \\g /dev/null
 SET ROLE authenticated;

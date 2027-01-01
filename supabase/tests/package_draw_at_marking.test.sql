@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(80);
+SELECT plan(81);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE f AS
@@ -388,6 +388,14 @@ VALUES ('f6a00000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-0000000
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000006', 'present');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000006'),
   0, '22: a lesson covered by a live settlement is not drawn');
+ALTER TABLE student_settlements DISABLE TRIGGER trg_settlement_tenant;
+UPDATE student_settlements SET tenant_id = 'f6000000-0000-0000-0000-0000000000b0' WHERE id = 'f6a00000-0000-0000-0000-000000000001';
+ALTER TABLE student_settlements ENABLE TRIGGER trg_settlement_tenant;
+SELECT is((SELECT count(*)::int FROM package_candidates_for(ss.lesson, ss.kid)), 1, '22a: a settlement at another school hides no package here')
+  FROM (SELECT ls.id AS lesson, st.student_id AS kid FROM student_settlements st JOIN lesson_sessions ls
+          ON ls.class_id = 'f6500000-0000-0000-0000-000000000001' AND ls.session_date <= st.settled_through
+         WHERE st.id = 'f6a00000-0000-0000-0000-000000000001' ORDER BY ls.session_date DESC LIMIT 1) ss;
+UPDATE student_settlements SET tenant_id = 'f6000000-0000-0000-0000-0000000000a0' WHERE id = 'f6a00000-0000-0000-0000-000000000001';
 UPDATE student_settlements SET reversed_at = app_now(), reversed_by = 'f6100000-0000-0000-0000-0000000000a1' WHERE id = 'f6a00000-0000-0000-0000-000000000001';
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000006', 'absent');
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000006', 'present');

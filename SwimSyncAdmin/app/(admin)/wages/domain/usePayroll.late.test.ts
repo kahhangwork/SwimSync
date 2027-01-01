@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { loadLessonSessions: vi.fn(), loadPayouts: vi.fn(), loadSessionCoaches: vi.fn(), loadClassShadowCoaches: vi.fn(), loadSessionCoachAbsences: vi.fn() },
-  rpc: { generateCoachPayouts: vi.fn(), markPayoutPaid: vi.fn() },
+  rpc: { lessonPaidAs: vi.fn(), generateCoachPayouts: vi.fn(), markPayoutPaid: vi.fn() },
 }));
 vi.mock("../dao/wages.repo", () => repo);
 vi.mock("../dao/wages.rpc", () => rpc);
@@ -64,6 +64,22 @@ it("does not publish incomplete cover labels or allow paying an inconsistent amo
   expect(repo.loadClassShadowCoaches).toHaveBeenCalledWith("t1", ["class"]);
   await act(async () => { await result.current.handleMarkPaid(row.id); });
   expect(rpc.markPayoutPaid).not.toHaveBeenCalled();
+});
+
+it("labels the day a shadow took over the class as their own lesson, and the last day of an ordinary shadow as shadowing", async () => {
+  const row = payout("sample").data[0];
+  const item = (n: number) => ({ id: `item-${n}`, lesson_session_id: `s${n}`, class_title: "Test", session_date: "2026-11-01",
+    basis: "flat", minutes: null, amount: 10, is_adjustment: false, original_period: null });
+  const list = (data: unknown[]) => ({ data, error: null });
+  repo.loadPayouts.mockResolvedValue(list([{ ...row, gross_amount: 20, coach_payout_items: [item(1), item(2)] }]));
+  repo.loadSessionCoaches.mockResolvedValue(list([]));
+  repo.loadSessionCoachAbsences.mockResolvedValue(list([]));
+  repo.loadLessonSessions.mockResolvedValue(list([1, 2].map(n => ({ id: `s${n}`, class_id: `c${n}`, session_date: "2026-11-01" }))));
+  repo.loadClassShadowCoaches.mockResolvedValue(list([1, 2].map(n => ({ class_id: `c${n}`, coach_id: "k1", effective_from: "2026-10-01", effective_to: "2026-11-01" }))));
+  rpc.lessonPaidAs.mockImplementation(async (lesson: string) => ({ data: lesson === "s1" ? "terms" : "shadow", error: null }));
+  const { result } = renderHook(() => usePayroll("t1", coaches, () => {}, () => {}));
+  await waitFor(() => expect(result.current.payouts).toHaveLength(1));
+  expect(Object.fromEntries(result.current.payouts[0].lines.map(l => [l.lesson_session_id, l.kind]))).toEqual({ s1: "ordinary", s2: "shadow" });
 });
 
 it.each(["mark", "run"])("releases busy and clears stale actions on an unconfirmed %s", async action => {

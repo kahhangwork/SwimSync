@@ -399,8 +399,8 @@ wording, the comparison method and local performance. Keep the shared switch off
 ### Required release sequence
 
 Use [round 2, report C](README.md#round-2--product-readiness) to prepare the isolated rehearsal.
-It reviews the eight backlog cases against existing evidence. A changed mark test does not cover
-a newly payable or missing mark during invoicing. Recheck the two school-specific package readers.
+It reviews the eight rare billing cases, which v1.5.5 fixed for the current billing mode. Recheck
+newly payable and missing marks during invoicing with reviewed billing on.
 The review grants no activation authority and cannot replace the operator checks below.
 
 1. **Deployment complete.** The operator verified the expanded database, grants, compatible

@@ -150,7 +150,8 @@ $(mark 51 present)
 $(mark 52 absent)"
 expect "a miss after the package ran out and a paid lesson is billed" "$(sql "SELECT reason FROM absence_decisions WHERE student_id = '${U}41'")" charged_adhoc
 BILL="SELECT create_invoice_with_items((SELECT id FROM parents WHERE profile_id = '${U}03'), '$T', to_char(app_today() - 7, 'YYYY-MM'),
-  jsonb_build_array(jsonb_build_object('student_id', '${U}41', 'lesson_session_id', '${U}52', 'attendance_status', 'absent', 'amount', 35, 'class_title', 'Late', 'session_date', app_today() - 7, 'student_name', 'Race Kid'))) \g /dev/null"
+  jsonb_build_array(jsonb_build_object('student_id', '${U}41', 'lesson_session_id', '${U}51', 'attendance_status', 'present', 'amount', 35, 'class_title', 'Race', 'session_date', app_today() - 7, 'student_name', 'Race Kid'),
+    jsonb_build_object('student_id', '${U}41', 'lesson_session_id', '${U}52', 'attendance_status', 'absent', 'amount', 35, 'class_title', 'Late', 'session_date', app_today() - 7, 'student_name', 'Race Kid'))) \g /dev/null"
 BILLED="SELECT (SELECT reason FROM absence_decisions WHERE lesson_session_id = '${U}52') || ' / ' || (SELECT string_agg(amount::text, ',') FROM invoice_items WHERE lesson_session_id = '${U}52')
 || ' / ' || (SELECT COALESCE(string_agg(status || ' ' || amount, ','), 'no credit') FROM credit_notes WHERE lesson_session_id = '${U}52')"
 race "$BILL" "$(mark 51 cancelled_rain)"

@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(23);
+SELECT plan(28);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -56,6 +56,10 @@ INSERT INTO lesson_sessions (id, class_id, session_date, status)
 SELECT ('d2000000-0000-0000-0000-00000000000' || g)::uuid,
        'b2000000-0000-0000-0000-000000000001',
        ('2026-01-0' || g)::date, 'completed'
+FROM generate_series(1,6) g;
+
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
+SELECT ('d2000000-0000-0000-0000-00000000000' || g)::uuid, 'c2000000-0000-0000-0000-000000000001', 'present', 'a2000000-0000-0000-0000-0000000000c1'
 FROM generate_series(1,6) g;
 
 INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, credit_applied, net_amount, status)
@@ -146,9 +150,8 @@ SELECT ok(
 SET LOCAL ROLE service_role;
 
 SELECT throws_ok(
-  pg_temp.make('2026-03', jsonb_build_array(pg_temp.item(30), pg_temp.item(45.50, '00000000-0000-4000-8000-000000000000'))),
-  '23503',
-  'insert or update on table "invoice_items" violates foreign key constraint "invoice_items_student_id_fkey"', 'one bad line item refuses the whole invoice');
+  pg_temp.make('2026-03', jsonb_build_array(pg_temp.item(30), pg_temp.item(45.50, 'c2000000-0000-0000-0000-000000000002'))),
+  'MK001', 'a mark changed after this invoice was worked out', 'a line whose mark was deleted refuses the whole invoice');
 SELECT is((SELECT count(*)::int FROM invoices WHERE billing_month = '2026-03'
              AND tenant_id = '99999999-0000-0000-0000-0000000000f1'), 0, 'and leaves no invoice row behind');
 SELECT throws_ok(pg_temp.make('2026-03', '[]'::jsonb), 'P0001',
@@ -208,6 +211,35 @@ SELECT lives_ok(pg_temp.make('2026-06', jsonb_build_array(pg_temp.item(18) || '{
   'a line at a trial price is not checked against the class price');
 SELECT lives_ok(pg_temp.make('2026-07', jsonb_build_array(pg_temp.item(18))),
   'lines from the engine version before this one are still accepted');
+
+RESET ROLE;
+INSERT INTO parent_students (parent_id, student_id) VALUES (pg_temp.parent('a2000000-0000-0000-0000-0000000000b1'), 'c2000000-0000-0000-0000-000000000003');
+INSERT INTO lesson_sessions (id, class_id, session_date, status) VALUES
+  ('d2000000-0000-0000-0000-000000000081', 'b2000000-0000-0000-0000-000000000001', '2026-08-01', 'completed'),
+  ('d2000000-0000-0000-0000-000000000082', 'b2000000-0000-0000-0000-000000000001', '2026-08-08', 'completed');
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
+SELECT ('d2000000-0000-0000-0000-00000000008' || g)::uuid, 'c2000000-0000-0000-0000-000000000003', 'present', 'a2000000-0000-0000-0000-0000000000c1' FROM generate_series(1,2) g;
+CREATE FUNCTION pg_temp.august(p_lesson INT) RETURNS JSONB LANGUAGE sql AS
+  $$ SELECT pg_temp.item(30, 'c2000000-0000-0000-0000-000000000003') || jsonb_build_object('lesson_session_id', 'd2000000-0000-0000-0000-00000000008' || p_lesson) $$;
+GRANT EXECUTE ON FUNCTION pg_temp.august(INT) TO service_role;
+SET LOCAL ROLE service_role;
+SELECT throws_ok(pg_temp.make('2026-08', jsonb_build_array(pg_temp.august(1))),
+  'MK001', 'a mark changed after this invoice was worked out', 'an invoice that leaves out a lesson marked meanwhile is refused');
+SELECT throws_ok($$ INSERT INTO billing_periods (tenant_id, billing_month) VALUES ('99999999-0000-0000-0000-0000000000f1', '2026-08') $$,
+  'MK001', 'a lesson in this month changed while the invoices were being made', 'and the month stays open while a lesson has no invoice');
+SELECT lives_ok(pg_temp.make('2026-08', jsonb_build_array(pg_temp.august(1), pg_temp.august(2))), 'the full list is accepted');
+RESET ROLE;
+INSERT INTO tenant_public_holidays (tenant_id, holiday_date, name) VALUES ('99999999-0000-0000-0000-0000000000f1', '2026-08-15', 'Restored');
+INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, unenrolled_at, is_active)
+VALUES ('c2000000-0000-0000-0000-000000000003', 'b2000000-0000-0000-0000-000000000001', '2026-08-15 08:00+08', '2026-08-15 20:00+08', false);
+SET LOCAL ROLE service_role;
+SELECT throws_ok($$ INSERT INTO billing_periods (tenant_id, billing_month) VALUES ('99999999-0000-0000-0000-0000000000f1', '2026-08') $$,
+  'MK001', 'a lesson in this month changed while the invoices were being made', 'a day restored meanwhile keeps the month open until it is marked');
+RESET ROLE;
+DELETE FROM student_class_enrolments WHERE student_id = 'c2000000-0000-0000-0000-000000000003';
+SET LOCAL ROLE service_role;
+SELECT lives_ok($$ INSERT INTO billing_periods (tenant_id, billing_month) VALUES ('99999999-0000-0000-0000-0000000000f1', '2026-08') $$,
+  'and then the month closes');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -2000,3 +2000,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     the [browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/53009989402) passed: admins 24, coach-disable 13, tenant-suspension 20.
     Both bundles served the commit (Admin `8990443278`, App `8990400318`) and all nine staff access routes refused signed-out calls.
     No migration or function deploy. 321 migrations, 0 pending. The signed-in screen was not opened on production: the owner runs *Check staff logins*.
+214. **Eight rare billing cases · v1.5.5 (§8.283, 2027-01-01).** [#65](https://github.com/kahhangwork/SwimSync/pull/65) landed at `7c565bd7`. Migration `20270101000100` went first, then the Admin app.
+    Before the push the ten replaced functions on production were byte-identical to local. The rollback was rehearsed: undone, it matched production 10 of 10 and passed `main`'s 5,716 database tests.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53066005023) passed and the [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53066026768) was identical, 771 records per mode.
+    After it, 322 migrations, 0 pending, all 11 functions matched the tested ones, and no app role can run the new one. Both bundles served the commit (Admin `8996971109`, App `8996980920`).
+    No function deploy. The signed-in Wages page was not opened on production.

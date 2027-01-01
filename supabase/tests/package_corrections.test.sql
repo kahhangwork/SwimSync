@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(14);
+SELECT plan(15);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 
@@ -147,6 +147,11 @@ SELECT is(
 UPDATE attendance SET status = 'present'
  WHERE lesson_session_id = 'b6000000-0000-0000-0000-000000000001'
    AND student_id = 'b5000000-0000-0000-0000-000000000001';
+SELECT is(
+  (SELECT value_remaining || '/' || (SELECT count(*) FROM package_applications pa
+     WHERE pa.invoice_item_id = 'b8000000-0000-0000-0000-000000000001' AND pa.reversed_at IS NULL)
+     FROM parent_packages WHERE id = 'bf000000-0000-0000-0000-000000000001'),
+  '360.00/1', 'going back to Present takes the package lesson again, once');
 UPDATE attendance SET status = 'absent', edit_reason = 'flip-flop'
  WHERE lesson_session_id = 'b6000000-0000-0000-0000-000000000001'
    AND student_id = 'b5000000-0000-0000-0000-000000000001';
@@ -163,8 +168,8 @@ SELECT is(
 
 SELECT is(
   (SELECT count(*)::int FROM package_applications
-    WHERE invoice_item_id = 'b8000000-0000-0000-0000-000000000001'),
-  1, 'still exactly one ledger row for the line — nothing minted by the flip-flop');
+    WHERE invoice_item_id = 'b8000000-0000-0000-0000-000000000001' AND reversed_at IS NULL),
+  0, 'no package use is left on the line after the last Absent');
 
 
 UPDATE attendance SET status = 'cancelled_rain', edit_reason = 'storm'

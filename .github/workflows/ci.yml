@@ -383,6 +383,9 @@ jobs:
       - name: Coach question - pay calculated while an answer is being saved still counts it (two sessions)
         run: supabase/tests/http/presence_payroll_race.sh
 
+      - name: Rare billing races - Restore and Generate take turns, and a disabled coach keeps no later cover (two sessions)
+        run: supabase/tests/http/rare_billing_races.sh
+
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 

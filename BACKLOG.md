@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed, and staff login recovery is live as v1.5.4. Tasks 2 to 8 remain._
+_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4) and the eight rare billing cases (v1.5.5) are live. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -65,7 +65,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 |---|---|
 | 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first finish the [staff login check](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
 | 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
-| 4. Billing | Investigate the eight cases, fix confirmed issues and improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
+| 4. Billing | The eight rare cases are fixed (v1.5.5). Improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
 | 7. Mobile readiness | Ship [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
@@ -435,23 +435,13 @@ require attention first, even after the school has contacted every family whose 
 **Notes** Only the general priority system is deferred. The current billing build includes the first-position
 package follow-up and annual holiday review.
 
-### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
-The original list came from source review. The [second review, report C](docs/plans/README.md#round-2--product-readiness)
-compares each hypothesis with later tests. Reproduce before calling any item a current bug.
-Start with school boundaries (4) and newly payable lessons during Generate (2).
+### Check the parent again when an invoice is written — **S** `[2027-01-01, eight billing cases]`
+If a child is unlinked from a parent in the seconds while Generate runs, that parent can still get an invoice for the child's lesson.
 
-1. **An invoiced package lesson set to Absent and back to Present** gives the package lesson back but doesn't take it again (`handle_attendance_update`).
-2. **A lesson marked, or a day restored, in the seconds while Generate runs** is left off that invoice. It shows under *Recorded after billing*.
-3. **Restore and Generate at the same moment** can stop each other. One is refused and trying again works.
-4. **A child who moved school:** `package_candidates_for` and `package_month_funding` don't check which school a settlement belongs to. The engine, Restore and `unbilled_sealed_lessons` do.
-5. **An invoice line whose mark was deleted** during Generate is still written. No screen deletes a mark. Refusing it breaks 19 database test files that write lines without marks.
-6. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
-7. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
-   stop a disable, which works when tried again.
-8. **Only in a school that charges for missed lessons:** when a package is extended, or gets its end date back, around a voided day, a free miss can be charged or use a package lesson. *Undo charge* puts it right. A random test found one of
-   the two cases. Exact steps: *Accepted* and *Left out* in the [lesson order plan](docs/plans/LESSON_ORDER_PLAN.md).
+**Why:** the former parent would be charged for, and shown, lessons of a child who is no longer linked to them.
 
-**Why:** each could charge a family wrongly, or not at all.
+**Notes:** found by reading the code, not reproduced. It was possible before v1.5.5 too. `require_invoice_lines()` refuses a missing lesson and a line with no mark,
+but doesn't check that each line's child still belongs to that parent. Keep lessons that stay with the old parent after a move.
 
 ### Attendance Log CSV by student and lesson — **M** `[2026-12-20]`
 Export one row per student per lesson, preserving the Attendance Log filters. Identify students

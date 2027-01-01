@@ -73,6 +73,18 @@ export function usePayroll(
         shadows: assignments.data,
         absences: absences.data,
       }).shadowedByCoach;
+      const lastDays = lessons.data.flatMap(lesson => assignments.data
+        .filter(a => a.class_id === lesson.class_id && a.effective_to === lesson.session_date)
+        .map(a => ({ lessonId: lesson.id, coachId: a.coach_id })));
+      const paidAs = await Promise.all(lastDays.map(d => rpc.lessonPaidAs(d.lessonId, d.coachId)));
+      if (isStale()) return;
+      if (paidAs.some(answer => answer.error)) {
+        setLoadError("Could not load the shadow assignments for these payouts.");
+        return;
+      }
+      lastDays.forEach((d, n) => {
+        if (paidAs[n].data === "terms") shadowedByCoach.get(d.coachId)?.delete(d.lessonId);
+      });
     }
 
     const names = new Map(coaches.map(c => [c.id, c.name]));

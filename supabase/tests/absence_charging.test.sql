@@ -3,7 +3,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-01 08:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(779);
+SELECT plan(784);
 SELECT is(app_today(), '2026-09-01'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -2645,7 +2645,10 @@ CREATE FUNCTION pg_temp.paid_outside(p_who text, p_date date) RETURNS void LANGU
   INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by) VALUES ('d7000000-0000-0000-0000-0000000000a0', pg_temp.id(p_who), p_date, 'paid_outside', 50, 'd7100000-0000-0000-0000-0000000000a1') $$;
 CREATE FUNCTION pg_temp.invoice(p_who text, VARIADIC p_dates date[]) RETURNS text LANGUAGE sql AS $$
   SELECT create_invoice_with_items(pg_temp.id('P1'), 'd7000000-0000-0000-0000-0000000000a0', '2026-09', (SELECT jsonb_agg(jsonb_build_object('student_id', a.student_id, 'lesson_session_id', a.lesson_session_id,
-    'attendance_status', a.status, 'amount', 35, 'class_title', 'nine', 'session_date', d)) FROM unnest(p_dates) d JOIN attendance a ON a.lesson_session_id = pg_temp.s('nine', d) AND a.student_id = pg_temp.id(p_who)))::text $$;
+    'attendance_status', a.status, 'amount', 35, 'class_title', 'nine', 'session_date', ls.session_date)) FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+     WHERE (a.student_id = pg_temp.id(p_who) AND ls.class_id = pg_temp.id('nine') AND ls.session_date = ANY (p_dates))
+        OR a.id IN (SELECT l.id FROM private.lesson_charges('d7000000-0000-0000-0000-0000000000a0', NULL, '2026-09-01', '2026-10-01') l
+                     WHERE l.parent_id = pg_temp.id('P1') AND l.disposition = 'invoice')))::text $$;
 CREATE FUNCTION pg_temp.has_invoice(p_parent text, p_tenant uuid, p_month text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO invoices (parent_id, tenant_id, billing_month, gross_amount, package_applied, credit_applied, net_amount, status) VALUES (pg_temp.id(p_parent), p_tenant, p_month, 35, 0, 0, 35, 'outstanding') $$;
 CREATE FUNCTION pg_temp.late_message(p_who text, p_date date) RETURNS text LANGUAGE sql AS $$
@@ -3523,6 +3526,34 @@ SELECT is((SELECT p.broken FROM promises p WHERE p.promise = v.k), NULL, v.say) 
   ('told', 'a parent is told what the miss then costs'),
   ('count', 'and every package has the lessons it should')) v(k, say);
 SELECT is((SELECT count(*)::int FROM promises p WHERE p.tried >= 20), 8, 'each promise was tried at least 20 times');
+
+ROLLBACK TO returned;
+INSERT INTO tenant_public_holidays (tenant_id, holiday_date, name) VALUES ('d7000000-0000-0000-0000-0000000000a0', '2026-09-15', 'Closed');
+DELETE FROM student_class_enrolments WHERE student_id = pg_temp.id('cai') AND class_id = pg_temp.id('eleven');
+SELECT pg_temp.mark('nine', '2026-09-01', 'cai', 'present');
+SELECT pg_temp.sell(1, 'P2', 4, '2026-08-31');
+UPDATE parent_packages SET value_remaining = 30 WHERE id = 'd7700000-0000-0000-0000-000000000001';
+SELECT pg_temp.mark('nine', '2026-09-08', 'cai', 'absent');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT extend_package_to('d7700000-0000-0000-0000-000000000001', '2026-09-07', '2026-09-30');
+SELECT pg_temp.mark('nine', '2026-09-15', 'cai', 'present');
+SELECT is(pg_temp.paid('nine', '2026-09-08', 'cai') || '/' || pg_temp.left(1), 'package_ended/0', 'a miss after the package ended is free, and the extension pays for the next lesson');
+SELECT is(pg_temp.day_off('mark_day_holiday', '2026-09-15') || pg_temp.paid('nine', '2026-09-08', 'cai') || '/' || pg_temp.left(1), 'okpackage_ended/1', 'voiding that later day leaves the miss free');
+
+ROLLBACK TO returned;
+SELECT set_config('swimsync.now', '2026-09-07 08:00+08', true);
+SELECT pg_temp.sell(1, 'P2', 4, '2026-09-05');
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001', true);
+SELECT set_config('swimsync.now', '2026-09-08 06:00+08', true);
+SELECT pg_temp.mark('nine', '2026-09-08', 'cai', 'absent');
+SELECT is(pg_temp.paid('nine', '2026-09-08', 'cai') || '/' || pg_temp.left(1), 'charged_package 1/4', 'a miss on a package with no end date uses a lesson');
+SELECT is(pg_temp.day_off('mark_day_holiday', '2026-09-08'), 'ok', 'the day is voided before the lesson');
+SELECT set_config('swimsync.now', '2026-09-08 07:00+08', true);
+SELECT pg_temp.as_user('d7100000-0000-0000-0000-0000000000a1');
+SELECT set_package_end_date_removed('d7700000-0000-0000-0000-000000000001', false);
+SELECT set_config('swimsync.now', '2026-09-08 10:00+08', true);
+SELECT is(pg_temp.day_off('restore_day_holiday', '2026-09-08') || pg_temp.paid('nine', '2026-09-08', 'cai') || '/' || pg_temp.left(1), 'okdated_package/5', 'restored after the end date came back, the miss is free');
 
 SELECT * FROM finish();
 ROLLBACK;
