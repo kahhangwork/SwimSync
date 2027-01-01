@@ -15,6 +15,7 @@ async function lookup(token: string): Promise<string | null> {
       cache: "no-store",
       redirect: "manual",
       headers: {
+        "User-Agent": "SwimSync",
         Authorization: "Bearer " + token,
         Accept: "application/vnd.github+json",
       },

@@ -47,7 +47,7 @@ If unavailable, request just the missing notes. Implementation and releases need
 
 | Private report | Shared instructions and outstanding work |
 |---|---|
-| A · Hosting and billing | [December delivery](../../INVOICE_RUNBOOK.md#december-2026-delivery) and [staff access recovery](../../BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal). Confirm host eligibility and fallback. |
+| A · Hosting and billing | [December delivery](../../INVOICE_RUNBOOK.md#december-2026-delivery) and [staff access recovery](../ARCHITECTURE.md), §6al, live since v1.5.4. Confirm host eligibility and fallback. |
 | B · Rename and offline previews | [Rename §§2–5](SWIMCHAPTER_RENAME_PLAN.md) and [approved artwork](assets/swimchapter-b2/README.md). Prove recovery before link replacement. |
 | C · Engineering | [Browser audit](TEST_AUDIT_ENGINE_BROWSER.md) and [release checks](../../BACKLOG.md#foundations-and-engineering-debt). Static findings need targeted verification. |
 | D · Privacy, recovery and sign-in | [Store plan](STORE_BUILD_PLAN.md) and [platform backlog](../../BACKLOG.md#platform-and-reach). Verify retention and account recovery before rollout. |

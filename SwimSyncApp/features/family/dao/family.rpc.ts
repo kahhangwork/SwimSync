@@ -3,6 +3,8 @@ import type { DataOf } from "@/lib/database.overrides";
 
 export const fetchLiveBalances = (parentId: string) => supabase.rpc("package_live_balances").eq("parent_id", parentId);
 
+export const fetchLiveBalance = (packageId: string) => supabase.rpc("package_live_balances").eq("parent_package_id", packageId);
+
 export const fetchClassPrices = () => supabase.rpc("my_class_prices");
 
 export const fetchLessonBilling = () => supabase.rpc("lesson_billing_enabled", {});

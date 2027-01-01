@@ -10,9 +10,9 @@ import { attributeLessons, termsCoachOn, type AbsenceRow, type ClassRateRow, typ
 import { fetchMarkableFloor, loadAbsenceNotices, loadGuestsNow, loadLessonReads, loadMarksNow, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
 import type { MarkNowRow } from "../dao/lessonDetail.repo";
 import { lessonMarkability, type DbStatus } from "./lessonMarking";
-import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, newlyTold, noticesFrom, startingMarks, trialKidsFrom } from "./lessonDetailRows";
+import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, markedFrom, newlyTold, noticesFrom, startingMarks, trialKidsFrom } from "./lessonDetailRows";
 import { firstLoadError, SIGNED_OUT_MESSAGE } from "./lessonLoadErrors";
-import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
+import type { ClassInfo, CoachOpt, EligibleKid, Marked, Marks, Notices, RosterRow } from "../types";
 
 export type LessonNow = { notices: Notices; marks: ReadonlyMap<string, MarkNowRow>; gone: RosterRow[] };
 
@@ -115,6 +115,7 @@ export function useLessonDetail(classId: string, date: string) {
       setCoaches(coachList);
 
       let marks = new Map<string, DbStatus>();
+      let marked = new Map<string, Marked>();
       let subs: SubstituteRow[] = [];
       let subRowId: string | null = null;
       let absences: AbsenceRow[] = [];
@@ -128,6 +129,7 @@ export function useLessonDetail(classId: string, date: string) {
           return;
         }
         marks = new Map((attRes.data ?? []).map((a) => [a.student_id, a.status as DbStatus]));
+        marked = new Map((attRes.data ?? []).map((a) => [a.student_id, markedFrom(a)]));
         subs = (subRes.data ?? []).map((s) => ({ lesson_session_id: s.lesson_session_id, coach_id: s.coach_id }));
         subRowId = (subRes.data ?? [])[0]?.id ?? null;
         absences = (absRes.data ?? []) as AbsenceRow[];
@@ -139,6 +141,7 @@ export function useLessonDetail(classId: string, date: string) {
         trials: trialsRes.data ?? [],
         makeups: makeupsRes.data ?? [],
         marks,
+        marked,
       });
       setRoster(rows);
       setNotices(noticesFrom(noticesRes.data ?? []));
@@ -192,7 +195,10 @@ export function useLessonDetail(classId: string, date: string) {
     const current = noticesFrom(told);
     const now = new Map<string, MarkNowRow>(data.map((m) => [m.student_id, m]));
     const rows = roster
-      .map((r) => ({ ...r, prev: (now.get(r.studentId)?.status as DbStatus | undefined) ?? null }))
+      .map((r) => {
+        const mark = now.get(r.studentId);
+        return { ...r, prev: (mark?.status as DbStatus | undefined) ?? null, marked: mark && markedFrom(mark) };
+      })
       .filter((r) => r.prev !== null || r.bookingId === null || guests.has(r.bookingId));
     const kept = new Set(rows.filter((r) => r.prev === roster.find((o) => o.studentId === r.studentId)?.prev).map((r) => r.studentId));
     setSessionId(sid);

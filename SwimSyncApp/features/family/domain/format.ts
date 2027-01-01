@@ -21,6 +21,8 @@ export function dayOf(l: Named, all: readonly Named[]): string {
   return others.some((o) => o.start === l.start) ? `${when}, ${l.cls.title}` : when;
 }
 
+export const weekday = (date: string) => formatSgStamp(date, { weekday: "long" });
+
 export const dayMonth = (date: string) => formatSgStamp(date, { day: "numeric", month: "short" });
 
 export const fullDate = (date: string) => formatSgStamp(date, { day: "numeric", month: "short", year: "numeric" });

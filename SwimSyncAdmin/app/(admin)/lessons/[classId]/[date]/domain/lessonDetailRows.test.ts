@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from "vitest";
-import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, noticesFrom, trialKidsFrom } from "./lessonDetailRows";
+import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, markedFrom, noticesFrom, trialKidsFrom } from "./lessonDetailRows";
 import type { DbStatus } from "./lessonMarking";
 
 const DATE = "2026-09-19";
@@ -37,6 +37,24 @@ describe("buildRoster", () => {
       { studentId: "s1", name: "Amy", kind: "enrolled", bookingId: null, expected: true, prev: null },
       { studentId: "s2", name: "Zed", kind: "enrolled", bookingId: null, expected: true, prev: "present" },
     ]);
+  });
+
+  it("a marked row carries when it was marked and by whom, also for a former student", () => {
+    const marked = { at: "2026-09-19T10:20:00+08:00", by: "Lee Wei" };
+    const rows = roster({
+      enrolments: [enrol("s1", "Amy"), enrol("s2", "Zed")],
+      marks: new Map<string, DbStatus>([["s1", "present"], ["gone", "absent"]]),
+      marked: new Map([["s1", marked], ["gone", marked]]),
+    });
+    expect(rows.map((r) => [r.studentId, r.marked])).toEqual([["s1", marked], ["gone", marked], ["s2", undefined]]);
+  });
+
+  it("the last person to save a mark is its editor, except on a public holiday", () => {
+    const mark = { marked_at: "2026-09-19T10:20:00+08:00", marked_by: "a", marker: { full_name: "Lee Wei" }, last_edited_by: "b", editor: { full_name: "Olive" } };
+    expect(markedFrom({ ...mark, status: "present" })).toEqual({ at: mark.marked_at, by: "Olive" });
+    expect(markedFrom({ ...mark, status: "holiday" }).by).toBe("Lee Wei");
+    expect(markedFrom({ ...mark, status: "present", last_edited_by: null, editor: null }).by).toBe("Lee Wei");
+    expect(markedFrom({ ...mark, status: "present", editor: null }).by).toBeNull();
   });
 
   it("an enrolment's span is inclusive of its unenrol date and excludes one that ended before", () => {

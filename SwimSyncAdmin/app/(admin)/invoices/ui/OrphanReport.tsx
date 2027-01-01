@@ -5,8 +5,14 @@ import { Button } from "@/components/Button";
 import type { OrphanLine } from "../types";
 import { formatBillingMonth } from "../domain/invoiceRows";
 
+const CHECKING = "Checking for lessons recorded after billing…";
+
 export function OrphanReport({
   orphans,
+  read,
+  loading,
+  loadError,
+  onRetry,
   orphanAmount,
   setOrphanAmount,
   orphanSettling,
@@ -14,6 +20,10 @@ export function OrphanReport({
   onSettle,
 }: {
   orphans: OrphanLine[];
+  read: boolean;
+  loading: boolean;
+  loadError: string | null;
+  onRetry: () => void;
   orphanAmount: Record<string, string>;
   setOrphanAmount: (fn: (prev: Record<string, string>) => Record<string, string>) => void;
   orphanSettling: string | null;
@@ -24,9 +34,31 @@ export function OrphanReport({
     amount: number | null
   ) => void;
 }) {
-  if (orphans.length === 0) return null;
+  const problem = loadError && (
+    <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-card border border-status-danger-border bg-status-danger-bg p-4 text-body text-status-danger-text">
+      <span>
+        Could not check for lessons recorded after billing: {loadError}
+        {orphans.length > 0 && ". The list below may be out of date."}
+      </span>
+      <Button variant="outline" disabled={loading} onClick={onRetry} aria-label="Check again for lessons recorded after billing">
+        {loading ? "Checking…" : "Try again"}
+      </Button>
+    </div>
+  );
+
+  if (orphans.length === 0) {
+    if (problem) return problem;
+    if (!loading && !read) return null;
+    return (
+      <p className="mb-5 text-body text-ink-secondary">
+        {loading ? CHECKING : "No lessons recorded after billing need attention."}
+      </p>
+    );
+  }
 
   return (
+    <>
+    {problem}
     <div
       data-testid="orphan-report"
       className="mb-5 rounded-card border border-status-warning-border bg-status-warning-bg p-4"
@@ -41,6 +73,8 @@ export function OrphanReport({
         attendance correction. Record what happened to the money; each
         line stays here until you do.
       </p>
+
+      {loading && !problem && <p className="mt-2 text-label text-status-warning-text">{CHECKING}</p>}
 
       <ul className="mt-3 space-y-3">
         {orphans.map((line) => {
@@ -69,6 +103,7 @@ export function OrphanReport({
                 <div className="flex items-center gap-1 text-label text-ink-secondary">
                   S$
                   <input
+                    disabled={loading}
                     value={orphanAmount[key] ?? ""}
                     onChange={(e) =>
                       setOrphanAmount((prev) => ({
@@ -85,7 +120,7 @@ export function OrphanReport({
                 <Button
                   variant="outline"
                   disabled={
-                    orphanSettling === key || !(Number(orphanAmount[key]) > 0)
+                    loading || orphanSettling === key || !(Number(orphanAmount[key]) > 0)
                   }
                   onClick={() =>
                     onSettle(line, "paid_outside", Number(orphanAmount[key]))
@@ -95,7 +130,7 @@ export function OrphanReport({
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={orphanSettling === key}
+                  disabled={loading || orphanSettling === key}
                   onClick={() => onSettle(line, "written_off", null)}
                 >
                   Write off
@@ -112,5 +147,6 @@ export function OrphanReport({
         </p>
       )}
     </div>
+    </>
   );
 }

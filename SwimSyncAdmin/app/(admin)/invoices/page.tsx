@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TablePager } from "@/components/TablePager";
 import { NotReceivedModal, NotReceivedSaved } from "@/components/NotReceived";
@@ -48,6 +48,8 @@ function InvoicesInner() {
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
   const { canReviewFamilies, canChangeDue, canMarkNotReceived, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
+  const tenantNow = useRef(tenantId);
+  useLayoutEffect(() => { tenantNow.current = tenantId; }, [tenantId]);
   const unclaimed = useUnclaimed(tenantId);
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
@@ -63,7 +65,10 @@ function InvoicesInner() {
       if (tenantId) await debits.loadPendingDebits(tenantId);
     },
     afterAnyRun: () => {
-      if (tenantId) months.load(tenantId);
+      const school = tenantNow.current;
+      if (!school) return;
+      void months.load(school);
+      void orphans.loadOrphans(school);
     },
   });
 
@@ -168,6 +173,10 @@ function InvoicesInner() {
 
       <OrphanReport
         orphans={orphans.orphans}
+        read={orphans.orphansRead}
+        loading={orphans.orphansLoading || (generate.generating && tenantId !== null)}
+        loadError={orphans.orphansLoadError}
+        onRetry={() => { if (tenantId) void orphans.loadOrphans(tenantId); }}
         orphanAmount={orphans.orphanAmount}
         setOrphanAmount={orphans.setOrphanAmount}
         orphanSettling={orphans.orphanSettling}

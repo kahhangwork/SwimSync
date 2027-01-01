@@ -1485,6 +1485,8 @@ the backlog is visible from any page) and
 both open **`/lessons/[classId]/[date]`**, one lesson addressed by class and date (never a
 session id — the row may not exist yet). There the admin:
 
+- **Sees when each child was first marked and who saved the mark last** *(2027-01-01)*, behind the info button beside the name. Correcting a mark replaces the name but keeps the first time,
+  because no correction time is stored, so the two are worded separately.
 - **Marks attendance** per expected student (enrolled by span + trial/make-up guests, the
   billing gate's own set) with *Present / Absent / Cancelled (rain|coach) / Trial (paid|free —
   trial guests only) / Public holiday* and **Set all**. Search by student, guest type or saved mark and combine Student
@@ -2586,9 +2588,13 @@ cash paid always equals value granted — nothing to reconcile.
   Draw charges only the lessons that were shown. If one has since been corrected, drawn or invoiced, nothing
   is drawn and the admin checks again. If the connection fails while drawing, the dialog says the lessons
   may or may not have been drawn and asks for a new check first.
-- **The parent can see what their package paid for** *(implemented 2026-10-06)*: on Billing → Packages each
-  active package expands to **Show lessons used** — a dated line per lesson (child, class), returned lessons
-  struck through and labelled, and lessons paid under the old monthly model marked *On a monthly invoice*.
+- **The parent can see what their package paid for** *(implemented 2026-10-06, changed 2027-01-01)*: **Payments → Lessons used**
+  opens with the lessons left today, then a line per lesson by lesson date, returned lessons struck through and labelled. No line
+  says how many were left after it, because lessons aren't always marked in date order. It doesn't say when a lesson was marked.
+- **A last shared lesson is undecided until it is marked** *(implemented 2027-01-01)*: when more lessons are coming up on a day than a shared
+  package has left, and they belong to different children, each says so: "1 lesson left for 2 lessons on Saturday. If both attend, one will
+  cost S$35.00." Different prices are all shown. Once one is marked, the other shows its own cost. The usual forecast stays when another package
+  could pay, under reviewed billing, and in a school that charges for missed lessons or once did, because those pay in lesson order.
 - **Live everywhere it is shown**: the parent's card, the admin's tables and the
   students-page **"running low" filter** (threshold per business, admin-set on **Settings → Packages for sale** — the Students
   page shows it read-only beside the filter, *2026-09-24*) all read
@@ -2992,6 +2998,9 @@ deliberately, never billed by itself. Settling one month doesn't clear another m
 database function (`unbilled_sealed_lessons`), deliberately **counts and dates only** —
 pricing lives in the billing engine, and a second implementation could silently disagree
 with it. There is deliberately **no bulk settle**, mirroring the modal above.
+
+*(2027-01-01)* The report is read again after every Generate. It says when it is checking, when the check failed (with **Try again**) and when there
+are no such lessons, so a failed check never looks like none.
 
 *(Revenue totals are the accounting page's: §7.23.)*
 

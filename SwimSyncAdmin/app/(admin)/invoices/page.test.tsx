@@ -720,3 +720,122 @@ it("directs limited billing editors to an authorised reviewer without disclosing
   await open();
   expect(screen.getByText(/family reviews require/i)).toBeTruthy();
 });
+
+describe("lessons recorded after billing", () => {
+  const late = { ...child, student_name: "Noah Lim", billing_month: "2026-11" };
+  const report = () => screen.queryByTestId("orphan-report")?.textContent ?? "";
+  const NONE = "No lessons recorded after billing need attention.";
+
+  it.each([
+    ["closes the month", async () => ({ ok: true, json: { invoices_created: 3, sealed: true } })],
+    ["fails", async () => { throw new Error("offline"); }],
+  ])("the list is read again when a run %s, without leaving the page", async (_name, run) => {
+    h.api.generateInvoices.mockImplementation(run);
+    await open();
+    expect(screen.getByText(NONE)).toBeTruthy();
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([late]));
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(report()).toContain("Noah Lim");
+    expect(screen.queryByText(NONE)).toBeNull();
+  });
+
+  it("says it is still checking, never that there are none", async () => {
+    h.rpc.unbilledSealedLessons.mockImplementation(never);
+    await open();
+    expect(screen.getByText("Checking for lessons recorded after billing…")).toBeTruthy();
+    expect(screen.queryByText(NONE)).toBeNull();
+  });
+
+  it("a failed check says so, and Try again reads the list", async () => {
+    h.rpc.unbilledSealedLessons.mockImplementation(refused);
+    await open();
+    expect(screen.getByText(/Could not check for lessons recorded after billing: offline/)).toBeTruthy();
+    expect(screen.queryByText(NONE)).toBeNull();
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([late]));
+    await press(button("Check again for lessons recorded after billing"));
+    expect(report()).toContain("Noah Lim");
+    expect(screen.queryByText(/Could not check for lessons/)).toBeNull();
+  });
+
+  it("a failed check after a run keeps the earlier list and says it may be out of date", async () => {
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([late]));
+    await open();
+    h.rpc.unbilledSealedLessons.mockImplementation(refused);
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(report()).toContain("Noah Lim");
+    expect(screen.getByText(/The list below may be out of date/)).toBeTruthy();
+  });
+
+  it("a typed amount is cleared whenever the list is read again, because the lessons may differ", async () => {
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([{ ...late, lessons: 1 }]));
+    await open();
+    const amount = () => screen.getByLabelText("Amount received for Noah Lim") as HTMLInputElement;
+    fireEvent.change(amount(), { target: { value: "35" } });
+    expect(button("Paid outside SwimSync").disabled).toBe(false);
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(amount().value).toBe("");
+    expect(button("Paid outside SwimSync").disabled).toBe(true);
+  });
+
+  it("a slow settlement check can't replace a newer list", async () => {
+    let answer!: (value: unknown) => void;
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([{ ...late, student_name: "Old Line" }]));
+    await open();
+    h.rpc.unbilledSealedLessons.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    await press(button("Write off"));
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([{ ...late, student_id: "s9" }]));
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    await act(async () => { answer({ data: [], error: null }); await new Promise((r) => setTimeout(r, 0)); });
+    expect(report()).toContain("Noah Lim");
+  });
+
+  it("a run started before the school was known still refreshes the list", async () => {
+    let profile!: (value: unknown) => void;
+    let run!: (value: unknown) => void;
+    h.repo.fetchProfile.mockImplementation(() => new Promise((r) => { profile = r; }));
+    h.api.generateInvoices.mockImplementation(() => new Promise((r) => { run = r; }));
+    await open();
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    await act(async () => { profile({ data: { role: "coach", tenant_id: "tenant-A" }, error: null }); await tick(); });
+    h.rpc.unbilledSealedLessons.mockImplementation(ok([late]));
+    await act(async () => { run({ ok: true, json: { invoices_created: 1, sealed: true } }); await tick(); });
+    expect(report()).toContain("Noah Lim");
+  });
+
+  it.each([
+    ["an error with no message", async () => ({ data: null, error: { message: "" } })],
+    ["no list at all", ok(null)],
+  ])("%s is a failed check, not an empty list", async (_name, answer) => {
+    await open();
+    h.rpc.unbilledSealedLessons.mockImplementation(answer);
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(screen.queryByText(NONE)).toBeNull();
+    expect(button("Check again for lessons recorded after billing")).toBeTruthy();
+  });
+
+  it.each([["an empty list", []], ["a list with lessons", [late]]])("from the moment a run starts, %s is being checked", async (_name, rows) => {
+    h.rpc.unbilledSealedLessons.mockImplementation(ok(rows));
+    await open();
+    h.repo.fetchPendingDebits.mockImplementation(never);
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(screen.queryByText(NONE)).toBeNull();
+    expect(screen.getByText("Checking for lessons recorded after billing…")).toBeTruthy();
+    const locked = [screen.queryByLabelText("Amount received for Noah Lim"), ...screen.queryAllByRole("button", { name: /^(Paid outside SwimSync|Write off)$/ })];
+    expect(locked.every((control) => control === null || control.matches(":disabled"))).toBe(true);
+  });
+
+  it("shows nothing when the page has no business to check", async () => {
+    h.repo.fetchProfile.mockImplementation(ok({ role: "platform_admin", tenant_id: null }));
+    await open();
+    expect(screen.queryByText(NONE)).toBeNull();
+    expect(screen.queryByText(/Checking for lessons recorded/)).toBeNull();
+  });
+});

@@ -615,6 +615,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: build-only
       NEXT_PUBLIC_APP_URL: http://localhost:8081
       WRANGLER_SEND_METRICS: "false"
+      WORKERS_CI_COMMIT_SHA: main
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -634,6 +635,7 @@ jobs:
         run: |
           npx opennextjs-cloudflare build
           npx opennextjs-cloudflare populateCache local
+          [[ "$(cat .open-next/assets/build.txt)" == "$(git rev-parse HEAD)" ]] || { echo "::error::build.txt does not name the commit"; exit 1; }
           [[ -d .open-next/assets/cdn-cgi/_next_cache ]] || { echo "::error::the prerendered pages were not copied"; exit 1; }
           npx wrangler deploy --dry-run
         working-directory: SwimSyncAdmin

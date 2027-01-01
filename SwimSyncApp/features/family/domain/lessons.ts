@@ -165,6 +165,30 @@ export function withCosts(lessons: Lesson[], packs: Pack[], known: string): Less
   });
 }
 
+export function undecidedShares(lessons: Lesson[], packs: Pack[], paysInLessonOrder: (schoolId: string) => boolean): Lesson[] {
+  const from = (l: Lesson, p: Pack) => l.cost?.from === "package" && l.cost.packageId === p.id;
+  const unpaid = (l: Lesson) => l.cost?.from === "invoice" || (l.cost?.from === "ask" && !l.price);
+  const wants = (l: Lesson, p: Pack) => covers(p, l.childId, l.cls, l.date);
+  const leftBefore = (p: Pack, date: string) => p.left - lessons.filter((l) => l.date < date && from(l, p)).length;
+  const answers = new Map<string, Cost>();
+  for (const pack of packs) {
+    if (pack.childId !== null || paysInLessonOrder(pack.schoolId)) continue;
+    for (const date of new Set(lessons.filter((l) => from(l, pack)).map((l) => l.date))) {
+      const day = lessons.filter((l) => l.date === date);
+      const left = day.filter((l) => from(l, pack)).length;
+      const rivals = day.filter((l) => from(l, pack) || (unpaid(l) && wants(l, pack)));
+      const others = packs.filter((p) => p.id !== pack.id && leftBefore(p, date) > 0);
+      if (rivals.length === left || new Set(rivals.map((l) => l.childId)).size < 2) continue;
+      if (rivals.some((l) => others.some((p) => wants(l, p)))) continue;
+      const prices = [...new Set(rivals.map((l) => l.price ?? 0))].sort((a, b) => a - b);
+      for (const l of rivals) {
+        answers.set(l.key, { from: "shared", left, lessons: rivals.length, later: pack.left > left, date, prices: prices[0] > 0 ? prices : [] });
+      }
+    }
+  }
+  return lessons.map((l) => ({ ...l, cost: answers.get(l.key) ?? l.cost }));
+}
+
 export function pastLessons(rows: PastRow[], names: Map<string, string>, taught: ReadonlyMap<string, string>): PastLesson[] {
   return rows
     .flatMap((s) =>

@@ -102,6 +102,7 @@ describe("sendCoAdminInviteEmail", () => {
     expect(r).toEqual({ sent: true });
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe("https://api.resend.com/emails");
+    expect(init.headers["User-Agent"]).toBe("SwimSync");
     expect(init.headers.Authorization).toBe("Bearer key-123");
     const body = JSON.parse(init.body);
     expect(body.to).toBe("coadmin@test.local");

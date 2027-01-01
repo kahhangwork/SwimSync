@@ -1,15 +1,15 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-01 — **The eight rare billing cases are fixed and live, as v1.5.5.** No branch is waiting for release.
-The owner still has to run [Check staff logins](#next) for each school. Keep reviewed billing off. See [§9](#next)._
+_Last updated: 2027-01-01 — **Late lessons, package displays and marked times are live, as v1.5.6.** The Cloudflare build setup releases next, from its own worktree.
+The staff login check is done. Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
 - [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
-- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Before any [separate move](#pending-plans), resolve interrupted staff updates and verify rollback.
+- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Staff logins were checked on 1 January 2027. Before any [separate move](#pending-plans), verify rollback.
 - [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
-- [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). Improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
-- [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), correct package estimates and balance displays for parents, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
+- [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). The late-lesson report refreshes by itself (v1.5.6). Decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+- [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
 - [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
 - [ ] **7. Mobile readiness** — Verify backup retention, implement account deletion, publish the matching full privacy policy and test [signed Android and iPhone builds](docs/plans/STORE_BUILD_PLAN.md).
 - [ ] **8. Distribution** — Submit to Google Play and the Apple App Store, then implement [push notifications](BACKLOG.md#push-notifications--m-mvp-excluded).
@@ -327,18 +327,17 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.284 (2027-01-01) — Late lessons, package displays and marked times
+
+**Live as v1.5.6, [deployment 215](docs/DEPLOYMENT.md).** No database change. Outside reviews found real faults in the first version, such as an amount typed for one
+lesson being saved for two. The parent forecast was then cut back to the one case the owner had decided. A design rule also failed in CI because only the focused tests had been run
+before the pull request. GitHub `main` is now protected. Two small follow-ups are in the [backlog](BACKLOG.md#small-wording-faults-found-after-v156--s-2027-01-01-release-check).
+
 ## 8.283 (2027-01-01) — Eight rare billing cases fixed
 
 **All eight are live as v1.5.5, [deployment 214](docs/DEPLOYMENT.md).** Each was proven to fail first. The fixes sit in the database, plus one label on Wages. The billing engine
 didn't change. The owner asked for one review and one round of corrections, so the corrections were retested but not reviewed again. One new case is in the
 [backlog](BACKLOG.md#check-the-parent-again-when-an-invoice-is-written--s-2027-01-01-eight-billing-cases).
-
-## 8.282 (2027-01-01) — Five waiting branches released
-
-**Two releases, [deployments 212 and 213](docs/DEPLOYMENT.md).** The first shipped the deploy hook, split command hooks and two browser
-checks, with no product change. The second is v1.5.4, staff login recovery. Reviews before release fixed one hook gap and one
-check that could confirm a login too early. The remaining limits are in [the deploy map](features/deploy.md) and
-[ARCHITECTURE §6al](docs/ARCHITECTURE.md).
 
 ## 9. Next steps (pick with the user)
 
@@ -350,16 +349,18 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Check staff logins (owner, platform admin sign-in).** On admin.swimsync.sg open **Platform**, then **…** → **Check staff logins** for
-   each school. Read [the note on hand-set blocks](BACKLOG.md#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal)
-   before pressing **Fix logins**. Delete that backlog item only when every school shows all its logins verified.
-2. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
+1. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
    and fallback. See round 1 report D for privacy and retention.
-3. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
+2. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
 
-Also ready when the owner approves it: [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
+**GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
+
+
+**Staff logins checked on 1 January 2027.** The owner looked on admin.swimsync.sg, and a read of production the same day agreed: every login
+matches its school. Details are in the private `INFRASTRUCTURE.md`. Run *Check staff logins* again just before a host move.
+*Fix logins* also lifts a block someone set by hand in the Supabase dashboard, so check that no one was blocked there on purpose ([ARCHITECTURE §6al](docs/ARCHITECTURE.md)).
 
 ### The nightly sweep
 
@@ -367,10 +368,10 @@ Also ready when the owner approves it: [protect GitHub main](BACKLOG.md#protect-
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**31 December scheduled sweep passed.** [Run 52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405)
-passed 87/87 drivers on `4a4bb5f7`, the verified live revision. The owner accepted this full run
-for [S1](docs/plans/COMMENT_PURGE_PLAN.md) and skipped a duplicate dispatch. Issue #56 is closed.
-The next scheduled run is the first to cover v1.5.4 and v1.5.5 (`7c565bd7`). No extra run was requested.
+**1 January scheduled sweep passed.** [Run 53062396419](https://github.com/kahhangwork/SwimSync/actions/runs/53062396419)
+ran on `b7f5b031`, so it covers v1.5.4. The next scheduled run is the first to cover v1.5.5 and v1.5.6 (`6d115c91`). No extra run was requested.
+The owner accepted the 31 December run ([52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405), 87/87 on `4a4bb5f7`)
+for [S1](docs/plans/COMMENT_PURGE_PLAN.md). Issue #56 is closed.
 
 **Local readiness checks passed** on `c2d0dd71` with reviewed billing off. Its only changes
 from `4a4bb5f7` were documentation and artwork. Both engine runs passed 478/478,
@@ -443,7 +444,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · v1.5.4. All 321 migrations through `20261228001800` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.6. All 322 migrations through `20270101000100` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

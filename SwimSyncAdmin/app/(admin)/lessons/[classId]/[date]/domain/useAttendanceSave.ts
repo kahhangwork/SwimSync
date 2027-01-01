@@ -3,21 +3,12 @@
 
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLessonReview } from "@/components/LessonReview";
-import type { MarkNowRow } from "../dao/lessonDetail.repo";
 import type { LessonNow } from "./useLessonDetail";
 import { supabaseSaveDeps } from "../dao/lessonDetail.save";
 import { saveAdminAttendance, type SaveEntry } from "./adminAttendanceSave";
 import { holidayTransitions, optionsForKind, rowEditable, type DbStatus } from "./lessonMarking";
-import { newlyTold } from "./lessonDetailRows";
+import { lastChangedBy, newlyTold } from "./lessonDetailRows";
 import type { ClassInfo, Marks, Notices, RosterRow, SaveMsg } from "../types";
-
-function lastChangedBy(mark: MarkNowRow | undefined): { id: string; name: string } | null {
-  if (!mark) return null;
-  const edited = mark.status !== "holiday" && mark.last_edited_by;
-  return edited
-    ? { id: edited, name: mark.editor?.full_name ?? "Someone" }
-    : { id: mark.marked_by, name: mark.marker?.full_name ?? "Someone" };
-}
 
 export function useAttendanceSave(input: {
   classId: string;
@@ -48,7 +39,10 @@ export function useAttendanceSave(input: {
     const { marks, gone, notices: current } = now;
     const names = (rows: RosterRow[]) => rows.map((r) => labels.get(r.studentId) ?? r.name).join(", ");
     const changed = roster.filter((r) => !gone.includes(r) && (marks.get(r.studentId)?.status ?? null) !== r.prev);
-    const maker = (r: RosterRow) => lastChangedBy(marks.get(r.studentId));
+    const maker = (r: RosterRow) => {
+      const mark = marks.get(r.studentId);
+      return mark ? lastChangedBy(mark) : null;
+    };
     const makers = [...new Map(changed.map((r) => [maker(r)?.id, maker(r)])).values()];
     const fresh = roster.filter((r) => r.prev === null && !marks.has(r.studentId) && !gone.includes(r));
     const takenBack = fresh.filter((r) => notices.has(r.studentId) && !current.has(r.studentId));
@@ -61,7 +55,7 @@ export function useAttendanceSave(input: {
       ...makers.map((by) => {
         const theirs = changed.filter((r) => maker(r)?.id === by?.id);
         if (!by) return `The saved mark for ${names(theirs)} was removed.`;
-        return `${by.id === actorId ? "You" : by.name} marked ${names(theirs)} while this page was open. The new marks are shown.`;
+        return `${by.id === actorId ? "You" : by.name ?? "Someone"} marked ${names(theirs)} while this page was open. The new marks are shown.`;
       }),
       gone.length > 0 && `${names(gone)} is off the list, because the booking was cancelled.`,
       takenBack.length > 0 && `The message about ${names(takenBack)} was taken back.`,

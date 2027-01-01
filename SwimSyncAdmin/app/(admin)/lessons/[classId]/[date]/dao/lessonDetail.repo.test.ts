@@ -7,7 +7,7 @@ const sessionId = id(2);
 const day = "2026-09-15";
 const booking = { id: id(3), student_id: id(4), students: { full_name: "Test" } };
 const enrolment = { ...booking, enrolled_at: "2026-09-01T00:00:00+08:00", unenrolled_at: null };
-const attendance = { student_id: id(4), status: "present" };
+const attendance = { student_id: id(4), status: "present", marked_at: "2026-09-19T10:20:00+08:00", marker: { full_name: "Lee Wei" } };
 type Request = {
   table: string; fields?: string; exact: boolean; filters: Record<string, unknown>; order: string[]; from: number; to: number;
 };
@@ -109,6 +109,7 @@ it.each([
   { data: [attendance], count: 2 },
   { data: [attendance, attendance], count: 2 },
   { data: [{ ...attendance, status: "invalid" }], count: 1 },
+  { data: [{ ...attendance, marked_at: null }], count: 1 },
   { data: null, count: 0 },
   { data: [attendance], count: null },
   { data: [], count: 0, error: { message: "" } },
@@ -185,7 +186,7 @@ it("reads only the messages that still stand for this lesson, and refuses a half
 });
 
 it("reads the marks as they are now, and who made each", async () => {
-  const mark = { student_id: id(4), status: "absent", marked_by: id(7), marker: { full_name: "Olive" } };
+  const mark = { student_id: id(4), status: "absent", marked_at: "2026-09-19T10:20:00+08:00", marked_by: id(7), marker: { full_name: "Olive" } };
   read = () => ({ data: [mark], count: 1 });
   expect((await loadMarksNow(id(1))).data).toEqual([mark]);
   expect(requests[0]).toMatchObject({ table: "attendance", filters: { lesson_session_id: id(1) } });
