@@ -35,7 +35,7 @@ Only the previews were exercised. No application, store, school or billing chang
 |---|---|
 | A · Deletion, retention and admin sign-in | [Account deletion](STORE_BUILD_PLAN.md) and [two-step sign-in](../../BACKLOG.md#two-step-sign-in-for-school-admins--m-2026-12-25-privacy-check). Lost-device handling is decided and stays private. |
 | B · Stores and first school | [Store readiness](STORE_BUILD_PLAN.md#readiness-review) and [school rehearsal](../../BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31). |
-| C · Eight billing cases and Phase 7 | [Case list](../../BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25) and [activation checks](BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence). |
+| C · Eight billing cases and Phase 7 | Cases fixed in v1.5.5, [deployment 214](../DEPLOYMENT.md). [Activation checks](BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence). |
 | D · Expired packages, family balances and CSV | [Make-up booking](ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up) and [export](ADMIN_WAVES_16_19_PLAN.md#e--wave-19). |
 
 ### Round 1 · Six owner decisions

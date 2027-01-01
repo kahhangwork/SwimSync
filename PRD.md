@@ -1637,7 +1637,11 @@ invoiced for the month don't stop it. If an automatic run stops for this, nobody
 An invoice is never written at a price that has just changed. If a price is saved after a run has worked out a family's lessons, that family is left out and the
 result says a class price changed. The month stays open, and pressing Generate again bills them at the new price. If the invoice is written first, the price
 change is refused, because the lesson is already on an invoice. An attendance mark changed during a run works the same way: that family is left out, and the next run bills the new
-mark *(2026-12-25)*. What is left is in `BACKLOG.md`, *Rare billing cases left after batches 3 to 5*.
+mark *(2026-12-25)*. So does a lesson marked, restored or deleted during a run *(2027-01-01)*. A month also stays open while a family with a lesson to pay for has no invoice, or a day restored
+during the run isn't marked yet. A lesson marked after its family's invoice was made isn't on that invoice. It shows under *Recorded after billing*, and the month can still close.
+
+An invoiced package lesson changed to Absent gives its package lesson back. Changed back to Present, it takes it again *(2027-01-01)*. If that package can't pay any more, the change is
+refused with the reason and nothing is saved. A lesson that was voided as a holiday can still be marked by hand.
 
 #### A missed lesson and a referral discount on an invoice *(implemented 2026-12-25, off by default)*
 
@@ -2138,7 +2142,7 @@ handles a lesson id — and a date the class does not run on is refused.
 **Wages** *(labelled "Coach Wages" until 2026-08-17)* expands each payout into a per-lesson breakdown: it sums the **set** of items
 per lesson, counts **distinct** lessons (a clawback-only line is not a lesson taught), and
 labels every line — *Assigned to cover*, *Shadowing*, *Reassigned to another coach*,
-*Correction to a settled month* — with a ±S$ chip naming the month it corrects. It also now
+*Correction to a settled month* — with a ±S$ chip naming the month it corrects. On the day a shadowing coach takes over the class, the lesson is labelled as their own *(2027-01-01)*. It also now
 surfaces two failures it previously swallowed: a payout that failed to load (it used to render
 as "no payouts this month yet") and a stored gross that disagrees with its items.
 

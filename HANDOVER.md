@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-01 — **All five finished branches are live, as v1.5.4.** The billing freeze is gone.
+_Last updated: 2027-01-01 — **The eight rare billing cases are fixed and live, as v1.5.5.** No branch is waiting for release.
 The owner still has to run [Check staff logins](#next) for each school. Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
@@ -8,7 +8,7 @@ The owner still has to run [Check staff logins](#next) for each school. Keep rev
 - [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
 - [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Before any [separate move](#pending-plans), resolve interrupted staff updates and verify rollback.
 - [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
-- [ ] **4. Billing** — Investigate the [eight billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25), fix confirmed issues, improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+- [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). Improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
 - [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), correct package estimates and balance displays for parents, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
 - [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
 - [ ] **7. Mobile readiness** — Verify backup retention, implement account deletion, publish the matching full privacy policy and test [signed Android and iPhone builds](docs/plans/STORE_BUILD_PLAN.md).
@@ -327,18 +327,18 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.283 (2027-01-01) — Eight rare billing cases fixed
+
+**All eight are live as v1.5.5, [deployment 214](docs/DEPLOYMENT.md).** Each was proven to fail first. The fixes sit in the database, plus one label on Wages. The billing engine
+didn't change. The owner asked for one review and one round of corrections, so the corrections were retested but not reviewed again. One new case is in the
+[backlog](BACKLOG.md#check-the-parent-again-when-an-invoice-is-written--s-2027-01-01-eight-billing-cases).
+
 ## 8.282 (2027-01-01) — Five waiting branches released
 
 **Two releases, [deployments 212 and 213](docs/DEPLOYMENT.md).** The first shipped the deploy hook, split command hooks and two browser
 checks, with no product change. The second is v1.5.4, staff login recovery. Reviews before release fixed one hook gap and one
 check that could confirm a login too early. The remaining limits are in [the deploy map](features/deploy.md) and
 [ARCHITECTURE §6al](docs/ARCHITECTURE.md).
-
-## 8.281 (2027-01-01) — December billed
-
-**One clean Generate closed December for the only school with lessons.** The owner confirmed delivery and
-payment access, then removed the freeze marker. The [runbook](INVOICE_RUNBOOK.md#december-2026-delivery)
-holds the method and the private index holds the evidence. The [clock proof](docs/plans/PIN_DRIVER_CLOCK_PLAN.md) closed too.
 
 ## 9. Next steps (pick with the user)
 
@@ -361,10 +361,6 @@ Ask for missing notes if unavailable. No purchases.
 
 Also ready when the owner approves it: [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
 
-**Waiting, unreleased:** local branch `fix/billing-eight-cases` (`a60acd63`), work on the [eight rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25).
-It holds migration `20270101000100_rare_billing_cases.sql`, already applied to the shared **local** database and not to production. Read
-`docs/handoff/billing-eight-cases.md` on that branch and merge `main` into it first. Until it lands, a local database that matches `main` needs a rebuild.
-
 ### The nightly sweep
 
 > **Re-read the run, not this paragraph.** `gh run list --workflow=ui-drivers.yml` and the
@@ -374,7 +370,7 @@ It holds migration `20270101000100_rare_billing_cases.sql`, already applied to t
 **31 December scheduled sweep passed.** [Run 52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405)
 passed 87/87 drivers on `4a4bb5f7`, the verified live revision. The owner accepted this full run
 for [S1](docs/plans/COMMENT_PURGE_PLAN.md) and skipped a duplicate dispatch. Issue #56 is closed.
-The next scheduled run is the first to cover v1.5.4 (`00f3f867`). No extra run was requested.
+The next scheduled run is the first to cover v1.5.4 and v1.5.5 (`7c565bd7`). No extra run was requested.
 
 **Local readiness checks passed** on `c2d0dd71` with reviewed billing off. Its only changes
 from `4a4bb5f7` were documentation and artwork. Both engine runs passed 478/478,
@@ -411,8 +407,7 @@ Leave device screen readers deferred.
 Only store preparation steps 5–7 had prior approval, without release. Verify what shipped before resuming.
 
 **Fit alongside related work.** Before changing retries, take the [invoice email check](BACKLOG.md#check-invoice-emails-before-repeating-generate--s-2026-12-30-runbook-review).
-Review [rare billing cases](BACKLOG.md#rare-billing-cases-left-after-batches-3-to-5--m-2026-12-25)
-with [round 2 report C](docs/plans/README.md#round-2--product-readiness) before package changes. [Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
+[Non-billing test audits](BACKLOG.md#audit-every-test-for-stale-ones--l-2026-12-22)
 can continue now. Triage [unused Admin billing code](docs/plans/TEST_AUDIT_ADMIN.md),
 [database audit §4](docs/plans/TEST_AUDIT_DATABASE.md) and [engine and browser gaps](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md).
 Database §4 and function removals need separate approval.

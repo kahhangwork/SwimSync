@@ -102,17 +102,11 @@ Tests:
 - A lesson restored while *Paid outside* covers it keeps its answer, also if that record is reversed later. No button reverses one. *Check marked lessons* can then pay for a child who came, but not for a miss.
 - A child who came on a day that is voided, paid outside and then restored is listed under *Recorded after billing*. Same as today.
 - If someone corrects a mark in the seconds between Generate reading the marks and making that family's invoice (or closing the month, for a family without one), one lesson can end up under *Recorded after billing*. Same as today, though it can be a later lesson than the one corrected.
-- A miss marked before its lesson, then voided, and restored only after the lesson has started, keeps the packages it was marked with. If an end date was put back on its package in between, the miss still costs a package lesson. *Undo charge* gives it back.
 - Package lessons paid through an invoice, the way it worked before 6 October 2026, aren't looked at. Production has no packages, and nothing makes that kind any more.
 
 ## Left out
-- A free miss can turn into a charge when a later day is voided, or a later charge undone. All of this has to happen:
-  1. A package runs out of time with a lesson left. Its start date lies before a lesson the family paid for itself.
-  2. The child then misses a lesson, which is free.
-  3. The school extends the package or removes its end date. A later lesson uses its last lesson.
-  4. That later lesson's day is voided, or its charge undone.
-
-  The miss is then charged, until the day is restored. *Undo charge* takes the charge away. The archived comparison counts how often it meets this: twice in those 48,000 histories.
+- A miss whose month closed while its day was voided keeps the answer it had at closing, also if an end date was put back on its package in between. *Undo charge* gives a lesson back.
+  The two cases that used to be listed here and under *Accepted*, a free miss charged after a later void and an end date put back during a void, are fixed since v1.5.5 (2027-01-01).
 - Closing old months by themselves in a school that never presses Generate. Ask the user first.
 - A *Paid outside* record that someone moves to a later date straight in the database, while that day is voided. No screen can do this.
 - When a *Paid outside* record is reversed, a miss it covered stays free until the family's next save. Today's version does the same.

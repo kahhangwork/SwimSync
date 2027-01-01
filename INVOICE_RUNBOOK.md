@@ -367,7 +367,8 @@ month emails it — a stale bill for a month already paid. Count first with the 
   not appear in run history. The month card can still show an older reason.
   Retry **Generate** once for the same business and month. If the check fails again,
   stop and escalate with the recorded message. Do not change attendance to clear a read error.
-- **“Could not confirm month closure”** means existing invoices are saved. Check the month
+- **“Could not confirm month closure”** means existing invoices are saved. It also appears if a lesson was marked or a day restored
+  during the run: mark any restored lessons first. Check the month
   and press **Generate** again. SwimSync skips a closed month and families already invoiced.
   If closure is still uncertain, stop and escalate. Do not delete the month or recreate invoices.
 - **"N families were not billed: their invoices could not be saved"** means the save failed, not the marking. Nothing
@@ -375,8 +376,8 @@ month emails it — a stale bill for a month already paid. Count first with the 
   twice, stop and escalate; do not edit invoices or balances by hand.
 - **"A class price changed while the invoices were being made"** means someone saved a price during the run. Those families
   were not billed at the old price. Press Generate again: they are billed at the new one.
-- **"An attendance mark changed while the invoices were being made"** means someone changed a mark during the run. Those
-  families were not billed for the old mark. Press Generate again: they are billed for the new one.
+- **"An attendance mark changed while the invoices were being made"** means someone changed, added or restored a mark during the run. Those
+  families were not billed for the old mark. Press Generate again: they are billed for the new one. If it then lists lessons with no mark, mark them first.
 - **A finished month gets "closed" (sealed).** When a run leaves every class
   marked, every parent invoiced and nothing failed, the month is recorded in
   `billing_periods` and later runs skip it with *"already_complete"*. The

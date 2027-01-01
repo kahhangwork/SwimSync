@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.281** | 2027-01-01 | December 2026 billed in one run, freeze lifted | [Runbook](../INVOICE_RUNBOOK.md#december-2026-delivery) · [clock proof](plans/PIN_DRIVER_CLOCK_PLAN.md) |
 | **8.280** | 2026-12-31 | Five round 2 product choices settled | [Round 2](plans/README.md#round-2--product-readiness) |
 | **8.279** | 2026-12-31 | Hook audit; a migration check built, held back | [DEPLOYMENT #212](DEPLOYMENT.md) |
 | **8.278** | 2026-12-31 | Staff login recovery and deploy hook checks built, held back | [DEPLOYMENT #212, #213](DEPLOYMENT.md) |
@@ -52,7 +53,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.261** | 2026-12-25 | Four admin buttons ask first, settlements cover own lessons, coach question from 1 Jan, live as v1.4.9 | PRD §7.13, §7.17, §7.21 · DEPLOYMENT #202 |
 | **8.260** | 2026-12-25 | Android headings and sheets fit the screen, live as v1.4.8; coach phone tests | TESTING *phone tests* · BACKLOG *Native store builds* · DEPLOYMENT #201 |
 | **8.259** | 2026-12-25 | Six releases, v1.4.2 to v1.4.7: missed lesson charges and referral discounts, switched off | BACKLOG *Fix which lesson pays* · TESTING §8.259 · DEPLOYMENT #195–200 |
-| **8.258** | 2026-12-24 | A price saved while invoices are being made is billed at the next Generate, live as v1.4.2 | PRD §7.7 · ARCHITECTURE §6 · BACKLOG *Rare billing cases* · DEPLOYMENT #195 |
+| **8.258** | 2026-12-24 | A price saved while invoices are being made is billed at the next Generate, live as v1.4.2 | PRD §7.7 · ARCHITECTURE §6 · DEPLOYMENT #195, #214 |
 | **8.257** | 2026-12-24 | Help opens the guides, live as v1.4.1 | PRD §14 · DEPLOYMENT #194 |
 | **8.256** | 2026-12-24 | Progress updates and the guide website, live as v1.3.2, v1.3.3 and v1.4.0 | PRD §7.15 · plans/archive/WAVE18_PROGRESS_PLAN.md · DEPLOYMENT #190–193 |
 | **8.255** | 2026-12-24 | Badges count after a save, Holidays search takes a day, slow-React test run, live as v1.3.1 | PRD §5.2, §7.16 · features/worktrees.md #8 · DEPLOYMENT #189 |

@@ -1958,6 +1958,9 @@ until a reset, so this caution stands.
 - **HTTP `supabase/tests/http/price_invoice_race.sh`** (8, CI) — two real sessions: a class price is saved while an invoice for that class is
   written, in both orders. One waits for the other, and the second is refused. Red without the class lock and price check in
   `create_invoice_with_items()`. The engine's half is *price saved mid-run* in `seal.test.ts`.
+- **HTTP `supabase/tests/http/rare_billing_races.sh`** (5, CI) — two real sessions: Restore against an invoice in both orders, a disabled coach's cover against a
+  moved lesson in both orders, and a shadow's start edited during a disable. Red without `20270101000100`. Restore is proven to wait, not to restore marks: its
+  holiday has no lesson.
 - **pgTAP `email_claim.test.sql`** (26) — the five delivery states + boundaries, both claim RPCs (SENDING refuses,
   MAY_HAVE_SENT only when manual), re-issue clears the claim, the invoice email-column pin, grants. Red without the
   pin / re-issue trigger (5 fail).

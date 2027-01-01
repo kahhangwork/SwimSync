@@ -88,6 +88,9 @@ the shape of the system changes:_
 - **`credit_applications` ledger** records every partial draw of a note against an
   invoice, so the note ledger reconciles with `invoices.credit_applied`. Invariants:
   `SUM(applications by invoice) = credit_applied`; `credit_balance = SUM(remaining across notes)`.
+- **A month can't close while a family with a payable lesson has no invoice, and an invoice can't leave a payable lesson out** (2027-01-01, v1.5.5). `require_invoice_lines()` takes the school's lock and refuses a list that leaves out a
+  payable lesson or has a line with no mark. The trigger `trg_keep_unbilled_month_open` refuses the closing row. Both raise `MK001`, which the engine already turns into *Press Generate again*. A lesson marked after its family's invoice was written doesn't block the month: it goes to *Recorded after billing*. Keep that path.
+  Test fixtures must insert attendance before they invoice. Don't add an override.
 - **An invoice, its line items and its credit draw are ONE transaction** (2026-12-16, `create_invoice_with_items()`,
   `20261216000100`). Never split them back into separate calls: the engine skips a parent whose invoice exists, so a
   half-written one is never repaired and the next run seals the month over it. It computes `gross_amount` from the
