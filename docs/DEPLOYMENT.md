@@ -2005,3 +2005,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53066005023) passed and the [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53066026768) was identical, 771 records per mode.
     After it, 322 migrations, 0 pending, all 11 functions matched the tested ones, and no app role can run the new one. Both bundles served the commit (Admin `8996971109`, App `8996980920`).
     No function deploy. The signed-in Wages page was not opened on production.
+215. **Late lessons, package displays, marked times · v1.5.6 (§8.284, 2027-01-01).** [#66](https://github.com/kahhangwork/SwimSync/pull/66) landed at `6d115c91`. Admin, app and guides only.
+    The first [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53074631781) failed on the table design rule. The [second](https://github.com/kahhangwork/SwimSync/actions/runs/53075292945) passed on the released commit, and the
+    [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53075319513) was identical, 771 records per mode. [Browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/53073193825): admin-lesson-detail 32 (again on the released commit), orphan-report 13, package-draw-at-marking 39.
+    Both bundles served the commit (Admin `8998026553`, App `8997996972`). No migration or function deploy. 322 migrations, 0 pending. The signed-in screens were not opened on production.

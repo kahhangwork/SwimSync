@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4) and the eight rare billing cases (v1.5.5) are live. Tasks 2 to 8 remain._
+_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5) and the late lesson and package display fixes (v1.5.6) are live. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -403,6 +403,14 @@ Save when a mark was last changed, and show it on the admin's lesson page.
 **Why:** correcting a mark replaces the name but keeps the first time, so a school can't see when a change was made.
 
 **Notes:** `attendance.last_edited_at` exists, but only a reviewed holiday correction fills it. It needs a migration. Past corrections can't be recovered.
+
+### Small wording faults found after v1.5.6 — **S** `[2027-01-01, release check]`
+- With reviewed billing on, **Change to public holiday** leaves *Last saved by* naming the person who marked before. Fix it before reviewed billing is switched on.
+- When a trial is on the same day, the parent app's "1 lesson left for 2 lessons" can count wrongly, because a paid trial may take a lesson too.
+
+**Why:** both can show a wrong name or number. Neither changes a bill.
+
+**Notes:** found by reading the code. See `lastChangedBy` in `lessonDetailRows.ts` and `undecidedShares` in the app's `lessons.ts`. Also test the undecided wording with reviewed billing on.
 
 ### Automatic billing — **M** `[2026-12-22]`
 "Send invoices automatically" and its day are shown but locked, because no scheduled job calls the billing engine (user, 2026-12-24).
