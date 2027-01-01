@@ -1485,7 +1485,7 @@ the backlog is visible from any page) and
 both open **`/lessons/[classId]/[date]`**, one lesson addressed by class and date (never a
 session id — the row may not exist yet). There the admin:
 
-- **Sees when each child was first marked and who saved the mark last** *(2027-01-01)*. Correcting a mark replaces the name but keeps the first time,
+- **Sees when each child was first marked and who saved the mark last** *(2027-01-01)*, behind the info button beside the name. Correcting a mark replaces the name but keeps the first time,
   because no correction time is stored, so the two are worded separately.
 - **Marks attendance** per expected student (enrolled by span + trial/make-up guests, the
   billing gate's own set) with *Present / Absent / Cancelled (rain|coach) / Trial (paid|free —

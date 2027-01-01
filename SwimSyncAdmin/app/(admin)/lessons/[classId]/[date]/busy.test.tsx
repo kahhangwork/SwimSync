@@ -93,6 +93,13 @@ function expectLocked(locked: boolean) {
   for (const control of controls) expect(control.matches(":disabled")).toBe(locked);
 }
 
+it("the page passes each saved mark's time to its details", async () => {
+  render(<LessonPage />);
+  await screen.findByTestId("roster-row");
+  click("Details: mark for Guest");
+  expect(screen.getByText("First marked 1 Dec, 10:20 AM")).toBeTruthy();
+});
+
 it.each(["assign", "remove", "cancel", "book"] as const)("locks the lesson during %s and unlocks after settlement", async action => {
   const rpc = { assign, remove, cancel, book }[action];
   let settle!: (result: unknown) => void;
