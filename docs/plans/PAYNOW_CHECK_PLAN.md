@@ -77,10 +77,14 @@ Live has 2 stored pictures, both in older folders. Only 1 school links to a pict
 
 Both database changes go out together, straight after Release 2 is confirmed live. You dropped the one-day wait on 1 January 2027.
 
+- **Release 2** ships from `feat/paynow-remove-picture`, which holds neither migration.
+- **Release 3** ships from `db/paynow-drop-picture-column`.
+
 1. Check that Release 2 is live and no tester has an older phone build.
    - ⚠ RISK 2, never: drop the column while live code reads it. The Pay screen would fail for every parent.
    - ⚠ RISK 2, accepted: a tab opened before Release 2 can't load Pay until it reloads.
    - ⚠ The frozen Vercel version reads the column too. After the drop, going back to Vercel needs a current release there first ([steps](../../features/deploy.md#after-the-switch-going-back-to-vercel)).
+   - ⚠ The same goes for Cloudflare: never roll back past Release 2 without running the `20270102000100` undo first.
 2. Save the old links (step A below), before the release.
 3. With your word, release both migrations.
    - `20270101000400` makes the picture store private and removes its four access rules. Its undo restores them exactly.
@@ -90,7 +94,7 @@ Both database changes go out together, straight after Release 2 is confirmed liv
 
 ### Steps for the old links and pictures
 
-Run these from the root checkout, in `bash`. They print status codes and counts, never a link.
+Run these in `bash`, from the root checkout. Each block starts fresh, so it can run on another day. They print status codes and counts, never a link.
 
 **A. Before the release:** save the links and see them open. Expect `200` three times: two pictures, and the link the school saved.
 
@@ -101,20 +105,46 @@ scripts/prod-query-ro.sh "select '$P/' || name as link from storage.objects wher
 while read -r u; do curl -s -o /dev/null -w '%{http_code}\n' "$u"; done < "$L"
 ```
 
-**B. Straight after, and an hour later:** run the last line of step A again. Expect `400` three times. A `200` is a cached copy or a failed change: stop and look.
-
-**C. Only after you say yes to deleting.** Keep a private copy first if you want one, then delete through the storage service, never with SQL.
+**B1. Straight after:** the extra text skips any cached copy. Expect `400` three times. Anything else means the change failed: stop.
 
 ```bash
-supabase storage cp -r ss:///paynow-qr "$HOME/Backups/SwimSync/paynow-pictures" --experimental --remote
+L="$HOME/Backups/SwimSync/paynow-old-links.txt"
+while read -r u; do case "$u" in *\?*) c="&";; *) c="?";; esac; curl -s -o /dev/null -w '%{http_code}\n' "$u${c}check=$RANDOM$RANDOM"; done < "$L"
+```
+
+**B2. An hour later:** the links exactly as saved. Expect `400` three times. A `200` is a cached copy: try again later.
+
+```bash
+L="$HOME/Backups/SwimSync/paynow-old-links.txt"
+while read -r u; do curl -s -o /dev/null -w '%{http_code}\n' "$u"; done < "$L"
+```
+
+**C. Only after you say yes to deleting.** Three blocks. Stop if one doesn't show what it should.
+
+C1. Keep a private copy, if you want one. Expect 2 files, neither empty.
+
+```bash
+umask 077; supabase storage cp -r ss:///paynow-qr "$HOME/Backups/SwimSync/paynow-pictures" --experimental --remote
+find "$HOME/Backups/SwimSync/paynow-pictures" -type f -size +0 | wc -l
+```
+
+C2. List the files to delete. Expect 2.
+
+```bash
+umask 077; L="$HOME/Backups/SwimSync/paynow-old-links.txt"
 sed -nE 's#.*/public/(paynow-qr/[^?]+)$#ss:///\1#p' "$L" | sort -u > "$L.names"; wc -l < "$L.names"
-xargs supabase storage rm --experimental --remote --yes < "$L.names"
+```
+
+C3. Delete them through the storage service, never with SQL. It can't be undone. It asks before deleting, so the owner answers in their own terminal. Expect 0 left.
+
+```bash
+L="$HOME/Backups/SwimSync/paynow-old-links.txt"
+supabase storage rm --experimental --remote $(cat "$L.names")
 scripts/prod-query-ro.sh "select count(*) from storage.objects where bucket_id = 'paynow-qr'"
 ```
 
-Expect 2 names before deleting and 0 pictures at the end. Then delete `paynow-old-links.txt` and its `.names` file.
-
 - ⚠ Never use `rm -r` here. Tried locally on 1 January 2027: it deletes the store itself too, and then the undo has nothing to reopen.
+- Keep `paynow-old-links.txt` until the pictures are deleted. It is the only record of the saved link once the column is gone. Then delete it and its `.names` file.
 
 ## Gate before each commit
 
