@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "echo \"${WORKERS_CI_COMMIT_SHA:-$VERCEL_GIT_COMMIT_SHA}\" > public/build.txt && next build",
+    "build": "export BUILD_COMMIT=\"$([ -n \"$WORKERS_CI_COMMIT_SHA\" ] && git rev-parse HEAD || echo \"${WORKERS_CI_COMMIT_SHA:-$VERCEL_GIT_COMMIT_SHA}\")\" && echo \"$BUILD_COMMIT\" > public/build.txt && next build",
     "start": "next start",
     "test": "vitest run",
     "test:slow": "SLOW_EFFECTS=1 vitest run",

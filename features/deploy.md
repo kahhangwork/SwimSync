@@ -39,6 +39,8 @@ One codebase builds for either host. Each build writes its commit to `/build.txt
 - Cloudflare builds from `main` only, with preview builds off and `NODE_VERSION` 24. Build variables: the `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*`
   names. Admin runtime secrets: the list in `SwimSyncAdmin/wrangler.jsonc`.
 - **Never deploy the live sites from a Mac.** The admin build packs `.env.local` into the bundle. The deploy hook refuses it. The user can roll back on the Cloudflare dashboard, or with a leading `!`.
+- The admin's secrets go in the Worker's Settings > Runtime variables and secrets. The Build section is a separate list that the running site cannot read.
+- Cloudflare sends no `User-Agent` on a server `fetch`. GitHub and Resend refuse a request without one, so calls to them set it.
 - Logs stay off (`observability`). Anything that records web addresses would record payment links.
 - `/_headers` sets the caching and security headers for files. `next.config.ts` sets them for admin pages.
 

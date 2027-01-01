@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build": "EXPO_PUBLIC_BUILD_ID=\"${WORKERS_CI_COMMIT_SHA:-$VERCEL_GIT_COMMIT_SHA}\" expo export --platform web && echo \"${WORKERS_CI_COMMIT_SHA:-$VERCEL_GIT_COMMIT_SHA}\" > dist/build.txt",
+    "build": "export EXPO_PUBLIC_BUILD_ID=\"$([ -n \"$WORKERS_CI_COMMIT_SHA\" ] && git rev-parse HEAD || echo \"${WORKERS_CI_COMMIT_SHA:-$VERCEL_GIT_COMMIT_SHA}\")\" && expo export --platform web && echo \"$EXPO_PUBLIC_BUILD_ID\" > dist/build.txt",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },

@@ -76,9 +76,11 @@ describe("sendParentInviteEmail", () => {
   });
 
   it("reports success when Resend accepts it", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchSpy);
     const res = await sendParentInviteEmail({ ...base, apiKey: "k", to: "p@test" });
     expect(res).toEqual({ sent: true });
+    expect(fetchSpy.mock.calls[0][1].headers["User-Agent"]).toBe("SwimSync");
   });
 
   it("reports the status when Resend rejects it", async () => {

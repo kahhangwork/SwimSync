@@ -42,6 +42,7 @@ it.each([
   );
   await GET(request);
   expect(fetch).toHaveBeenCalledTimes(2);
+  for (const [, init] of fetch.mock.calls) expect(init.headers["User-Agent"]).toBe("SwimSync");
 });
 
 it("fails closed with no configuration or an upstream outage", async () => {
