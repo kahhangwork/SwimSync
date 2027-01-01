@@ -4,7 +4,8 @@ const base = "https://api.github.com/repos/kahhangwork/SwimSync/git/";
 const pointer = "swimsync-live";
 const sha = /^[a-f0-9]{40}$/;
 const version = /^v(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;
-let cached: { expires: number; value: Promise<string | null> } | undefined;
+let cached: { asked: number; expires: number; version: string | null } | undefined;
+let lookups = 0;
 
 async function lookup(token: string): Promise<string | null> {
   const signal = AbortSignal.timeout(4000);
@@ -12,7 +13,7 @@ async function lookup(token: string): Promise<string | null> {
     const result = await fetch(base + path, {
       signal,
       cache: "no-store",
-      redirect: "error",
+      redirect: "manual",
       headers: {
         Authorization: "Bearer " + token,
         Accept: "application/vnd.github+json",
@@ -46,12 +47,12 @@ export async function GET(request: Request) {
     origin === "https://swimsync.sg" || origin === "https://www.swimsync.sg";
   const token = process.env.SWIMSYNC_RELEASE_TOKEN;
   if (token && (!cached || Date.now() >= cached.expires)) {
-    cached = {
-      expires: Date.now() + 30000,
-      value: lookup(token).catch(() => null),
-    };
+    const asked = ++lookups;
+    const found = await lookup(token).catch(() => null);
+    if (!cached || asked > cached.asked)
+      cached = { asked, expires: Date.now() + 30000, version: found };
   }
-  const version = token && cached ? await cached.value : null;
+  const version = token && cached ? cached.version : null;
   return Response.json(
     { version },
     {

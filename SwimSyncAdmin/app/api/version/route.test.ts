@@ -70,3 +70,35 @@ it("fails closed with no configuration or an upstream outage", async () => {
   expect(await (await GET(request)).json()).toEqual({ version: null });
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it("answers a visitor while another visitor's lookup hangs, and never asks fetch to refuse redirects", async () => {
+  vi.stubEnv("SWIMSYNC_RELEASE_TOKEN", "private");
+  const fetch = vi
+    .fn()
+    .mockReturnValueOnce(new Promise(() => undefined))
+    .mockResolvedValueOnce(Response.json(ref))
+    .mockResolvedValueOnce(Response.json(tag));
+  vi.stubGlobal("fetch", fetch);
+  const { GET } = await import("./route");
+  void GET(request);
+  expect(await (await GET(request)).json()).toEqual({ version: "v1.2.3" });
+  expect(fetch.mock.calls.map(([, init]) => init.redirect)).toEqual(["manual", "manual", "manual"]);
+});
+
+it.each(["fails", "finds the release before it"])("keeps the newest answer when an older lookup %s afterwards", async (late) => {
+  vi.stubEnv("SWIMSYNC_RELEASE_TOKEN", "private");
+  let answerFirst = (_: Response) => {};
+  const fetch = vi
+    .fn()
+    .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    .mockResolvedValueOnce(Response.json(ref))
+    .mockResolvedValueOnce(Response.json(tag))
+    .mockResolvedValueOnce(Response.json({ ...tag, tag: "v1.2.2", message: "v1.2.2" }));
+  vi.stubGlobal("fetch", fetch);
+  const { GET } = await import("./route");
+  const first = GET(request);
+  await GET(request);
+  answerFirst(late === "fails" ? new Response(null, { status: 500 }) : Response.json(ref));
+  expect(await (await first).json()).toEqual({ version: "v1.2.3" });
+  expect(await (await GET(request)).json()).toEqual({ version: "v1.2.3" });
+});
