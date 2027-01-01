@@ -8,7 +8,9 @@ Three releases, in order. Each needs your word and goes through `/deploy`. No bi
 
 Lines marked ⚠ come from the risk review. They are for whoever builds the step, so you can skip them.
 
-## Release 1: number check and test QR
+## Release 1: number check and test QR · live as v1.5.9, 1 January 2027
+
+Done, with one exception in step 5: an admin without billing access still sees "QR image added" as done while a number waits. Release 2 removes that line. See [deployment 216](../DEPLOYMENT.md) and [ARCHITECTURE §6am](../ARCHITECTURE.md).
 
 1. Wait for the Cloudflare release first, because both change the admin `package.json` and lock file.
    - ⚠ RISK 13, pass/fail: `main` has the Cloudflare merge before `qrcode` is added, and the admin's `npm ci` passes after.
