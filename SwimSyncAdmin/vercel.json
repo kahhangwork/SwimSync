@@ -1,4 +1,4 @@
 {
-  "git": { "deploymentEnabled": { "main": true, "**": false } },
+  "git": { "deploymentEnabled": { "main": false, "**": false } },
   "buildCommand": "npm run build"
 }

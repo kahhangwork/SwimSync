@@ -4,7 +4,7 @@ import os from "node:os";
 import { execSync } from "node:child_process";
 import { acceptPolicy, launch, loginExpo, onTop, parentLoaded, pollUntil, sql, tap, waitForAny, waitForNone, EXPO } from "./lib.mjs";
 
-const EXPECTED_CHECKS = 24;
+const EXPECTED_CHECKS = 27;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const API_URL = "http://127.0.0.1:54321";
 const FAMILY = "privacy-family@swimsync.test";
@@ -145,6 +145,14 @@ try {
     await home(page);
     check("5: a family from before sees the note inside Home, tabs and all", (await shows(page, NOTE)) && (await tabs(page)) > 0);
     await shot(page, "5-note");
+    await tap(page.getByRole("button", { name: NOTE, exact: true }), "the note's link");
+    const opened = await ok(page.waitForURL((u) => u.pathname === "/privacy", { timeout: 45000 }));
+    check("5: pressing the note opens the policy", opened && (await shows(page, "Privacy policy")), page.url());
+    check("5: and it is the new one", await ok(waitForAny(page.getByText(/Cloudflare runs our website/), { timeout: 30000 })));
+    await tap(page.getByRole("button", { name: "Back", exact: true }), "Back to Home");
+    await ok(page.waitForURL((u) => u.pathname === "/home", { timeout: 45000 }));
+    await home(page);
+    check("5: reading the policy does not close the note", (await shows(page, NOTE)) && kindsOf(FAMILY) === "joined_before", kindsOf(FAMILY));
     const press = () => tap(page.getByRole("button", { name: "OK, close the privacy policy note", exact: true }), "OK");
     await page.route(RECORD, (r) => r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"no"}' }));
     await press();
