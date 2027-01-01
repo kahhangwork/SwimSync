@@ -54,7 +54,6 @@ export function usePublicInvoice() {
         const inv: PublicInvoice = await res.json();
         if (cancelled) return;
         setInvoice(inv);
-        setQrDataUrl(null);
         setState("ready");
 
         await drawQr(inv).catch(() => undefined);

@@ -1,5 +1,6 @@
 
 import { ScrollView } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { usePublicInvoice } from "@/features/public-invoice/domain/usePublicInvoice";
 import { LoadingView } from "@/features/public-invoice/ui/LoadingView";
 import { NotFoundView } from "@/features/public-invoice/ui/NotFoundView";
@@ -8,6 +9,11 @@ import { AmountCard } from "@/features/public-invoice/ui/AmountCard";
 import { Footer } from "@/features/public-invoice/ui/Footer";
 
 export default function PublicInvoicePage() {
+  const { token } = useLocalSearchParams<{ token: string }>();
+  return <PublicInvoice key={token} />;
+}
+
+function PublicInvoice() {
   const { state, invoice, qrDataUrl, saveQr, claiming, claimPaid } = usePublicInvoice();
 
   if (state === "loading") {

@@ -51,7 +51,6 @@ export function usePublicPackage() {
         const p: PublicPackage = await res.json();
         if (cancelled) return;
         setPkg(p);
-        setQrDataUrl(null);
         setState("ready");
 
         await drawQr(p).catch(() => undefined);

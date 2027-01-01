@@ -21,7 +21,7 @@ jest.mock("@/store/useAppStore", () => ({
 }));
 jest.mock("expo-router", () => {
   const { Text } = require("react-native");
-  return { Link: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text> };
+  return { useLocalSearchParams: () => ({ token: "tok-1" }), Link: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text> };
 });
 
 import PublicPackagePage from "@/app/package/[token]";
