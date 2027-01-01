@@ -1,0 +1,8 @@
+{
+  "name": "swimsync-docs",
+  "compatibility_date": "2026-12-15",
+  "assets": { "directory": "dist", "not_found_handling": "404-page" },
+  "observability": { "enabled": false },
+  "workers_dev": false,
+  "preview_urls": false
+}

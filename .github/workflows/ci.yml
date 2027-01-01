@@ -604,6 +604,37 @@ jobs:
           done
         working-directory: ${{ matrix.app }}
 
+  cloudflare-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: build-only
+      NEXT_PUBLIC_APP_URL: http://localhost:8081
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SwimSyncAdmin/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+        working-directory: SwimSyncAdmin
+
+      - name: The admin panel builds for Cloudflare
+        run: |
+          npx opennextjs-cloudflare build
+          npx opennextjs-cloudflare populateCache local
+          [[ -d .open-next/assets/cdn-cgi/_next_cache ]] || { echo "::error::the prerendered pages were not copied"; exit 1; }
+          npx wrangler deploy --dry-run
+        working-directory: SwimSyncAdmin
+
   guides:
     runs-on: ubuntu-latest
     timeout-minutes: 10

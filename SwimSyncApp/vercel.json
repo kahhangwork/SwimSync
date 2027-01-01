@@ -1,6 +1,6 @@
 {
   "git": { "deploymentEnabled": { "main": true, "**": false } },
-  "buildCommand": "EXPO_PUBLIC_BUILD_ID=$VERCEL_GIT_COMMIT_SHA npx expo export --platform web",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
