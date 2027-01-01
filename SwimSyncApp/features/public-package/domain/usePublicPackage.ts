@@ -26,6 +26,21 @@ export function usePublicPackage() {
 
   useEffect(() => {
     let cancelled = false;
+    async function drawQr(p: PublicPackage) {
+      const proxy = selectPayNowProxy(p);
+      if (p.status === "pending" && p.amount > 0 && proxy) {
+        const payload = buildPayNowPayload({
+          proxyType: proxy.type,
+          proxyValue: proxy.value,
+          amount: p.amount,
+          merchantName: p.business_name,
+          reference: p.reference,
+        });
+        const dataUrl = await QRCode.toDataURL(payload, { width: 512, margin: 2 });
+        if (!cancelled) setQrDataUrl(dataUrl);
+      }
+    }
+
     async function load() {
       try {
         const res = await fetchPublicPackage(token);
@@ -36,20 +51,10 @@ export function usePublicPackage() {
         const p: PublicPackage = await res.json();
         if (cancelled) return;
         setPkg(p);
+        setQrDataUrl(null);
         setState("ready");
 
-        const proxy = selectPayNowProxy(p);
-        if (p.status === "pending" && p.amount > 0 && proxy) {
-          const payload = buildPayNowPayload({
-            proxyType: proxy.type,
-            proxyValue: proxy.value,
-            amount: p.amount,
-            merchantName: p.business_name,
-            reference: p.reference,
-          });
-          const dataUrl = await QRCode.toDataURL(payload, { width: 512, margin: 2 });
-          if (!cancelled) setQrDataUrl(dataUrl);
-        }
+        await drawQr(p).catch(() => undefined);
       } catch {
         if (!cancelled) setState("not_found");
       }

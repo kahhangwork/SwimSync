@@ -1,5 +1,6 @@
 import React from "react";
 import { Image, Text, View } from "react-native";
+import { PayByHand } from "@/components/PayByHand";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import type { PublicInvoice } from "../types";
@@ -58,12 +59,7 @@ export function AmountCard(p: { invoice: PublicInvoice; paid: boolean; qrDataUrl
             </Text>
           </>
         ) : (
-          <View className="mt-5 w-full bg-ground border border-border rounded-card px-4 py-3">
-            <Text className="text-body text-ink text-center">
-              Pay by PayNow using the amount and reference above, or contact
-              your coach for payment details.
-            </Text>
-          </View>
+          <PayByHand school={invoice} claimed={claimed} />
         )}
 
         {!paid &&

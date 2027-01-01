@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import QRCode from "qrcode";
+import { payNowId } from "@/lib/payNowId";
 import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
 import { qrPicture } from "@/lib/qrPicture";
 import { useAppStore } from "@/store/useAppStore";
@@ -47,7 +48,7 @@ async function readPay({ bill, id }: Pick<Source, "bill" | "id">): Promise<PayIn
     amount,
     reference: row.reference_number,
     payTo: row.tenants.display_name,
-    payId: proxy ? (proxy.type === "mobile" ? `+65 ${proxy.value}` : proxy.value) : null,
+    payId: payNowId(row.tenants),
     qr,
     picture: qr ? null : row.tenants.paynow_qr_url,
     open: row.owed && !row.paid_claimed_at && amount > 0,
