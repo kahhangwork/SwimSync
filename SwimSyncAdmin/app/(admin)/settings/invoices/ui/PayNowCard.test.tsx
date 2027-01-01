@@ -133,6 +133,37 @@ it("a dropped connection says it may not have saved, and shows what the database
   expect(box("mobile").getByText("91112222")).toBeTruthy();
 });
 
+it("Cancel puts the box back and saves nothing", async () => {
+  await open();
+  await press("mobile", "Change");
+  fireEvent.change(box("mobile").getByRole("textbox"), { target: { value: "81234567" } });
+  await press("mobile", "Cancel");
+  expect(h.saveNumber).not.toHaveBeenCalled();
+  expect(box("mobile").queryByRole("textbox")).toBeNull();
+});
+
+it("says so when another admin replaced the number this screen was testing", async () => {
+  waiting.mobile = "81234567";
+  await open();
+  expect(screen.queryByText(/changed on another screen/)).toBeNull();
+  waiting.mobile = "98765432";
+  await saveNew("uen", "T08LL1234A");
+  expect(box("mobile").getByText("This number was changed on another screen. Scan the new QR before you confirm.")).toBeTruthy();
+  expect(box("uen").queryByText(/changed on another screen/)).toBeNull();
+});
+
+it("says so when another admin's save of the same number got there last, until it is discarded", async () => {
+  h.saveNumber.mockImplementation(async () => { waiting.uen = "52912345A"; return { ...ok, data: "T08LL1234A" }; });
+  await open();
+  await saveNew("uen", "T08LL1234A");
+  expect(box("uen").getByText(/changed on another screen/)).toBeTruthy();
+  await press("uen", "Wrong name, discard");
+  h.saveNumber.mockImplementation(async () => { waiting.uen = "52912345A"; return { ...ok, data: "52912345A" }; });
+  await saveNew("uen", "52912345A");
+  expect(box("uen").getByText("Check 52912345A before bills use it")).toBeTruthy();
+  expect(box("uen").queryByText(/changed on another screen/)).toBeNull();
+});
+
 it("a role that can only view sees the numbers and the test QR, and can change nothing", async () => {
   h.level = "view";
   waiting.uen = "T08LL1234A";

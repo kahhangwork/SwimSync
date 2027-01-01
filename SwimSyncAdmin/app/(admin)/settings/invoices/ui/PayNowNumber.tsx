@@ -85,7 +85,7 @@ export function PayNowNumber({ kind, numbers, model }: { kind: PayNowKind; numbe
               className={cn(FIELD, "w-48 placeholder:text-ink-muted")}
             />
             <Button type="submit" disabled={busy || !typed.trim()}>{busy ? "Saving…" : "Save and test"}</Button>
-            {inUse && <Button variant="ghost" disabled={busy} onClick={stopTyping}>Cancel</Button>}
+            {inUse && <Button type="button" variant="ghost" disabled={busy} onClick={stopTyping}>Cancel</Button>}
           </form>
         )}
 
@@ -93,7 +93,10 @@ export function PayNowNumber({ kind, numbers, model }: { kind: PayNowKind; numbe
           <div className="space-y-3 rounded-card border border-status-warning-border bg-status-warning-bg p-4">
             <p className="text-body font-semibold text-status-warning-text">Check {waiting} before bills use it</p>
             <p className="text-body text-ink">{whileWaiting(kind, numbers)}</p>
-            <TestQr kind={kind} value={waiting} school={numbers.school} onShown={setShown} />
+            {model.replaced[kind] === waiting && (
+            <p role="alert" className="text-body font-semibold text-status-danger-text">This number was changed on another screen. Scan the new QR before you confirm.</p>
+          )}
+          <TestQr kind={kind} value={waiting} school={numbers.school} onShown={setShown} />
             {canEdit && (
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy || shown !== waiting} onClick={() => model.confirm(kind, waiting)}>The name is right</Button>

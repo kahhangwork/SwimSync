@@ -36,11 +36,23 @@ export function usePayNow() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ kind: PayNowKind; text: string } | null>(null);
   const running = useRef(false);
+  const tested = useRef<PayNowNumbers["waiting"]>({ uen: null, mobile: null });
+  const [replaced, setReplaced] = useState<PayNowNumbers["waiting"]>({ uen: null, mobile: null });
 
   const load = useGuardedLoad(async (isStale) => {
     if (!tenantId) return;
     const next = await read(tenantId).catch(() => null);
     if (isStale()) return;
+    if (next) {
+      const expected = tested.current;
+      const now = next.waiting;
+      const swapped = (kind: PayNowKind) => expected[kind] !== null && now[kind] !== null && expected[kind] !== now[kind];
+      setReplaced((old) => ({
+        uen: swapped("uen") || old.uen === now.uen ? now.uen : null,
+        mobile: swapped("mobile") || old.mobile === now.mobile ? now.mobile : null,
+      }));
+      tested.current = now;
+    }
     setNumbers(next);
     setFailed(!next);
   });
@@ -68,10 +80,16 @@ export function usePayNow() {
     failed,
     busy,
     problem,
+    replaced,
     canEdit: can(perms, "billing", "edit"),
     retry: () => load(),
     clearProblem: () => setProblem(null),
-    save: (kind: PayNowKind, typed: string) => run(kind, (tenant) => saveNumber(tenant, kind, typed)),
+    save: (kind: PayNowKind, typed: string) =>
+      run(kind, async (tenant) => {
+        const answer = await saveNumber(tenant, kind, typed);
+        if (answer.data) tested.current = { ...tested.current, [kind]: answer.data };
+        return answer;
+      }),
     confirm: (kind: PayNowKind, tested: string) => run(kind, (tenant) => confirmNumber(tenant, kind, tested)),
     discard: (kind: PayNowKind, shown: string) => run(kind, (tenant) => discardNumber(tenant, kind, shown)),
     remove: (kind: PayNowKind, seen: PayNowNumbers["inUse"]) => run(kind, (tenant) => removeNumber(tenant, kind, seen)),
