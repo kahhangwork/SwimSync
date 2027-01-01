@@ -24,15 +24,15 @@ describe("the Home note", () => {
 
   it("shows only for a family who should be told, and goes once OK is saved", async () => {
     render(<PrivacyNote />);
-    expect(screen.queryByText("We've updated our privacy policy")).toBeNull();
+    expect(screen.queryByText("We've updated our privacy policy, click here to see details")).toBeNull();
     act(() => useAppStore.getState().setPrivacyStep("note"));
-    expect(screen.getByText("We've updated our privacy policy")).toBeTruthy();
-    fireEvent.press(button("Read it"));
+    expect(screen.getByText("We've updated our privacy policy, click here to see details")).toBeTruthy();
+    fireEvent.press(button("We've updated our privacy policy, click here to see details"));
     expect(mockPush).toHaveBeenCalledWith("/privacy");
     fireEvent.press(button(OK));
     await settle();
     expect(mockRecord).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("We've updated our privacy policy")).toBeNull();
+    expect(screen.queryByText("We've updated our privacy policy, click here to see details")).toBeNull();
   });
 
   it("stays, and says so, when OK is not saved", async () => {
@@ -42,6 +42,6 @@ describe("the Home note", () => {
     fireEvent.press(button(OK));
     await settle();
     expect(screen.getByText("That could not be saved. Try again.")).toBeTruthy();
-    expect(screen.getByText("We've updated our privacy policy")).toBeTruthy();
+    expect(screen.getByText("We've updated our privacy policy, click here to see details")).toBeTruthy();
   });
 });
