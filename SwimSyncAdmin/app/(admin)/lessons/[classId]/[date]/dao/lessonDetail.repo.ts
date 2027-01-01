@@ -141,9 +141,9 @@ export async function readReviewHistory(school: string, sessionId: string): Prom
 
 export function loadMarksNow(sid: string) {
   return readList(() => readTableRows((from, to) => supabase.from("attendance")
-    .select("student_id, status, marked_by, last_edited_by, marker:profiles!attendance_marked_by_fkey(full_name), editor:profiles!attendance_last_edited_by_fkey(full_name)", { count: "exact" })
+    .select("student_id, status, marked_at, marked_by, last_edited_by, marker:profiles!attendance_marked_by_fkey(full_name), editor:profiles!attendance_last_edited_by_fkey(full_name)", { count: "exact" })
     .eq("lesson_session_id", sid).order("student_id").range(from, to), row => {
-    if (!knownStatus(row.status)) incomplete();
+    if (!knownStatus(row.status) || !timestamp(row.marked_at)) incomplete();
     return checkedId(row.student_id);
   }));
 }
@@ -199,9 +199,9 @@ export type KidReadRow = Omit<KidSelected, "student_class_enrolments"> & {
 export function loadSessionReads(sid: string) {
   return Promise.all([
     readList(() => readTableRows((from, to) => supabase.from("attendance")
-      .select("student_id, status", { count: "exact" }).eq("lesson_session_id", sid)
+      .select("student_id, status, marked_at, marked_by, last_edited_by, marker:profiles!attendance_marked_by_fkey(full_name), editor:profiles!attendance_last_edited_by_fkey(full_name)", { count: "exact" }).eq("lesson_session_id", sid)
       .order("student_id").range(from, to), row => {
-      if (!knownStatus(row.status)) incomplete();
+      if (!knownStatus(row.status) || !timestamp(row.marked_at)) incomplete();
       return checkedId(row.student_id);
     })),
     readList(() => readTableRows((from, to) => supabase.from("session_coaches")

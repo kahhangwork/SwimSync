@@ -18,6 +18,7 @@ let told: Mock;
 let untell: Mock;
 let notices: Mock;
 let marksNow: Mock;
+const MARKED_AT = "2026-12-01T10:20:00+08:00";
 let guestsNow: Mock;
 let writes: Mock;
 let savedMark: string;
@@ -33,7 +34,7 @@ vi.mock("./dao/lessonDetail.repo", () => ({
   loadLessonReads: (...args: unknown[]) => reads(...args),
   fetchMarkableFloor: async () => floor,
   loadSessionReads: async () => [
-    ok([{ student_id: "guest", status: savedMark }]),
+    ok([{ student_id: "guest", status: savedMark, marked_at: MARKED_AT, marker: null }]),
     ok([{ id: "original", coach_id: "cover", lesson_session_id: "session" }]),
     ok([]),
   ],
@@ -63,7 +64,7 @@ beforeEach(() => {
   untell = vi.fn();
   notices = vi.fn();
   guestsNow = vi.fn(async () => new Set(["booking"]));
-  marksNow = vi.fn(async () => ok([{ student_id: "guest", status: savedMark, marked_by: "operator", marker: null }]));
+  marksNow = vi.fn(async () => ok([{ student_id: "guest", status: savedMark, marked_at: MARKED_AT, marked_by: "operator", marker: null }]));
   savedMark = "present";
   floor = null;
   lessonDay = date;
@@ -301,7 +302,7 @@ it.each([
   change("Set all to", "present");
   fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
   notices.mockResolvedValue(ok([note("Ava")]));
-  marksNow.mockResolvedValue(ok([{ student_id: "Ava", status: "absent", marked_by: "first", marker: { full_name: "First Marker" }, last_edited_by: by, editor: { full_name: "Olive Owner" } }]));
+  marksNow.mockResolvedValue(ok([{ student_id: "Ava", status: "absent", marked_at: MARKED_AT, marked_by: "first", marker: { full_name: "First Marker" }, last_edited_by: by, editor: { full_name: "Olive Owner" } }]));
   const written = allowWrites();
   await saveNow();
   expect(written()).toEqual([]);
@@ -346,7 +347,7 @@ const STATUS_OF: Record<string, string> = {
   Present: "present", Absent: "absent", "Cancelled,Rain": "cancelled_rain", "Cancelled,Coach": "cancelled_coach", "": "none",
 };
 const shownNow = () => Object.fromEntries(screen.getAllByTestId("roster-row").map((r) => [r.dataset.student!, STATUS_OF[pressed(r.dataset.student!).join()]]));
-const mark = (student_id: string, status: string) => ({ student_id, status, marked_by: "someone", marker: { full_name: "Olive Owner" } });
+const mark = (student_id: string, status: string) => ({ student_id, status, marked_at: MARKED_AT, marked_by: "someone", marker: { full_name: "Olive Owner" } });
 
 it.each<[string, { told?: string[]; marked?: boolean }, string[], { notes?: object[]; marks?: object[]; guests?: string[] }, RegExp, Record<string, string>]>([
   ["Present over a message, taken back, and a new one sent", { told: ["Ava"], marked: false }, ["all:present", "Ava:Present"], { notes: [{ ...note("Ava"), id: "note-2" }] }, /told that Ava can’t come, so Absent is filled in/, { Ava: "absent", Ben: "present", guest: "present" }],

@@ -45,6 +45,16 @@ const mark = (student: string, name: string) =>
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const setAll = () => screen.getByLabelText("Set all to");
 
+it("says when each child was first marked and who saved the mark last", () => {
+  const at = "2026-02-15T18:20:00+08:00";
+  panel([{ ...roster[0], marked: { at, by: "Lee Wei" } }, { ...roster[1], marked: { at, by: null } }, roster[2]]);
+  const [alpha, beta, gamma] = screen.getAllByTestId("roster-row").map(row => row.textContent);
+  expect(alpha).toContain("First marked 15 Feb, 6:20 PM. Last saved by Lee Wei.");
+  expect(beta).toContain("First marked 15 Feb, 6:20 PM.");
+  expect(beta).not.toContain("Last saved by");
+  expect(gamma).not.toContain("First marked");
+});
+
 it("holiday corrections are separate from ordinary marks and the whole day goes through Holidays", () => {
   const rows: RosterRow[] = [{ ...roster[0], prev: "holiday" }, roster[1], roster[2]];
   const { ask, save } = panel(rows, { enabled: true });

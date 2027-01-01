@@ -14,6 +14,7 @@ import type { AttendanceSaveState } from "../domain/useAttendanceSave";
 import type { AbsenceNoticesState } from "../domain/useAbsenceNotices";
 import type { GuestBookingState } from "../domain/useGuestBooking";
 import type { ClassInfo, RosterRow } from "../types";
+import { formatSgMoment } from "@/lib/sgMoment";
 import { ParentInformed } from "@/components/ui/ParentInformed";
 import type { MissedLessonsState } from "../domain/useMissedLessons";
 import { MissedLessonActions, MissedLessonTag } from "./MissedLessonActions";
@@ -132,6 +133,11 @@ export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; l
                       )}
                       {notice && <ParentInformed receivedAt={notice.received_at} className="mr-2" />}
                       <MissedLessonTag row={r} ml={ml} />
+                      {r.marked && (
+                        <p className="text-label text-ink-muted">
+                          First marked {formatSgMoment(r.marked.at)}.{r.marked.by && ` Last saved by ${r.marked.by}.`}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-2">
                       {holiday ? <Tag tone="neutral">Public holiday</Tag> : <StatusButtons

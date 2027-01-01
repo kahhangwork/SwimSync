@@ -25,7 +25,10 @@ export type RosterRow = {
   bookingId: string | null;
   expected: boolean;
   prev: DbStatus | null;
+  marked?: Marked;
 };
+
+export type Marked = { at: string; by: string | null };
 
 export type AbsenceNotice = { id: string; received_at: string; source?: string };
 export type LessonReviewEvent = Rpc<"lesson_review_history">["Returns"][number] & { actorName: string | null };
