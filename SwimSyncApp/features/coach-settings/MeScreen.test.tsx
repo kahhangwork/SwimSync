@@ -47,11 +47,10 @@ const mock = {
 };
 jest.mock("./dao/coachSettings.repo", () => ({
   fetchCoach: async () => ({ data: { id: "c1", tenant_id: "t1" } }),
-  fetchTenantPaynow: async () => (mock.schoolError ? { data: null, error: mock.schoolError } : { error: null, data: { display_name: "Splash Swim School", paynow_qr_url: null, paynow_uen: mock.uen, paynow_mobile: null } }),
+  fetchTenantPaynow: async () => (mock.schoolError ? { data: null, error: mock.schoolError } : { error: null, data: { display_name: "Splash Swim School", paynow_uen: mock.uen, paynow_mobile: null } }),
   fetchProfileRole: async () => ({ data: { role: mock.role } }),
   fetchCanEditBilling: async () => ({ data: mock.mayBill }),
 }));
-jest.mock("./dao/coachSettings.storage", () => ({}));
 const mockSignOut = jest.fn(async () => undefined);
 jest.mock("./dao/coachSettings.auth", () => ({ signOut: () => mockSignOut() }));
 jest.mock("./dao/coachPay.repo", () => ({
@@ -178,6 +177,7 @@ describe("Me", () => {
     fireEvent.press(screen.getByText("PayNow"));
     expect(screen.getByText("PayNow QR Code")).toBeTruthy();
     expect(screen.getByText("Your PayNow ID is set.")).toBeTruthy();
+    expect(screen.queryByText(/Upload|Fallback/)).toBeNull();
   });
 
   it("someone who may edit billing but isn't an admin gets PayNow without the admin panel", async () => {
@@ -192,6 +192,17 @@ describe("Me", () => {
     Object.assign(mock, { role: "tenant_admin", mayBill: true, uen: null });
     await open();
     await waitFor(() => expect(screen.getByText("No PayNow ID set yet")).toBeTruthy());
+    fireEvent.press(screen.getByText("PayNow"));
+    expect(screen.getByText(/admin panel \(Settings → Invoices and PayNow\)/)).toBeTruthy();
+    expect(screen.queryByText(/Upload|Fallback/)).toBeNull();
+  });
+
+  it("an admin who can't edit billing is told who can add the PayNow ID", async () => {
+    Object.assign(mock, { role: "tenant_admin", mayBill: false, uen: null });
+    await open();
+    fireEvent.press(await screen.findByText("PayNow"));
+    expect(screen.getByText(/^No PayNow ID set yet\. Ask an admin who can edit billing to add one/)).toBeTruthy();
+    expect(screen.queryByText(/Add and check your/)).toBeNull();
   });
 
   it("Help opens the coach guides, and says so when it can't", async () => {

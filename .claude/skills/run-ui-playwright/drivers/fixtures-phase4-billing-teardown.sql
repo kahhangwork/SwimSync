@@ -37,9 +37,9 @@ DELETE FROM parent_tenants pt
    AND pt.tenant_id IN (SELECT id FROM tenants
                          WHERE slug IN ('harbour-swim', 'marcus-swim'));
 
-UPDATE tenants SET paynow_qr_url = NULL
+UPDATE tenants SET paynow_mobile = NULL
  WHERE slug = 'marcus-swim'
-   AND paynow_qr_url = 'https://example.test/marcus-qr.png';
+   AND paynow_mobile = '91234567';
 
 DELETE FROM tenants WHERE slug = 'harbour-swim';
 

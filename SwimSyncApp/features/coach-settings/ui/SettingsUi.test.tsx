@@ -7,22 +7,7 @@ jest.mock("@expo/vector-icons", () => {
   return { Ionicons: (p: { name: string }) => <Text>{`icon:${p.name}`}</Text> };
 });
 
-function renderCard(over: Partial<{ hasPaynowId: boolean; showQrUpload: boolean; qrReady: boolean }> = {}) {
-  const setShowQrUpload = jest.fn();
-  const handleUploadQR = jest.fn();
-  render(
-    <PayNowQrCard
-      hasPaynowId={over.hasPaynowId ?? false}
-      showQrUpload={over.showQrUpload ?? false}
-      setShowQrUpload={setShowQrUpload}
-      paynowUrl={null}
-      uploading={false}
-      qrReady={over.qrReady ?? true}
-      handleUploadQR={handleUploadQR}
-    />
-  );
-  return { setShowQrUpload, handleUploadQR };
-}
+const renderCard = (hasPaynowId: boolean) => render(<PayNowQrCard hasPaynowId={hasPaynowId} canEditBilling />);
 
 function panelOf(text: RegExp): string {
   let node = screen.getByText(text).parent;
@@ -32,40 +17,21 @@ function panelOf(text: RegExp): string {
 
 describe("coach Settings UI", () => {
   it("no PayNow ID → a Warning panel; set → Success", () => {
-    renderCard({ hasPaynowId: false });
+    renderCard(false);
     expect(panelOf(/^No PayNow ID set yet/)).toContain("bg-status-warning-bg");
-    renderCard({ hasPaynowId: true });
+    renderCard(true);
     expect(panelOf(/^Your PayNow ID is set/)).toContain("bg-status-success-bg");
   });
 
   it("with no PayNow ID, names the settings page that holds it", () => {
-    renderCard({ hasPaynowId: false });
+    renderCard(false);
     expect(screen.getByText(/admin panel \(Settings → Invoices and PayNow\)/)).toBeTruthy();
-  });
-
-  it("the fallback toggle flips, and the expanded card offers the upload", () => {
-    const { setShowQrUpload } = renderCard();
-    fireEvent.press(screen.getByText("Fallback QR image — advanced"));
-    const flip = setShowQrUpload.mock.calls[0][0] as (v: boolean) => boolean;
-    expect(flip(false)).toBe(true);
-    const open = renderCard({ showQrUpload: true });
-    fireEvent.press(screen.getByText("Upload QR Code"));
-    expect(open.handleUploadQR).toHaveBeenCalledTimes(1);
-  });
-
-  it("until the load settles the upload reads Loading… and cannot be pressed", () => {
-    const { handleUploadQR } = renderCard({ showQrUpload: true, qrReady: false });
-    expect(screen.queryByText("Upload QR Code")).toBeNull();
-    fireEvent.press(screen.getByText("Loading…"));
-    expect(handleUploadQR).not.toHaveBeenCalled();
   });
 });
 
-it("explains the PayNow QR without changing the fallback setting", () => {
-  const { setShowQrUpload, handleUploadQR } = renderCard({ hasPaynowId: true });
+it("explains the PayNow QR", () => {
+  renderCard(true);
   expect(screen.getByText("Your PayNow ID is set.")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("About PayNow QR Code"));
   expect(screen.getByText(/amount and reference filled in/)).toBeTruthy();
-  expect(setShowQrUpload).not.toHaveBeenCalled();
-  expect(handleUploadQR).not.toHaveBeenCalled();
 });

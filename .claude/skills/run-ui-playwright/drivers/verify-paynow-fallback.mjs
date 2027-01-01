@@ -20,11 +20,10 @@ function sql(statement) {
   ).trim();
 }
 
-function setPayNow({ uen = null, mobile = null, qrUrl = null }) {
+function setPayNow({ uen = null, mobile = null }) {
   const lit = (v) => (v === null ? "NULL" : `'${v}'`);
   sql(
-    `UPDATE tenants SET paynow_uen = ${lit(uen)}, paynow_mobile = ${lit(mobile)}, ` +
-      `paynow_qr_url = ${lit(qrUrl)} WHERE id = '${TENANT}'`
+    `UPDATE tenants SET paynow_uen = ${lit(uen)}, paynow_mobile = ${lit(mobile)} WHERE id = '${TENANT}'`
   );
 }
 
@@ -63,12 +62,12 @@ try {
 
   await freshLogin("parent-pnfb@swimsync.test");
 
-  console.log("\n[case A] no PayNow ID, no uploaded image");
+  console.log("\n[case A] no PayNow ID");
   setPayNow({});
   let text = await openPackagePayNow();
   check(/S\$180\.00/.test(text), "the screen asks for the package price (4 × $45)");
   check(/has not set up PayNow here yet/.test(text),
-    "the empty state names the fix, and is distinct from 'no QR uploaded'",
+    "the empty state says so and names the fix",
     text.slice(0, 500));
   check(!/Contact your coach directly/.test(text),
     "…and the old dead-end copy is gone");
@@ -76,7 +75,7 @@ try {
     "no payable ID is offered when the business has none");
   check((await dynamicQrCount()) === 0, "no QR is rendered");
 
-  console.log("\n[case B] a PayNow mobile that can't make a QR (9 digits, which the database now refuses), no image");
+  console.log("\n[case B] a PayNow mobile that can't make a QR (9 digits, which the database now refuses)");
   setPayNow({ mobile: "91234567" });
   let changed = 0;
   const isPay = (u) => u.pathname === "/rest/v1/parent_packages" && /paynow_mobile/.test(u.search);
@@ -111,27 +110,24 @@ try {
     "…and the copy says so");
   check(text.includes(reference), `the reference renders beside it (${reference})`);
 
-  console.log("\n[coach] the fallback upload survives every PayNow state");
+  console.log("\n[coach] the popup says whether a number is set and where to add one, and takes no picture");
+  async function openCoachPayNow(row) {
+    await page.goto(`${EXPO}/settings`, { waitUntil: "domcontentloaded" });
+    await untilText(page, row, { visible: true });
+    const behind = await visibleText(page);
+    await tap(page.getByText("PayNow", { exact: true }), "PayNow row");
+    return { behind, popup: await sheetText(page, /PayNow QR Code/) };
+  }
   setPayNow({ mobile: "91234567" });
   await freshLogin("coach@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Me", { exact: true }), "Me tab");
-  await settles(page, () => location.pathname.includes("/settings"));
-  await untilText(page, "Your PayNow ID is set", { visible: true });
-  const me = await visibleText(page);
-  await tap(page.getByText("PayNow", { exact: true }), "PayNow row");
-  await untilText(page, "Fallback QR image — advanced", { visible: true });
-  text = await page.evaluate(() => document.body.innerText);
-  check(/Fallback QR image — advanced/.test(text),
-    "the upload is present (collapsed) even with a PayNow ID stored",
-    text.slice(0, 600));
-  check(/Your PayNow ID is set/.test(text),
-    "…and the card leads with the PayNow ID, not the image");
-
-  await tap(page.getByText("Fallback QR image — advanced"), "expand the fallback");
-  await page.waitForTimeout(1200);
-  text = await page.evaluate(() => document.body.innerText);
-  check(/Upload QR Code/.test(text), "expanding it reveals the upload button");
+  const { behind: me, popup: withNumber } = await openCoachPayNow("Your PayNow ID is set");
+  check(/Your PayNow ID is set\./.test(withNumber), "with a number, the popup says it is set", withNumber.slice(0, 600));
+  check(!/upload|fallback|replace/i.test(withNumber), "…and offers no picture upload", withNumber.slice(0, 600));
+  setPayNow({});
+  const { popup: without } = await openCoachPayNow("No PayNow ID set yet");
+  check(/admin panel \(Settings → Invoices and PayNow\)/.test(without) && !/upload|fallback|replace/i.test(without),
+    "with none, it names the admin page that adds one, and still offers no upload", without.slice(0, 600));
 
   check(/Admin panel/.test(me),
     "a coach who is also the tenant admin gets the admin-panel link");
@@ -148,7 +144,7 @@ try {
     "ABSENT, not disabled — a disabled link still leaks that the panel exists (§7.91)",
     text.slice(0, 600));
   check(!/PayNow|Your school/.test(text),
-    "…and no PayNow part either: only coaches who also run the school see it (its upload always refused them)");
+    "…and no PayNow part either: only coaches who also run the school see it");
 } finally {
   setPayNow({});
   execSync(

@@ -58,15 +58,15 @@ Done, with one exception in step 5: an admin without billing access still sees "
    - ⚠ RISK 1, pass/fail: live counts are the same before and after. Never print a number.
    - ⚠ RISK 6, step: take a live permission dump afterwards.
 
-## Release 2: remove the picture
+## Release 2: remove the picture · built, not released
 
-1. Repeat the live count, read-only. Stop if a school has a picture but no number that can make a QR. On 1 January 2027: 3 schools, 1 picture, and that school has a working number.
+1. Repeat the live count, read-only. Stop if a school has a picture but no number that can make a QR. On 1 January 2027: 3 schools, 1 picture, and that school has a working number. Repeated that evening before the build, with the same answer. Repeat it once more just before the release.
 2. Coach app: remove the upload and its storage code. The PayNow popup says whether a number is set and where to add one.
 3. Parent app: remove the picture. Keep Save QR, Copy PayNow ID and the text details.
 4. Admin: remove "QR image added" from the setup checklist.
    - ⚠ RISK 2, pass/fail: no code in either app reads `paynow_qr_url`, apart from the generated types.
 5. Remove `expo-image-picker` and its `app.json` entry. Keep `expo-media-library`, the saving text, and the camera and microphone blocks.
-   - I'll ask you for new wording if the phone still needs the text that says "Lets you choose a picture".
+   - The iPhone still needs a photo library text. You chose: "Used only to save the PayNow QR to your photos. Your photos are not read."
    - ⚠ RISK 11, pass/fail: compare the built permission lists before and after. Nothing that saving needs is gone.
 6. Update the store plan (steps 5, 11 and 13), PRD, guides, `devicePermissions.drift.test.ts`, `verify-paynow-fallback`, `verify-app-coach-settings` and the unit tests.
 7. Show you pictures. This release has no database change.

@@ -6,7 +6,7 @@ export const loadName = (tenantId: string) =>
   supabase.from("tenants").select("display_name").eq("id", tenantId).single();
 
 export const loadPayNow = (tenantId: string) =>
-  supabase.from("tenants").select("paynow_uen, paynow_mobile, paynow_qr_url").eq("id", tenantId).single();
+  supabase.from("tenants").select("paynow_uen, paynow_mobile").eq("id", tenantId).single();
 
 export const countPayNowWaiting = (tenantId: string) =>
   supabase.from("paynow_checks").select("kind", HEAD).eq("tenant_id", tenantId);

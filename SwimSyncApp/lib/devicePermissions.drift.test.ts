@@ -2,8 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const APP = join(__dirname, "..");
-const PICKER_HOME = "features/coach-settings/domain/useCoachSettings.ts";
-const CHOOSE = "Lets you choose a picture of your school's PayNow QR code.";
+const LIBRARY = "Used only to save the PayNow QR to your photos. Your photos are not read.";
 const SAVE = "Saves the PayNow QR to your photos, so your bank app can scan it.";
 
 const DEVICE_PACKAGE =
@@ -69,18 +68,18 @@ describe("the phone app asks for photos only: a camera or microphone needs a new
     expect(Object.keys({ ...dependencies, ...devDependencies }).filter((d) => DEVICE_PACKAGE.test(d))).toEqual([]);
   });
 
-  it(`only ${PICKER_HOME} uses the image picker`, () => {
-    expect(ALL.filter((s) => PICKER.test(s.code)).map((s) => s.file)).toEqual([PICKER_HOME]);
+  it("nobody picks a photo: no picker code, package or app.json entry", () => {
+    const { dependencies, devDependencies } = json("package.json");
+    expect(ALL.filter((s) => PICKER.test(s.code)).map((s) => s.file)).toEqual([]);
+    expect(Object.keys({ ...dependencies, ...devDependencies })).not.toContain("expo-image-picker");
+    expect(entriesOf("expo-image-picker")).toEqual([]);
   });
 
   it("app.json asks for no Android permission of its own: the packages add the ones they need", () => {
     expect(expo.android.permissions).toBeUndefined();
   });
 
-  it("app.json turns the picker's camera and microphone off and blocks both on Android", () => {
-    expect(entriesOf("expo-image-picker")).toEqual([
-      ["expo-image-picker", { photosPermission: CHOOSE, cameraPermission: false, microphonePermission: false }],
-    ]);
+  it("app.json blocks the camera and microphone on Android", () => {
     expect([...(expo.android.blockedPermissions ?? [])].sort()).toEqual([
       "android.permission.CAMERA",
       "android.permission.RECORD_AUDIO",
@@ -89,7 +88,7 @@ describe("the phone app asks for photos only: a camera or microphone needs a new
 
   it("saving shows the approved texts and asks Android for no photo, video or audio reading", () => {
     expect(entriesOf("expo-media-library")).toEqual([
-      ["expo-media-library", { photosPermission: CHOOSE, savePhotosPermission: SAVE, granularPermissions: [] }],
+      ["expo-media-library", { photosPermission: LIBRARY, savePhotosPermission: SAVE, granularPermissions: [] }],
     ]);
   });
 });

@@ -23,7 +23,6 @@ async function read(tenantId: string): Promise<PayNowNumbers | null> {
   const waitingFor = (kind: PayNowKind) => waiting.find((w) => w.kind === kind)?.value ?? null;
   return {
     school: school.display_name,
-    picture: Boolean(school.paynow_qr_url?.trim()),
     inUse: { uen: school.paynow_uen, mobile: school.paynow_mobile },
     waiting: { uen: waitingFor("uen"), mobile: waitingFor("mobile") },
   };

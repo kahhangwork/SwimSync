@@ -14,7 +14,7 @@ DELETE FROM auth.users
               'b1000000-0000-0000-0000-0000000000f2');
 
 UPDATE tenants
-   SET paynow_uen = NULL, paynow_mobile = NULL, paynow_qr_url = NULL
+   SET paynow_uen = NULL, paynow_mobile = NULL
  WHERE id = '70000000-0000-0000-0000-000000000001';
 
 COMMIT;
@@ -30,5 +30,4 @@ SELECT
     WHERE id = 'cf000000-0000-0000-0000-0000000000f1')              AS fixture_categories,
   (SELECT count(*) FROM tenants
     WHERE id = '70000000-0000-0000-0000-000000000001'
-      AND (paynow_uen IS NOT NULL OR paynow_mobile IS NOT NULL
-           OR paynow_qr_url IS NOT NULL))                           AS seed_tenant_dirty;
+      AND (paynow_uen IS NOT NULL OR paynow_mobile IS NOT NULL))    AS seed_tenant_dirty;

@@ -406,18 +406,13 @@ describe("Payments", () => {
     expect(toast()).toEqual([]);
   });
 
-  it("no PayNow ID but a picture: the parent types the amount in. Neither: ask the school", async () => {
+  it("no PayNow ID: ask the school, even if it once uploaded a picture", async () => {
     Object.assign(mockTenant, { paynow_uen: null, paynow_qr_url: "https://pic" });
     await open(Payments);
     press("Pay");
     await settle();
-    expect(screen.getByText(/Type in S\$160\.00 and the reference INV-2026-0142/)).toBeTruthy();
-    screen.unmount();
-    mockTenant.paynow_qr_url = null;
-    await open(Payments);
-    press("Pay");
-    await settle();
     expect(screen.getByText(/has not set up PayNow here yet/)).toBeTruthy();
+    expect(screen.queryByLabelText("PayNow QR code")).toBeNull();
   });
 
   it("payment details that can't be read are an error, with no button to claim", async () => {

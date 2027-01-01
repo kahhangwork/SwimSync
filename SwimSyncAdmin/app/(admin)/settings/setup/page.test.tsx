@@ -21,7 +21,7 @@ const signIn = (levels: Partial<Grid>) => {
 };
 const waiting = (count: number) => h.repo.countPayNowWaiting.mockResolvedValue({ count, error: null });
 const payNow = (over: object) =>
-  h.repo.loadPayNow.mockResolvedValue({ data: { paynow_uen: null, paynow_mobile: null, paynow_qr_url: null, ...over }, error: null });
+  h.repo.loadPayNow.mockResolvedValue({ data: { paynow_uen: null, paynow_mobile: null, ...over }, error: null });
 const classTypes = (all: string[], priced: string[]) => {
   const rows = (names: string[]) => ({ data: names.map((name) => ({ id: name, name })), error: null });
   h.repo.loadClassTypeNames.mockResolvedValue(rows(all));
@@ -154,7 +154,7 @@ it("does not call an optional step not done when the choice could not be read", 
 
 it.each([
   [{ paynow_mobile: "81234567" }, "Mobile number added"],
-  [{ paynow_qr_url: "https://x/qr" }, "QR image added"],
+  [{ paynow_qr_url: "https://x/qr" }, "No PayNow details yet"],
   [{ paynow_uen: " " }, "No PayNow details yet"],
 ])("reads PayNow as the payment page does: %j", async (over, text) => {
   payNow(over);
@@ -163,7 +163,7 @@ it.each([
 });
 
 it("PayNow isn't done while its only number is waiting to be checked", async () => {
-  payNow({ paynow_qr_url: "https://x/qr" });
+  payNow({});
   waiting(1);
   render(<SetupPage />);
   expect(await screen.findByText("Number not checked yet")).toBeTruthy();

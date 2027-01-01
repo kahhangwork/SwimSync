@@ -1,6 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-
 const mockFetchCoach = jest.fn();
 const mockFetchTenantPaynow = jest.fn();
 const mockFetchProfileRole = jest.fn();
@@ -10,30 +9,14 @@ jest.mock("../dao/coachSettings.repo", () => ({
   fetchTenantPaynow: (...a: unknown[]) => mockFetchTenantPaynow(...a),
   fetchProfileRole: (...a: unknown[]) => mockFetchProfileRole(...a),
   fetchCanEditBilling: (...a: unknown[]) => mockFetchCanEditBilling(...a),
-  updateTenantQrUrl: jest.fn(),
-}));
-jest.mock("../dao/coachSettings.storage", () => ({
-  readImageBytes: jest.fn(),
-  uploadQrImage: jest.fn(),
-  qrPublicUrl: jest.fn(),
 }));
 jest.mock("../dao/coachSettings.auth", () => ({ signOut: jest.fn() }));
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useCoachSettings test reached the real supabase client");
 });
 
-const mockLaunch = jest.fn();
-const mockAskPhotos = jest.fn();
-jest.mock("expo-image-picker", () => ({
-  requestMediaLibraryPermissionsAsync: () => mockAskPhotos(),
-  launchImageLibraryAsync: (...a: unknown[]) => mockLaunch(...a),
-}));
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
-const mockShowNotice = jest.fn();
-jest.mock("@/lib/confirm", () => ({
-  confirmAction: jest.fn(),
-  showNotice: (...a: unknown[]) => mockShowNotice(...a),
-}));
+jest.mock("@/lib/confirm", () => ({ confirmAction: jest.fn() }));
 
 const mockShowToast = jest.fn();
 const mockSession = { id: "u1", email: "coach@x.sg", fullName: "Marcus" };
@@ -47,65 +30,46 @@ import { useCoachSettings } from "./useCoachSettings";
 beforeEach(() => {
   jest.clearAllMocks();
   mockFetchCoach.mockResolvedValue({ data: { id: "c1", tenant_id: "t1" }, error: null });
-  mockFetchTenantPaynow.mockResolvedValue({ data: { paynow_qr_url: null, paynow_uen: null, paynow_mobile: null } });
+  mockFetchTenantPaynow.mockResolvedValue({ data: { paynow_uen: null, paynow_mobile: null } });
   mockFetchProfileRole.mockResolvedValue({ data: { role: "tenant_admin" } });
   mockFetchCanEditBilling.mockResolvedValue({ data: true });
-  mockAskPhotos.mockResolvedValue({ granted: true });
-  mockLaunch.mockResolvedValue({ canceled: true, assets: [] });
 });
 
-it("a press before the load settles does nothing — no wrong-reason toast, no picker", async () => {
+it("PayNow reads as loading until every answer is in", async () => {
   let release!: (v: { data: boolean }) => void;
   mockFetchCanEditBilling.mockReturnValue(new Promise((r) => { release = r; }));
   const { result } = renderHook(() => useCoachSettings());
   let load!: Promise<void>;
   act(() => { load = result.current.loadCoach(); });
-  expect(result.current.qrReady).toBe(false);
-
-  await act(() => result.current.handleUploadQR());
-  expect(mockShowToast).not.toHaveBeenCalled();
-  expect(mockLaunch).not.toHaveBeenCalled();
-
+  expect(result.current.loaded).toBe(false);
   await act(async () => { release({ data: true }); await load; });
-  expect(result.current.qrReady).toBe(true);
+  expect(result.current.loaded).toBe(true);
 });
 
-it("once loaded, a press opens the picker", async () => {
+it.each([
+  [{ paynow_uen: "T08LL1234A", paynow_mobile: null }, true],
+  [{ paynow_uen: null, paynow_mobile: "81234567" }, true],
+  [{ paynow_uen: " ", paynow_mobile: null }, false],
+  [{ paynow_uen: null, paynow_mobile: null }, false],
+])("%j: a PayNow ID is set: %s", async (numbers, set) => {
+  mockFetchTenantPaynow.mockResolvedValue({ data: numbers });
   const { result } = renderHook(() => useCoachSettings());
   await act(() => result.current.loadCoach());
-  expect(result.current.qrReady).toBe(true);
-  await act(() => result.current.handleUploadQR());
-  expect(mockLaunch).toHaveBeenCalledTimes(1);
-  expect(mockShowToast).not.toHaveBeenCalled();
+  expect(result.current.hasPaynowId).toBe(set);
 });
 
-it("a school coach without Billing: Edit is told the school manages it", async () => {
+it("a coach who is no admin and can't edit billing doesn't run the school", async () => {
+  mockFetchProfileRole.mockResolvedValue({ data: { role: "coach" } });
   mockFetchCanEditBilling.mockResolvedValue({ data: false });
   const { result } = renderHook(() => useCoachSettings());
   await act(() => result.current.loadCoach());
-  await act(() => result.current.handleUploadQR());
-  expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/^Your school manages/), "error");
-  expect(mockLaunch).not.toHaveBeenCalled();
+  expect(result.current.runsSchool).toBe(false);
 });
 
-it("a failed load still settles, and says the business was not found", async () => {
+it("a failed load still settles", async () => {
   mockFetchCoach.mockResolvedValue({ data: null, error: { message: "boom" } });
   const { result } = renderHook(() => useCoachSettings());
   await act(() => result.current.loadCoach());
-  expect(result.current.qrReady).toBe(true);
-  await act(() => result.current.handleUploadQR());
-  expect(mockShowToast).toHaveBeenCalledWith("Could not find your business account.", "error");
-  expect(mockLaunch).not.toHaveBeenCalled();
-});
-
-it("on a phone, refused photo access is explained and the picker stays shut", async () => {
-  mockAskPhotos.mockResolvedValue({ granted: false });
-  const { result } = renderHook(() => useCoachSettings());
-  await act(() => result.current.loadCoach());
-  await act(() => result.current.handleUploadQR());
-  expect(mockShowNotice).toHaveBeenCalledWith(
-    "Permission needed",
-    "Please allow photo access to upload your QR code."
-  );
-  expect(mockLaunch).not.toHaveBeenCalled();
+  expect(result.current.loaded).toBe(true);
+  expect(result.current.runsSchool).toBe(false);
 });

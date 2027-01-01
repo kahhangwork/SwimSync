@@ -15,7 +15,6 @@ export type PayInfo = {
   payTo: string;
   payId: string | null;
   qr: string | null;
-  picture: string | null;
   open: boolean;
 };
 
@@ -50,7 +49,6 @@ async function readPay({ bill, id }: Pick<Source, "bill" | "id">): Promise<PayIn
     payTo: row.tenants.display_name,
     payId: payNowId(row.tenants),
     qr,
-    picture: qr ? null : row.tenants.paynow_qr_url,
     open: row.owed && !row.paid_claimed_at && amount > 0,
   };
 }

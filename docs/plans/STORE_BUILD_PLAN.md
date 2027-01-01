@@ -20,7 +20,7 @@ store checklist and fictional school walkthrough. Verify these points before the
 
 ## Decided with you
 - **31 December 2026.** Submit with the 125-day wait. Build and test the fallback in step 20 as well, as a server setting, for both stores. The 125-day limit applies to both versions, so contact details never outlast it. Test that with a bill that is never paid and one that is never issued. In the fallback, closing the account and erasing contact details are two steps: sign-in stops at once, and the erasing still waits as step 9 says. Decide how a parent who can't sign in cancels or sees what is owed. Test both versions.
-- Reviewers get coach and parent logins only, never an admin login. The QR picture upload is [removed](../../BACKLOG.md#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) before the store builds.
+- Reviewers get coach and parent logins only, never an admin login. The QR picture upload is removed in Release 2 of the [PayNow plan](PAYNOW_CHECK_PLAN.md), which must be live before the store builds.
 - Rehearse on a separate test system beside a second made-up school that must stay untouched. Then make one sample school on live for reviewers and testers (step 14).
 - Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
 - No account is deleted while money is owed, apart from the time limit below. The app saves the request and finishes it once nothing is owed.
@@ -44,12 +44,13 @@ store checklist and fictional school walkthrough. Verify these points before the
 ## Stage 2: Build what is missing
 5. Fix the photo text and remove camera and microphone access. This doesn't affect paying by PayNow, because the bank's app does the scanning.
    - ⚠ RISK 10, step: agree with the main session first. Edit only `SwimSyncApp/app.json` and one new test file. Don't edit `lib/fenceRules.drift.test.ts`, which `feat/phone-tests` changes. That branch also fixes the headings under the clock on Android 16, and it touches a frozen file, so it must go live before 1 January or wait.
-   - ⚠ RISK 8, step: add the `expo-image-picker` plugin with `cameraPermission: false`, `microphonePermission: false` and a clear `photosPermission`. Give `expo-media-library` the same `photosPermission`, because its default can supply the generic text.
-   - ⚠ RISK 8, step: add CAMERA and RECORD_AUDIO to `android.blockedPermissions`. CAMERA comes from the picker's own manifest.
-   - ⚠ RISK 8, step: leave the app's name out of both texts. Choosing: "Lets you choose a picture of your school's PayNow QR code." Saving: "Saves the PayNow QR to your photos, so your bank app can scan it."
-   - ⚠ RISK 8, never: block READ or WRITE_EXTERNAL_STORAGE, or remove either photo package. Android 10 to 12 needs them.
+   - Changed on 1 January 2027: nobody picks a photo any more, so `expo-image-picker` and its `app.json` entry are gone. `expo-media-library` stays, because it saves the QR.
+   - ⚠ RISK 8, step: give `expo-media-library` a clear `photosPermission`, because its default is the generic text. The iPhone still needs one: the package contains code that can ask to read photos, though the app only asks to add them.
+   - ⚠ RISK 8, step: keep CAMERA and RECORD_AUDIO in `android.blockedPermissions`.
+   - ⚠ RISK 8, step: leave the app's name out of both texts. Library: "Used only to save the PayNow QR to your photos. Your photos are not read." Saving: "Saves the PayNow QR to your photos, so your bank app can scan it."
+   - ⚠ RISK 8, never: block READ or WRITE_EXTERNAL_STORAGE, or remove `expo-media-library`. Android 10 to 12 needs them to save.
    - ⚠ RISK 8, pass/fail: `expo config --type introspect --json` shows no camera or microphone text, no RECORD_AUDIO in `permissions`, both names in `blockedPermissions`, both approved photo texts, and nothing starting "Allow $(PRODUCT_NAME)".
-   - ⚠ RISK 8, step: add `lib/devicePermissions.drift.test.ts`. It fails if camera, microphone or scanner code appears, or if the image picker is used outside `useCoachSettings.ts`. See it fail once first.
+   - ⚠ RISK 8, step: add `lib/devicePermissions.drift.test.ts`. It fails if camera, microphone or scanner code appears, or if an image picker comes back. See it fail once first.
 6. Add the build file, live database address and version numbers.
    - ⚠ RISK 7, step: before the first build, set both App IDs to `com.swimchapter.app`, `owner` to `swimchapter-app`, and the final name, `slug` and `scheme`. The App ID can never change after upload.
    - ⚠ RISK 7, pass/fail: `com.swimsync.app` appears nowhere in `app.json` before step 11.
@@ -120,10 +121,10 @@ store checklist and fictional school walkthrough. Verify these points before the
 ## Stage 3: Try it on real phones
 11. Build the Android app. Check it on phones with 16 KB memory pages, which Google requires for updates from 1 February 2027.
     - ⚠ RISK 8, pass/fail: the built file asks for no camera and no microphone, and its App ID is `com.swimchapter.app`.
-    - ⚠ RISK 8, step: on Android 10 to 12 and on 13 or newer, a parent saves a QR picture. Nobody picks one once the upload is removed, so recheck the photo permissions and step 5's "Choosing" text. The phone tests can't check this, because they run inside Expo Go.
+    - ⚠ RISK 8, step: on Android 10 to 12 and on 13 or newer, a parent saves a QR picture. Nobody picks one, so the phone should never ask to read photos. The phone tests can't check this, because they run inside Expo Go.
 12. **[ONLY YOU]** Confirm the eligible Apple Developer account type and fee before enrolling. Enrol only when ready to start the first iPhone build and after spending approval.
 13. Build the iPhone app and send it to TestFlight, Apple's testing app. Your own phone needs no Apple review.
-    - ⚠ RISK 8, pass/fail: the built file has no camera or microphone text, and both photo texts are the approved ones.
+    - ⚠ RISK 8, pass/fail: the built file has no camera or microphone text, and both photo texts are the approved ones from step 5.
 14. Make a sample school on the live system, for reviewers and testers. **[ONLY YOU]** Approve it first, because it is live data. *Moved up, so nobody tests deletion on a real account.*
     - ⚠ RISK 5, step: make a coach login and two parent logins: one owes nothing, one has a bill. Have a script that makes them again after a reviewer deletes one.
     - ⚠ RISK 12, step: make its bills only from the sample school's own admin login, and leave it out of platform totals.

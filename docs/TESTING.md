@@ -713,19 +713,15 @@ nothing was written. Its fixture uses `ON CONFLICT DO UPDATE` to reset `is_activ
 blamed the fixture. Three consecutive clean runs.
 
 `verify-paynow-fallback.mjs` (+ `fixtures-paynow-fallback.sql` and its `-teardown.sql`)
-drives the PayNow chain through **all three states a business can be in** (22 checks), and
-exists because before it **nothing in either test suite and no other driver touched
-`app/(coach)/settings`** — the only writer of `tenants.paynow_qr_url` anywhere in
-the product. It flips the seed tenant's `paynow_uen`/`paynow_mobile`/`paynow_qr_url`
-between cases and **restores them in a `finally`** (plus again in its teardown), because
-those are rows it does not own. **Case B is the one that earns the file**: a
-number that can't make a QR — `912345678`, nine digits. The database refuses it since 2027-01-01, so the driver puts it in the parent's network reply. There
-`selectPayNowProxy` says *configured* while `buildPayNowPayload` throws, so a gate of the
-form "hide the upload when a proxy exists" would leave that business with **no way to be
-paid at all**. Asserted from both sides: the parent still gets a payable PayNow ID, amount
-and reference rather than a grey placeholder, and the coach can still reach the upload.
-Proven red both ways (§7.25): restoring the `packageId` early return turned 7 checks red,
-and applying the naive `hasPaynowId` hide turned the disclosure check red;
+drives the PayNow chain through **all three states a business can be in** (22 checks). It sets the
+seed tenant's `paynow_uen`/`paynow_mobile` between cases and **restores them in a `finally`** (plus
+again in its teardown), because those are rows it does not own. **Case B is the one that earns the
+file**: a number that can't make a QR — `912345678`, nine digits. The database refuses it since
+2027-01-01, so the driver puts it in the parent's network reply. There `selectPayNowProxy` says
+*configured* while `buildPayNowPayload` throws, so the parent must still get a payable PayNow ID,
+amount and reference rather than a grey placeholder. The coach's PayNow popup says whether a number
+is set, names the admin page that adds one, and offers no picture upload (removed 2027-01-01).
+Proven red (§7.25): restoring the `packageId` early return turned 7 checks red;
 `verify-tenant-provisioning.mjs` drives creating a business end to end across the platform
 panel and a second browser context - mismatched confirmation email refused, join code shown,
 the delivery outcome stated explicitly, `invited` -> accept -> **the new admin signs in** ->
@@ -1642,7 +1638,7 @@ with its own fixture + teardown (UUID prefix `ac{1,2,3}00000-…`, emails `app-{
 | `verify-app-auth` | `fixtures-app-auth` | 30 | ONE-SHOT login ×2 roles (§7.263), change password, forgot → Mailpit, reset + accept-invite through real `generateLink` links, parent Sign Out. Steps 4 and 5 HOLD the layout's `profiles` read 4 s and assert the typed form survives the late session restore (§7.274 — proven red without `showAuthScreen`, 7 checks). Steps 4–5 also run at **6× CPU** (`SLOW_CPU`; `CPU_THROTTLE=<n>` raises every step): slow enough that supabase-js clears the `#…type=recovery` hash before the layout's effect — proven red 2/2 without the module-load `launchAuthType` read (2026-12-13; the nightly red on CLI v3). A failing step 4/5 prints `DIAG` lines: navigation trail, final URL, visible text, a `-failure` screenshot. **Needs Expo on exactly :8081** (§7.268) |
 | `verify-app-home-writes` | `fixtures-app-home-writes` | 10 | dismiss a declined claim; register WITH a join code → the first Home load joins once |
 | `verify-app-money` | `fixtures-app-money` (its OWN tenant) | 34 | Invoice Detail's *I've paid*; referral Copy; `/package/<token>` in and out, request-header NAMES only (§7.264); that page's own *I've paid* logged OUT (one bare POST, `paid_claimed_at` stamped, stays `pending`, survives reload); C3 that page's *different package?* link (signed out → Sign In, signed in → Billing on Packages, real link clicks §7.382); cancel a package request, which asks first (exactly one *Discard* confirm) |
-| `verify-app-coach-settings` | none (restores the seed PayNow QR in `finally`) | 6 | coach QR upload (waits for the button to leave "Loading…", §7.390); coach Sign Out; a throw saves `app-coach-settings-FAIL.png` |
+| `verify-app-coach-settings` | none | 5 | coach PayNow popup names the admin page and offers no upload; coach Sign Out; a throw saves `app-coach-settings-FAIL.png` |
 | `verify-child-profile` | `fixtures-parent-detail` (its OWN tenant, `ac900000-`) | 21 | The parent's Child Profile: details and age, level card and skill grades, two classes (one with an address and *Open in Maps*), balances and package line, both quick links; an unassigned and an inactive child; another family is refused |
 | `verify-invoice-detail` | `fixtures-parent-detail` (shared with the row above) | 19 | Invoice Detail's contents: summary sums, overdue line, lesson order, package-paid line, credit note, the PayNow link; a paid invoice offers no payment; another family is refused. *I've paid* itself is `verify-app-money`'s |
 

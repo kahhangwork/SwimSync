@@ -10,20 +10,17 @@ import { usePay, type PayInfo } from "../../domain/usePay";
 import { LinkText, Press, Problem } from "../bits";
 
 function How({ info }: { info: PayInfo }) {
-  if (info.qr || info.picture) {
+  if (info.qr) {
     return (
       <>
         <Image
-          source={{ uri: (info.qr ?? info.picture)! }}
+          source={{ uri: info.qr }}
           accessibilityLabel="PayNow QR code"
           resizeMode="contain"
           style={{ width: 200, height: 200, alignSelf: "center", marginBottom: 10 }}
         />
         <Text className="mb-3.5 text-center text-app-sub text-ink-secondary">
-          PayNow to {info.payTo}.{" "}
-          {info.qr
-            ? "The amount and reference are already filled in."
-            : `Type in ${formatSgd(info.amount)}${info.reference ? ` and the reference ${info.reference}` : ""}.`}
+          PayNow to {info.payTo}. The amount and reference are already filled in.
         </Text>
       </>
     );

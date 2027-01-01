@@ -159,11 +159,12 @@ Created by `supabase/seed.sql` on every `supabase db reset`.
 The QR belongs to the **business**, not the coach (PRD §7.10) — a school has one bank
 account. The seed coach is also their tenant's admin, so they can set it.
 
-1. Coach app → **Settings** → **Upload QR Code** → pick an image. Stored at
-   `paynow-qr/<tenant_id>/paynow-qr`, saved to **`tenants.paynow_qr_url`**.
-2. Parent app → **Billing** → open an outstanding invoice → **Pay via PayNow QR**
-   → the QR of the business that *issued that invoice* renders. Admin → **Coaches** →
-   the row shows **Uploaded** + a QR modal.
+1. Admin panel → **Settings → Invoices and PayNow** → type a made-up UEN or mobile → **Save and test**
+   → **The name is right**. Only then is it saved to `tenants.paynow_uen` or `tenants.paynow_mobile`.
+   Coach app → **Me** → **PayNow** then says the PayNow ID is set.
+2. Parent app → **Billing** → **Pay** on an unpaid invoice → a QR for the business that *issued that
+   invoice*, with the amount and reference filled in. If no QR can be made, the PayNow ID, amount and
+   reference are shown as text.
 
 ### Create a business (PRD §4.4)
 Log in to the admin panel as the **platform admin** (`superadmin@swimsync.test`) →

@@ -10,14 +10,13 @@ DECLARE
 BEGIN
   SELECT id INTO v_t1 FROM tenants WHERE slug = 'marcus-swim';
 
-  INSERT INTO tenants (slug, display_name, join_code, paynow_qr_url)
-  VALUES ('harbour-swim', 'Harbour Swim Club', 'SWIM-HARB',
-          'https://example.test/harbour-qr.png')
+  INSERT INTO tenants (slug, display_name, join_code, paynow_uen)
+  VALUES ('harbour-swim', 'Harbour Swim Club', 'SWIM-HARB', 'T08LL1234A')
   ON CONFLICT (slug) DO UPDATE SET display_name = EXCLUDED.display_name
   RETURNING id INTO v_t2;
 
-  UPDATE tenants SET paynow_qr_url = 'https://example.test/marcus-qr.png'
-   WHERE id = v_t1 AND paynow_qr_url IS NULL;
+  UPDATE tenants SET paynow_mobile = '91234567'
+   WHERE id = v_t1 AND paynow_mobile IS NULL;
 
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'phase4-parent@test.local') THEN
     INSERT INTO auth.users (

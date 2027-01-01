@@ -179,7 +179,7 @@ export const fetchInvoiceForPay = (id: string) =>
   supabase
     .from("invoices")
     .select(
-      "net_amount, reference_number, status, paid_claimed_at, tenants(display_name, paynow_qr_url, paynow_uen, paynow_mobile)"
+      "net_amount, reference_number, status, paid_claimed_at, tenants(display_name, paynow_uen, paynow_mobile)"
     )
     .eq("id", id)
     .single();
@@ -188,7 +188,7 @@ export const fetchPackageForPay = (id: string) =>
   supabase
     .from("parent_packages")
     .select(
-      "amount_payable, reference_number, status, paid_claimed_at, tenants(display_name, paynow_qr_url, paynow_uen, paynow_mobile)"
+      "amount_payable, reference_number, status, paid_claimed_at, tenants(display_name, paynow_uen, paynow_mobile)"
     )
     .eq("id", id)
     .single();

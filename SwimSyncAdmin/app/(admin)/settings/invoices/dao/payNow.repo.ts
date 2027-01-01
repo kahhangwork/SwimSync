@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import type { PayNowKind, PayNowNumbers } from "../types";
 
 export const loadNumbers = (tenantId: string) =>
-  supabase.from("tenants").select("display_name, paynow_uen, paynow_mobile, paynow_qr_url").eq("id", tenantId).single();
+  supabase.from("tenants").select("display_name, paynow_uen, paynow_mobile").eq("id", tenantId).single();
 
 export const loadWaiting = (tenantId: string) =>
   supabase.from("paynow_checks").select("kind, value").eq("tenant_id", tenantId);

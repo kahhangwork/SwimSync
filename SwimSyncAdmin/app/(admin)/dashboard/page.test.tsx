@@ -71,7 +71,7 @@ const day = (classes: object[]) => ({
 });
 const READY = {
   loadName: { data: { display_name: "Bluefin" }, error: null },
-  loadPayNow: { data: { paynow_uen: "2026A", paynow_mobile: null, paynow_qr_url: null }, error: null },
+  loadPayNow: { data: { paynow_uen: "2026A", paynow_mobile: null }, error: null },
   loadClassTypeNames: { data: [{ id: "g", name: "Group" }], error: null },
   loadPricedClassTypes: { data: [{ id: "g" }], error: null },
   loadLevelSkills: { data: [{ label: "Starfish", tenant_level_skills: [{ id: "s" }] }], error: null },

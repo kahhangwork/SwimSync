@@ -43,11 +43,11 @@ try {
   );
   check("both amounts present", body.includes("50.00") && body.includes("80.00"));
   await tap(page.locator('[data-testid^="bill-"]').filter({ hasText: "Harbour Swim Club" }).getByRole("button", { name: "Pay", exact: true }), "Pay (Harbour)");
-  body = await sheetText(page, /PayNow/);
+  body = await sheetText(page, /PayNow to|has not set up PayNow/);
   check("Pay opens the right business's invoice", /Pay S\$80\.00/.test(body), body.slice(0, 200));
   check(
     "PayNow names the BILLING business, not the coach",
-    body.includes("Harbour Swim Club") && !body.includes("Coach Marcus"),
+    body.includes("PayNow to Harbour Swim Club. The amount and reference are already filled in.") && !body.includes("Coach Marcus"),
     body.slice(0, 300)
   );
 } catch (e) {

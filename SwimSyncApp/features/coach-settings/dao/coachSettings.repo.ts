@@ -12,7 +12,7 @@ export const fetchCoach = (session: Session) =>
 export const fetchTenantPaynow = (tenantId: string) =>
   supabase
     .from("tenants")
-    .select("display_name, paynow_qr_url, paynow_uen, paynow_mobile")
+    .select("display_name, paynow_uen, paynow_mobile")
     .eq("id", tenantId)
     .maybeSingle();
 
@@ -25,9 +25,3 @@ export const fetchProfileRole = (session: Session) =>
 
 export const fetchCanEditBilling = (tenantId: string) =>
   supabase.rpc("has_admin_area", { p_tenant: tenantId, p_area: "billing", p_level: "edit" });
-
-export const updateTenantQrUrl = (tenantId: string, publicUrl: string) =>
-  supabase
-    .from("tenants")
-    .update({ paynow_qr_url: publicUrl })
-    .eq("id", tenantId);

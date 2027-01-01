@@ -8,7 +8,7 @@ admin-reset-password	19
 admin-table-geometry	73
 admins	24
 app-auth	30
-app-coach-settings	6
+app-coach-settings	5
 app-home-writes	10
 app-money	34
 assessment	29
@@ -59,7 +59,7 @@ parent-address	7
 parent-attendance	9
 parent-claim	22
 parent-pay-claim	17
-payment-collection	20
+payment-collection	21
 paynow-fallback	22
 platform-admin-scope	33
 platform-controls	42

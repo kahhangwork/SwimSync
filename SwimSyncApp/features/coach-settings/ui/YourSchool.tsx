@@ -26,7 +26,7 @@ export function YourSchool(p: { s: Settings }) {
         <ListRow
           icon="card"
           title="PayNow"
-          lines={[!s.qrReady ? "Loading…" : s.schoolFailed ? "Could not be loaded" : s.hasPaynowId ? "Your PayNow ID is set" : "No PayNow ID set yet"]}
+          lines={[!s.loaded ? "Loading…" : s.schoolFailed ? "Could not be loaded" : s.hasPaynowId ? "Your PayNow ID is set" : "No PayNow ID set yet"]}
           last
           onPress={() => setPaynow(true)}
         />
@@ -37,15 +37,7 @@ export function YourSchool(p: { s: Settings }) {
           {s.schoolFailed ? (
             <Text className="text-app-row text-ink">The payment details could not be loaded. Open this page again to retry.</Text>
           ) : (
-            <PayNowQrCard
-              hasPaynowId={s.hasPaynowId}
-              showQrUpload={s.showQrUpload}
-              setShowQrUpload={s.setShowQrUpload}
-              paynowUrl={s.paynowUrl}
-              uploading={s.uploading}
-              qrReady={s.qrReady}
-              handleUploadQR={s.handleUploadQR}
-            />
+            <PayNowQrCard hasPaynowId={s.hasPaynowId} canEditBilling={s.canEditBilling} />
           )}
         </Sheet>
       ) : null}

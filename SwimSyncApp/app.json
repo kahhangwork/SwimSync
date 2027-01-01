@@ -49,17 +49,9 @@
       ],
       "@react-native-community/datetimepicker",
       [
-        "expo-image-picker",
-        {
-          "photosPermission": "Lets you choose a picture of your school's PayNow QR code.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ],
-      [
         "expo-media-library",
         {
-          "photosPermission": "Lets you choose a picture of your school's PayNow QR code.",
+          "photosPermission": "Used only to save the PayNow QR to your photos. Your photos are not read.",
           "savePhotosPermission": "Saves the PayNow QR to your photos, so your bank app can scan it.",
           "granularPermissions": []
         }

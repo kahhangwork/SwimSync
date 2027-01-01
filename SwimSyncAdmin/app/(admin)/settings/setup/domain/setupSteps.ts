@@ -54,7 +54,7 @@ async function payNow(tenantId: string) {
   const waiting = await countPayNowWaiting(tenantId);
   if (waiting.error) throw new Error("Could not check");
   if (waiting.count) return { missing: "Number not checked yet" };
-  return data.paynow_qr_url?.trim() ? "QR image added" : null;
+  return null;
 }
 
 function missingFrom(names: string[], one: string, many: string): Missing {
