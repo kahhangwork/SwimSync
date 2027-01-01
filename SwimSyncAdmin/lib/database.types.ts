@@ -1316,6 +1316,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"paynow_checks": {
+                  Row: {
+                    "kind": string,"saved_at": string,"tenant_id": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"saved_at"?: string,"tenant_id": string,"value": string
+                  }
+                  Update: {
+                    "kind"?: string,"saved_at"?: string,"tenant_id"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paynow_checks_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "admin_disabled_at": string | null,"admin_role_id": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"tenant_id": string | null,"updated_at": string
@@ -2447,6 +2467,9 @@ isOneToOne: false
 "confirm_invoice_paid":
 { Args: { "p_invoice_id": string,"p_notes"?: string }; Returns: string
                            },
+"confirm_paynow_number":
+{ Args: { "p_kind": string,"p_tenant": string,"p_value": string }; Returns: undefined
+                           },
 "create_invoice_with_items":
 { Args: { "p_billing_month": string,"p_items": Json,"p_parent_id": string,"p_tenant_id": string }; Returns: {
               "balance_adjustment": number,"credit_applied": number,"due_date": string,"invoice_id": string,"net_amount": number,"referral_discount": number
@@ -2490,6 +2513,9 @@ isOneToOne: false
                            },
 "disable_coach":
 { Args: { "p_coach_id": string,"p_replacement_coach_id"?: string }; Returns: undefined
+                           },
+"discard_paynow_number":
+{ Args: { "p_kind": string,"p_tenant": string,"p_value": string }; Returns: undefined
                            },
 "discount_invoice":
 { Args: { "p_invoice_id": string }; Returns: number
@@ -2953,6 +2979,9 @@ isOneToOne: false
                            },
 "role_is_within":
 { Args: { "p_ref": string,"p_role": string }; Returns: boolean
+                           },
+"save_paynow_number":
+{ Args: { "p_kind": string,"p_tenant": string,"p_value": string }; Returns: string
                            },
 "schedule_extra_lesson":
 { Args: { "p_class_id": string,"p_date": string,"p_reason": string }; Returns: string
