@@ -20,7 +20,7 @@ store checklist and fictional school walkthrough. Verify these points before the
 
 ## Decided with you
 - **31 December 2026.** Submit with the 125-day wait. Build and test the fallback in step 20 as well, as a server setting, for both stores. The 125-day limit applies to both versions, so contact details never outlast it. Test that with a bill that is never paid and one that is never issued. In the fallback, closing the account and erasing contact details are two steps: sign-in stops at once, and the erasing still waits as step 9 says. Decide how a parent who can't sign in cancels or sees what is owed. Test both versions.
-- Reviewers get coach and parent logins only, never an admin login. The QR picture upload is removed in Release 2 of the [PayNow plan](PAYNOW_CHECK_PLAN.md), which must be live before the store builds.
+- Reviewers get coach and parent logins only, never an admin login. The QR picture upload is gone since v1.5.11 ([PayNow plan](PAYNOW_CHECK_PLAN.md)).
 - Rehearse on a separate test system beside a second made-up school that must stay untouched. Then make one sample school on live for reviewers and testers (step 14).
 - Keep invoices, credits, payments and packages, with names, and every attendance mark. Erase everything else. The reason for the marks is in the BACKLOG, under *Delete an account*.
 - No account is deleted while money is owed, apart from the time limit below. The app saves the request and finishes it once nothing is owed.

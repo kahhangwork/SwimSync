@@ -58,7 +58,7 @@ Done, with one exception in step 5: an admin without billing access still sees "
    - ⚠ RISK 1, pass/fail: live counts are the same before and after. Never print a number.
    - ⚠ RISK 6, step: take a live permission dump afterwards.
 
-## Release 2: remove the picture · built, not released
+## Release 2: remove the picture · live as v1.5.11, 1 January 2027
 
 1. Repeat the live count, read-only. Stop if a school has a picture but no number that can make a QR. On 1 January 2027: 3 schools, 1 picture, and that school has a working number. Repeated that evening before the build, with the same answer. Repeat it once more just before the release.
 2. Coach app: remove the upload and its storage code. The PayNow popup says whether a number is set and where to add one.
@@ -71,7 +71,9 @@ Done, with one exception in step 5: an admin without billing access still sees "
 6. Update the store plan (steps 5, 11 and 13), PRD, guides, `devicePermissions.drift.test.ts`, `verify-paynow-fallback`, `verify-app-coach-settings` and the unit tests.
 7. Show you pictures. This release has no database change.
 
-## Release 3: retire the stored pictures
+## Release 3: retire the stored pictures · live as v1.5.12, 1 January 2027
+
+**Left:** the one-hour link check (B2), then your answer on deleting the 2 pictures (step C). See [deployment 217](../DEPLOYMENT.md).
 
 Live has 2 stored pictures, both in older folders. Only 1 school links to a picture.
 

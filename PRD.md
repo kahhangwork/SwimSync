@@ -9,7 +9,7 @@
 | **Version** | 1.0 |
 | **Date** | March 2026 |
 
-> **Build status (July 2026):** Backend rebuilt as reproducible Supabase CLI migrations with full RLS; runs on a local Supabase stack (Docker). The **entire MVP core loop works and is verified end to end across the UI + backend**: parent self-registration, joining a business by code, child creation, admin assignment, coach attendance marking, invoice generation (automatic *and* manual on-demand, with an on/off switch), the **credit-note correction flow** (auto-issue on attendance edit + FIFO application incl. partial carry-forward — see §5.6), and **PayNow QR** (coach upload → parent display → admin view). A partial-application ledger bug found during credit-note verification was fixed via a `credit_applications` allocation table (see §9.17). An **automated test suite** now covers the billing/credit engine (Deno) and DB triggers/RLS/constraints (pgTAP). **Password reset** is implemented on the mobile app (self-service recovery flow via `resetPasswordForEmail` → in-app reset screen → `updateUser`, working across Expo web and native deep links), and login/register errors are mapped to friendly copy — see §7.1. The code lives on GitHub (public, `kahhangwork/SwimSync`). **Now live in production on its own domain (web-first, free tier):** the mobile app at **https://swimsync.sg** and the admin at **https://admin.swimsync.sg** (Vercel), backend on Supabase, real transactional email via **Resend** (`noreply@swimsync.sg`, e.g. password-reset). A real coach + 4 classes are onboarded, alongside real families and children; real attendance has been marked since 2026-07-26, and **the first real invoices were generated — and the first real payments collected — on 2026-08-02** (counts are `SELECT count(*)` against production, never this sentence; HANDOVER §3). Automated tests (pgTAP + Deno + frontend vitest/jest-expo suites — counts live in `docs/TESTING.md` §5, whose own rule applies: the test runner is the fact, prose is the hint) run in CI on every push. Swimming ability is no longer a parent-entered field (see §5.1). Invoice generation is **manual** — cron is built and per-tenant but **not yet enabled**, a decision now open rather than blocked (both original blockers — the UTC-derived billing month and the fixed run day — are fixed); see `INVOICE_RUNBOOK.md` and `HANDOVER.md` §9. **SwimSync is now MULTI-TENANT** *(July 2026)*: a **tenant is a business**, a **private coach is a tenant of one**, and the old global `superadmin` has split into a **tenant admin** (one business) and a **platform admin** (cross-tenant support) — see §4.3; the platform admin now has **their own panel** and the single-business pages are closed to them (§4.4). Parents join a business with a **join code** (§5.1); there is no public directory. Invoices, credit, month-sealing, the completeness block and the billing schedule are all **per business**, credit **never crosses** businesses (§5.6), invoice emails and the PayNow payee are **the business's** (§7.10), and **coach wages** are computed from attendance with effective-dated rates (§7.13). **A lesson is priced and attributed by its OWN date** *(2026-07-19)*: a class's price and its paid coach are effective-dated, so editing a price no longer reprices the previous month and handing a class to another coach no longer moves the outgoing coach's pay — and a payout correction is carried once rather than every month thereafter (§7.3, §7.7, §7.13). Cross-tenant isolation is enforced in RLS *and*, because the billing engine bypasses RLS, in engine code. **Each parent gets one invoice per business covering every class their children attend there**, a billing month must have **ENDED before it can be billed** *(2026-07-19 — live; billing a month still in progress used to seal it and strand its remaining lessons permanently, §7.7)*, generation is **blocked until all of the month's attendance is marked** (no override — a lesson that didn't run is marked *cancelled*), a finished month is **sealed** so it is never reprocessed (but a month with **nothing recorded** is never sealed — that vacuous seal locked a month out of billing entirely until it was fixed 2026-07-18), and the automatic path waits until a **configurable day of the month** (default the 7th) — see §7.7. Removing a child from a class, or marking them inactive, is available to the **business's admin and their coach** (§7.4). **Families and children carry an active/inactive state per business** *(2026-07-19)*, with the date they left; deactivating the last child marks the family inactive too, and a departed family returns by re-entering the join code (§7.14). Generation also **emails the parent** a branded, itemized invoice on creation (best-effort, isolated from billing; live in production since 2026-07-16 — see §7.7) — *switched off on prod since 2026-11-19* via `INVOICE_EMAILS=off` (§7.7). **Lesson sessions are created lazily, not pre-generated, and the lessons that *should* have happened are derived from each class's weekday at read time** — surfacing unmarked lessons to the coach and reporting attendance gaps to the admin before invoices are generated (see §7.5 and §7.7), which closes a hole where a forgotten lesson was silently unbillable and invisible to everyone. **The marking window is now enforced by the database rather than by the screen** *(2026-07-27)*: attendance may only be recorded for a lesson on the class's own weekday between the business's marking floor and today, so a phantom lesson can no longer be created — and billed — by reaching the screen with a hand-typed date; a genuine makeup lesson is scheduled by the business's admin instead, and **who was expected at a lesson is now answered per date**, so a child who joined mid-month no longer blocks that whole month from being billed (§7.5, §7.6). **That floor follows what the business has BILLED rather than the calendar** *(2026-08-07)* — the 1st of last month, or the month after its most recently billed month, whichever is earlier — because the calendar version made a month billed LATE permanently unbillable: the gate named an unmarked lesson nobody could record any more, with no override by design (§7.6). **Real billing happened**: the engine processed its first real month (July 2026) on 2026-08-02 — real invoices with `INV-YYYY-NNNN` references, real PayNow payments against the dynamic QR (§7.21), and the month sealed (HANDOVER §8.26). Parents self-register at `swimsync.sg`, enter their coach's join code, add children, and the business's admin assigns classes. Native App/Play Store builds are deferred. Sections marked *(implemented)* reflect build decisions that extend or refine the original spec. **Child identity, levels and family address** *(2026-07-19 — live)*: a child is identified by **name + date of birth** rather than name alone, with age **derived** from that date rather than stored (§5.1); each business defines **its own swimming-level ladder** (§7.15); families have an **address and postal code** (§5.1); and a **parent can edit their child's profile** — which the spec had claimed since the original draft while nothing implemented it (§7.4). Making that editable surfaced two pre-existing defects that had been unreachable only because nothing in the app could write to a student: a parent could **move their own child into another business**, defeating the join code, and **renaming a child rewrote invoices already sent** and credit notes §7.8 calls immutable. Both are fixed; invoices and credit notes now record the name they were issued with (§7.7). **Prepaid lesson packages** *(2026-07-20)*: a business can sell N lessons at a locked rate, valid M months, scoped to its own class categories — a prepaid dollar balance drawn down at the package's rate *the moment a covered lesson is marked* (since 2026-10-06 — before that, by the monthly invoice engine), displayed everywhere as an always-exact lesson counter that is live to the day (§7.16). Ad-hoc after-the-fact billing is unchanged and remains the default; §3.2's "package-based pricing" exclusion is hereby retired. **A business can now be created from inside SwimSync** *(2026-07-21 — live)*: the platform admin provisions a business and emails its first admin a link to set their password (§4.4). Until this shipped every tenant had been inserted by hand — seed file, backfill migration, or dashboard SQL — and there was no way to create a tenant admin at all; onboarding a second business meant a database console. There is deliberately **no public signup** for staff: *(implemented 2026-09-27)* a coach or admin account can only
+> **Build status (July 2026):** Backend rebuilt as reproducible Supabase CLI migrations with full RLS; runs on a local Supabase stack (Docker). The **entire MVP core loop works and is verified end to end across the UI + backend**: parent self-registration, joining a business by code, child creation, admin assignment, coach attendance marking, invoice generation (automatic *and* manual on-demand, with an on/off switch), the **credit-note correction flow** (auto-issue on attendance edit + FIFO application incl. partial carry-forward — see §5.6), and **PayNow QR** (made from the business's checked number). A partial-application ledger bug found during credit-note verification was fixed via a `credit_applications` allocation table (see §9.17). An **automated test suite** now covers the billing/credit engine (Deno) and DB triggers/RLS/constraints (pgTAP). **Password reset** is implemented on the mobile app (self-service recovery flow via `resetPasswordForEmail` → in-app reset screen → `updateUser`, working across Expo web and native deep links), and login/register errors are mapped to friendly copy — see §7.1. The code lives on GitHub (public, `kahhangwork/SwimSync`). **Now live in production on its own domain (web-first, free tier):** the mobile app at **https://swimsync.sg** and the admin at **https://admin.swimsync.sg** (Vercel), backend on Supabase, real transactional email via **Resend** (`noreply@swimsync.sg`, e.g. password-reset). A real coach + 4 classes are onboarded, alongside real families and children; real attendance has been marked since 2026-07-26, and **the first real invoices were generated — and the first real payments collected — on 2026-08-02** (counts are `SELECT count(*)` against production, never this sentence; HANDOVER §3). Automated tests (pgTAP + Deno + frontend vitest/jest-expo suites — counts live in `docs/TESTING.md` §5, whose own rule applies: the test runner is the fact, prose is the hint) run in CI on every push. Swimming ability is no longer a parent-entered field (see §5.1). Invoice generation is **manual** — cron is built and per-tenant but **not yet enabled**, a decision now open rather than blocked (both original blockers — the UTC-derived billing month and the fixed run day — are fixed); see `INVOICE_RUNBOOK.md` and `HANDOVER.md` §9. **SwimSync is now MULTI-TENANT** *(July 2026)*: a **tenant is a business**, a **private coach is a tenant of one**, and the old global `superadmin` has split into a **tenant admin** (one business) and a **platform admin** (cross-tenant support) — see §4.3; the platform admin now has **their own panel** and the single-business pages are closed to them (§4.4). Parents join a business with a **join code** (§5.1); there is no public directory. Invoices, credit, month-sealing, the completeness block and the billing schedule are all **per business**, credit **never crosses** businesses (§5.6), invoice emails and the PayNow payee are **the business's** (§7.10), and **coach wages** are computed from attendance with effective-dated rates (§7.13). **A lesson is priced and attributed by its OWN date** *(2026-07-19)*: a class's price and its paid coach are effective-dated, so editing a price no longer reprices the previous month and handing a class to another coach no longer moves the outgoing coach's pay — and a payout correction is carried once rather than every month thereafter (§7.3, §7.7, §7.13). Cross-tenant isolation is enforced in RLS *and*, because the billing engine bypasses RLS, in engine code. **Each parent gets one invoice per business covering every class their children attend there**, a billing month must have **ENDED before it can be billed** *(2026-07-19 — live; billing a month still in progress used to seal it and strand its remaining lessons permanently, §7.7)*, generation is **blocked until all of the month's attendance is marked** (no override — a lesson that didn't run is marked *cancelled*), a finished month is **sealed** so it is never reprocessed (but a month with **nothing recorded** is never sealed — that vacuous seal locked a month out of billing entirely until it was fixed 2026-07-18), and the automatic path waits until a **configurable day of the month** (default the 7th) — see §7.7. Removing a child from a class, or marking them inactive, is available to the **business's admin and their coach** (§7.4). **Families and children carry an active/inactive state per business** *(2026-07-19)*, with the date they left; deactivating the last child marks the family inactive too, and a departed family returns by re-entering the join code (§7.14). Generation also **emails the parent** a branded, itemized invoice on creation (best-effort, isolated from billing; live in production since 2026-07-16 — see §7.7) — *switched off on prod since 2026-11-19* via `INVOICE_EMAILS=off` (§7.7). **Lesson sessions are created lazily, not pre-generated, and the lessons that *should* have happened are derived from each class's weekday at read time** — surfacing unmarked lessons to the coach and reporting attendance gaps to the admin before invoices are generated (see §7.5 and §7.7), which closes a hole where a forgotten lesson was silently unbillable and invisible to everyone. **The marking window is now enforced by the database rather than by the screen** *(2026-07-27)*: attendance may only be recorded for a lesson on the class's own weekday between the business's marking floor and today, so a phantom lesson can no longer be created — and billed — by reaching the screen with a hand-typed date; a genuine makeup lesson is scheduled by the business's admin instead, and **who was expected at a lesson is now answered per date**, so a child who joined mid-month no longer blocks that whole month from being billed (§7.5, §7.6). **That floor follows what the business has BILLED rather than the calendar** *(2026-08-07)* — the 1st of last month, or the month after its most recently billed month, whichever is earlier — because the calendar version made a month billed LATE permanently unbillable: the gate named an unmarked lesson nobody could record any more, with no override by design (§7.6). **Real billing happened**: the engine processed its first real month (July 2026) on 2026-08-02 — real invoices with `INV-YYYY-NNNN` references, real PayNow payments against the dynamic QR (§7.21), and the month sealed (HANDOVER §8.26). Parents self-register at `swimsync.sg`, enter their coach's join code, add children, and the business's admin assigns classes. Native App/Play Store builds are deferred. Sections marked *(implemented)* reflect build decisions that extend or refine the original spec. **Child identity, levels and family address** *(2026-07-19 — live)*: a child is identified by **name + date of birth** rather than name alone, with age **derived** from that date rather than stored (§5.1); each business defines **its own swimming-level ladder** (§7.15); families have an **address and postal code** (§5.1); and a **parent can edit their child's profile** — which the spec had claimed since the original draft while nothing implemented it (§7.4). Making that editable surfaced two pre-existing defects that had been unreachable only because nothing in the app could write to a student: a parent could **move their own child into another business**, defeating the join code, and **renaming a child rewrote invoices already sent** and credit notes §7.8 calls immutable. Both are fixed; invoices and credit notes now record the name they were issued with (§7.7). **Prepaid lesson packages** *(2026-07-20)*: a business can sell N lessons at a locked rate, valid M months, scoped to its own class categories — a prepaid dollar balance drawn down at the package's rate *the moment a covered lesson is marked* (since 2026-10-06 — before that, by the monthly invoice engine), displayed everywhere as an always-exact lesson counter that is live to the day (§7.16). Ad-hoc after-the-fact billing is unchanged and remains the default; §3.2's "package-based pricing" exclusion is hereby retired. **A business can now be created from inside SwimSync** *(2026-07-21 — live)*: the platform admin provisions a business and emails its first admin a link to set their password (§4.4). Until this shipped every tenant had been inserted by hand — seed file, backfill migration, or dashboard SQL — and there was no way to create a tenant admin at all; onboarding a second business meant a database console. There is deliberately **no public signup** for staff: *(implemented 2026-09-27)* a coach or admin account can only
 be created by an invitation the business (or the platform admin) issues — a public sign-up is always a parent,
 whatever it asks to be. **A business can have multiple admins** *(2026-08-06)*: the first admin is the **owner**, who invites, deactivates and deletes co-admins from their own panel — each on a **role** the owner defines (*since 2026-09-27*), and the owner can never be removed (§4.3). Coach and parent accounts are refused at the admin panel's door. **A child can now exist before their parent does** *(2026-07-25)*: the business's **admin** books a trial or adds an unregistered student (the coach cannot — see §7.17), the coach marks them from then on, the admin later invites the parent by email, and the parent **adopts the existing record** rather than anything being transferred — so the attendance marked before they had an account is simply theirs. A billable lesson with nobody to bill **holds the billing month open** rather than being silently dropped and sealed over, released either by inviting the parent or by recording the money as settled outside SwimSync (§7.17). See `HANDOVER.md` for the current working state and next steps.
 
@@ -130,7 +130,7 @@ SwimSync supports four user types *(implemented — the original three, with `su
 - Track attendance per lesson
 - View invoices related to their students
 - Mark invoices as paid manually
-- Upload and manage own PayNow QR code
+- See whether the business's PayNow ID is set *(changed 2027-01-01 — set in the admin panel, §7.10)*
 - Edit past attendance (triggers credit note if invoice already generated)
 
 #### Superadmin Features
@@ -208,7 +208,7 @@ A coach uses SwimSync to manage attendance and payment tracking for students ass
 - *(implemented — changed 2026-08-02)* View **their own pay** (`coach_payouts`), and
   nothing else about money. The coach app shows **no invoices, no credit notes, no
   mark-as-paid** and no class price; see §7.9
-- Upload own PayNow QR *(only if they are also the business's admin — see below)*
+- See whether the business's PayNow ID is set *(only if they are also its admin; the picture upload went on 2027-01-01, §7.10)*
 
 #### Coach Restrictions
 
@@ -834,9 +834,9 @@ never shows a total that mixes schools, because credit is only spendable at the 
 
 #### PayNow
 
-- As a coach, I want to upload my PayNow QR code so that parents can pay me easily
-  *(implemented — the QR is the **business's**, so only a coach who is also their
-  business's admin can set it; a private coach is, a school's coach sees it read-only.
+- As a coach, I want my PayNow QR on every bill so that parents can pay me easily
+  *(implemented — the QR is the **business's**, so only its admin
+  sets it, in the admin panel; a private coach is their own admin.
   See §4.2, §7.10)*
 
 ### 6.3 Superadmin User Stories
@@ -1995,25 +1995,20 @@ holds the tenant-admin role anyway, so nothing they could do before is lost — 
 
 SwimSync shall support a separate PayNow QR code per **business**.
 
-- The business's admin uploads/updates its PayNow QR image
+- The business's admin sets its PayNow UEN or mobile in the admin panel, and the QR is made from it
 - Parents see the QR of the business that **issued the invoice**
 - If a parent has children at different businesses, the correct QR is shown per invoice
 
 *(implemented — changed from per-coach)* The QR was originally per coach. It belongs to
 the **business**: a school with three coaches has one bank account, and showing an
 individual coach's QR would send a parent's payment to the wrong person. A private coach
-is their own business, so nothing changes for them. A *school* coach sees the QR
-read-only and is told to ask their admin.
+is their own business, so nothing changes for them.
 
-*(implemented 2026-08-09 — the QR image is no longer the primary mechanism)* Since
-§7.21 the primary way a parent pays is a **computed QR built from the business's PayNow
-ID**, entered on the admin panel. The PayNow popup under the coach's *Me* therefore leads with whether
-that ID is set, and the image upload sits **collapsed behind "Fallback QR image —
-advanced"** — always present, never conditionally removed (§7.21 explains the outage
-that hiding it would cause). The same screen gained an **Open admin panel** link to
-`admin.swimsync.sg`, shown only to a coach who is also a tenant admin — a plain coach
-does not see it at all, because the panel's own door refuses them (a disabled link would
-still advertise a tool they cannot use).
+*(implemented 2027-01-01 — there is no QR picture any more)* A school used to upload a picture of its QR, which parents saw when no QR could be
+made. An old picture could send money to the wrong account, so the upload, the picture and its column are gone, and the stored pictures are private.
+The PayNow popup under the coach's *Me* says whether an ID is set and points to Settings → Invoices and PayNow. An admin without the right to edit
+billing is told to ask one who has it. The same screen has an **Open admin panel** link to `admin.swimsync.sg`, shown only to a coach who is also a
+tenant admin, because the panel refuses a plain coach.
 
 *(2027-01-01)* **A PayNow number reaches bills only after the admin checks it.** On Settings → Invoices and PayNow, **Save and test** refuses a
 mobile that isn't 8 digits or a UEN with a wrong format. It then shows a test QR for S$0.01. The admin scans it, checks the account name and
@@ -2051,14 +2046,14 @@ SwimSync shall provide a simple web panel for superadmin operations.
 - View classes, class rosters, students, attendance, and invoices
 - View and manage credit notes (opened from Monthly invoices)
 - Mark payment as paid
-- Upload/manage PayNow QR
+- Set and test the business's PayNow UEN or mobile
 - View dedicated **No class yet** listing
 - Assign unassigned children to coaches/classes
 - *(implemented)* Set the business name and regenerate its **join code** on **Business profile** (Settings → Business profile,
   2026-12-19). A new code asks first, because the old one stops working at once *(2026-12-25)*. **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
 - *(implemented 2026-12-22)* **Settings → Setup checklist** lists the six required steps (business name, locations, class types, coaches,
   classes, PayNow) and four optional ones, says what already exists, and links each to its page. A step the role can't open has no link. PayNow
-  counts as done with a UEN, a mobile number or a QR image, but not while its only number is waiting to be checked *(2027-01-01)*. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
+  counts as done with a UEN or a mobile number, but not while its only number is waiting to be checked *(2027-01-01)*. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
   and skills only when every level has a skill. Each optional step has **We don't use this**, with **Undo**, for a role that can edit the
   business profile: a skipped step leaves the count. Home shows the setup card until every step is done or not used.
 - Upload, replace or remove the business's **logo** there
@@ -3322,12 +3317,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   generator's test vector). The generator **throws on dubious input** rather than
   encode a wrong-but-scannable QR.
   *(implemented 2026-08-09)* **A package request now gets the same QR** — see §7.16 —
-  so "the static image is the fallback for package requests" is no longer true. What
-  the static image is now: the fallback for **native builds** (no canvas) and for a
-  business whose stored PayNow ID cannot be encoded. The upload in the coach app that
-  writes it is **collapsed behind a disclosure**. It was kept because a nine-digit mobile used to save and then make no QR.
-  *(2027-01-01)* Such a number can no longer be saved, so the upload is due to be removed
-  ([plan](docs/plans/PAYNOW_CHECK_PLAN.md), Release 2).
+  and phones draw it in the app. *(2027-01-01)* The uploaded picture that used to stand in for it is gone (§7.10).
   *(2027-01-01)* **The format.** A UEN is 8 digits and a letter, a year with 5 digits and a letter, or T, S or R with 2 digits, 2 letters,
   4 digits and a letter, as the tax authority publishes. PayNow's 3 extra letters or digits after a UEN are accepted. A mistyped digit can
   still have a valid format, so only the test QR shows that the account is the school's.
@@ -3383,8 +3373,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   wrote no audit fields at all and the coach app wrote them non-atomically; the direct
   update paths are deleted.)
 
-Parents with accounts see the same dynamic QR on the in-app PayNow screen (web;
-native keeps the static image).
+Parents with accounts see the same dynamic QR on the in-app PayNow screen, on the web and on phones.
 
 ### 7.22 Admin Calendar *(implemented 2026-08-19)*
 
@@ -3814,7 +3803,7 @@ from this: `available` until the note is fully drawn, then `applied`.*
 | **display_name** | String | Yes | The business's name. Appears on invoices and invoice emails |
 | **kind** | Enum | Yes | private \| school. **Onboarding copy and future pricing only — never appears in a permission rule** |
 | **logo_url** | String | No | Shown on invoice, package and credit note emails. Uploaded on Business profile to the `tenant-logos` storage folder *(2026-12-22)*. *(2026-10-14, UI restyle Phase 6 — every business-branded email is headed on WHITE, not a coloured band, so a logo drawn white-on-colour does not show; no live business has a logo yet)* |
-| **paynow_qr_url** | String | No | The business's payee (§7.10) |
+| ~~**paynow_qr_url**~~ | ~~String~~ | — | *(removed 2027-01-01)* The uploaded QR picture. The payee is `paynow_uen` or `paynow_mobile` (§7.10) |
 | **contact_phone** | String | No | *(implemented 2026-12-24)* The number behind *Contact the school*, stored as `+6591234567` |
 | **join_code** | String | Yes | Unique. What a parent types to join (§5.1). Regenerable |
 | **auto_invoice_enabled** | Boolean | Yes | Per-business, was global |
@@ -4104,7 +4093,7 @@ The following technology stack is recommended for SwimSync based on the requirem
 | **Backend-as-a-Service** | Supabase | PostgreSQL, Auth, Storage, Edge Functions, RLS — all-in-one |
 | **Database** | PostgreSQL (Supabase) | Relational model ideal for SwimSync's strongly linked entities |
 | **Authentication** | Supabase Auth | Email/password, role-based; integrates with RLS |
-| **File Storage** | Supabase Storage | PayNow QR image uploads |
+| **File Storage** | Supabase Storage | School logos. The old PayNow QR pictures are private and unused *(2027-01-01)* |
 | **Serverless Functions** | Supabase Edge Functions | Invoice generation, credit note processing, scheduled jobs |
 | **Row Level Security** | Supabase RLS Policies | Enforce parent/coach/admin data isolation at DB level |
 
@@ -4123,7 +4112,7 @@ The following technology stack is recommended for SwimSync based on the requirem
 - PostgreSQL gives full relational database capabilities ideal for SwimSync's linked entities (parents, students, classes, attendance, invoices, credit notes)
 - Row Level Security (RLS) enforces data isolation at the database level — parents only see their children, coaches only see their classes
 - Built-in Auth with email/password and role management matches SwimSync's three-role model
-- Storage bucket for PayNow QR images with access control
+- Storage for school logos with access control
 - Edge Functions for server-side logic (invoice generation, credit note processing)
 - Real-time subscriptions allow live attendance updates if needed
 - Generous free tier supports MVP development and early launch
@@ -4148,7 +4137,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Child's page** | Class, lessons left, level and skills, progress, their lessons | From the child's card on Home |
 | **Lessons** | Coming up / past, everyone or one child | A lesson opens its details: who, where with directions, what it cost, contact the school |
 | **Payments** | To pay, lessons left, packages on sale, credit, past payments | An unpaid bill says when it is due. A claimed one reads *Waiting* and stays outstanding: a claim is a statement, never a status change |
-| **Pay** (popup) | The business's QR with amount and reference | Correct QR per **business** (§7.10). Falls back to the picture, then to asking the school (§7.21) |
+| **Pay** (popup) | The business's QR with amount and reference | Correct QR per **business** (§7.10). Falls back to the PayNow ID, amount and reference as text, then to asking the school (§7.21) |
 | **Invoice** (popup) | Every line, credit used, the `INV-` reference | A link to an unpaid invoice opens its payment |
 
 ### 14.2 Coach App — Screen Flow
@@ -4395,8 +4384,7 @@ SwimSync MVP is successful if:
 - Enforce access control using Supabase Row Level Security policies
 - Store invoices and credit notes as generated records, not just as dynamic queries
 - Store invoice line items so historical bills remain auditable even if class rates change later
-- Store separate PayNow QR assets in Supabase Storage *(implemented — keyed by
-  **business**, at `paynow-qr/<tenant_id>/paynow-qr`, not per coach; §7.10)*
+- Make each PayNow QR from the **business's** checked number, never from a stored picture *(changed 2027-01-01; §7.10)*
 - Prefer invoice generation from attendance records rather than class schedule count
 - Add an explicit student assignment status: **Unassigned, Assigned, Inactive**
 - Use Supabase Edge Functions for monthly invoice generation triggered by pg_cron
