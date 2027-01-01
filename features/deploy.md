@@ -69,7 +69,8 @@ Releases go to Cloudflare only and Vercel stays frozen on an old version, so rel
    so a clean `git status` no longer proves anything. Before: `git diff --stat <last deploy sha> HEAD` over the
    function and everything it imports. After: `supabase functions list` shows the version bump, then exercise a
    behaviour only the new code has.
-6. **The live host is Vercel. The Cloudflare setup is built and tested but not connected.** Update this line at the switch.
+6. **The live host is Cloudflare since 1 January 2027.** Vercel no longer builds from `main` and stays on v1.5.9.
+   An address needs its Worker route before its DNS record is proxied. A proxied address without a route breaks.
 7. **Vercel functions default to `iad1`; ours run in `sin1` by a dashboard-only setting (§7.392).** A re-created
    project loses it. Check: `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.
 8. **`mailer_otp_exp` is one lifetime for every email link (§7.210).** Invites, magic links and password resets share it.

@@ -1,1 +1,1 @@
-export const PRIVACY_VERSION = "2026-12-25";
+export const PRIVACY_VERSION = "2027-01-01";

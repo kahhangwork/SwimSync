@@ -4,7 +4,7 @@ Swim-coach attendance & billing app for Singapore. **Multi-tenant** — a tenant
 business; a private coach is a tenant of one. Three roles: **parent** (mobile),
 **coach** (mobile), **tenant admin** (web), plus a cross-tenant **platform admin**.
 
-Live: app **https://swimsync.sg** · admin **https://admin.swimsync.sg** (Vercel),
+Live: app **https://swimsync.sg** · admin **https://admin.swimsync.sg** (Cloudflare),
 backend on Supabase, email via Resend.
 
 ## Where the code is
@@ -93,7 +93,7 @@ See `/update-docs` Step 4. Read the matching `features/<area>.md` map before tou
 ### Enforcement: none — vigilance
 
 **Deploying**
-- **`git push … :main` IS the app deploy** — Vercel builds both web apps from `main`. For a
+- **`git push … :main` IS the app deploy** — Cloudflare builds the three web sites from `main`. For a
   backend-first change the order is **migrations → engine → apps**, so land on `main`
   *last*. The hook checks migration versions before the push. Verify deployed functions separately. (§7.60)
 - **A git push does NOT deploy Edge Functions.** `supabase functions deploy <name>`, one at
@@ -104,7 +104,7 @@ See `/update-docs` Step 4. Read the matching `features/<area>.md` map before tou
   `db push`, `migration list`, `db dump`, `db query` need `--remote`. Read the `Target:` line. `--yes` only in the
   deploy skill's two forms. (§7.405, §7.406; repo scripts are checked, what you type is not.)
 - **Never run the deploy hook's `mark` by hand** — only `/deploy` does. (§7.409)
-- **Run `scripts/check-db-types.sh` before pushing a schema change** — CI runs it after Vercel has deployed. (§7.350)
+- **Run `scripts/check-db-types.sh` before pushing a schema change** — CI runs it after the sites have deployed. (§7.350)
 
 **Billing — the guards are load-bearing, not friction**
 - **Never add an override** to the unmarked-attendance block or the completed-month guard.
