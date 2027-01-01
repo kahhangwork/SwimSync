@@ -2722,6 +2722,18 @@ isOneToOne: false
               "class_id": string,"price_per_lesson": number
             }[]
                            },
+"my_coached_class_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"my_coached_parent_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"my_coached_student_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"my_family_student_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "my_holiday_lessons":
 { Args: { "p_from": string,"p_students": (string)[],"p_through": string }; Returns: {
               "class_id": string,"session_date": string,"student_id": string
@@ -2752,6 +2764,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "business_name": string,"converted_at": string,"created_at": string,"referee_first_name": string,"status": string,"tenant_id": string
             }[]
+                           },
+"my_school_member_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"my_school_parent_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "name_tokens":
 { Args: { "p_name": string }; Returns: (string)[]
