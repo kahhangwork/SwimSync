@@ -75,12 +75,46 @@ Done, with one exception in step 5: an admin without billing access still sees "
 
 Live has 2 stored pictures, both in older folders. Only 1 school links to a picture.
 
+Both database changes go out together, straight after Release 2 is confirmed live. You dropped the one-day wait on 1 January 2027.
+
 1. Check that Release 2 is live and no tester has an older phone build.
    - ⚠ RISK 2, never: drop the column while live code reads it. The Pay screen would fail for every parent.
-2. With your word, make the picture store private and remove its access rules. This can be undone.
-   - ⚠ RISK 12, pass/fail: both old links fail straight away, and again an hour later in case of cached copies.
-3. **Ask you separately before deleting.** I'll offer to keep a private copy first. Then delete both through the storage service, never with SQL.
-4. Drop `tenants.paynow_qr_url` in its own migration, released alone, with an undo file tested locally.
+   - ⚠ RISK 2, accepted: a tab opened before Release 2 can't load Pay until it reloads.
+   - ⚠ The frozen Vercel version reads the column too. After the drop, going back to Vercel needs a current release there first ([steps](../../features/deploy.md#after-the-switch-going-back-to-vercel)).
+2. Save the old links (step A below), before the release.
+3. With your word, release both migrations.
+   - `20270101000400` makes the picture store private and removes its four access rules. Its undo restores them exactly.
+   - `20270102000100` drops `tenants.paynow_qr_url`. Its undo brings back an empty column, not the old link.
+   - ⚠ RISK 12, pass/fail: every old link fails straight away, and again an hour later in case of cached copies (step B).
+4. **Ask you separately before deleting** (step C). I'll offer to keep a private copy first.
+
+### Steps for the old links and pictures
+
+Run these from the root checkout, in `bash`. They print status codes and counts, never a link.
+
+**A. Before the release:** save the links and see them open. Expect `200` three times: two pictures, and the link the school saved.
+
+```bash
+umask 077; L="$HOME/Backups/SwimSync/paynow-old-links.txt"; P=https://cdmjeyauhxcgulhbxmsb.supabase.co/storage/v1/object/public/paynow-qr
+scripts/prod-query-ro.sh "select '$P/' || name as link from storage.objects where bucket_id = 'paynow-qr' union all select paynow_qr_url from tenants where paynow_qr_url <> ''" \
+  | python3 -I -c 'import json,sys; [print(r["link"]) for r in json.load(sys.stdin)["rows"]]' > "$L"
+while read -r u; do curl -s -o /dev/null -w '%{http_code}\n' "$u"; done < "$L"
+```
+
+**B. Straight after, and an hour later:** run the last line of step A again. Expect `400` three times. A `200` is a cached copy or a failed change: stop and look.
+
+**C. Only after you say yes to deleting.** Keep a private copy first if you want one, then delete through the storage service, never with SQL.
+
+```bash
+supabase storage cp -r ss:///paynow-qr "$HOME/Backups/SwimSync/paynow-pictures" --experimental --remote
+sed -nE 's#.*/public/(paynow-qr/[^?]+)$#ss:///\1#p' "$L" | sort -u > "$L.names"; wc -l < "$L.names"
+xargs supabase storage rm --experimental --remote --yes < "$L.names"
+scripts/prod-query-ro.sh "select count(*) from storage.objects where bucket_id = 'paynow-qr'"
+```
+
+Expect 2 names before deleting and 0 pictures at the end. Then delete `paynow-old-links.txt` and its `.names` file.
+
+- ⚠ Never use `rm -r` here. Tried locally on 1 January 2027: it deletes the store itself too, and then the undo has nothing to reopen.
 
 ## Gate before each commit
 
