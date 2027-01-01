@@ -99,6 +99,7 @@ export async function sendCoAdminInviteEmail(
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
+        "User-Agent": "SwimSync",
         Authorization: `Bearer ${opts.apiKey}`,
         "Content-Type": "application/json",
       },
