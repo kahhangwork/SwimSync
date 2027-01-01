@@ -135,9 +135,9 @@ SELECT pg_temp.as_user('ce000000-0000-0000-0000-0000000000d1');
 SELECT is((SELECT count(*)::int FROM audit_log WHERE tenant_id = '99999999-0000-0000-0000-0000000000e0' AND action = 'paynow_confirmed'), 0, 'OPS: history hides it');
 
 RESET ROLE;
-SELECT is((SELECT actor_id::text || (old_value->>'value') || (new_value->>'value') FROM audit_log
+SELECT is((SELECT actor_id::text || (old_value->>'paynow_mobile') || (new_value->>'paynow_mobile') FROM audit_log
             WHERE tenant_id = '99999999-0000-0000-0000-0000000000e0' AND action = 'paynow_confirmed'),
-  'ce000000-0000-0000-0000-0000000000d39111222281234567', 'the record says who confirmed, and the old and new numbers');
+  'ce000000-0000-0000-0000-0000000000d39111222281234567', 'the record says who confirmed, which kind of number, and its old and new values');
 SELECT throws_ok($$ UPDATE tenants SET paynow_mobile = '912345678' WHERE id = '99999999-0000-0000-0000-0000000000e0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_paynow_mobile_format"', 'the table itself refuses a 9-digit mobile');
 SELECT throws_ok($$ UPDATE tenants SET paynow_uen = '' WHERE id = '99999999-0000-0000-0000-0000000000e0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_paynow_uen_format"', 'the table itself refuses a blank UEN');
 

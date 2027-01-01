@@ -87,8 +87,8 @@ BEGIN
 
   INSERT INTO audit_log (tenant_id, actor_id, action, entity_type, entity_id, old_value, new_value)
   VALUES (p_tenant, auth.uid(), 'paynow_confirmed', 'Tenant', p_tenant,
-          jsonb_build_object('kind', p_kind, 'value', v_old),
-          jsonb_build_object('kind', p_kind, 'value', p_value));
+          jsonb_build_object('paynow_' || p_kind, v_old),
+          jsonb_build_object('paynow_' || p_kind, p_value));
 END;
 $function$;
 
