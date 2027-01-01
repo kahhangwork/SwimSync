@@ -1,5 +1,6 @@
 
 import { ScrollView } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { usePublicPackage } from "@/features/public-package/domain/usePublicPackage";
 import { formatDate } from "@/features/public-package/domain/formatDate";
 import { LoadingView } from "@/features/public-package/ui/LoadingView";
@@ -9,6 +10,11 @@ import { OfferCard } from "@/features/public-package/ui/OfferCard";
 import { Footer } from "@/features/public-package/ui/Footer";
 
 export default function PublicPackagePage() {
+  const { token } = useLocalSearchParams<{ token: string }>();
+  return <PublicPackage key={token} />;
+}
+
+function PublicPackage() {
   const { state, pkg, qrDataUrl, saveQr, claiming, claimPaid } = usePublicPackage();
 
   if (state === "loading") {

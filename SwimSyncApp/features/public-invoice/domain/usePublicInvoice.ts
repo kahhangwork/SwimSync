@@ -26,6 +26,24 @@ export function usePublicInvoice() {
 
   useEffect(() => {
     let cancelled = false;
+    async function drawQr(inv: PublicInvoice) {
+      const proxy = selectPayNowProxy(inv);
+      if (inv.status === "outstanding" && inv.amount > 0 && proxy) {
+        const payload = buildPayNowPayload({
+          proxyType: proxy.type,
+          proxyValue: proxy.value,
+          amount: inv.amount,
+          merchantName: inv.business_name,
+          reference: inv.reference,
+        });
+        const dataUrl = await QRCode.toDataURL(payload, {
+          width: 512,
+          margin: 2,
+        });
+        if (!cancelled) setQrDataUrl(dataUrl);
+      }
+    }
+
     async function load() {
       try {
         const res = await fetchPublicInvoice(token);
@@ -38,21 +56,7 @@ export function usePublicInvoice() {
         setInvoice(inv);
         setState("ready");
 
-        const proxy = selectPayNowProxy(inv);
-        if (inv.status === "outstanding" && inv.amount > 0 && proxy) {
-          const payload = buildPayNowPayload({
-            proxyType: proxy.type,
-            proxyValue: proxy.value,
-            amount: inv.amount,
-            merchantName: inv.business_name,
-            reference: inv.reference,
-          });
-          const dataUrl = await QRCode.toDataURL(payload, {
-            width: 512,
-            margin: 2,
-          });
-          if (!cancelled) setQrDataUrl(dataUrl);
-        }
+        await drawQr(inv).catch(() => undefined);
       } catch {
         if (!cancelled) setState("not_found");
       }

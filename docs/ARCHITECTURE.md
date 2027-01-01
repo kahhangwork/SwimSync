@@ -835,6 +835,8 @@ the shape of the system changes:_
 | `supabase/migrations/20260802000100..500_*.sql` | Make-ups (PRD §7.20): `makeup_bookings` (trial_bookings' shape + TWO snapshots — home category for package matching, home class id for the ad-hoc rate, §7.45), `book_makeup()`/`cancel_makeup_booking()`, the coach/parent visibility widening (also closed the latent trial-guest gap), `package_live_balances()` reading the snapshot, and `merge_students` taught the fifth cascading table — its unknown-cascade tripwire caught it on the suite's first run |
 | `SwimSyncAdmin/app/(admin)/makeups/` · `lib/makeupSearch.ts` | **Feature-tiered 2026-09-18 (Admin L-D)** — `domain/useMakeups` holds every hook incl. the sort (§7.249), `domain/makeupRows` the pure host/date/expiry logic. Admin: book/cancel make-ups — child found via ONE search box matching name OR class title (pure filter in the lib, unit-tested), past-and-unmarked list, package-expiry advisory |
 | `supabase/migrations/20260802000600_payment_collection_schema.sql` · `…000700_invoice_paid_rpcs.sql` | Payment collection (PRD §7.21): per-tenant `INV-YYYY-NNNN` references (year from the invoice's OWN `billing_month`, §7.7) + 128-bit `public_token`, assigned by a BEFORE INSERT trigger so the engine is untouched (§7.78 — the DEFINER hop is load-bearing); the pin trigger; `claim_invoice_paid()` / `confirm_invoice_paid()` (gate = the `invoices_update` policy, verbatim) |
+| `SwimSyncAdmin/app/(admin)/settings/invoices/` (`payNow*`, `PayNow*`, `TestQr`) | The box for each PayNow number: save, scan the test QR, confirm or discard (§6am) |
+| `SwimSyncApp/components/PayByHand.tsx` | The PayNow number in words on the public invoice and package pages when no QR can be made |
 | `SwimSyncApp/lib/paynow.ts` | EMVCo PayNow payload builder (TLV + CRC-16/CCITT-FALSE) — pure, **throws on dubious input** (a wrong-but-valid QR pays the wrong amount silently), test-pinned to an INDEPENDENT generator's vector |
 | `supabase/functions/public-invoice/` | The tokenized invoice page's data source — deliberately an edge function, NOT an anon RPC (see §6); serializer allowlist, uniform 404, in-memory rate limit; also the sessionless "I've paid" claim |
 | `SwimSyncApp/app/invoice/[token].tsx` | The public invoice page (chrome-less, a public page in `lib/publicRoutes.ts`): computed QR, Save-QR-image + scan-from-gallery instruction, claim button |
@@ -1245,3 +1247,16 @@ deletion that fails after `prepare_admin_delete` leaves an `admin_deleted` histo
 Found on 2027-01-01: `delete-admin` blocks the login first. If that request dies before the database refuses the delete, an active
 admin can't sign in. *Fix logins* restores it, and also lifts any block set by hand in the Supabase
 dashboard anywhere in that school, so check for those first. Don't press Delete again to recover: an admin with no history is then really deleted.
+
+### 6am. A PayNow number reaches bills only through Confirm (2027-01-01)
+
+`save_paynow_number()` puts a number in `paynow_checks`. Only `confirm_paynow_number()` copies it to `tenants`, and it needs the exact value that was
+tested. `guard_tenant_columns()` refuses any other write of a number, but still lets a browser clear one. **Don't add a second way in:** bills read `tenants`
+live, so a mistyped digit would send every unpaid family's money to a stranger. Seeds and test data that run as the database owner are not stopped.
+
+The test QR is drawn from the saved value, never from the text box. `SwimSyncAdmin/lib/paynow.ts` is a copy of the app's file, and a test fails if they differ.
+
+UEN shapes come from the tax authority's file specification. No official rule for the last letter was found, so only the scan catches a wrong one.
+
+Known limits, left unfixed on 2027-01-01. If one admin removes the UEN while another is testing a mobile, the second screen still says "only a spare" until it reloads.
+If an "I've paid" press fails after the parent opened another bill, the error shows over the second bill, because hiding it would lose a failed save.

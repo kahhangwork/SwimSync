@@ -171,9 +171,10 @@ SELECT throws_ok($$ UPDATE tenants SET paynow_uen = 'T00LL0001A' WHERE id = '999
 SELECT throws_ok($$ UPDATE tenants SET display_name = 'Renamed' WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
   '42501', NULL, 'OPS: cannot rename the business (profile)');
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d3');
-SELECT lives_ok($$ UPDATE tenants SET paynow_uen = 'T00LL0001A' WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
-  'BILLING EDIT: changes PayNow details');
-SELECT throws_ok($$ UPDATE tenants SET paynow_uen = 'T00LL0002B', rain_pays_coach = NOT rain_pays_coach
+SELECT lives_ok($$ SELECT save_paynow_number('99999999-0000-0000-0000-0000000000c0', 'uen', 'T00LL0001A');
+                   SELECT confirm_paynow_number('99999999-0000-0000-0000-0000000000c0', 'uen', 'T00LL0001A') $$,
+  'BILLING EDIT: changes PayNow details, by checking them first');
+SELECT throws_ok($$ UPDATE tenants SET invoice_payment_days = 21, rain_pays_coach = NOT rain_pays_coach
                      WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
   '42501', NULL, 'BILLING EDIT: a mixed update touching wages is refused whole');
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d6');

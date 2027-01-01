@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5) and the late lesson and package display fixes (v1.5.6) are live. Tasks 2 to 8 remain._
+_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5), the late lesson and package display fixes (v1.5.6) and the PayNow number check (v1.5.9) are live. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -68,7 +68,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 | 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
-| 7. Mobile readiness | Ship [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
+| 7. Mobile readiness | Remove the QR picture upload, Releases 2 and 3 of [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
 | 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
 
 #### Wave 15 — workflow reference
@@ -298,24 +298,18 @@ index would refuse the second one loudly rather than silently confusing them.
 ---
 
 ### Make payment QRs only from a checked PayNow number — **M** `[2026-12-31]`
-Stop schools uploading a QR picture. Refuse a PayNow number that can't work, then show the admin a test QR to scan.
+Stop schools uploading a QR picture, then retire the stored ones. The number check and test QR are live (v1.5.9).
 
-**Why:** a mobile number with the wrong number of digits saves with only a warning, and UENs aren't checked. Parents then get no QR.
-A wrong but valid number could send their payments to a stranger. Store reviewers also can't reach the upload, because it needs an admin login.
+**Why:** an old picture can send payments to the wrong account, and its public link still works. Store reviewers also can't reach the upload, because it needs an admin login.
 
-**Notes:** decided by the owner on 2026-12-31. It replaces PRD §7.10 and §7.21, which say the upload is always kept.
-- **Order:** the number check ships before or with the removal. Build before the store builds.
-- **Check:** a mobile number needs 8 digits and a UEN a valid format. After saving, the admin scans a test QR with their bank app, checks the account name and leaves without paying.
-  When both numbers are saved the UEN is used, so test each one by itself.
-- **Remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
-- Keep the PayNow number, amount and reference as text when no QR can be made (PRD §7.21). Check the public invoice and package links too: they show *not found* today.
+**Notes:** decided by the owner on 2026-12-31. The steps are in the [plan](docs/plans/PAYNOW_CHECK_PLAN.md), Releases 2 and 3.
+- **Release 2, remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
 - **Tests that expect the upload:** `verify-paynow-fallback`, `verify-app-coach-settings` and the app and Admin unit tests found by searching for `paynow_qr_url` and `image-picker`.
   Change them in the same release, with the photo texts in [store plan](docs/plans/STORE_BUILD_PLAN.md) steps 5 and 11.
-- **Before removing the picture,** every school that has one needs a number that can make a QR. An empty number or an old nine-digit mobile can't. On
-  2026-12-31 the one live school with a picture had a valid 8-digit mobile.
-- **Then retire the stored pictures.** Each stays open to anyone with its old link in the public `paynow-qr` bucket. Plan their removal and check the links stop working.
-- **Ask the owner before building:** bills use a new number the moment it saves, before the admin scans the test QR. Should the old number stay
-  in use until the admin confirms the account name?
+- **Before removing the picture,** repeat the live count. On 2027-01-01 one school had a picture, and its number can make a QR.
+- **Two small faults go away with the picture.** An admin without billing access sees "QR image added" as done while a number still waits. The warning before removing a number
+  misses a picture uploaded after the page opened.
+- **Release 3, retire the stored pictures.** Each stays open to anyone with its old link in the public `paynow-qr` bucket. Ask the owner separately before deleting any.
 
 ## Notifications and reminders
 
@@ -407,8 +401,9 @@ Save when a mark was last changed, and show it on the admin's lesson page.
 ### Small wording faults found after v1.5.6 — **S** `[2027-01-01, release check]`
 - With reviewed billing on, **Change to public holiday** leaves *Last saved by* naming the person who marked before. Fix it before reviewed billing is switched on.
 - When a trial is on the same day, the parent app's "1 lesson left for 2 lessons" can count wrongly, because a paid trial may take a lesson too.
+- A free package says "The lessons are ready to use once the school confirms" in the parent app (`PaySheet.tsx`, `BillCards.tsx`). That is wrong if the package starts later. A reward that expires before the package is claimed also brings back the full price (`referrals.test.sql`, RISK 13), and the parent app gives no way to claim a free package. Only the public link has **I've paid**. Decide how a free package keeps its price, not only the wording.
 
-**Why:** both can show a wrong name or number. Neither changes a bill.
+**Why:** the first two show a wrong name or number and change no bill. The third can charge a family for a package shown as free.
 
 **Notes:** found by reading the code. See `lastChangedBy` in `lessonDetailRows.ts` and `undecidedShares` in the app's `lessons.ts`. Also test the undecided wording with reviewed billing on.
 

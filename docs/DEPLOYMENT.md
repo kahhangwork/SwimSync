@@ -2010,3 +2010,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53075319513) was identical, 771 records per mode. [Browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/53073193825): admin-lesson-detail 32 (again on the released commit), orphan-report 13, package-draw-at-marking 39.
     Both bundles served the commit (Admin `8998026553`, App `8997996972`). No migration or function deploy. 322 migrations, 0 pending. The owner opened Monthly invoices on production and it looked right.
     The lesson page and the parent app were not opened signed in.
+216. **PayNow number check and test QR · v1.5.9 (§8.285, 2027-01-01).** [#69](https://github.com/kahhangwork/SwimSync/pull/69) landed at `b2885814`. Migration `20270101000200` went first, then the apps and guides.
+    [PR CI](https://github.com/kahhangwork/SwimSync/actions/runs/53117666783) passed, the [bill comparison](https://github.com/kahhangwork/SwimSync/actions/runs/53117704756) was identical (771 records per mode), and the [browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/53117703930) passed: invoice-admin 36, payment-collection 21, paynow-fallback 22.
+    Before the push no live number broke the new rule, and undo and redo were rehearsed locally. After it, 323 migrations, 0 pending. The number counts hadn't changed, the changed guard and history policy matched the tested ones, and a grant dump showed no signed-out access.
+    Undo keeps one line on purpose: the history policy that limits PayNow confirmations to billing viewers.
+    All three sites served the commit. No function deploy: only a types file changed there. The owner scanned a test QR from the local build. The new settings box was not opened signed in on production.
+    v1.5.7 and v1.5.8 came just before, from the Cloudflare hosting work.

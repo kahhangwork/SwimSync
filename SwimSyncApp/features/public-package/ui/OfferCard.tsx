@@ -1,5 +1,6 @@
 import React from "react";
 import { Image, Text, View } from "react-native";
+import { PayByHand } from "@/components/PayByHand";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import type { PublicPackage } from "../types";
@@ -64,13 +65,10 @@ export function OfferCard(p: { pkg: PublicPackage; startDate: string | null; val
               from your photo gallery.
             </Text>
           </>
+        ) : pkg.amount <= 0 ? (
+          <Text className="mt-5 text-body text-ink text-center">Nothing to pay.</Text>
         ) : (
-          <View className="mt-5 w-full bg-ground border border-border rounded-card px-4 py-3">
-            <Text className="text-body text-ink text-center">
-              Pay by PayNow using the amount and reference above, or contact your
-              coach for payment details.
-            </Text>
-          </View>
+          <PayByHand school={pkg} claimed={claimed} />
         )}
 
         {pending &&
@@ -82,7 +80,7 @@ export function OfferCard(p: { pkg: PublicPackage; startDate: string | null; val
             </View>
           ) : (
             <>
-              {pkg.payment_not_received ? (
+              {pkg.payment_not_received && pkg.amount > 0 ? (
                 <View className="mt-4 w-full bg-status-warning-bg border border-status-warning-border rounded-card px-4 py-3">
                   <Text className="text-body font-semibold text-status-warning-text text-center">The school hasn't received this payment</Text>
                   <Text className="text-body text-ink text-center">

@@ -46,7 +46,7 @@ vi.mock("./dao/dashboard.rpc", () => ({
 }));
 vi.mock("@/app/(admin)/settings/setup/dao/setup.repo", () =>
   Object.fromEntries(
-    ["loadName", "loadPayNow", "countLocations", "countClassTypes", "countCoaches", "countClasses",
+    ["loadName", "loadPayNow", "countPayNowWaiting", "countLocations", "countClassTypes", "countCoaches", "countClasses",
       "loadClassTypeNames", "loadPricedClassTypes", "loadLevelSkills", "countPackages", "countFamilies", "loadNotUsed"]
       .map((name) => [name, async () => h.steps.current[name] ?? { count: 2, error: null }])
   ));

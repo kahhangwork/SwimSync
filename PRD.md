@@ -1780,7 +1780,7 @@ forgotten lesson cannot hold up an unrelated coach's invoices, and one business
 finishing a month cannot close it for anyone else. The automatic switch and the run day
 are per-business settings too.
 *(implemented 2026-09-26, moved 2026-12-22)* **Automatic billing, the billing day, days to pay and PayNow are on Settings →
-Invoices and PayNow**, saved with one Save bar. A day outside 1–28, or days to pay outside 1–90, is refused, not rounded. A save the
+Invoices and PayNow**, saved with one Save bar, except that each PayNow number has its own **Save and test** *(2027-01-01, §7.10)*. A day outside 1–28, or days to pay outside 1–90, is refused, not rounded. A save the
 database refuses, with an error or silently, stays on screen with a red line naming what did not save. An example sentence says which
 month is billed, from which day, and when an invoice is due.
 
@@ -2015,6 +2015,12 @@ that hiding it would cause). The same screen gained an **Open admin panel** link
 does not see it at all, because the panel's own door refuses them (a disabled link would
 still advertise a tool they cannot use).
 
+*(2027-01-01)* **A PayNow number reaches bills only after the admin checks it.** On Settings → Invoices and PayNow, **Save and test** refuses a
+mobile that isn't 8 digits or a UEN with a wrong format. It then shows a test QR for S$0.01. The admin scans it, checks the account name and
+presses **The name is right**. Until then bills keep the old number, or show no PayNow if it is the first one. The UEN and the mobile are
+tested separately, and a number in use can be tested again at any time. The database enforces both the format and the confirmation, and
+Change history records who confirmed. The steps and limits are in §7.21.
+
 On phones the QR is drawn in the app, with the amount and reference filled in. **Save QR** puts it in the phone's photos and **Copy PayNow ID** copies it
 *(implemented 2026-12-25)*. A child's birthday is chosen in the phone's own date picker, with no future dates *(the same)*. Parents see neither until there is a store build: the
 website keeps its own QR and date box. On the phone and the web, the school's name in the QR keeps only plain letters, digits and punctuation, or is "NA" if nothing is left. An accent
@@ -2052,7 +2058,7 @@ SwimSync shall provide a simple web panel for superadmin operations.
   2026-12-19). A new code asks first, because the old one stops working at once *(2026-12-25)*. **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
 - *(implemented 2026-12-22)* **Settings → Setup checklist** lists the six required steps (business name, locations, class types, coaches,
   classes, PayNow) and four optional ones, says what already exists, and links each to its page. A step the role can't open has no link. PayNow
-  counts as done with a UEN, a mobile number or a QR image. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
+  counts as done with a UEN, a mobile number or a QR image, but not while its only number is waiting to be checked *(2027-01-01)*. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
   and skills only when every level has a skill. Each optional step has **We don't use this**, with **Undo**, for a role that can edit the
   business profile: a skipped step leaves the count. Home shows the setup card until every step is done or not used.
 - Upload, replace or remove the business's **logo** there
@@ -3319,15 +3325,17 @@ directly, and no gateway takes a percentage. What the product supplies is
   so "the static image is the fallback for package requests" is no longer true. What
   the static image is now: the fallback for **native builds** (no canvas) and for a
   business whose stored PayNow ID cannot be encoded. The upload in the coach app that
-  writes it is **collapsed behind a disclosure but never removed**, and the reason is
-  the failure it prevents: `normalizeSgPhone` only strips non-digits and `checkSgPhone`
-  never blocks, so a nine-digit mobile saves cleanly, `selectPayNowProxy` calls the
-  business *configured*, the generator throws, and a business whose upload had been
-  hidden would have **no way to be paid at all**.
+  writes it is **collapsed behind a disclosure**. It was kept because a nine-digit mobile used to save and then make no QR.
+  *(2027-01-01)* Such a number can no longer be saved, so the upload is due to be removed
+  ([plan](docs/plans/PAYNOW_CHECK_PLAN.md), Release 2).
+  *(2027-01-01)* **The format.** A UEN is 8 digits and a letter, a year with 5 digits and a letter, or T, S or R with 2 digits, 2 letters,
+  4 digits and a letter, as the tax authority publishes. PayNow's 3 extra letters or digits after a UEN are accepted. A mistyped digit can
+  still have a valid format, so only the test QR shows that the account is the school's.
   *(implemented 2026-08-09)* **The no-QR state is payable rather than a dead end.**
   When neither QR can be produced but the business has a PayNow ID, the parent's screen
   shows that **ID, the amount and the reference as selectable text** under *"Transfer to
-  this PayNow ID"* — the flow every SwimSync parent used before 2026-08-02. A business
+  this PayNow ID"* — the flow every SwimSync parent used before 2026-08-02. *(2027-01-01)* The public invoice
+  and package pages do the same. They used to say *not found*. A business
   that has genuinely configured nothing gets distinct copy naming the fix (*"This
   business hasn't set up PayNow yet"*), replacing *"QR not uploaded yet. Contact your
   coach directly"*, which sent the parent to chase someone who might not be able to fix

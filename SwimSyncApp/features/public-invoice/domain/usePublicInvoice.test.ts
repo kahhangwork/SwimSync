@@ -52,13 +52,13 @@ beforeEach(() => {
 });
 
 describe("usePublicInvoice", () => {
-  it("a payload that throws renders not found, never a wrong QR", async () => {
+  it("a payload that throws keeps the page, with no QR", async () => {
     mockBuild.mockImplementation(() => {
       throw new Error("dubious payload");
     });
     const { result } = renderHook(() => usePublicInvoice());
     await waitFor(() => expect(mockBuild).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(result.current.state).toBe("not_found"));
+    expect(result.current.state).toBe("ready");
     expect(result.current.qrDataUrl).toBeNull();
   });
 
