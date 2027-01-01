@@ -3,13 +3,13 @@
 ## What it is
 
 Four surfaces, four mechanisms: migrations (`supabase db push --remote`), the billing engine and other Edge
-Functions (`supabase functions deploy <name>`), and both web apps (a push to `main`, which Vercel builds). Order:
+Functions (`supabase functions deploy <name>`), and the three sites (a push to `main`, which the web host builds). Order:
 migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11.
 
 ## How to reach it
 
 - The `/deploy` skill — the only route to `main`, `functions deploy` and `db push --remote` (hook-enforced, §7.409).
-- `scripts/watch-deploy.sh <sha> --expect <route-url> '<string>'` under Monitor; `scripts/watch-run.sh <id>`.
+- `scripts/watch-deploy.sh <sha> --expect <route-url> '<string>'` under Monitor, for the app, admin and guides; `scripts/watch-run.sh <id>`.
 - Prod reads: `scripts/prod-query-ro.sh "<one statement>"`.
 
 - [Product releases](../docs/RELEASES.md) covers baseline setup, evidence and recovery. `node scripts/release.mjs history` reads verified tags and private notes from this clone.
@@ -26,6 +26,32 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 - The other two hooks share `shell-command-text.pl`. An apostrophe in an ordinary comment (`ls # don't`) can hide a command
   on a later line, and text after a `#` on a heredoc's opening line is not read. Neither is worse than before.
 
+## The two web hosts
+
+One codebase builds for either host. Each build writes its commit to `/build.txt`, and the watcher reads that, so it works on both.
+
+| Site | Folder | Cloudflare build | Cloudflare deploy |
+|---|---|---|---|
+| App | `SwimSyncApp` | `npm run build` | `npx wrangler@4.177.0 deploy` |
+| Admin | `SwimSyncAdmin` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy` |
+| Guides | `SwimSyncDocs` | `npm run build` | `npx wrangler@4.177.0 deploy` |
+
+- Cloudflare builds from `main` only, with preview builds off and `NODE_VERSION` 24. Build variables: the `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*`
+  names. Admin runtime secrets: the list in `SwimSyncAdmin/wrangler.jsonc`.
+- **Never deploy the live sites from a Mac.** The admin build packs `.env.local` into the bundle. The deploy hook refuses it. The user can roll back on the Cloudflare dashboard, or with a leading `!`.
+- Logs stay off (`observability`). Anything that records web addresses would record payment links.
+- `/_headers` sets the caching and security headers for files. `next.config.ts` sets them for admin pages.
+
+### After the switch: going back to Vercel
+
+Releases go to Cloudflare only and Vercel stays frozen on an old version, so release to it BEFORE moving any address.
+
+1. A bad release on a healthy Cloudflare needs a Cloudflare rollback, not this.
+2. Commit `"main": true` in the three `vercel.json` files and ship it with `/deploy`. Both hosts then build the same commit.
+3. Confirm it: `scripts/watch-deploy.sh <sha> --sites <app> <admin> <guides>` with the three Vercel addresses.
+4. Ask the user, then point the addresses at Vercel. Check sign-in, one invoice link and the admin billing page.
+5. Once Cloudflare works again, move the addresses back and set `"main": false` again.
+
 ## Gotchas
 
 1. **`db push` applies every pending migration (§7.30).** Renumbering does not hold one back. Ship the compatible
@@ -41,7 +67,8 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
    so a clean `git status` no longer proves anything. Before: `git diff --stat <last deploy sha> HEAD` over the
    function and everything it imports. After: `supabase functions list` shows the version bump, then exercise a
    behaviour only the new code has.
-6. **Vercel functions default to `iad1`; ours run in `sin1` by a dashboard-only setting (§7.392).** A re-created
+6. **The live host is Vercel. The Cloudflare setup is built and tested but not connected.** Update this line at the switch.
+7. **Vercel functions default to `iad1`; ours run in `sin1` by a dashboard-only setting (§7.392).** A re-created
    project loses it. Check: `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.
-7. **`mailer_otp_exp` is one lifetime for every email link (§7.210).** Invites, magic links and password resets share it.
+8. **`mailer_otp_exp` is one lifetime for every email link (§7.210).** Invites, magic links and password resets share it.
    Change it on prod with `PATCH /v1/projects/{ref}/config/auth`, and change the copy in `inviteEmail.ts` with it.

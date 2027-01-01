@@ -28,6 +28,9 @@ supabase/functions/*/index.ts	features/deploy.md
 supabase/migrations/**	features/deploy.md
 supabase/rollback/**	features/deploy.md
 */vercel.json	features/deploy.md
+*/wrangler.jsonc	features/deploy.md
+*/public/_headers	features/deploy.md
+SwimSyncAdmin/open-next.config.ts	features/deploy.md
 .claude/skills/run-ui-playwright/drivers/*fixture*	features/driver-fixtures.md
 .claude/skills/run-ui-playwright/drivers/check-teardowns.sh	features/driver-fixtures.md
 .claude/skills/run-ui-playwright/drivers/verify-*.mjs	features/driver-text.md

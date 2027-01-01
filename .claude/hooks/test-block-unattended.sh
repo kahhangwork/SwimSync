@@ -93,6 +93,12 @@ t 'npx vercel ls' BLOCK
 t 'vercel' BLOCK
 t 'vercel>d.log' BLOCK
 t 'ls vercel.json' allow
+t 'wrangler deploy' BLOCK
+t 'npx wrangler@4.177.0 rollback' BLOCK
+t 'npx opennextjs-cloudflare deploy' BLOCK
+t 'npx @opennextjs/cloudflare deploy' BLOCK
+t 'node_modules/.bin/wrangler2 deploy' BLOCK
+t 'cat SwimSyncApp/wrangler.jsonc' allow
 
 t 'gh workflow run ui-drivers.yml' BLOCK
 t 'gh run rerun 123' BLOCK

@@ -8,7 +8,8 @@ real_before="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
 S="$(mktemp -d)"
 trap 'rm -rf "$S"' EXIT
 git clone -q --depth 3 "file://$ROOT" "$S/c" || { echo "✗ could not clone a scratch repo" >&2; exit 2; }
-cd "$S/c"
+cd "$S/c" || exit 2
+if git symbolic-ref -q HEAD >/dev/null; then git branch -m scratch; else git checkout -q -b scratch; fi
 M="$(git rev-parse --absolute-git-dir)/swimsync-deploy-ok"
 git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -q --allow-empty -m neutral || exit 2
 git clone -q --bare . "$S/remote" || exit 2
@@ -77,6 +78,30 @@ t 'output="$(supabase functions deploy package-emails --yes)"' BLOCK
 t 'output="$(git push origin HEAD:main 2>&1)"' BLOCK
 t $'output="$(git push origin \'HEAD:main\')"' BLOCK
 t 'sha="$(git rev-parse HEAD)"; git push origin feat' allow
+t 'wrangler deploy' BLOCK
+t 'npx wrangler deploy' BLOCK
+t 'npx -y wrangler@4.177.0 deploy --config SwimSyncApp/wrangler.jsonc' BLOCK
+t 'cd SwimSyncAdmin && npx opennextjs-cloudflare deploy' BLOCK
+t 'SwimSyncAdmin/node_modules/.bin/wrangler rollback' BLOCK
+t 'npx wrangler versions upload' BLOCK
+t 'npx wrangler secret put CRON_SECRET' BLOCK
+t 'npx wrangler deploy --env production' BLOCK
+t 'npx @opennextjs/cloudflare deploy' BLOCK
+t 'npx -y @opennextjs/cloudflare@1.21.2 deploy' BLOCK
+t 'npm exec -- wrangler deploy' BLOCK
+t 'npx wrangler deploy --env trial --name swimsync-app' BLOCK
+t 'npx wrangler deploy --env trial --domain=swimsync.sg' BLOCK
+t 'npx wrangler --env trial deploy' BLOCK
+t 'npx wrangler delete swimsync-admin --env trial' BLOCK
+t 'npx wrangler deploy --dry-run false' BLOCK
+t 'SwimSyncAdmin/node_modules/.bin/wrangler2 deploy' BLOCK
+t 'npm run build' allow
+t 'grep -rn "wrangler deploy" features' allow
+t 'npx wrangler deploy --dry-run' allow
+t 'npx wrangler dev --port 8790' allow
+t 'npx wrangler versions list' allow
+t 'npx opennextjs-cloudflare build' allow
+t 'npx supabase status' allow
 t $'git commit -m "$(printf \'%s\' \'then git push origin HEAD:main\')"' allow
 t $'# example\\\n# it\'s ready\ngit push origin HEAD:main # it\'s reviewed' BLOCK
 t 'git push -u origin "$(git branch --show-current)"' allow

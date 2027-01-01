@@ -5,21 +5,22 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 POLL=20
-VERCEL_GRACE=120
-VERCEL_DEADLINE=900
+SITE_DEADLINE=900
 CI_GRACE=180
 CI_DEADLINE=2400
 GITHUB_OUTAGE=300
-CONTEXTS=("Vercel – swimsync-app" "Vercel – swimsync-admin")
+SITES=(https://swimsync.sg https://admin.swimsync.sg https://docs.swimsync.sg)
 
-(($# >= 1)) || { echo "usage: $0 <sha> [--expect <url> <string>]... [--no-ci]" >&2; exit 2; }
+(($# >= 1)) || { echo "usage: $0 <sha> [--expect <url> <string>]... [--sites <app> <admin> <guides>] [--no-ci]" >&2; exit 2; }
 SHA="$(git rev-parse --verify --quiet "$1^{commit}")" || { echo "FAIL  not a commit: $1"; exit 2; }
 shift
-EXPECT=(); WATCH_CI=1
+EXPECT=(); WATCH_CI=1; SPARE=0
 while (($#)); do
   case "$1" in
     --expect) (($# >= 3)) || { echo "FAIL  --expect needs <url> <string>"; exit 2; }
               EXPECT+=("$2" "$3"); shift 3 ;;
+    --sites)  (($# >= 4)) || { echo "FAIL  --sites needs <app> <admin> <guides>"; exit 2; }
+              SITES=("${2%/}" "${3%/}" "${4%/}"); SPARE=1; shift 4 ;;
     --no-ci)  WATCH_CI=0; shift ;;
     *)        echo "FAIL  unknown argument: $1"; exit 2 ;;
   esac
@@ -30,7 +31,7 @@ for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
     echo "FAIL  --expect '$want' is an identifier — a minified bundle renames it. Grep a contiguous user-visible string (§7.51)"; exit 2
   fi
   if git grep -qF -- "$want" "$SHA^" -- SwimSyncApp SwimSyncAdmin 2>/dev/null; then
-    echo "FAIL  --expect '$want' is already in $(git rev-parse --short "$SHA^") — Vercel builds every commit of a push, so it proves nothing about $(git rev-parse --short "$SHA"). Pick a string only the LAST commit adds (§7.271)"; exit 2
+    echo "FAIL  --expect '$want' is already in $(git rev-parse --short "$SHA^") — the host can build every commit of a push, so it proves nothing about $(git rev-parse --short "$SHA"). Pick a string only the LAST commit adds (§7.271)"; exit 2
   fi
 done
 short="${SHA:0:7}"
@@ -56,76 +57,61 @@ ask_github() {
   return 1
 }
 
-production() {
-  local id
-  prod=""; prod_url=""
-  ask_github gh api "repos/{owner}/{repo}/deployments?sha=$1&per_page=100" || return 1
-  id="$(jq -r --arg e "Production – ${2#Vercel – }" 'map(select(.environment==$e)) | max_by(.id) | .id // empty' <<<"$answer")"
-  [[ -n "$id" ]] || return 0
-  ask_github gh api "repos/{owner}/{repo}/deployments/$id/statuses" || return 1
-  prod="$(jq -r 'if .[0].state == "inactive" and any(.[]; .state == "success") then "success" else .[0].state // empty end' <<<"$answer")"
-  prod_url="$(jq -r '.[0] | .log_url // .target_url // empty' <<<"$answer")"
+build_failures() {
+  local found
+  ask_github gh api "repos/{owner}/{repo}/commits/$SHA/check-runs?per_page=100" || return 1
+  found="$(jq -r '.check_runs[]? | select(.app.slug == "cloudflare-workers-and-pages" and (.conclusion // "" | IN("failure", "timed_out", "cancelled")))
+    | "\(.name): \(.conclusion) — \(.details_url)"' <<<"$answer")"
+  ask_github gh api "repos/{owner}/{repo}/commits/$SHA/status" || return 1
+  failures="$found${found:+; }$(jq -r '.statuses[]? | select((.context | startswith("Vercel")) and (.state | IN("failure", "error")))
+    | "\(.context): \(.state) — \(.target_url)"' <<<"$answer")"
 }
 
-newer_build() {
-  local ctx="$1" shas sha state waiting=0
-  verdict=waiting
-  ask_github gh api "repos/{owner}/{repo}/compare/$SHA...main" || return 0
-  shas="$(jq -r 'select(.status=="ahead") | .commits | reverse | .[].sha' <<<"$answer")"
-  for sha in $shas; do
-    ask_github gh api "repos/{owner}/{repo}/commits/$sha/status" || return 0
-    state="$(jq -r --arg c "$ctx" '.statuses[]? | select(.context==$c) | .state' <<<"$answer" | head -1)"
-    production "$sha" "$ctx" || return 0
-    [[ "$prod" == success ]] && { verdict="${sha:0:7}"; return 0; }
-    case "${prod:-$state}" in
-      failure|error) ;;
-      *)             waiting=1 ;;
-    esac
-  done
-  ((waiting)) || verdict=none
+on_main() {
+  ask_github gh api "repos/{owner}/{repo}/compare/$1...main" || return 2
+  main_is="$(jq -r '.status // empty' <<<"$answer")"
+  [[ "$main_is" == identical || "$main_is" == ahead ]]
 }
 
-done_ctx="|"
-ndone=0
-polls=0
+replaces() {
+  ask_github gh api "repos/{owner}/{repo}/compare/$SHA...$1" && [[ "$(jq -r .status <<<"$answer")" == ahead ]] && on_main "$1"
+}
+
+told=()
+served=()
 while :; do
-  ask_github gh api "repos/{owner}/{repo}/commits/$SHA/status" || { sleep "$POLL"; continue; }
-  json="$answer"
-  polls=$((polls + 1))
-  seen=0
-  for ctx in "${CONTEXTS[@]}"; do
-    state="$(jq -r --arg c "$ctx" '.statuses[]? | select(.context==$c) | .state' <<<"$json" | head -1)"
-    [[ -n "$state" ]] && seen=$((seen + 1))
-    [[ "$done_ctx" == *"|$ctx|"* ]] && continue
-    production "$SHA" "$ctx" || continue
-    [[ -z "$state" && -n "$prod" ]] && seen=$((seen + 1))
-    note=""
-    case "$prod" in
-      success)       echo "DEPLOY  $ctx: success on $short ($(elapsed)s)"; done_ctx="$done_ctx$ctx|"; ndone=$((ndone + 1)); continue ;;
-      failure|error) state="$prod" ;;
-      ?*)            continue ;;
-      *)             ((polls * POLL > VERCEL_GRACE)) || continue
-                     note=" (GitHub has no finished Production deployment, so this may be the preview build)" ;;
-    esac
-    case "$state" in
-      failure|error)
-        link="${prod_url:-$(jq -r --arg c "$ctx" '.statuses[]|select(.context==$c)|.target_url' <<<"$json" | head -1)}"
-        if [[ -z "$prod" ]] && jq -e --arg c "$ctx" '.statuses[] | select(.context==$c) | (.description // "") | test("cancell?ed"; "i")' <<<"$json" >/dev/null; then
-          newer_build "$ctx"
-          case "$verdict" in
-            waiting) continue ;;
-            none)    state="cancelled, and no newer commit on main has deployed" ;;
-            *)       echo "DEPLOY  $ctx: cancelled on $short, superseded by $verdict ($(elapsed)s)"; done_ctx="$done_ctx$ctx|"; ndone=$((ndone + 1)); continue ;;
-          esac
-        fi
-        echo "FAIL  $ctx: $state on $short$note — $link"; exit 1 ;;
-    esac
-  done
-  ((ndone == ${#CONTEXTS[@]})) && break
-  if ((seen == 0 && polls * POLL > VERCEL_GRACE)); then
-    echo "FAIL  no Vercel status for $short after ${VERCEL_GRACE}s — wrong sha, or the push did not reach main"; exit 2
+  good=()
+  main_ok=0; is_tip=0
+  if on_main "$SHA"; then
+    main_ok=1
+    [[ "$main_is" == identical ]] && is_tip=1
+  elif (($? == 1)); then
+    echo "FAIL  $short is not on main — wrong sha, or the push did not reach main"; exit 2
   fi
-  (($(elapsed) > VERCEL_DEADLINE)) && { echo "FAIL  Vercel still not done after ${VERCEL_DEADLINE}s — no successful Production deployment seen for$(for ctx in "${CONTEXTS[@]}"; do [[ "$done_ctx" == *"|$ctx|"* ]] || printf ' %s' "${ctx#Vercel – }"; done)"; exit 2; }
+  for i in "${!SITES[@]}"; do
+    site="${SITES[i]}"
+    build="$(curl -fsS --max-time 10 "$site/build.txt?$SHA" 2>/dev/null | head -c 41)" || build=""
+    [[ "$build" =~ ^[0-9a-f]{40}$ ]] || build=""
+    served[i]="${build:0:7}"
+    if [[ "$build" == "$SHA" ]]; then say="serves $short"
+    elif [[ -n "$build" ]] && replaces "$build"; then say="superseded by ${build:0:7}"
+    else continue
+    fi
+    good+=("$site")
+    [[ "${told[i]:-}" == "$say" ]] || echo "DEPLOY  $site: $say ($(elapsed)s)"
+    told[i]="$say"
+  done
+  ((main_ok && ${#good[@]} == ${#SITES[@]})) && break
+  if ((is_tip && !SPARE)); then
+    failures=""
+    build_failures && [[ -n "$failures" ]] && { echo "FAIL  build of $short: $failures"; exit 1; }
+  fi
+  if (($(elapsed) > SITE_DEADLINE)); then
+    for i in "${!SITES[@]}"; do
+      [[ " ${good[*]-} " == *" ${SITES[i]} "* ]] || echo "FAIL  ${SITES[i]} serves ${served[i]:-no build id} after ${SITE_DEADLINE}s, not $short"
+    done
+    exit 2
+  fi
   sleep "$POLL"
 done
 

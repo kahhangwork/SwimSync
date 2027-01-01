@@ -8,8 +8,8 @@ description: Verify the SwimSync deploy SEQUENCE before shipping, then ship in o
 **One rule, and it is the whole point of this skill:**
 
 > **Backend goes to prod FIRST (migrations → engine → edge functions), the web
-> apps go to `main` LAST.** `git push … :main` **IS** the app deploy — Vercel
-> builds both sites from `main` the moment you push. So if the new UI reads a
+> apps go to `main` LAST.** `git push … :main` **IS** the app deploy — the web
+> host builds all three sites from `main` the moment you push. So if the new UI reads a
 > column, RPC, or table the production database does not have yet, pushing apps
 > first breaks production for every user until the migration catches up.
 
@@ -35,7 +35,7 @@ scripts/check-repo-invariants.sh      # CI's repo-invariants, BEFORE the push �
   stop.** CI runs the same steps only after the push, when the apps are already live (§7.411), and a migration
   applied by `db push` can never be edited to fix a red (§7.354). Run it on the branch you push, not a sibling.
 - **A schema change is in the set? Also run `scripts/check-db-types.sh`** — it is not in that script, and CI runs it
-  after Vercel has deployed (§7.350).
+  after the sites have deployed (§7.350).
 - If the working tree is dirty with changes that belong in this deploy, commit
   them first (`/commit-review`). This skill deploys **committed** work.
 - **Worktree?** A worktree never authors a migration, and splitting one change
@@ -62,7 +62,7 @@ mechanism, and a `git push` carries only the last one:
 | **Migrations** | `supabase/migrations/*` | `supabase db push --yes --remote` (after `--dry-run`) | `supabase migration list --remote` → `remote` filled, **0 pending** |
 | **Billing engine** | `supabase/functions/generate-invoices/core.ts` (behaviour) | `supabase functions deploy generate-invoices --yes` | grep the served bundle for a new string (§7.31/§7.51) |
 | **Other edge functions** | `supabase/functions/<name>/` | `supabase functions deploy <name> --yes`, **one at a time** | `supabase functions list`, then bundle grep |
-| **Web apps** | `SwimSyncApp/`, `SwimSyncAdmin/` | **`git push origin <branch>:main`** (Vercel) | served-bundle grep on the live URL |
+| **Web apps** | `SwimSyncApp/`, `SwimSyncAdmin/`, `SwimSyncDocs/` | **`git push origin <branch>:main`** ([web hosts](../../../features/deploy.md#the-two-web-hosts)) | `/build.txt`, then a served-bundle grep on the live URL |
 
 Notes that decide whether a surface is really in play:
 - **A comment-only `core.ts` change needs NO engine deploy** — the transpiled
@@ -185,7 +185,7 @@ State the plan back before running it — the order is the deliverable:
 1. Migration(s) → prod        (if any)   [db push → migration list --remote]
 2. Engine / edge functions → prod (if any) [functions deploy → bundle grep]
 3. ── GATE: backend confirmed live on prod ──
-4. Apps → main                (the git push that Vercel deploys)
+4. Apps → main                (the git push that deploys the sites)
 5. Post-deploy verification   (served-bundle grep on the live URL)
 ```
 
@@ -342,7 +342,7 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
 
 - **Web apps: run `scripts/watch-deploy.sh` in a background terminal (Claude Monitor) — never a
   hand-written polling loop.** Each output line is one event, so the user hears
-  "deployed" the moment Vercel finishes and CI as a separate, later line:
+  "deployed" the moment all three sites serve the commit and CI as a separate, later line:
 
   ```
   Monitor  command: scripts/watch-deploy.sh <sha> --expect https://swimsync.sg/ '<string only the new build has>'

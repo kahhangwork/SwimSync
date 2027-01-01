@@ -177,6 +177,19 @@ for seg in ${segs[@]+"${segs[@]}"}; do
     continue
   fi
 
+  cf='^((.*/)?(wrangler2?|opennextjs-cloudflare)|@opennextjs/cloudflare)(@.*)?$'
+  k=$i
+  case "${w[$k]}" in
+    npx|npm|pnpm|pnpx|yarn|bun|bunx) while [[ $k -lt ${#w[@]} && ! "${w[$k]}" =~ $cf ]]; do k=$((k+1)); done ;;
+  esac
+  if [[ "${w[$k]:-}" =~ $cf ]]; then
+    rest=" ${w[*]:$((k+1))} "
+    [[ "$rest" == " deploy --dry-run " ]] && continue
+    [[ "$rest" =~ [[:space:]](deploy|publish|upload|rollback|delete|put|bulk|triggers)[[:space:]] ]] \
+      && block "Cloudflare ${BASH_REMATCH[1]} — Cloudflare builds the live sites from main, never from this Mac"
+    continue
+  fi
+
   if [[ "${w[$i]}" == "supabase" || "${w[$i]}" == */supabase ]]; then
     rest=" ${w[*]:$((i+1))} "
     [[ "$rest" == *" --help "* || "$rest" == *" -h "* ]] && continue

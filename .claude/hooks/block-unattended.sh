@@ -49,6 +49,8 @@ m "prod-query-ro\.sh" "$cmd"$'\n'"$unheredoc" \
   && block "reading production."
 has "${W}vercel${E}" \
   && block "the vercel CLI."
+has "${W}(wrangler2?|opennextjs-cloudflare|@opennextjs/cloudflare)(@[^[:space:];&|]*)?${E}" \
+  && block "the Cloudflare CLI."
 has "${W}gh${A}(workflow[[:space:]]+run|run[[:space:]]+rerun)${E}" \
   && block "dispatching or re-running CI — the nightly runs only on the user's word."
 segs="$({ printf '%s\n' "$stripped"; [[ -z "$inner" ]] || printf '%s\n' "$inner"; } | grep -oE 'run-all-drivers\.sh[^;&|]*' || true)"
