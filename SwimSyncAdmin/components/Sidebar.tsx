@@ -116,9 +116,9 @@ export function Sidebar() {
       </span>
       <div className="min-w-0">
         <p data-testid="menu-school" title={school ?? undefined} className="line-clamp-2 break-words text-body font-semibold leading-tight text-white">
-          {school ?? "SwimSync"}
+          {school ?? "SwimChapter"}
         </p>
-        <p className="text-label text-menu-muted">{school ? "SwimSync" : "Admin Panel"}</p>
+        <p className="text-label text-menu-muted">{school ? "SwimChapter" : "Admin Panel"}</p>
       </div>
     </div>
   );

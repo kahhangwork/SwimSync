@@ -85,7 +85,7 @@ try {
     await waitForAny(bad.getByText("Invoice not found"), { timeout: 30000 }).catch(() => {});
     const badText = await bad.locator("body").innerText();
     check("public page: a bad token reads 'Invoice not found' and offers Sign in",
-      badText.includes("Invoice not found") && badText.includes("Sign in to SwimSync"));
+      badText.includes("Invoice not found") && badText.includes("Sign in to SwimChapter"));
     await bad.close();
   }
 

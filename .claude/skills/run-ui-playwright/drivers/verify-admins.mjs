@@ -189,8 +189,8 @@ check("a refused delete leaves the account able to sign in",
 check("a plain coach cannot enter the panel",
   !(await loginSticks("gatecoach@swimsync.test")));
 body = await page.evaluate(() => document.body.innerText);
-check("…and is pointed at the SwimSync app, not told 'access denied'",
-  body.includes("use the SwimSync app"), body.slice(0, 300));
+check("…and is pointed at the SwimChapter app, not told 'access denied'",
+  body.includes("use the SwimChapter app"), body.slice(0, 300));
 await page.screenshot({ path: shot("07-coach-gate.png"), fullPage: true });
 
 await browser.close();

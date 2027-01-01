@@ -25,9 +25,9 @@ describe("ProvisionedBanner", () => {
   });
 
   it("an unsent invite shows the warning and the one-time link inside the panel, never the success sentence", () => {
-    const p = panel({ emailSent: false, inviteLink: "https://swimsync.sg/invite/xyz" });
+    const p = panel({ emailSent: false, inviteLink: "https://app.swimchapter.com/invite/xyz" });
     expect(p.textContent).toContain("No invite email was sent.");
-    expect(p.textContent).toContain("https://swimsync.sg/invite/xyz");
+    expect(p.textContent).toContain("https://app.swimchapter.com/invite/xyz");
     expect(p.textContent).not.toContain("An invite to set a password was sent to");
   });
 });

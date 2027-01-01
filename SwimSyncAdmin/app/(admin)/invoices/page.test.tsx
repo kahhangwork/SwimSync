@@ -773,11 +773,11 @@ describe("lessons recorded after billing", () => {
     await open();
     const amount = () => screen.getByLabelText("Amount received for Noah Lim") as HTMLInputElement;
     fireEvent.change(amount(), { target: { value: "35" } });
-    expect(button("Paid outside SwimSync").disabled).toBe(false);
+    expect(button("Paid outside SwimChapter").disabled).toBe(false);
     await press(generateButton());
     await press(button("Yes, generate"));
     expect(amount().value).toBe("");
-    expect(button("Paid outside SwimSync").disabled).toBe(true);
+    expect(button("Paid outside SwimChapter").disabled).toBe(true);
   });
 
   it("a slow settlement check can't replace a newer list", async () => {
@@ -828,7 +828,7 @@ describe("lessons recorded after billing", () => {
     await press(button("Yes, generate"));
     expect(screen.queryByText(NONE)).toBeNull();
     expect(screen.getByText("Checking for lessons recorded after billing…")).toBeTruthy();
-    const locked = [screen.queryByLabelText("Amount received for Noah Lim"), ...screen.queryAllByRole("button", { name: /^(Paid outside SwimSync|Write off)$/ })];
+    const locked = [screen.queryByLabelText("Amount received for Noah Lim"), ...screen.queryAllByRole("button", { name: /^(Paid outside SwimChapter|Write off)$/ })];
     expect(locked.every((control) => control === null || control.matches(":disabled"))).toBe(true);
   });
 

@@ -6,7 +6,7 @@ import { SECTIONS } from "./src/sections.mjs";
 const group = ([label, directory]) => ({ label, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
-  site: "https://docs.swimsync.sg",
+  site: "https://docs.swimchapter.com",
   vite: {
     resolve: {
       alias: [{ find: /^@pagefind\/default-ui$/, replacement: fileURLToPath(new URL("./src/section-search.mjs", import.meta.url)) }],
@@ -14,7 +14,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "SwimSync Guides",
+      title: "SwimChapter Guides",
       logo: { src: "./src/assets/logo.svg" },
       favicon: "/favicon.svg",
       customCss: ["@fontsource-variable/geist", "./src/styles/swimsync.css"],

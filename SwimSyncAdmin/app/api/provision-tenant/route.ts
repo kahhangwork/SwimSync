@@ -1,3 +1,4 @@
+import { adminUrlFor } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
         error:
           existing.role === "tenant_admin"
             ? "That email already administers a business. Use Resend invite on its row instead of creating a new one."
-            : "That email is already in use by another SwimSync account.",
+            : "That email is already in use by another SwimChapter account.",
         existingTenantId: existing.tenant_id ?? null,
       },
       { status: 409 }
@@ -120,7 +121,7 @@ export async function POST(req: NextRequest) {
             tenant_id: tenantId,
             is_coach: Boolean(isCoach),
           },
-          redirectTo: `${new URL(req.url).origin}/accept-invite`,
+          redirectTo: `${adminUrlFor(req.url)}/accept-invite`,
         },
       });
 

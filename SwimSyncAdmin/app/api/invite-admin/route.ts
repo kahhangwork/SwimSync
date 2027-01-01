@@ -1,3 +1,4 @@
+import { adminUrlFor } from "@/lib/siteUrls";
 import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/adminManagementGate";
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
         error:
           existing.role === "tenant_admin" && existing.tenant_id === tenantId
             ? "That email is already one of your admins. If their invite never arrived, use Resend invite on their row."
-            : "That email is already in use by another SwimSync account.",
+            : "That email is already in use by another SwimChapter account.",
       },
       { status: 409 }
     );
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
           tenant_id: tenantId,
           is_coach: Boolean(isCoach),
         },
-        redirectTo: `${new URL(req.url).origin}/accept-invite`,
+        redirectTo: `${adminUrlFor(req.url)}/accept-invite`,
       },
     });
 

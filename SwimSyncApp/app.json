@@ -23,7 +23,7 @@
       ]
     },
     "web": {
-      "name": "SwimSync",
+      "name": "SwimChapter",
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png"

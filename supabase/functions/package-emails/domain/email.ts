@@ -78,7 +78,7 @@ export function authorizePackageEmail(
   }
 }
 
-const DEFAULT_APP_URL = "https://swimsync.sg";
+const DEFAULT_APP_URL = "https://app.swimchapter.com";
 
 export function money(n: number): string {
   return `S$${Number(n).toFixed(2)}`;
@@ -129,7 +129,7 @@ function shell(businessName: string, logoUrl: string | null | undefined, body: s
         </tr>
         <tr>
           <td style="padding:16px 32px;border-top:1px solid #f0f0f0;">
-            <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent via SwimSync · <a href="${DEFAULT_APP_URL}" style="color:#6b6b6b;">swimsync.sg</a></p>
+            <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent via SwimChapter · <a href="${DEFAULT_APP_URL}" style="color:#6b6b6b;">app.swimchapter.com</a></p>
           </td>
         </tr>
       </table>
@@ -156,7 +156,7 @@ export function buildRequestedHtml(d: PackageEmailData): string {
      <p style="margin:0 0 16px;font-size:24px;font-weight:600;color:#0a0a0a;font-variant-numeric:tabular-nums;">${escapeHtml(money(payable(d)))}</p>
      ${discountLine(d)}
      <p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#525252;">
-       Transfer the amount using the PayNow QR code shown in the SwimSync app
+       Transfer the amount using the PayNow QR code shown in the SwimChapter app
        (Billing &rarr; Packages). Your package activates once
        ${escapeHtml(d.businessName)} confirms the money has arrived — you'll
        get another email then.
@@ -320,7 +320,7 @@ export async function sendPackageEmail(opts: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: `${opts.fromName} <noreply@swimsync.sg>`,
+        from: `${opts.fromName} <noreply@swimchapter.com>`,
         to: [opts.to],
         subject: opts.subject,
         html: opts.html,

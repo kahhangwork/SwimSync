@@ -53,7 +53,7 @@ export function BookTrialModal(p: { t: TrialsState }) {
           {p.t.eligible.length > 0 && (
             <label className="block mb-2">
               <span className="text-label text-ink-muted">
-                A child already in SwimSync
+                A child already in SwimChapter
               </span>
               <select
                 value={p.t.bookExisting}

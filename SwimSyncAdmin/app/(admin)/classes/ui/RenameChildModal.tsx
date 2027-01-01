@@ -15,7 +15,7 @@ export function RenameChildModal({ r }: { r: RenameChildState }) {
           }}
         >
           <p className="text-body text-ink-secondary">
-            This changes the name shown across SwimSync. Invoices already issued
+            This changes the name shown across SwimChapter. Invoices already issued
             keep the name they were billed under.
           </p>
           <label className="block">

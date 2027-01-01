@@ -964,7 +964,7 @@ describe("a child's page and Account", () => {
     mockDb.fail.add("fetchParent");
     await open(Account);
     press("Help");
-    expect(openURL.mock.calls).toEqual([["https://docs.swimsync.sg/parent/"]]);
+    expect(openURL.mock.calls).toEqual([["https://docs.swimchapter.com/parent/"]]);
   });
 
   it("Sign out and Change password still work when the page can't load", async () => {

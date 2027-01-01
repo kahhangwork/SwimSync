@@ -17,7 +17,7 @@ export function settlementPayload(args: {
     settled_through: args.settledThrough,
     kind: args.kind,
     amount: paid ? args.amount : null,
-    method: paid ? "Outside SwimSync" : null,
+    method: paid ? "Outside SwimChapter" : null,
     recorded_by: args.recordedBy,
   };
 }

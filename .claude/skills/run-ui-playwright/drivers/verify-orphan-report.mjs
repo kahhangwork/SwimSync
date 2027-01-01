@@ -138,7 +138,7 @@ function sqlAs(uid, q) {
     const twoLine = report.locator("li", { hasText: KID_TWO });
     await twoLine.locator("input").fill("60");
     await twoLine
-      .getByRole("button", { name: "Paid outside SwimSync", exact: true })
+      .getByRole("button", { name: "Paid outside SwimChapter", exact: true })
       .click();
     const cleared = await gone(report);
     const paid = sql(

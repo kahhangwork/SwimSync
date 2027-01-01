@@ -21,14 +21,14 @@ import re, subprocess
 toml = open('supabase/config.toml').read()
 m = re.search(r'additional_redirect_urls\s*=\s*\[(.*?)\]', toml, re.S)
 listed = set(re.findall(r'"([^"]+)"', re.sub(r'#[^\n]*', '', m.group(1)))) if m else set()
-origins = {'app': ['http://localhost:8081', 'https://swimsync.sg'],
-           'admin': ['http://localhost:3000', 'https://admin.swimsync.sg']}
+origins = {'app': ['http://localhost:8081', 'https://app.swimchapter.com', 'https://swimsync.sg'],
+           'admin': ['http://localhost:3000', 'https://admin.swimchapter.com', 'https://admin.swimsync.sg']}
 src = subprocess.run(['git', 'grep', '-nE', r'(redirectTo|location\.origin)', '--', 'SwimSyncApp', 'SwimSyncAdmin', ':!*.test.*'],
                      capture_output=True, text=True).stdout
 seen = 0
 for line in src.splitlines():
     path, _, text = line.split(':', 2)
-    for p in re.findall(r'(?:origin\}?|APP_URL[^}]*\})["`+\s]*"?(/[a-z][a-z0-9-]*)', text):
+    for p in re.findall(r'(?:origin\}?|APP_URL[^}]*\}|adminUrlFor\([^)]*\)\})["`+\s]*"?(/[a-z][a-z0-9-]*)', text):
         app = 'app' if path.startswith('SwimSyncApp/') or 'APP_URL' in text else 'admin'
         seen += 1
         for o in origins[app]:

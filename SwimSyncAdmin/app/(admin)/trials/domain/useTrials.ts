@@ -151,7 +151,7 @@ export function useTrials() {
       return;
     }
     if (!bookExisting && !bookName.trim()) {
-      setBookError("Enter a name, or choose a child already in SwimSync.");
+      setBookError("Enter a name, or choose a child already in SwimChapter.");
       return;
     }
     if (!bookExisting && !bookGender) {

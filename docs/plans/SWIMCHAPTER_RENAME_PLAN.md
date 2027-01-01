@@ -6,6 +6,54 @@ Keep existing payment links working until launch. Replace the public links for a
 
 **Before publishing this plan**, the root owner must align [HANDOVER §9](../../HANDOVER.md#9-next-steps-pick-with-the-user) and the build order, store prerequisites and rename entry in [BACKLOG.md](../../BACKLOG.md) on local `main` after integration. Link here, keep infrastructure checks before the rename and preserve the launch rule above. Verify all three documents agree before any push to `main`.
 
+## Update, 1 January 2027
+
+These lines replace older wording below where they differ.
+
+**Changed since the plan was written**
+- The three sites run on Cloudflare. Going back after a release means the previous Cloudflare version. The Vercel copy has the old name and its certificates start ending on 12 February 2027, so it is not a way back.
+- `swimchapter.com` still uses Vercel's name servers and has no mail records. DNSSEC is off. Move its DNS to Cloudflare before setting up the three addresses. Each address needs its Worker route before its orange cloud.
+- A renamed Worker starts with no routes and no secrets. Add both, then switch. Keep the old Worker for a day.
+- A moved folder needs its Cloudflare build folder changed in the same sitting. Pass: each live site shows text that only the new build has.
+
+**Owner's decisions, 1 January 2027**
+- Rename everything before launch, internal names included. Launch as soon as it is ready. Replace old payment links on launch day.
+- Never launch between pressing Generate and sending the last bill. If both are close, launch first, so the bills carry the new links.
+- Each school's admin sends the new links to its own families. The owner tells the other schools the day before.
+- Privacy policy: change the name, remove the sentence about the future rename and date it launch day. Every family sees the Home note once. The text, `PRIVACY_VERSION` and the database date change together in a launch-day commit.
+- Keep the current contact address for launch. A support mailbox can come later. App emails come from `noreply@swimchapter.com`.
+
+**Settings to change on launch day, outside the code**
+- Cloudflare build setting `NEXT_PUBLIC_APP_URL` for the admin. The code's default is used only when it is missing.
+- Supabase function secrets `APP_URL` and the sender address, if set. Supabase sign-in: site address, password link list, email sender and the two email templates.
+- Resend: `swimchapter.com` verified before any email uses it.
+
+**Checks before launch**
+- Release this only after the new domain, its three sites and the verified email sender work. From that release, every link and email uses the new addresses, whatever the old setting says.
+- No built site or function holds `swimsync.sg` as a link it sends. Both read their address setting, and ignore an old or empty one.
+- Count package offers still waiting for payment. Packages has no way to send a pending offer's link again, so replacing those tokens needs an answer first.
+- Pause “I have paid” on both public pages before replacing the link tokens (section 5). Today a press already in progress can be lost, or can still go through on the old link.
+- Invite an admin, a coach and a parent once the sender address is verified. Package emails report success even when Resend refuses them.
+- Ask each admin to save any half-finished settings first. Unsaved edits stay behind on the old address.
+
+**What happens to each name**
+
+| Name | What we do |
+|---|---|
+| "SwimSync" on screens, in emails, guides, page titles and browser test text | Change to SwimChapter |
+| `swimsync.sg`, `admin.`, `docs.` in links we create | Change to `app.`, `admin.` and `docs.swimchapter.com` |
+| The same addresses in the lists of sites allowed to call our services, and in the password link list | Keep the old ones beside the new until the old sites stop, then remove them |
+| The logo, icons and browser tab pictures | Replace with B2 |
+| Folders `SwimSyncApp`, `SwimSyncAdmin`, `SwimSyncDocs`, package names and Worker names | Change before launch, in one step of their own |
+| GitHub project, tag `swimsync-live`, `SWIMSYNC_RELEASE_TOKEN` | Change before launch, after the release tools accept both names |
+| Local database name `supabase_db_SwimSync` (`project_id`) | Change with the folders. The local test database is rebuilt |
+| `swimsync.now`, the test clock setting | Keep. It is inside applied database changes |
+| `swimsync-settings:` and `swimsync:settings-saved` in the browser | Keep. Nobody sees them, and changing them would drop unsaved drafts |
+| `@swimsync.test` test logins | Keep. They are test data |
+| Applied database changes, old plans, session notes, release records | Keep as history |
+| "Outside SwimSync" on payments already recorded | Keep. New ones say "Outside SwimChapter" |
+| Guide pictures | Take again on the renamed build, before launch |
+
 ## 1. Establish when work can begin
 
 December invoices were generated and delivered on 1 January 2027. Do not hold later invoice messages for the rename. After launch, send replacements only under the eligibility and approval rules in §5. If nobody still needs to pay, send nothing.

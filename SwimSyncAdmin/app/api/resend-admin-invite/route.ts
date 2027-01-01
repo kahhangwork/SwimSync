@@ -1,3 +1,4 @@
+import { adminUrlFor } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea, refuseOwnerTarget } from "@/lib/adminManagementGate";
 import { sendCoAdminInviteEmail } from "@/lib/coAdminInviteEmail";
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     await adminClient.auth.admin.generateLink({
       type: "invite",
       email: target.email,
-      options: { redirectTo: `${new URL(req.url).origin}/accept-invite` },
+      options: { redirectTo: `${adminUrlFor(req.url)}/accept-invite` },
     });
 
   if (linkErr || !link?.properties?.action_link) {

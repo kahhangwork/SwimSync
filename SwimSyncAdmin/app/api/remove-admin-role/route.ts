@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       warning:
-        "Their admin role was removed, but their login could not be confirmed. Ask SwimSync support to check it.",
+        "Their admin role was removed, but their login could not be confirmed. Ask SwimChapter support to check it.",
     });
   }
 

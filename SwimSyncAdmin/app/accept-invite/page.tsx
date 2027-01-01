@@ -26,7 +26,7 @@ export default function AcceptInvitePage() {
         <div className="flex flex-col items-center mb-8">
           <Logo size="lg" className="mb-3" />
           <h1 className="text-display font-semibold text-ink">
-            Welcome to SwimSync
+            Welcome to SwimChapter
           </h1>
           <p className="text-body text-ink-secondary mt-1 text-center">
             {business
@@ -46,7 +46,7 @@ export default function AcceptInvitePage() {
                 This invite has expired
               </h2>
               <p className="text-body text-ink-secondary mb-5">
-                Invite links can only be used once. Ask your SwimSync contact to
+                Invite links can only be used once. Ask your SwimChapter contact to
                 send you a new one — you don&apos;t need to do anything else.
               </p>
               <Link

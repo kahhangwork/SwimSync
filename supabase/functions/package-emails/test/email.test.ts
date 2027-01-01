@@ -38,14 +38,14 @@ Deno.test("requested: subject and body carry the business, amount and next step"
   assertStringIncludes(html, "10 Group Lessons");
   assertStringIncludes(html, "PayNow");
   assertStringIncludes(html, "Coastal Swim School");
-  assertStringIncludes(html, "Sent via SwimSync");
+  assertStringIncludes(html, "Sent via SwimChapter");
 });
 
 Deno.test("offered: subject + body carry the terms, start date and pay link", () => {
   const d: PackageEmailData = {
     ...base,
     startDate: "2026-09-01",
-    payUrl: "https://swimsync.sg/package/deadbeefdeadbeefdeadbeefdeadbeef",
+    payUrl: "https://app.swimchapter.com/package/deadbeefdeadbeefdeadbeefdeadbeef",
   };
   assertEquals(
     buildOfferedSubject(d),
@@ -56,7 +56,7 @@ Deno.test("offered: subject + body carry the terms, start date and pay link", ()
   assertStringIncludes(html, "1 Sept 2026");
   assertStringIncludes(
     html,
-    "https://swimsync.sg/package/deadbeefdeadbeefdeadbeefdeadbeef",
+    "https://app.swimchapter.com/package/deadbeefdeadbeefdeadbeefdeadbeef",
   );
   assertStringIncludes(html, "Pay by PayNow");
 });
@@ -178,7 +178,7 @@ Deno.test("discounted offer/confirm show amount_payable + a discount line", () =
   const d: PackageEmailData = {
     ...base, amountPayable: 360, discountAmount: 40,
     startDate: "2026-09-01",
-    payUrl: "https://swimsync.sg/package/deadbeefdeadbeefdeadbeefdeadbeef",
+    payUrl: "https://app.swimchapter.com/package/deadbeefdeadbeefdeadbeefdeadbeef",
   };
   const offered = buildOfferedHtml(d);
   assertStringIncludes(offered, "S$360.00");
@@ -237,11 +237,11 @@ function assertEmailSafe(html: string, mustContain: string[]) {
     assert(/sans-serif\s*$/.test(f), `font-family must end in a system fallback: ${f}`);
   }
   const header = html.slice(0, html.indexOf("<h1"));
-  assert(!header.includes("SwimSync"), "SwimSync must not head a tenant's email");
+  assert(!header.includes("SwimChapter"), "SwimChapter must not head a tenant's email");
 }
 
 Deno.test("package emails: every variant is email-safe and complete", () => {
-  const payUrl = "https://swimsync.sg/package/deadbeefdeadbeefdeadbeefdeadbeef";
+  const payUrl = "https://app.swimchapter.com/package/deadbeefdeadbeefdeadbeefdeadbeef";
   const discounted: PackageEmailData = { ...base, discountAmount: 40, amountPayable: 360 };
   const withLogo: PackageEmailData = { ...base, logoUrl: "https://x.test/logo.png" };
   const cases: [string, string[]][] = [
@@ -256,7 +256,7 @@ Deno.test("package emails: every variant is email-safe and complete", () => {
     [buildReferralRewardHtml({ businessName: "Coastal Swim School", discountType: null, discountValue: null }), []],
   ];
   for (const [html, amounts] of cases) {
-    assertEmailSafe(html, [...amounts, 'href="https://swimsync.sg"', "Coastal Swim School"]);
+    assertEmailSafe(html, [...amounts, 'href="https://app.swimchapter.com"', "Coastal Swim School"]);
   }
 });
 

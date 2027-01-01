@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { APP_URL } from "@/lib/siteUrls";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_AREAS, permissionsFromRows, type Permissions } from "@/lib/permissions";
 
@@ -81,8 +82,8 @@ describe("Sidebar", () => {
   });
 
   it.each([
-    ["Help", "https://docs.swimsync.sg/admin/"],
-    ["Privacy policy", `${process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg"}/privacy`],
+    ["Help", "https://docs.swimchapter.com/admin/"],
+    ["Privacy policy", `${APP_URL}/privacy`],
   ])("opens %s in a new tab, from the full menu and the collapsed one", async (name, href) => {
     await mount();
     const opens = () => {
@@ -146,6 +147,6 @@ describe("Sidebar", () => {
     h.pathname = "/platform";
     await mount();
     expect(menu().getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/platform"]);
-    expect(screen.getAllByTestId("menu-school")[0].textContent).toBe("SwimSync");
+    expect(screen.getAllByTestId("menu-school")[0].textContent).toBe("SwimChapter");
   });
 });

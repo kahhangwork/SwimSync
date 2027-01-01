@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../_shared/database.overrides.ts";
 import type { CallerDb, ServiceDb } from "../_shared/clientBrands.ts";
 import { withCors } from "../_shared/cors.ts";
+import { appUrlFrom } from "../_shared/appUrl.ts";
 import * as repo from "./dao/packageEmails.repo.ts";
 import { getCallerUser } from "./dao/packageEmails.rpc.ts";
 import { areaAdmin } from "./domain/areaAdmin.ts";
@@ -20,7 +21,7 @@ import {
 } from "./domain/packageEmailMapping.ts";
 
 
-const APP_URL = Deno.env.get("APP_URL") ?? "https://swimsync.sg";
+const APP_URL = appUrlFrom(Deno.env.get("APP_URL"));
 
 Deno.serve(withCors(async (req) => {
   const respond = (body: unknown, status = 200) =>

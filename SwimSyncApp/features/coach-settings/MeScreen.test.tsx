@@ -209,7 +209,7 @@ describe("Me", () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await open();
     fireEvent.press(screen.getByText("Help"));
-    expect(openURL.mock.calls).toEqual([["https://docs.swimsync.sg/coach/"]]);
+    expect(openURL.mock.calls).toEqual([["https://docs.swimchapter.com/coach/"]]);
     openURL.mockRejectedValue(new Error("no browser"));
     fireEvent.press(screen.getByText("Help"));
     await waitFor(() => expect(mockStore.showToast).toHaveBeenCalledWith("The guides could not be opened.", "error"));

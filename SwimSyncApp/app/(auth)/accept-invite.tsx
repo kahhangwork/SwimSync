@@ -57,7 +57,7 @@ export default function AcceptInviteScreen() {
         <View className="items-center mb-8">
           <Logo size="md" className="mb-3" />
           <Text className="text-display font-semibold text-ink">
-            Welcome to SwimSync
+            Welcome to SwimChapter
           </Text>
           <Text className="text-body text-ink-secondary mt-1 text-center">
             {childName

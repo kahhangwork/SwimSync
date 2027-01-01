@@ -373,8 +373,8 @@ for (const [name, { tables, table, shown }] of Object.entries(PUBLIC)) {
       assertEquals([r.status, r.requests], [204, []]);
       return r.headers.get("access-control-allow-origin");
     };
-    assertEquals(await allowed("https://www.swimsync.sg"), "https://www.swimsync.sg");
-    assertEquals(await allowed("https://evil.test"), "https://swimsync.sg");
+    for (const ours of ["https://app.swimchapter.com", "https://swimsync.sg", "https://www.swimsync.sg"]) assertEquals(await allowed(ours), ours);
+    assertEquals(await allowed("https://evil.test"), "https://app.swimchapter.com");
   });
 
   Deno.test(`${name}: one address gets 30 tries a minute, and another address is not affected`, async () => {

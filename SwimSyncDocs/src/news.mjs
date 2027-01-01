@@ -2,13 +2,13 @@ export const releases = [
   {
     role: "admin", version: "v1.5.9", date: "2027-01-01",
     title: "Test your PayNow number before families use it",
-    text: "When you save a PayNow number, SwimSync shows a test QR. Scan it with your bank app and check the account name. Bills use the new number only after you confirm it.",
+    text: "When you save a PayNow number, SwimChapter shows a test QR. Scan it with your bank app and check the account name. Bills use the new number only after you confirm it.",
     guide: "/admin/money/paynow/", link: "Add and test your PayNow number",
   },
   {
     role: "admin", version: "v1.5.2", date: "2026-12-28",
     title: "Check that the month closed",
-    text: "If SwimSync cannot confirm that a month closed, your saved invoices are still there. Check the month again. If it is open, generate for that month again. Families who already have an invoice are skipped.",
+    text: "If SwimChapter cannot confirm that a month closed, your saved invoices are still there. Check the month again. If it is open, generate for that month again. Families who already have an invoice are skipped.",
     guide: "/admin/money/monthly-invoices/", link: "Finish a month’s invoices",
   },
   {

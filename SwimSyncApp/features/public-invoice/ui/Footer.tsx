@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <>
       <Text className="text-center text-label text-ink-muted">
-        SwimSync · Swim attendance & billing
+        SwimChapter · Swim attendance & billing
       </Text>
     </>
   );

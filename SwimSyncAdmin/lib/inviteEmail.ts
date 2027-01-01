@@ -1,5 +1,5 @@
 
-const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
+const DEFAULT_FROM = "SwimChapter <noreply@swimchapter.com>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
@@ -21,8 +21,8 @@ function escapeHtml(s: string): string {
 export function buildInviteEmailSubject(data: InviteEmailData): string {
   const biz = data.businessName?.trim();
   return biz
-    ? `Set up ${biz} on SwimSync`
-    : "Set up your business on SwimSync";
+    ? `Set up ${biz} on SwimChapter`
+    : "Set up your business on SwimChapter";
 }
 
 export function buildInviteEmailHtml(data: InviteEmailData): string {
@@ -40,15 +40,15 @@ export function buildInviteEmailHtml(data: InviteEmailData): string {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:8px;border:1px solid #e5e5e5;">
             <tr>
               <td style="padding:24px;text-align:center;border-bottom:1px solid #f0f0f0;">
-                <span style="color:#0a0a0a;font-size:20px;font-weight:600;letter-spacing:-0.03em;">SwimSync</span>
+                <span style="color:#0a0a0a;font-size:20px;font-weight:600;letter-spacing:-0.03em;">SwimChapter</span>
               </td>
             </tr>
             <tr>
               <td style="padding:28px 24px;">
-                <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:#0a0a0a;">You're set up on SwimSync</h1>
+                <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:#0a0a0a;">You're set up on SwimChapter</h1>
                 <p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.5;">
                   Hi ${name}, an account has been created for you to run
-                  <strong>${biz}</strong> on SwimSync. Choose a password to get started.
+                  <strong>${biz}</strong> on SwimChapter. Choose a password to get started.
                 </p>
                 <p style="margin:0 0 24px;font-size:14px;color:#525252;line-height:1.5;">
                   From there you can add your classes and coaches, assign children,
@@ -70,21 +70,21 @@ export function buildInviteEmailHtml(data: InviteEmailData): string {
                   Your join code is
                   <strong style="font-size:16px;letter-spacing:0.04em;color:#0a0a0a;">${escapeHtml(
                     code
-                  )}</strong> — parents enter this in the SwimSync app to join ${biz}.
+                  )}</strong> — parents enter this in the SwimChapter app to join ${biz}.
                   You can find and change it any time on your dashboard.
                 </p>`
                     : ""
                 }
                 <p style="margin:16px 0 0;font-size:12px;color:#6b6b6b;line-height:1.5;">
                   This link can only be used once and expires 24 hours after it
-                  was sent. If it has expired, ask your SwimSync contact to send
+                  was sent. If it has expired, ask your SwimChapter contact to send
                   you a new invite.
                 </p>
               </td>
             </tr>
             <tr>
               <td style="padding:16px 24px;text-align:center;border-top:1px solid #f0f0f0;">
-                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent by SwimSync</p>
+                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent by SwimChapter</p>
               </td>
             </tr>
           </table>
@@ -109,7 +109,7 @@ export async function sendInviteEmail(
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "User-Agent": "SwimSync",
+        "User-Agent": "SwimChapter",
         Authorization: `Bearer ${opts.apiKey}`,
         "Content-Type": "application/json",
       },

@@ -26,13 +26,13 @@ describe("landingFor", () => {
 
   it("tells a non-teaching tenant admin to use the web panel, not to contact support", () => {
     const reason = refusal(landingFor("tenant_admin", false));
-    expect(reason).toContain("admin.swimsync.sg");
+    expect(reason).toContain("admin.swimchapter.com");
     expect(reason).not.toContain("Unrecognised");
   });
 
   it("tells the platform admin the same", () => {
     expect(refusal(landingFor("platform_admin", false))).toContain(
-      "admin.swimsync.sg"
+      "admin.swimchapter.com"
     );
   });
 

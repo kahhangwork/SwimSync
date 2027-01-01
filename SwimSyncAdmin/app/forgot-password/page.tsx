@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
                 </label>
                 <input
                   type="email"
-                  placeholder="admin@swimsync.sg"
+                  placeholder="admin@swimchapter.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

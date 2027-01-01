@@ -23,7 +23,7 @@ describe("settlementPayload", () => {
       settled_through: "2026-07-15",
       kind: "paid_outside",
       amount: 60,
-      method: "Outside SwimSync",
+      method: "Outside SwimChapter",
       recorded_by: "admin-1",
     });
   });

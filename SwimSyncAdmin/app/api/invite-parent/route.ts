@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
         success: true,
         emailed: false,
         alreadyRegistered: true,
-        message: `${email} already has a SwimSync account — ${student.full_name} has been added to it. No invite was sent; they can sign in as usual.`,
+        message: `${email} already has a SwimChapter account — ${student.full_name} has been added to it. No invite was sent; they can sign in as usual.`,
       });
     }
 
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
         type: "invite",
         email,
         options: {
-          redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:8081"}/accept-invite`,
+          redirectTo: `${APP_URL}/accept-invite`,
         },
       });
 
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
           role: "parent",
           full_name: (student.provisional_contact_name ?? "").trim(),
         },
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:8081"}/accept-invite`,
+        redirectTo: `${APP_URL}/accept-invite`,
       },
     });
 

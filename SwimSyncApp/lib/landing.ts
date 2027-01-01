@@ -26,7 +26,7 @@ export function landingFor(
     return {
       route: null,
       reason:
-        "Admin accounts use the web panel at admin.swimsync.sg — there's nothing to manage in the mobile app.",
+        "Admin accounts use the web panel at admin.swimchapter.com — there's nothing to manage in the mobile app.",
     };
   }
 

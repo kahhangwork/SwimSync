@@ -707,7 +707,7 @@ the shape of the system changes:_
 | `features/<area>.md` · `features/INDEX.tsv` · `scripts/check-feature-maps.sh` | Per-area maps with the traps no check can see; the index maps code path → map. The script checks both; `--show [<base>]` prints the Gotchas for the files you changed |
 | `docs/GOTCHA_INDEX.md` | Frozen: what each old §7.N became |
 | `scripts/check-visual-only.sh <base> <head>` | Advisory: is a range a VISUAL-ONLY restyle (the relaxed gate, plan §6)? Its never-visual list overrides the path list (§7.363) |
-| `brand/` (+ `brand/render.mjs`) | Logo 2a sources; `render.mjs` rasterises every PNG/ICO through the drivers' playwright-core — regenerate, never hand-edit a raster |
+| `brand/` | B2 “Current” logo sources. `brand/README.md` lists each image and how it was made. Never hand-edit a raster |
 | `{SwimSyncAdmin,SwimSyncApp}/lib/designTokens.drift.test.ts` | Twins: `DESIGN.md`'s colours, radii and font sizes equal each Tailwind config |
 | `docs/WORKTREES.md` | **How to run two sessions in parallel without clashing** — one writer per shared resource, six phases, two worked examples (with and without a migration) |
 | `.claude/skills/worktree-start/` · `worktree-close/` | The skills that run that protocol. Start goes **after** planning; close goes **before** `/update-docs` |

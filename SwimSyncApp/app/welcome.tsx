@@ -46,7 +46,7 @@ export default function Welcome() {
     >
       <View className="items-center mb-8">
         <Logo size="lg" className="mb-4" />
-        <Text className="text-display font-semibold text-ink text-center">Welcome to SwimSync</Text>
+        <Text className="text-display font-semibold text-ink text-center">Welcome to SwimChapter</Text>
         <Text className="text-body text-ink-secondary mt-2 text-center">
           Swim class attendance & billing, all in one place. Set up your account
           in a couple of minutes.
@@ -72,7 +72,7 @@ export default function Welcome() {
       </View>
 
       <Text className="text-center text-label text-ink-muted mt-8">
-        SwimSync · Swim attendance & billing
+        SwimChapter · Swim attendance & billing
       </Text>
     </ScrollView>
   );

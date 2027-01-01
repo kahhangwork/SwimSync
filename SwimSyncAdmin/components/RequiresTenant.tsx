@@ -82,7 +82,7 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
           </p>
           <p>
             Your account is a {profile?.role === "coach" ? "coach" : "parent"}{" "}
-            account — please use the SwimSync app instead. Marking attendance,
+            account — please use the SwimChapter app instead. Marking attendance,
             your classes and your pay all live there.
           </p>
         </div>

@@ -14,13 +14,13 @@ const base = {
 describe("buildInviteEmailSubject", () => {
   it("names the business", () => {
     expect(buildInviteEmailSubject(base)).toBe(
-      "Set up Dolphin Swim Academy on SwimSync"
+      "Set up Dolphin Swim Academy on SwimChapter"
     );
   });
 
   it("falls back when the business name is blank", () => {
     expect(buildInviteEmailSubject({ ...base, businessName: "   " })).toBe(
-      "Set up your business on SwimSync"
+      "Set up your business on SwimChapter"
     );
   });
 });
@@ -61,10 +61,10 @@ describe("buildInviteEmailHtml", () => {
     );
   });
 
-  it("is SwimSync-branded, not business-branded", () => {
+  it("is SwimChapter-branded, not business-branded", () => {
     const html = buildInviteEmailHtml(base);
-    expect(html).toContain(">SwimSync<");
-    expect(html).toContain("Sent by SwimSync");
+    expect(html).toContain(">SwimChapter<");
+    expect(html).toContain("Sent by SwimChapter");
   });
 });
 
@@ -101,7 +101,7 @@ describe("sendInviteEmail", () => {
     expect(r).toEqual({ sent: true });
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe("https://api.resend.com/emails");
-    expect(init.headers["User-Agent"]).toBe("SwimSync");
+    expect(init.headers["User-Agent"]).toBe("SwimChapter");
     expect(init.headers.Authorization).toBe("Bearer key-123");
     const body = JSON.parse(init.body);
     expect(body.to).toBe("owner@test.local");
@@ -154,7 +154,7 @@ function expectEmailSafe(html: string, mustContain: string[]) {
 describe("invite email is email-safe (Phase 6)", () => {
   it("with and without a join code", () => {
     for (const d of [base, { ...base, joinCode: "SWIM-4821" }, { ...base, businessName: "  " }]) {
-      expectEmailSafe(buildInviteEmailHtml(d), ["href=\"https://example.test/verify?token=abc&amp;type=invite\"", "SwimSync"]);
+      expectEmailSafe(buildInviteEmailHtml(d), ["href=\"https://example.test/verify?token=abc&amp;type=invite\"", "SwimChapter"]);
     }
     expectEmailSafe(buildInviteEmailHtml(base), ["Dolphin Swim Academy"]);
   });

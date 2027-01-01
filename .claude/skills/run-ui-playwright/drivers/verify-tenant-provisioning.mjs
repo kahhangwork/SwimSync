@@ -114,7 +114,7 @@ if (inviteLink) {
   const acceptBody = await invitee.innerText("body");
   check(
     "the invitee sees onboarding copy, not password-RESET copy",
-    /Welcome to SwimSync/i.test(acceptBody) && !/Set New Password/i.test(acceptBody)
+    /Welcome to SwimChapter/i.test(acceptBody) && !/Set New Password/i.test(acceptBody)
   );
   check("the page names the business being handed over", acceptBody.includes(BIZ), acceptBody.slice(0, 90));
   await invitee.screenshot({ path: shot("prov-accept-invite.png"), fullPage: true });

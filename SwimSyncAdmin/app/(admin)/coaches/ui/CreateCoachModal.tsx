@@ -27,7 +27,7 @@ export function CreateCoachModal(p: Props) {
         <Field label="Full Name" placeholder="Marcus Lim" value={p.name} onChange={p.setName} />
         <Field
           label="Email"
-          placeholder="coach@swimsync.sg"
+          placeholder="coach@swimchapter.com"
           type="email"
           value={p.email}
           onChange={p.setEmail}

@@ -1,3 +1,4 @@
+import { adminUrlFor } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
     await adminClient.auth.admin.generateLink({
       type: "invite",
       email: admin.email,
-      options: { redirectTo: `${new URL(req.url).origin}/accept-invite` },
+      options: { redirectTo: `${adminUrlFor(req.url)}/accept-invite` },
     });
 
   if (linkErr || !link?.properties?.action_link) {

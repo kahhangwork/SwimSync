@@ -105,7 +105,7 @@ export function usePay(source: Source, reload: () => Promise<unknown>) {
     const saved = await savePicture(info.qr, info.reference ?? "paynow");
     if (saved === "in photos") showToast("QR saved to your photos.", "success");
     const instead = info.payId ? "Or copy the PayNow ID and type in the amount and reference." : "";
-    if (saved === "refused") return `SwimSync can't save to your photos. Allow it in your phone's settings, then try again. ${instead}`.trim();
+    if (saved === "refused") return `SwimChapter can't save to your photos. Allow it in your phone's settings, then try again. ${instead}`.trim();
     if (saved === "failed") return `The QR could not be saved. Try again. ${instead}`.trim();
     return null;
   }

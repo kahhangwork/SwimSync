@@ -181,14 +181,14 @@ try {
   await visit(page, "/register", "Before you sign up", { authed: false });
   await visit(page, "/privacy", "Privacy policy", { authed: false });
   await visit(page, "/forgot-password", "Reset Password", { authed: false });
-  await visit(page, "/welcome", "Welcome to SwimSync", { authed: false });
+  await visit(page, "/welcome", "Welcome to SwimChapter", { authed: false });
   await visit(page, `/invoice/${TOKEN}`, "Amount due", { authed: false });
   await visit(page, "/package/00000000000000000000000000000000", "Package not found",
     { authed: false, expectedFailure: /^404 \/functions\/v1\/public-package\?token=0000/ });
   {
-    const way = onTop(page.getByText("Sign in to SwimSync", { exact: true }));
+    const way = onTop(page.getByText("Sign in to SwimChapter", { exact: true }));
     const offered = (await way.count()) === 1;
-    check(offered, "/package (bad token) offers \"Sign in to SwimSync\"");
+    check(offered, "/package (bad token) offers \"Sign in to SwimChapter\"");
     if (offered) {
       await way.click();
       await page.waitForURL(/\/login$/, { timeout: 15000 }).catch(() => {});

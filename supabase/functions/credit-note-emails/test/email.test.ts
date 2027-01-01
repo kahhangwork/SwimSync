@@ -44,7 +44,7 @@ Deno.test("body carries the lesson, the reference and the coach's reason", () =>
   assertStringIncludes(html, "CN-2026-0007");
   assertStringIncludes(html, "Pool closed — thunderstorm");
   assertStringIncludes(html, "Coastal Swim School");
-  assertStringIncludes(html, "Sent via SwimSync");
+  assertStringIncludes(html, "Sent via SwimChapter");
 });
 
 Deno.test("no reason given: the reason line is omitted, not left empty", () => {
@@ -230,7 +230,7 @@ Deno.test("the email goes to the parent, from the school, with its own subject a
     });
     assertEquals(r.outcome, "ok");
     assertEquals(body, {
-      from: "Coastal Swim School <noreply@swimsync.sg>",
+      from: "Coastal Swim School <noreply@swimchapter.com>",
       to: ["p@example.com"],
       subject: "S$30.00 credited",
       html: "<p>h</p>",
@@ -348,7 +348,7 @@ Deno.test("a 2xx is sent, and settles SENT", async () => {
   }
 });
 
-Deno.test("sends as the BUSINESS, from the shared SwimSync address", async () => {
+Deno.test("sends as the BUSINESS, from the shared SwimChapter address", async () => {
   const original = globalThis.fetch;
   let seenFrom = "";
   globalThis.fetch = (_url: string | URL | Request, init?: RequestInit) => {
@@ -360,7 +360,7 @@ Deno.test("sends as the BUSINESS, from the shared SwimSync address", async () =>
       apiKey: "re_test", to: "p@example.com", subject: "s", html: "h",
       fromName: "Coastal Swim School",
     });
-    assertEquals(seenFrom, "Coastal Swim School <noreply@swimsync.sg>");
+    assertEquals(seenFrom, "Coastal Swim School <noreply@swimchapter.com>");
   } finally {
     globalThis.fetch = original;
   }
@@ -379,7 +379,7 @@ function assertEmailSafe(html: string, mustContain: string[]) {
     assert(/sans-serif\s*$/.test(f), `font-family must end in a system fallback: ${f}`);
   }
   const header = html.slice(0, html.indexOf("<h1"));
-  assert(!header.includes("SwimSync"), "SwimSync must not head a tenant's email");
+  assert(!header.includes("SwimChapter"), "SwimChapter must not head a tenant's email");
 }
 
 Deno.test("credit-note email: every variant is email-safe and complete", () => {
@@ -393,7 +393,7 @@ Deno.test("credit-note email: every variant is email-safe and complete", () => {
     assertEmailSafe(buildCreditNoteHtml(d), [
       money(d.amount),
       money(d.creditBalance),
-      'href="https://swimsync.sg"',
+      'href="https://app.swimchapter.com"',
       "Coastal Swim School",
     ]);
   }

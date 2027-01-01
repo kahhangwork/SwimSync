@@ -185,12 +185,14 @@ additional_redirect_urls = [
   # works and simply arrives at the wrong product.
   "http://localhost:8081/accept-invite",
   "swimsync://accept-invite",
+  "https://app.swimchapter.com/accept-invite",
   "https://swimsync.sg/accept-invite",
   # A parent resetting their own password. `forgot-password.tsx` asks for
   # `window.location.origin + "/reset-password"`, which on production is exactly
   # this. It was missing from this list until 2026-07-27 — and its ADMIN
   # counterpart below was missing from the PRODUCTION dashboard too, which is
   # what silently broke admin password reset until the same day (§7.41).
+  "https://app.swimchapter.com/reset-password",
   "https://swimsync.sg/reset-password",
   # Admin panel — password reset and first-time invite acceptance.
   "http://localhost:3000/reset-password",
@@ -199,7 +201,9 @@ additional_redirect_urls = [
   "http://127.0.0.1:3000/accept-invite",
   # Production admin. Harmless locally; keeps this list the single description
   # of every URL an auth email may legitimately return to.
+  "https://admin.swimchapter.com/reset-password",
   "https://admin.swimsync.sg/reset-password",
+  "https://admin.swimchapter.com/accept-invite",
   "https://admin.swimsync.sg/accept-invite",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
@@ -297,7 +301,7 @@ otp_expiry = 86400
 # Branded password-reset email (SwimSync). On cloud, the same HTML is pasted into
 # Authentication → Email Templates → "Reset Password". Applies locally via Mailpit.
 [auth.email.template.recovery]
-subject = "Reset your SwimSync password"
+subject = "Reset your SwimChapter password"
 content_path = "./supabase/templates/recovery.html"
 
 # Branded signup-confirmation email (SwimSync). On cloud, the same HTML is pasted
@@ -307,7 +311,7 @@ content_path = "./supabase/templates/recovery.html"
 # scramble — but do NOT turn it on to test this. It stranded web parents once, which
 # is why it is off. Guarded by SwimSyncAdmin/lib/authEmailConfig.drift.test.ts.
 [auth.email.template.confirmation]
-subject = "Confirm your SwimSync email"
+subject = "Confirm your SwimChapter email"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize notification email template

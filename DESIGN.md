@@ -1,6 +1,6 @@
 ---
-name: SwimSync
-description: Visual design system for the SwimSync parent app, coach app and admin panel
+name: SwimChapter
+description: Visual design system for the SwimChapter parent app, coach app and admin panel
 colors:
   primary: "#2563eb"
   primary-hover: "#1d4ed8"
@@ -108,7 +108,7 @@ components:
     padding: "0 12px"
 ---
 
-# Design System: SwimSync
+# Design System: SwimChapter
 
 > **This is the VISUAL design system** — colours, type, spacing, components and the logo: what a screen
 > should look like. It is **not** code architecture; that is `docs/ARCHITECTURE.md` and the feature write-ups in
@@ -146,7 +146,7 @@ disagree — change both together.
 
 **Creative North Star: "The Pool Deck Clipboard"**
 
-SwimSync is the clipboard a coach carries along the pool deck and the statement a parent checks at the end of
+SwimChapter is the clipboard a coach carries along the pool deck and the statement a parent checks at the end of
 the month: plain, legible, trusted with money. The look borrows the restraint of the Cloudflare dashboard and
 Tailwind's Catalyst kit — neutral greys, thin borders, one blue — because every screen is an **Operate** surface:
 somebody is marking a lesson, paying an invoice or closing a billing month, and the design's job is to get out
@@ -381,16 +381,12 @@ Colours come from the tokens above. These sizes apply to the redesigned screens 
 - **Page names:** a page's heading is its name in the menu, in sentence case. `lib/adminNav.test.ts` refuses a mismatch.
 - **Count badges** use the status colour of what they count (unmarked lessons = Danger). A section shows the total of its tabs.
 
-### Logo — concept 2a, "wave into a tick"
-A single stroke: a swell of water that flows into a tick — the lesson marked, the invoice paid.
-- **Geometry (64×64 viewBox):** `M6 32Q13 21 20 32T34 32L42 42 58 18`, stroke width 8.5 (9 at 32px, 10 at 16px),
-  round caps and joins.
-- **Colour:** Lane Blue on light grounds; white on Lane Blue for the app-icon tile; white on Ink for dark grounds.
-- **Lockup:** mark left of the "SwimSync" wordmark in Geist 600, −0.03em.
-- **Shipped 2026-10-11** — `brand/` sources, both `components/Logo.tsx` and every raster (`node brand/render.mjs`;
-  production notes in `brand/README.md`). In a tile the mark is ~70% of the tile's width. The lockup's wordmark is
-  Geist since UI restyle step 1.1. IPOS trademark search: run by the owner 2026-10-11,
-  clear.
+### Logo — B2 "Current"
+A wave that folds into an open book. Two filled shapes with a clear gap between them.
+- **Files and sizes:** `brand/README.md`. The small drawing from 16 to 32 px, the standard one above that.
+- **Colour:** Lane Blue on light grounds, white on Lane Blue for tiles and icons, white on Ink for dark grounds.
+- **Lockup:** the mark left of the "SwimChapter" wordmark in Geist 600, −0.03em. At least 160 px wide.
+- **Approved by the owner on 30 December 2026.** It replaces the wave and tick (2a).
 
 ### Signature behaviours (from the 2026-10-11 critique)
 **The Blocked-Action Rule.** An action the system will refuse is shown **disabled with the reason beside it and a

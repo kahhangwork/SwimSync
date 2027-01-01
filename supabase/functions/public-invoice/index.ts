@@ -4,6 +4,7 @@ import type { Database } from "../_shared/database.overrides.ts";
 import { claimInvoice, lookupInvoice } from "./core.ts";
 
 const ALLOWED_ORIGINS = new Set([
+  "https://app.swimchapter.com",
   "https://swimsync.sg",
   "https://www.swimsync.sg",
   "http://localhost:8081",
@@ -14,7 +15,7 @@ function corsHeaders(origin: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin)
       ? origin
-      : "https://swimsync.sg",
+      : "https://app.swimchapter.com",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
     Vary: "Origin",

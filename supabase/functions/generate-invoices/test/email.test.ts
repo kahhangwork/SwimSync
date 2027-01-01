@@ -73,7 +73,7 @@ Deno.test("email speed: with no limit set, or a useless one, emails go out at mo
 });
 
 Deno.test("subject names the billing month", () => {
-  assertEquals(buildInvoiceEmailSubject(sample), "Your SwimSync invoice for July 2026");
+  assertEquals(buildInvoiceEmailSubject(sample), "Your SwimChapter invoice for July 2026");
 });
 
 Deno.test("html: contains parent, month, every line item, totals, pay prompt", () => {
@@ -212,7 +212,7 @@ Deno.test("sendInvoiceEmail: success posts to Resend with correct payload", asyn
     assertEquals(headers["Authorization"], "Bearer re_test");
     const body = JSON.parse(capturedInit.body as string);
     assertEquals(body.to, "jane@x.com");
-    assertEquals(body.from, "SwimSync <noreply@swimsync.sg>");
+    assertEquals(body.from, "SwimChapter <noreply@swimchapter.com>");
     assertStringIncludes(body.subject, "July 2026");
     assertStringIncludes(body.html, "Jane Tan");
   } finally {
@@ -342,7 +342,7 @@ Deno.test("notifyGenerationBlocked: no key or nothing blocking = no send", async
   );
 });
 
-Deno.test("invoice email is branded as the BUSINESS, not SwimSync", () => {
+Deno.test("invoice email is branded as the BUSINESS, not SwimChapter", () => {
   const data = {
     parentName: "Alice",
     businessName: "Rivervale Swim Academy",
@@ -363,10 +363,10 @@ Deno.test("invoice email is branded as the BUSINESS, not SwimSync", () => {
 
   const html = buildInvoiceEmailHtml(data);
   assertStringIncludes(html, "Rivervale Swim Academy");
-  assertStringIncludes(html, "sent via SwimSync");
+  assertStringIncludes(html, "sent via SwimChapter");
 });
 
-Deno.test("invoice email falls back to SwimSync when no business is known", () => {
+Deno.test("invoice email falls back to SwimChapter when no business is known", () => {
   const data = {
     parentName: "Alice",
     billingMonth: "2026-09",
@@ -378,7 +378,7 @@ Deno.test("invoice email falls back to SwimSync when no business is known", () =
       { studentName: "Kid", sessionDate: "2026-09-05", classTitle: "C", amount: 10 },
     ],
   };
-  assertStringIncludes(buildInvoiceEmailSubject(data), "Your SwimSync invoice");
+  assertStringIncludes(buildInvoiceEmailSubject(data), "Your SwimChapter invoice");
   const html = buildInvoiceEmailHtml(data);
   assert(!html.includes("undefined"), "no undefined leaked into the email");
 });
@@ -505,7 +505,7 @@ function assertEmailSafe(html: string, mustContain: string[]) {
 }
 
 Deno.test("invoice email: every variant is email-safe and complete", () => {
-  const appUrl = "https://swimsync.sg";
+  const appUrl = "https://app.swimchapter.com";
   const base: InvoiceEmailData = { ...sample, businessName: "Rivervale Swim Academy", appUrl };
   const variants: [string, InvoiceEmailData, string][] = [
     ["plain", base, "S$75.00"],
@@ -519,7 +519,7 @@ Deno.test("invoice email: every variant is email-safe and complete", () => {
     const html = buildInvoiceEmailHtml(data);
     assertEmailSafe(html, [amount, `href="${appUrl}"`, "Rivervale Swim Academy"]);
     const header = html.slice(0, html.indexOf("<h1"));
-    assert(!header.includes("SwimSync"), `${name}: SwimSync must not head a tenant's invoice`);
+    assert(!header.includes("SwimChapter"), `${name}: SwimChapter must not head a tenant's invoice`);
   }
 });
 

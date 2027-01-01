@@ -20,7 +20,7 @@ export function NotFoundView() {
           replace
           className="mt-4 py-3 text-body font-semibold text-primary"
         >
-          Sign in to SwimSync
+          Sign in to SwimChapter
         </Link>
       </View>
     </>

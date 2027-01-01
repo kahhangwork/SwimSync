@@ -30,7 +30,7 @@ export default function Logo({
       {...rest}
     >
       <Image
-        source={require("../assets/logo-mark.png")}
+        source={size === "sm" ? require("../assets/logo-mark-small.png") : require("../assets/logo-mark.png")}
         style={{ width: mark, height: mark, tintColor: tint }}
         resizeMode="contain"
       />

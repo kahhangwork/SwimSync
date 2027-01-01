@@ -17,7 +17,7 @@ export function Footer() {
         Sign in to choose another in Payments
       </Link>
       <Text className="text-center text-label text-ink-muted mt-2">
-        SwimSync · Swim attendance & billing
+        SwimChapter · Swim attendance & billing
       </Text>
     </>
   );

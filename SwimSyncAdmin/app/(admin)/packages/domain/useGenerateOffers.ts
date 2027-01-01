@@ -1,4 +1,5 @@
 
+import { APP_URL } from "@/lib/siteUrls";
 import { useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
 import {
@@ -56,7 +57,7 @@ export function useGenerateOffers({
 
     const waNumber = toWaNumber(c.parent_phone);
     const payUrl = row?.public_token
-      ? `${window.location.origin.replace("admin.", "")}/package/${row.public_token}`
+      ? `${APP_URL}/package/${row.public_token}`
       : "";
     const waLink =
       waNumber && row

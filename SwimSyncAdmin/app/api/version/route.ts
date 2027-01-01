@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 const base = "https://api.github.com/repos/kahhangwork/SwimSync/git/";
 const pointer = "swimsync-live";
+const appOrigins = new Set(["https://app.swimchapter.com", "https://swimsync.sg", "https://www.swimsync.sg"]);
 const sha = /^[a-f0-9]{40}$/;
 const version = /^v(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;
 let cached: { asked: number; expires: number; version: string | null } | undefined;
@@ -44,8 +45,7 @@ async function lookup(token: string): Promise<string | null> {
 
 export async function GET(request: Request) {
   const origin = request.headers.get("origin");
-  const allowed =
-    origin === "https://swimsync.sg" || origin === "https://www.swimsync.sg";
+  const allowed = origin !== null && appOrigins.has(origin);
   const token = process.env.SWIMSYNC_RELEASE_TOKEN;
   if (token && (!cached || Date.now() >= cached.expires)) {
     const asked = ++lookups;

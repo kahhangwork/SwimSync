@@ -1,5 +1,5 @@
 
-const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
+const DEFAULT_FROM = "SwimChapter <noreply@swimchapter.com>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
@@ -22,8 +22,8 @@ export function buildCoAdminInviteEmailSubject(
 ): string {
   const biz = data.businessName?.trim();
   return biz
-    ? `Help manage ${biz} on SwimSync`
-    : "Help manage a business on SwimSync";
+    ? `Help manage ${biz} on SwimChapter`
+    : "Help manage a business on SwimChapter";
 }
 
 export function buildCoAdminInviteEmailHtml(
@@ -42,7 +42,7 @@ export function buildCoAdminInviteEmailHtml(
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:8px;border:1px solid #e5e5e5;">
             <tr>
               <td style="padding:24px;text-align:center;border-bottom:1px solid #f0f0f0;">
-                <span style="color:#0a0a0a;font-size:20px;font-weight:600;letter-spacing:-0.03em;">SwimSync</span>
+                <span style="color:#0a0a0a;font-size:20px;font-weight:600;letter-spacing:-0.03em;">SwimChapter</span>
               </td>
             </tr>
             <tr>
@@ -50,7 +50,7 @@ export function buildCoAdminInviteEmailHtml(
                 <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:#0a0a0a;">You've been added as an admin</h1>
                 <p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.5;">
                   Hi ${name}, an account has been created for you to help manage
-                  <strong>${biz}</strong> on SwimSync. Choose a password to get started.
+                  <strong>${biz}</strong> on SwimChapter. Choose a password to get started.
                 </p>
                 <p style="margin:0 0 24px;font-size:14px;color:#525252;line-height:1.5;">
                   From there you can assign children, mark attendance, manage
@@ -74,7 +74,7 @@ export function buildCoAdminInviteEmailHtml(
             </tr>
             <tr>
               <td style="padding:16px 24px;text-align:center;border-top:1px solid #f0f0f0;">
-                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent by SwimSync</p>
+                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent by SwimChapter</p>
               </td>
             </tr>
           </table>
@@ -99,7 +99,7 @@ export async function sendCoAdminInviteEmail(
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "User-Agent": "SwimSync",
+        "User-Agent": "SwimChapter",
         Authorization: `Bearer ${opts.apiKey}`,
         "Content-Type": "application/json",
       },

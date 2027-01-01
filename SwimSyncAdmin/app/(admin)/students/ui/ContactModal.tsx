@@ -25,9 +25,9 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
       ) : c.contactClaimed ? (
         <div className="space-y-4">
           <p className="text-body text-ink-secondary">
-            This family has a SwimSync account. Correcting a name or phone here
+            This family has a SwimChapter account. Correcting a name or phone here
             updates the parent&apos;s own profile, so it shows everywhere they
-            use SwimSync. The email is their login — only they can change it,
+            use SwimChapter. The email is their login — only they can change it,
             in the app under{" "}
             <span className="font-medium text-ink-secondary">
               Account → Phone and address

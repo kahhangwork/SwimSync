@@ -1,6 +1,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../_shared/database.overrides.ts";
+import { appUrlFrom } from "../_shared/appUrl.ts";
 import { generateInvoices } from "./core.ts";
 import type { GenerateOptions } from "./types.ts";
 import { recordRuns, toErrorRows, toRunRows } from "./runLog.ts";
@@ -62,7 +63,7 @@ Deno.serve(async (req: Request) => {
     return json(
       await resendInvoiceEmail(supabase, resendId, {
         apiKey: Deno.env.get("RESEND_API_KEY"),
-        appUrl: Deno.env.get("APP_URL"),
+        appUrl: appUrlFrom(Deno.env.get("APP_URL")),
       })
     );
   }
@@ -125,7 +126,7 @@ Deno.serve(async (req: Request) => {
 
     const emailEnv = {
       apiKey: Deno.env.get("RESEND_API_KEY"),
-      appUrl: Deno.env.get("APP_URL"),
+      appUrl: appUrlFrom(Deno.env.get("APP_URL")),
       maxPerSecond: emailMaxPerSecond,
     };
     const tEmails = performance.now();

@@ -10,7 +10,7 @@ export function ReleaseVersion({ build = process.env.EXPO_PUBLIC_BUILD_ID }) {
         setLive("unavailable");
         return;
       }
-      const url = "https://admin.swimsync.sg/api/version";
+      const url = "https://admin.swimchapter.com/api/version";
       let cancel = loadVersion(url, setLive);
       function refresh() {
         cancel();

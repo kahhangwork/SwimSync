@@ -58,10 +58,10 @@ const TENANT_ROUTES = [
 ];
 const PLATFORM_ROUTES = [["/platform", "Platform"]];
 const AUTH_ROUTES = [
-  ["/login",           "SwimSync Admin"],
+  ["/login",           "SwimChapter Admin"],
   ["/forgot-password", "Reset Password"],
   ["/reset-password",  "Set New Password"],
-  ["/accept-invite",   "Welcome to SwimSync"],
+  ["/accept-invite",   "Welcome to SwimChapter"],
 ];
 
 const DOW = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];

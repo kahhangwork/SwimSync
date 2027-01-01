@@ -14,7 +14,7 @@ const FREE: Record<string, string> = {
   package_ended: "The family's package is used up, and the child hasn't come to a paid lesson since.",
   trial: "Trials are free to miss.",
   no_parent: "No parent is linked to this child yet.",
-  settled_outside: "This lesson was settled outside SwimSync.",
+  settled_outside: "This lesson was settled outside SwimChapter.",
   lesson_cancelled: "The lesson was cancelled.",
 };
 

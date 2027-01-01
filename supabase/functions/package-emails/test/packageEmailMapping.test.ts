@@ -118,7 +118,7 @@ Deno.test("package: an RLS-null parent or profile gives NO recipient", () => {
 
 Deno.test("package: the email data — numbers coerced, pay URL from the token, nulls kept", () => {
   const { parentProfile, tenant } = packageEmailParties(pkg());
-  assertEquals(packageEmailData(pkg(), parentProfile, tenant, "https://swimsync.sg"), {
+  assertEquals(packageEmailData(pkg(), parentProfile, tenant, "https://app.swimchapter.com"), {
     parentName: "Pat Parent",
     businessName: "Little Fins",
     logoUrl: null,
@@ -131,11 +131,11 @@ Deno.test("package: the email data — numbers coerced, pay URL from the token, 
     expiresOn: "2027-03-01",
     noExpiry: false,
     startDate: "2026-12-01",
-    payUrl: "https://swimsync.sg/package/0123456789abcdef0123456789abcdef",
+    payUrl: "https://app.swimchapter.com/package/0123456789abcdef0123456789abcdef",
     childName: null,
   });
   const bare = pkg({ public_token: null, amount_payable: null, discount_amount: null, expires_on: null, start_date: null });
-  const d = packageEmailData(bare, undefined, undefined, "https://swimsync.sg");
+  const d = packageEmailData(bare, undefined, undefined, "https://app.swimchapter.com");
   assertEquals(
     [d.payUrl, d.amountPayable, d.discountAmount, d.expiresOn, d.startDate, d.parentName, d.businessName],
     [null, undefined, undefined, null, null, "there", "Your coach"],
@@ -144,7 +144,7 @@ Deno.test("package: the email data — numbers coerced, pay URL from the token, 
 
 Deno.test("package: each type gets its own subject and HTML builder; anything else is a confirm", () => {
   const { parentProfile, tenant } = packageEmailParties(pkg());
-  const data: PackageEmailData = packageEmailData(pkg(), parentProfile, tenant, "https://swimsync.sg");
+  const data: PackageEmailData = packageEmailData(pkg(), parentProfile, tenant, "https://app.swimchapter.com");
   assertEquals(packageEmailContent("requested", data), { subject: buildRequestedSubject(data), html: buildRequestedHtml(data) });
   assertEquals(packageEmailContent("offered", data), { subject: buildOfferedSubject(data), html: buildOfferedHtml(data) });
   assertEquals(packageEmailContent("confirmed", data), { subject: buildConfirmedSubject(data), html: buildConfirmedHtml(data) });
@@ -152,8 +152,8 @@ Deno.test("package: each type gets its own subject and HTML builder; anything el
 
 Deno.test("package: a ONE-CHILD package names its child; object and array embeds agree", () => {
   const { parentProfile, tenant } = packageEmailParties(pkg());
-  const obj = packageEmailData(pkg({ students: { full_name: "Ava Tan" } }), parentProfile, tenant, "https://swimsync.sg");
-  const arr = packageEmailData(pkg({ students: [{ full_name: "Ava Tan" }] }), parentProfile, tenant, "https://swimsync.sg");
+  const obj = packageEmailData(pkg({ students: { full_name: "Ava Tan" } }), parentProfile, tenant, "https://app.swimchapter.com");
+  const arr = packageEmailData(pkg({ students: [{ full_name: "Ava Tan" }] }), parentProfile, tenant, "https://app.swimchapter.com");
   assertEquals(obj.childName, "Ava Tan");
   assertEquals(arr.childName, "Ava Tan");
 });
@@ -161,7 +161,7 @@ Deno.test("package: a ONE-CHILD package names its child; object and array embeds
 Deno.test("package: a shared package (null embed) or a blank name names NO child", () => {
   const { parentProfile, tenant } = packageEmailParties(pkg());
   for (const students of [null, undefined, [], { full_name: null }, { full_name: "   " }]) {
-    const d = packageEmailData(pkg({ students }), parentProfile, tenant, "https://swimsync.sg");
+    const d = packageEmailData(pkg({ students }), parentProfile, tenant, "https://app.swimchapter.com");
     assertEquals(d.childName, null, JSON.stringify(students));
   }
 });

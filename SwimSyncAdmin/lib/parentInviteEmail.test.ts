@@ -12,15 +12,15 @@ const base = {
 };
 
 describe("buildParentInviteSubject", () => {
-  it("is headed by the BUSINESS, not SwimSync", () => {
+  it("is headed by the BUSINESS, not SwimChapter", () => {
     expect(buildParentInviteSubject(base)).toBe(
-      "Dolphin Swim Academy has set up your SwimSync account"
+      "Dolphin Swim Academy has set up your SwimChapter account"
     );
   });
 
   it("falls back when the business name is blank", () => {
     expect(buildParentInviteSubject({ ...base, businessName: "  " })).toBe(
-      "Your SwimSync account is ready"
+      "Your SwimChapter account is ready"
     );
   });
 });
@@ -80,7 +80,7 @@ describe("sendParentInviteEmail", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const res = await sendParentInviteEmail({ ...base, apiKey: "k", to: "p@test" });
     expect(res).toEqual({ sent: true });
-    expect(fetchSpy.mock.calls[0][1].headers["User-Agent"]).toBe("SwimSync");
+    expect(fetchSpy.mock.calls[0][1].headers["User-Agent"]).toBe("SwimChapter");
   });
 
   it("reports the status when Resend rejects it", async () => {
@@ -114,7 +114,7 @@ describe("parent invite email is email-safe (Phase 6)", () => {
     for (const d of [base, { ...base, lessonsRecorded: 1 }, { ...base, lessonsRecorded: 6 }]) {
       const html = buildParentInviteHtml(d);
       expectEmailSafe(html, ["href=\"https://example.test/verify?token=abc&amp;type=invite\"", "Dolphin Swim Academy"]);
-      expect(html.slice(0, html.indexOf("<h1"))).not.toContain("SwimSync");
+      expect(html.slice(0, html.indexOf("<h1"))).not.toContain("SwimChapter");
     }
   });
 });

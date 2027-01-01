@@ -102,7 +102,7 @@ export function ClassTable({
                               month: "short",
                               year: "numeric",
                             })}`
-                          : "Retired before SwimSync recorded retirement dates"
+                          : "Retired before SwimChapter recorded retirement dates"
                       }
                     >
                       Retired

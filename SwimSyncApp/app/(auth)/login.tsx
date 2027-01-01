@@ -36,7 +36,7 @@ export default function LoginScreen() {
       >
         <View className="items-center mb-8">
           <Logo size="lg" className="mb-3" />
-          <Text className="text-display font-semibold text-ink">SwimSync</Text>
+          <Text className="text-display font-semibold text-ink">SwimChapter</Text>
         </View>
 
         <Surface className="gap-4">

@@ -98,7 +98,7 @@ describe("delete-admin: ban, then the caller's RPC, then deleteUser", () => {
     state.rpcError = { message: "This admin has recorded activity." };
     state.settled = settled;
     expect((await (await POST(req())).json()).error).toBe(
-      "This admin has recorded activity. Their login could not be confirmed. Ask SwimSync support to check it."
+      "This admin has recorded activity. Their login could not be confirmed. Ask SwimChapter support to check it."
     );
   });
 

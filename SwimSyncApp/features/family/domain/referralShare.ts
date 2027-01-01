@@ -1,5 +1,5 @@
 
-const WELCOME_URL = "https://swimsync.sg/welcome";
+const WELCOME_URL = "https://app.swimchapter.com/welcome";
 
 export function buildReferralShareText(
   businessName: string,
@@ -8,7 +8,7 @@ export function buildReferralShareText(
   onInvoices: boolean,
 ): string {
   return (
-    `Join me at ${businessName} on SwimSync! Use my referral code ${code} ` +
+    `Join me at ${businessName} on SwimChapter! Use my referral code ${code} ` +
     `when you sign up${discount ? ` and we both get a discount on our swim${onInvoices ? "ming lessons" : " packages"}` : ""}. ` +
     WELCOME_URL
   );

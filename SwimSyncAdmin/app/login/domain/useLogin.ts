@@ -37,7 +37,7 @@ export function useLogin() {
       await signOut();
       setError(
         profile?.role === "coach" || profile?.role === "parent"
-          ? "This is the admin panel — please use the SwimSync app instead."
+          ? "This is the admin panel — please use the SwimChapter app instead."
           : "Access denied. Admin accounts only."
       );
       setLoading(false);

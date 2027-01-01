@@ -1,8 +1,8 @@
 export const SECTIONS = {
-  parent: { title: "SwimSync for parents", groups: { "Parent guides": "parent" } },
-  coach: { title: "SwimSync for coaches", groups: { "Coach guides": "coach" } },
+  parent: { title: "SwimChapter for parents", groups: { "Parent guides": "parent" } },
+  coach: { title: "SwimChapter for coaches", groups: { "Coach guides": "coach" } },
   admin: {
-    title: "SwimSync for admins",
+    title: "SwimChapter for admins",
     news: "/admin/whats-new/",
     groups: { "Set up": "admin/set-up", Children: "admin/children", Lessons: "admin/lessons", Money: "admin/money" },
   },

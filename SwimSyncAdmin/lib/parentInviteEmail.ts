@@ -1,5 +1,5 @@
 
-const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
+const DEFAULT_FROM = "SwimChapter <noreply@swimchapter.com>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
@@ -21,8 +21,8 @@ function escapeHtml(s: string): string {
 export function buildParentInviteSubject(data: ParentInviteEmailData): string {
   const biz = data.businessName?.trim();
   return biz
-    ? `${biz} has set up your SwimSync account`
-    : "Your SwimSync account is ready";
+    ? `${biz} has set up your SwimChapter account`
+    : "Your SwimChapter account is ready";
 }
 
 export function buildParentInviteHtml(data: ParentInviteEmailData): string {
@@ -47,7 +47,7 @@ export function buildParentInviteHtml(data: ParentInviteEmailData): string {
               <td style="padding:28px 24px;">
                 <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:#0a0a0a;">Your account is ready</h1>
                 <p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.5;">
-                  ${biz} uses SwimSync for attendance and billing, and has already
+                  ${biz} uses SwimChapter for attendance and billing, and has already
                   added <strong>${child}</strong> for you. Choose a password to see
                   their attendance, invoices and payment details.
                 </p>
@@ -79,7 +79,7 @@ export function buildParentInviteHtml(data: ParentInviteEmailData): string {
             </tr>
             <tr>
               <td style="padding:16px 24px;text-align:center;border-top:1px solid #f0f0f0;">
-                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent via SwimSync</p>
+                <p style="margin:0;font-size:12px;color:#6b6b6b;">Sent via SwimChapter</p>
               </td>
             </tr>
           </table>
@@ -104,7 +104,7 @@ export async function sendParentInviteEmail(
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "User-Agent": "SwimSync",
+        "User-Agent": "SwimChapter",
         Authorization: `Bearer ${opts.apiKey}`,
         "Content-Type": "application/json",
       },

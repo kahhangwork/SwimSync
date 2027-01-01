@@ -43,7 +43,7 @@ function setup() {
   );
 }
 
-describe("Bring in a package bought before SwimSync", () => {
+describe("Bring in a package bought before SwimChapter", () => {
   it("sends the ORIGINAL start, the lessons, and p_student null — even after the product changes (RISK 8)", async () => {
     const { result } = setup();
     act(() => {

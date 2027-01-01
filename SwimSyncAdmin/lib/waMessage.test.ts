@@ -15,7 +15,7 @@ describe("buildPackageOfferMessage", () => {
     lessons: 8,
     price: 320,
     reference: "PKG-2026-0001",
-    link: "https://swimsync.sg/package/deadbeef",
+    link: "https://app.swimchapter.com/package/deadbeef",
   };
   it("names the business, package, children, price, ref and link", () => {
     const m = buildPackageOfferMessage(base);
@@ -24,7 +24,7 @@ describe("buildPackageOfferMessage", () => {
     expect(m).toContain("Ali, Bo");
     expect(m).toContain("$320.00");
     expect(m).toContain("PKG-2026-0001");
-    expect(m).toContain("https://swimsync.sg/package/deadbeef");
+    expect(m).toContain("https://app.swimchapter.com/package/deadbeef");
   });
   it("falls back to 'your child' with no names", () => {
     expect(buildPackageOfferMessage({ ...base, childrenNames: [] })).toContain(
@@ -70,7 +70,7 @@ describe("buildReminderMessage", () => {
     studentNames: ["Alice", "Ben"],
     billingMonth: "2026-07",
     amount: 300,
-    link: "https://swimsync.sg/invoice/abc123",
+    link: "https://app.swimchapter.com/invoice/abc123",
     reference: "INV-2026-0001",
     dueDate: "2026-08-14",
     isOverdue: false,
@@ -94,7 +94,7 @@ describe("buildReminderMessage", () => {
     expect(msg).toContain("July 2026");
     expect(msg).toContain("$300.00");
     expect(msg).toContain("INV-2026-0001");
-    expect(msg).toContain("https://swimsync.sg/invoice/abc123");
+    expect(msg).toContain("https://app.swimchapter.com/invoice/abc123");
   });
 
   it("survives an empty student list without reading like a mail merge gone wrong", () => {
@@ -118,7 +118,7 @@ describe("buildWaLink", () => {
       studentNames: ["A"],
       billingMonth: "2026-07",
       amount: 10,
-      link: "https://swimsync.sg/invoice/t",
+      link: "https://app.swimchapter.com/invoice/t",
       reference: "INV-2026-0002",
       dueDate: "2026-08-14",
       isOverdue: false,

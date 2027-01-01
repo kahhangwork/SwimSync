@@ -14,13 +14,13 @@ const base = {
 describe("buildCoAdminInviteEmailSubject", () => {
   it("names the business, as staff — not as a handover", () => {
     expect(buildCoAdminInviteEmailSubject(base)).toBe(
-      "Help manage Dolphin Swim Academy on SwimSync"
+      "Help manage Dolphin Swim Academy on SwimChapter"
     );
   });
 
   it("falls back when the business name is blank", () => {
     expect(buildCoAdminInviteEmailSubject({ ...base, businessName: "  " })).toBe(
-      "Help manage a business on SwimSync"
+      "Help manage a business on SwimChapter"
     );
   });
 });
@@ -62,10 +62,10 @@ describe("buildCoAdminInviteEmailHtml", () => {
     );
   });
 
-  it("points an expired link at the business owner, not at SwimSync", () => {
+  it("points an expired link at the business owner, not at SwimChapter", () => {
     const html = buildCoAdminInviteEmailHtml(base).replace(/\s+/g, " ");
     expect(html).toContain("ask the business owner");
-    expect(html).not.toContain("SwimSync contact");
+    expect(html).not.toContain("SwimChapter contact");
   });
 });
 
@@ -102,7 +102,7 @@ describe("sendCoAdminInviteEmail", () => {
     expect(r).toEqual({ sent: true });
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe("https://api.resend.com/emails");
-    expect(init.headers["User-Agent"]).toBe("SwimSync");
+    expect(init.headers["User-Agent"]).toBe("SwimChapter");
     expect(init.headers.Authorization).toBe("Bearer key-123");
     const body = JSON.parse(init.body);
     expect(body.to).toBe("coadmin@test.local");

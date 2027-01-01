@@ -1,4 +1,5 @@
 
+import { APP_URL } from "@/lib/siteUrls";
 import { describe, expect, it } from "vitest";
 import {
   formatBillingMonth,
@@ -108,7 +109,7 @@ describe("mapInvoiceRow", () => {
 describe("invoiceLink", () => {
   it("builds the tokenized public invoice URL", () => {
     expect(invoiceLink(row({ public_token: "xyz" }))).toBe(
-      `${process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg"}/invoice/xyz`
+      `${APP_URL}/invoice/xyz`
     );
   });
 });

@@ -88,7 +88,7 @@ export function UnclaimedModal({
                     onSettle(u, "paid_outside", Number(settleAmount[u.student_id]))
                   }
                 >
-                  Paid outside SwimSync
+                  Paid outside SwimChapter
                 </Button>
                 <Button
                   variant="outline"

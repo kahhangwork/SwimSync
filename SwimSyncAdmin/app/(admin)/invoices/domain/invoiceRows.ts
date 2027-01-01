@@ -1,4 +1,5 @@
 
+import { APP_URL } from "@/lib/siteUrls";
 import { toWaNumber } from "@/lib/waMessage";
 import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
 import { formatSgStamp } from "@/lib/lessonDates";
@@ -77,8 +78,7 @@ export function invoiceDetails(
 }
 
 export function invoiceLink(inv: InvoiceRow): string {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg";
-  return `${base}/invoice/${inv.public_token}`;
+  return `${APP_URL}/invoice/${inv.public_token}`;
 }
 
 export type MoneyLine = { amount: number; invoices: number };

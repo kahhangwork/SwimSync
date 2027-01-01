@@ -101,7 +101,7 @@ export const PLACEHOLDER_CREDIT_NOTES = [
 export const PLACEHOLDER_COACH = {
   id: "coach-1",
   name: "Marcus Lim",
-  email: "marcus.lim@swimsync.sg",
+  email: "marcus.lim@swimchapter.com",
   phone: "+65 9876 5432",
   hasPayNowQR: true,
 };

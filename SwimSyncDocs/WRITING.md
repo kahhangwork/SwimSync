@@ -1,4 +1,4 @@
-# Writing a SwimSync guide
+# Writing a SwimChapter guide
 
 Readers are swim school admins, coaches and parents in Singapore. Many are busy and not technical. Some have ADHD.
 
@@ -65,7 +65,7 @@ If a guide needs a certain role, say so in one line near the end: "You need Edit
 
 The pictures show a made-up school, "Demo Swim School". Never use a picture of a real school.
 
-1. Start SwimSync on this Mac, as in `LOCAL_DEV_GUIDE.md`: the app, the admin panel and the billing function. If a step fails, use no picture from that run. Make sure no other session is using the database.
+1. Start SwimChapter on this Mac, as in `LOCAL_DEV_GUIDE.md`: the app, the admin panel and the billing function. If a step fails, use no picture from that run. Make sure no other session is using the database.
    The first time, also run `npm install` in `.claude/skills/run-ui-playwright/drivers`.
 2. Run `npm run pictures` here. It adds the made-up school, takes every picture again and removes the school.
 3. Look at every new picture before you commit it. Every PayNow QR must be covered by the word "Sample".

@@ -1,5 +1,7 @@
 
 const PROD_ORIGINS = new Set([
+  "https://admin.swimchapter.com",
+  "https://app.swimchapter.com",
   "https://admin.swimsync.sg",
   "https://swimsync.sg",
   "https://www.swimsync.sg",

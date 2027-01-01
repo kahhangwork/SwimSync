@@ -16,7 +16,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
           <Logo size="lg" className="mb-3" />
-          <h1 className="text-display font-semibold text-ink">SwimSync Admin</h1>
+          <h1 className="text-display font-semibold text-ink">SwimChapter Admin</h1>
         </div>
 
         <div className="bg-surface rounded-card border border-border p-6">
@@ -32,7 +32,7 @@ export default function LoginPage() {
               </label>
               <input
                 type="email"
-                placeholder="admin@swimsync.sg"
+                placeholder="admin@swimchapter.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required

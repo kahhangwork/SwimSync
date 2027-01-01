@@ -126,7 +126,7 @@ export function OrphanReport({
                     onSettle(line, "paid_outside", Number(orphanAmount[key]))
                   }
                 >
-                  Paid outside SwimSync
+                  Paid outside SwimChapter
                 </Button>
                 <Button
                   variant="outline"

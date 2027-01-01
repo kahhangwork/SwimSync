@@ -70,7 +70,7 @@ export function SaleModal({
     >
       <p className="mb-4 text-body text-ink-secondary">
         {carried
-          ? "For a package the family bought before you started using SwimSync. Nothing is charged and it adds nothing to Revenue — the family already paid."
+          ? "For a package the family bought before you started using SwimChapter. Nothing is charged and it adds nothing to Revenue — the family already paid."
           : "For a purchase arranged outside the app. The package becomes active immediately — record it only once the money has arrived."}
       </p>
       {enabled && (
@@ -89,7 +89,7 @@ export function SaleModal({
             data-testid="sale-carried-toggle"
           />
           <span>
-            <span className="font-medium">Existing package (bought before SwimSync)</span>
+            <span className="font-medium">Existing package (bought before SwimChapter)</span>
             <span className="block text-label text-ink-muted">
               Bring in a package a family is part-way through, with the lessons they have left.
             </span>
@@ -203,7 +203,7 @@ export function SaleModal({
               />
               <p className="mt-1 text-label text-ink-muted" data-testid="carried-help">
                 Count what is left as of today, after every lesson before today — including any
-                already marked in SwimSync. Lessons before today never come off this package.
+                already marked in SwimChapter. Lessons before today never come off this package.
               </p>
             </div>
             {openOffer && (

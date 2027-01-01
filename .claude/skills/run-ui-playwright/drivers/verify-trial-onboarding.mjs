@@ -98,7 +98,7 @@ check(
 );
 check(
   "the settle actions are offered INLINE in the same dialog",
-  /Paid outside SwimSync/i.test(genText) && /Write off/i.test(genText),
+  /Paid outside SwimChapter/i.test(genText) && /Write off/i.test(genText),
   "a link to another page is a trip the admin does not make"
 );
 check(
@@ -135,13 +135,13 @@ await page.waitForTimeout(1500);
 const fromCard = await page.evaluate(() => document.body.innerText);
 check(
   "the card's Unclaimed button reopens the modal naming the child (D4)",
-  fromCard.includes(WALK_IN) && /Paid outside SwimSync/i.test(fromCard)
+  fromCard.includes(WALK_IN) && /Paid outside SwimChapter/i.test(fromCard)
 );
 
-if (/Paid outside SwimSync/i.test(genText)) {
-  const payBtn = page.locator("li").filter({ hasText: WALK_IN }).getByRole("button", { name: "Paid outside SwimSync", exact: true });
+if (/Paid outside SwimChapter/i.test(genText)) {
+  const payBtn = page.locator("li").filter({ hasText: WALK_IN }).getByRole("button", { name: "Paid outside SwimChapter", exact: true });
   check(
-    "Paid outside SwimSync is disabled until an amount is entered",
+    "Paid outside SwimChapter is disabled until an amount is entered",
     await payBtn.isDisabled(),
     "an unpriced settlement is exactly what the DB CHECK refuses"
   );

@@ -13,7 +13,7 @@ export function RenameModal({ rename }: { rename: RenameState }) {
     >
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
-          This updates the name across SwimSync. Issued invoices keep the original name.<InfoTip about="renaming a child" text="Replace a temporary roster name with the name provided by the parent." />
+          This updates the name across SwimChapter. Issued invoices keep the original name.<InfoTip about="renaming a child" text="Replace a temporary roster name with the name provided by the parent." />
         </p>
         <label className="block">
           <span className="text-label font-semibold text-ink-secondary">

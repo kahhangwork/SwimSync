@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireArea, refuseOwnerTarget, isPureAdmin, BAN_FOREVER } from "@/lib/adminManagementGate";
 import { settleStaffLogin } from "@/lib/staffLogins";
 
-const UNSURE = " Their login could not be confirmed. Ask SwimSync support to check it.";
+const UNSURE = " Their login could not be confirmed. Ask SwimChapter support to check it.";
 
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");

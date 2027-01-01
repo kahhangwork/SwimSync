@@ -8,7 +8,7 @@ describe("the app's identity in the stores", () => {
     expect([expo.ios.bundleIdentifier, expo.android.package]).toEqual(["com.swimchapter.app", "com.swimchapter.app"]);
   });
 
-  it("the website keeps its own title: without web.name, the phone app's name replaces it on swimsync.sg", () => {
-    expect(expo.web.name).toBe("SwimSync");
+  it("the website and the phone app share one name", () => {
+    expect([expo.name, expo.web.name]).toEqual(["SwimChapter", "SwimChapter"]);
   });
 });

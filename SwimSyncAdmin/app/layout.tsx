@@ -3,8 +3,8 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SwimSync Admin",
-  description: "Superadmin panel for SwimSync",
+  title: "SwimChapter Admin",
+  description: "Superadmin panel for SwimChapter",
   icons: {
     icon: "/icon.png",
     apple: "/apple-touch-icon.png",

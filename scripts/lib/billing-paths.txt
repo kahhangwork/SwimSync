@@ -13,7 +13,7 @@ SwimSyncAdmin/components/(NotReceived|PackageChip|StartsOnField|WhatsAppQueue)\.
 SwimSyncAdmin/components/useNotReceived\.ts$
 SwimSyncAdmin/lib/(tenantSettings\.repo|enrolmentStart(\.rpc)?|calendarData|calendarLessons|sessionRoster)\.ts$
 SwimSyncAdmin/lib/(billingMonths|classCoverage|classPrice(\.rpc)?|chargeTerms\.repo|holidayClasses|lessonReview|lessonAttribution|unmarkedLessonCount)\.ts$
-SwimSyncAdmin/lib/(packageNames|packageSizes(\.hook|\.repo)?|paymentTag(\.rpc)?|referralDiscount|waMessage)\.ts$
+SwimSyncAdmin/lib/(packageNames|packageSizes(\.hook|\.repo)?|paymentTag(\.rpc)?|referralDiscount|siteUrls|waMessage)\.ts$
 SwimSyncApp/app/(invoice|package|\(parent\)/billing|\(coach\)/pay)/
 SwimSyncApp/app/\(parent\)/home/index\.tsx$
 SwimSyncApp/app/\(coach\)/classes/[^/]+/attendance\.tsx$

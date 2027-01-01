@@ -8,8 +8,8 @@ const MONTHS_SHORT = [
   "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
 ];
 
-export const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
-export const DEFAULT_APP_URL = "https://swimsync.sg";
+export const DEFAULT_FROM = "SwimChapter <noreply@swimchapter.com>";
+export const DEFAULT_APP_URL = "https://app.swimchapter.com";
 
 export type InvoiceEmailItem = {
   studentName: string;
@@ -117,7 +117,7 @@ export function buildInvoiceEmailSubject(data: InvoiceEmailData): string {
   const from = data.businessName?.trim();
   return from
     ? `Your ${from} invoice for ${formatBillingMonth(data.billingMonth)}`
-    : `Your SwimSync invoice for ${formatBillingMonth(data.billingMonth)}`;
+    : `Your SwimChapter invoice for ${formatBillingMonth(data.billingMonth)}`;
 }
 
 const FONT = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -221,7 +221,7 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
                     data.businessName ?? "Logo"
                   )}" height="28" style="height:28px;vertical-align:middle;border:0;" />`
                 : `<span style="color:#0a0a0a;font-size:16px;font-weight:600;">${escapeHtml(
-                    data.businessName ?? "SwimSync"
+                    data.businessName ?? "SwimChapter"
                   )}</span>`
             }
           </td>
@@ -235,7 +235,7 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
               Hi ${escapeHtml(
                 data.parentName
               )}, here's your ${escapeHtml(
-                data.businessName ?? "SwimSync"
+                data.businessName ?? "SwimChapter"
               )} invoice for <strong style="color:#0a0a0a;">${escapeHtml(
     monthLabel
   )}</strong>.
@@ -272,11 +272,11 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
         </tr>
         <tr>
           <td style="padding:16px 32px;border-top:1px solid #f0f0f0;">
-            <!-- SwimSync stays in the FOOTER only: the platform is the sender
+            <!-- SwimChapter stays in the FOOTER only: the platform is the sender
                  of record, but the bill is the business's. -->
             <p style="margin:0;font-size:12px;color:#6b6b6b;">${escapeHtml(
-              data.businessName ?? "SwimSync"
-            )} · sent via SwimSync</p>
+              data.businessName ?? "SwimChapter"
+            )} · sent via SwimChapter</p>
           </td>
         </tr>
       </table>

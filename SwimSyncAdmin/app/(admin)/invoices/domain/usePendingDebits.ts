@@ -29,7 +29,7 @@ export function usePendingDebits(tenantId: string | null) {
   async function handleWriteOff(row: PendingDebit) {
     const reason = window.prompt(
       `Write off S$${row.debit_balance.toFixed(2)} owed by ${row.parent_name}?\n\n` +
-        `This clears the pending charge in SwimSync. Collect any money owed ` +
+        `This clears the pending charge in SwimChapter. Collect any money owed ` +
         `directly (PayNow/cash) first. Enter a reason for the record:`
     );
     if (reason === null) return;

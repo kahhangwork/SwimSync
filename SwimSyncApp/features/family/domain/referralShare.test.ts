@@ -9,7 +9,7 @@ describe("buildReferralShareText", () => {
     expect(t).toMatch(/we both get a discount/);
     expect(t).toContain("Coastal Swim School");
     expect(t).toContain("REF-ABCDE");
-    expect(t).toContain("https://swimsync.sg/welcome");
+    expect(t).toContain("https://app.swimchapter.com/welcome");
   });
 });
 
