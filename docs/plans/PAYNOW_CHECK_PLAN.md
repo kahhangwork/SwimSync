@@ -1,0 +1,92 @@
+# Payment QRs only from a checked PayNow number
+
+Three releases, in order. Each needs your word and goes through `/deploy`. No bill amount, billing engine or saved number changes.
+
+**Your decisions (1 January 2027):** the old number stays in use until the admin confirms the account name. A first number isn't used until it is confirmed.
+
+**Approved on 1 January 2027**, with the shared local database and one new admin package, `qrcode`.
+
+Lines marked ⚠ come from the risk review. They are for whoever builds the step, so you can skip them.
+
+## Release 1: number check and test QR
+
+1. Wait for the Cloudflare release first, because both change the admin `package.json` and lock file.
+   - ⚠ RISK 13, pass/fail: `main` has the Cloudflare merge before `qrcode` is added, and the admin's `npm ci` passes after.
+2. Database, on `db/paynow-check` in the root checkout.
+   - Mobile: exactly 8 digits.
+   - UEN: 8 digits + letter, or 4-digit year + 5 digits + letter, or T/S/R + 2 digits + 2 letters + 4 digits + letter. Source: [the tax authority's file specification](https://www.iras.gov.sg/media/docs/default-source/uploadedfiles/pdf/file-specification-in-text.pdf?sfvrsn=bbe67286_0).
+   - Also accept PayNow's optional 3 letters or digits after a UEN. Source: [DBS](https://www.dbs.com.sg/sme/paynow).
+   - A mistyped digit can still look valid. I found no official formula for the last letter, so only the test scan catches that.
+   - A new table holds the number waiting to be checked. Only the school's billing admins can read it.
+   - Three actions for billing editors: save as waiting, confirm, discard. Confirming records who and when.
+   - A browser can still clear a number in use, but can't write a new one directly.
+   - ⚠ RISK 1, never: change a school's number in the migration, or move one into the waiting table. Only the confirm action writes a number to `tenants`.
+   - ⚠ RISK 1, pass/fail: after save and after discard, `tenants.paynow_*` is unchanged.
+   - ⚠ RISK 1, step: just before the push, count live numbers that fail the exact new rule, read-only. It must be 0.
+   - ⚠ RISK 3, step: only the save action cleans input. It strips spaces and a leading +65, puts the 9 or 10 UEN characters in capitals, and keeps the 3 extra characters as typed.
+   - ⚠ RISK 3, pass/fail: every valid shape is stored and every wrong one refused, with spaces, +65 and lowercase extras covered.
+   - ⚠ RISK 4, pass/fail: confirm needs the exact number tested. Confirming an older number after a new save is refused.
+   - ⚠ RISK 6, pass/fail: a billing viewer sees 1 waiting row. A parent, a non-billing admin and another school's admin see 0 and can't use the actions. Signed-out visitors get nothing.
+   - ⚠ RISK 7, step: start `guard_tenant_columns()` from the live body, compare it with production, and show that only the PayNow rule changed. Platform admins are refused a direct write too.
+   - ⚠ RISK 7, step: write an undo file and run it locally: apply, undo, apply again.
+3. Admin, Settings → Invoices and PayNow: UEN and mobile each get their own box, outside the shared Save bar.
+   - A wrong format is refused with a plain message. Today it saves with a warning.
+   - After saving, a test QR for S$0.01 appears with the reference TEST: "Check the account name, then leave without paying."
+   - Two buttons: **The name is right** and **Discard**. The old number shows as still in use.
+   - Each number is tested by itself. The page says which one bills use.
+   - A number already in use stays in use. It can be tested again at any time.
+   - ⚠ RISK 3, step: show the database's refusal on the screen, so the rule lives in one place.
+   - ⚠ RISK 4, step: build the test QR from the saved value, never from the text box. Confirm sends that same value.
+   - ⚠ RISK 1, step: clearing a number asks first, and says what unpaid bills will show next: the other number, or no PayNow.
+4. Give the admin a copy of `SwimSyncApp/lib/paynow.ts`, with a test that fails if the two differ. Delete the unused PayNow save in `useTenantBilling.ts`.
+5. Setup checklist: PayNow isn't done while a number is only waiting. The line says the number still needs checking.
+6. Public invoice and package pages: if no QR can be made, show the PayNow number, amount and reference as text, not "not found". Both pages already receive the number, so no function changes.
+   - ⚠ RISK 8, step: build the QR separately, so a QR failure never changes the page.
+   - ⚠ RISK 8, pass/fail: a test on each page fails on today's code, then passes.
+7. Update the *Set up PayNow* guide, PRD 7.10 and 7.21, `verify-invoice-admin` and `verify-paynow-fallback`.
+   - ⚠ RISK 10, step: `verify-paynow-fallback` stores a 9-digit number twice. Case B gets it through a changed network reply. The coach part uses a valid number.
+   - ⚠ RISK 10, never: delete a failing PayNow check. Rewrite it, including the direct write in `roles_money.test.sql`.
+8. Show you pictures of every new screen. Then you scan one test QR from the local build with your own bank app.
+   - ⚠ RISK 9, step: pictures use made-up numbers. Your real number is typed only for the scan, never captured, then cleared.
+   - ⚠ RISK 9, pass/fail: search the changes for number-shaped text. Every hit is a known made-up number.
+9. Release the database first, then the apps, in one run.
+   - For those few minutes, the live admin page refuses a PayNow change and says to reload later. Bills aren't affected.
+   - ⚠ RISK 5, never: undo the database change if the apps fail. Fix the apps instead.
+   - ⚠ RISK 5, pass/fail: the served admin site contains text only the new box has.
+   - ⚠ RISK 1, pass/fail: live counts are the same before and after. Never print a number.
+   - ⚠ RISK 6, step: take a live permission dump afterwards.
+
+## Release 2: remove the picture
+
+1. Repeat the live count, read-only. Stop if a school has a picture but no number that can make a QR. On 1 January 2027: 3 schools, 1 picture, and that school has a working number.
+2. Coach app: remove the upload and its storage code. The PayNow popup says whether a number is set and where to add one.
+3. Parent app: remove the picture. Keep Save QR, Copy PayNow ID and the text details.
+4. Admin: remove "QR image added" from the setup checklist.
+   - ⚠ RISK 2, pass/fail: no code in either app reads `paynow_qr_url`, apart from the generated types.
+5. Remove `expo-image-picker` and its `app.json` entry. Keep `expo-media-library`, the saving text, and the camera and microphone blocks.
+   - I'll ask you for new wording if the phone still needs the text that says "Lets you choose a picture".
+   - ⚠ RISK 11, pass/fail: compare the built permission lists before and after. Nothing that saving needs is gone.
+6. Update the store plan (steps 5, 11 and 13), PRD, guides, `devicePermissions.drift.test.ts`, `verify-paynow-fallback`, `verify-app-coach-settings` and the unit tests.
+7. Show you pictures. This release has no database change.
+
+## Release 3: retire the stored pictures
+
+Live has 2 stored pictures, both in older folders. Only 1 school links to a picture.
+
+1. Check that Release 2 is live and no tester has an older phone build.
+   - ⚠ RISK 2, never: drop the column while live code reads it. The Pay screen would fail for every parent.
+2. With your word, make the picture store private and remove its access rules. This can be undone.
+   - ⚠ RISK 12, pass/fail: both old links fail straight away, and again an hour later in case of cached copies.
+3. **Ask you separately before deleting.** I'll offer to keep a private copy first. Then delete both through the storage service, never with SQL.
+4. Drop `tenants.paynow_qr_url` in its own migration, released alone, with an undo file tested locally.
+
+## Gate before each commit
+
+- [ ] RISK 1: only confirm puts a number on bills, and no saved number moved.
+- [ ] RISK 4: the test QR comes from the saved value, and both copies of `paynow.ts` match.
+- [ ] RISK 8: both public pages show the text details.
+- [ ] RISK 2: nothing reads `paynow_qr_url` before the drop.
+- [ ] RISK 9: no real number in the changes, pictures or commit message.
+- [ ] Each new test was seen to fail without its code.
+- [ ] Database tests, both apps' tests and type checks, `check-db-types.sh` and the chosen browser tests pass. If anything under `supabase/functions` changed, its tests pass twice.
+- [ ] `AuthGuard.tsx`, `Sidebar.tsx` and the admin reset-password page are untouched.

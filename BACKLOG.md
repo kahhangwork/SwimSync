@@ -304,18 +304,15 @@ Stop schools uploading a QR picture. Refuse a PayNow number that can't work, the
 A wrong but valid number could send their payments to a stranger. Store reviewers also can't reach the upload, because it needs an admin login.
 
 **Notes:** decided by the owner on 2026-12-31. It replaces PRD §7.10 and §7.21, which say the upload is always kept.
-- **Order:** the number check ships before or with the removal. Build before the store builds.
-- **Check:** a mobile number needs 8 digits and a UEN a valid format. After saving, the admin scans a test QR with their bank app, checks the account name and leaves without paying.
-  When both numbers are saved the UEN is used, so test each one by itself.
+- **Built on 2027-01-01, not released yet:** the number check, the test QR and the text details on the public pages. The [plan](docs/plans/PAYNOW_CHECK_PLAN.md) has
+  what is left: Releases 2 and 3.
 - **Remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
-- Keep the PayNow number, amount and reference as text when no QR can be made (PRD §7.21). Check the public invoice and package links too: they show *not found* today.
 - **Tests that expect the upload:** `verify-paynow-fallback`, `verify-app-coach-settings` and the app and Admin unit tests found by searching for `paynow_qr_url` and `image-picker`.
   Change them in the same release, with the photo texts in [store plan](docs/plans/STORE_BUILD_PLAN.md) steps 5 and 11.
 - **Before removing the picture,** every school that has one needs a number that can make a QR. An empty number or an old nine-digit mobile can't. On
   2026-12-31 the one live school with a picture had a valid 8-digit mobile.
 - **Then retire the stored pictures.** Each stays open to anyone with its old link in the public `paynow-qr` bucket. Plan their removal and check the links stop working.
-- **Ask the owner before building:** bills use a new number the moment it saves, before the admin scans the test QR. Should the old number stay
-  in use until the admin confirms the account name?
+- **Decided on 2027-01-01:** the old number stays in use until the admin confirms the account name. A first number isn't used until then.
 
 ## Notifications and reminders
 
