@@ -8,8 +8,8 @@ The staff login check is done. Keep reviewed billing off. See [§9](#next)._
 - [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
 - [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Staff logins were checked on 1 January 2027. Before any [separate move](#pending-plans), verify rollback.
 - [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
-- [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). Improve [late-lesson report refresh and error states](BACKLOG.md#refresh-recorded-after-billing-when-a-month-closes--s-2026-12-31) and decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
-- [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), correct package estimates and balance displays for parents, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
+- [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). The late-lesson report refresh is built, not released. Decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
+- [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), release the corrected parent package displays, expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
 - [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
 - [ ] **7. Mobile readiness** — Verify backup retention, implement account deletion, publish the matching full privacy policy and test [signed Android and iPhone builds](docs/plans/STORE_BUILD_PLAN.md).
 - [ ] **8. Distribution** — Submit to Google Play and the Apple App Store, then implement [push notifications](BACKLOG.md#push-notifications--m-mvp-excluded).
@@ -356,7 +356,9 @@ Ask for missing notes if unavailable. No purchases.
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
 
-Also ready when the owner approves it: [protect GitHub main](BACKLOG.md#protect-github-main-after-december-billing--s-2026-12-31).
+**GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
+
+**Built, not released:** `fix/late-lessons-and-package-displays`. It has the late-lesson report refresh, the parent package displays and the marked time on the lesson page. No migration.
 
 **Staff logins checked on 1 January 2027.** The owner looked on admin.swimsync.sg, and a read of production the same day agreed: every login
 matches its school. Details are in the private `INFRASTRUCTURE.md`. Run *Check staff logins* again just before a host move.

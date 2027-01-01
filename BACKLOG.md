@@ -65,8 +65,8 @@ Each task needs separate approval. Engineering checks can run alongside independ
 |---|---|
 | 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first run *Check staff logins* again and verify rollback in a separate migration project. |
 | 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
-| 4. Billing | The eight rare cases are fixed (v1.5.5). Improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
-| 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
+| 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
+| 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
 | 7. Mobile readiness | Ship [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
 | 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
@@ -378,15 +378,6 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Refresh Recorded after billing when a month closes — **S** `[2026-12-31]`
-
-Refresh the late-lesson report after a run. Distinguish loading, failure and a confirmed
-empty result. Test closing a month without leaving the page, a failed reload and a retry.
-
-**Why** Monthly invoices currently loads this report on entry. A stale or failed read
-can look like no lessons need attention. Use the [December check](INVOICE_RUNBOOK.md#december-2026-delivery)
-until a separately approved fix ships.
-
 ### Check invoice emails before repeating Generate — **S** `[2026-12-30, runbook review]`
 Prepare a read-only operator check for one school and month. List references, email
 states, amounts, payment status and open payment claims for possible retries.
@@ -405,6 +396,13 @@ Leave delivery behaviour and settings unchanged.
 A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
 
 **Why:** it only confuses the admin.
+
+### Keep the time a mark was corrected — **S** `[2027-01-01, lesson page times]`
+Save when a mark was last changed, and show it on the admin's lesson page.
+
+**Why:** correcting a mark replaces the name but keeps the first time, so a school can't see when a change was made.
+
+**Notes:** `attendance.last_edited_at` exists, but only a reviewed holiday correction fills it. It needs a migration. Past corrections can't be recovered.
 
 ### Automatic billing — **M** `[2026-12-22]`
 "Send invoices automatically" and its day are shown but locked, because no scheduled job calls the billing engine (user, 2026-12-24).
@@ -498,22 +496,6 @@ and TalkBack announce each help button and return to the right form field on a p
 
 **Notes** Follow the [information help plan](docs/plans/archive/INFORMATION_TOOLTIP_PLAN.md).
 Check reading order, focus return, Back, edited forms and nested dialogs.
-
-### Small parent app gaps — **S** `[2026-12-24]`
-[Round 2, report D](docs/plans/README.md#round-2--product-readiness) compares current and
-reviewed allocation. Verify historical balances against posting order before displaying them.
-
-- When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
-- *Balance after* in a package's used lessons follows lesson dates, not the order they were marked.
-
-**Why:** each can make a family's own sum disagree with the app.
-
-**Decided by the owner, 2026-12-31:**
-- **Shared last lesson:** say it isn't decided yet, such as "1 lesson left for 2 lessons on Saturday. If both attend, one will cost S$35."
-  Name the child once attendance is marked. If the prices differ, show both possible amounts.
-- **Package history:** list used and given-back lessons by lesson date with today's total at the top. Remove *Balance after*. Don't show
-  parents when a lesson was marked, because it invites questions about late marking.
-- **For admins:** show the time beside who marked each child on the lesson page. `attendance.marked_at` already stores it.
 
 ### Native store builds (iOS / Android) — **M** `[handover]`
 Put the parent and coach app on the App Store and Google Play, in Singapore only.
@@ -660,14 +642,6 @@ that are quietly waiting to break something.
 
 [Round 1, report C](docs/plans/README.md#round-1--six-owner-decisions) covers the finished
 release checks and the browser audit.
-
-### Protect GitHub main after December billing — **S** `[2026-12-31]`
-The hold ended on 1 January 2027. Block force pushes and deletion of `main` on GitHub.
-Preserve the existing fast-forward release workflow and leave pull request and status check requirements unchanged.
-
-**Why** Any checkout could accidentally erase release history. A push with the owner's admin rights
-bypassed an earlier ruleset. Verify the effective rules cover the owner for both force pushes and deletion
-without changing live history.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
