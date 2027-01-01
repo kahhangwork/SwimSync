@@ -63,7 +63,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 
 | Task | Dependencies and scope |
 |---|---|
-| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first finish the [staff login check](#finish-interrupted-school-suspensions-and-reactivations--m-2026-12-31-hosting-rehearsal) and verify rollback in a separate migration project. |
+| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first run *Check staff logins* again and verify rollback in a separate migration project. |
 | 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
 | 4. Billing | The eight rare cases are fixed (v1.5.5). Improve automatic refresh and error states for **Recorded after billing**. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**) and both parent package displays (**S**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
@@ -485,17 +485,6 @@ has the proposed walkthrough. No live school creation or self-service signup.
 
 **Why** Completing configuration alone cannot establish who can see each family, whether
 the payment destination is correct or who handles a failed invitation or disputed payment.
-
-### Finish interrupted school suspensions and reactivations — **M** `[2026-12-31, hosting rehearsal]`
-
-**Live since 1 January 2027 as v1.5.4.** One step is left, for the owner: as platform admin, run *Check staff logins* for each school,
-then *Fix logins* if any need attention. Delete this item once every login is verified. Do it before any host migration.
-
-*Fix logins* also lifts a block someone set by hand in the Supabase dashboard, so check that no staff member was blocked there on purpose.
-
-**Why** Before this release a suspension could stop part way, so an existing login may still not match its school.
-
-**Notes** The accepted limits are in [ARCHITECTURE §6al](docs/ARCHITECTURE.md). Closing them fully needs a database lock, so a migration.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 
