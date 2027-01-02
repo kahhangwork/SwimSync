@@ -122,7 +122,7 @@ as("app", undefined, {
 }),
 
 as("admin", "jamie@example.com", {
-  setup: async ({ go, shot }) => { await go("/settings/setup"); await shot("setup-checklist", null, { height: 640, menu: true }); },
+  setup: async ({ go, shot }) => { await go("/settings/setup"); await shot("setup-checklist", null, { height: 630, menu: true }); },
   newClass: async ({ go, press, shot, dialog, page }) => {
     await go("/classes");
     await press("New Class");
@@ -224,7 +224,7 @@ as("app", "aidan@example.com", {
 ]);
 
 await as("admin", "jamie@example.com", {
-  claimed: async ({ go, press, shot, page }) => { await go("/invoices"); await press("Claimed"); await page.waitForTimeout(900); await shot("payment-claimed", null, { height: 640, width: 1240 }); },
+  claimed: async ({ go, press, shot, page }) => { await go("/invoices"); await press("Claimed"); await page.waitForTimeout(900); await shot("payment-claimed", null, { height: 700, width: 1240 }); },
   packageRequest: async ({ go, shot }) => { await go("/packages"); await shot("package-request", null, { height: 350, width: 1280 }); },
   wages: async ({ go, press, page, shot }) => {
     await go("/wages");
