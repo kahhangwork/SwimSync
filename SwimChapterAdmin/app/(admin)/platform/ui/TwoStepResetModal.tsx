@@ -12,7 +12,7 @@ export function TwoStepResetModal({ reset }: { reset: ReturnType<typeof useTwoSt
   const id = useId();
   const labels = personLabels((admins ?? []).map((a) => ({ id: a.profile_id, name: a.full_name || a.email, email: a.email })));
   return (
-    <Modal title={`Reset two-step sign-in — ${target?.tenantName ?? ""}`} open={target !== null} onClose={reset.close}>
+    <Modal title={`Reset two-step sign-in — ${target?.tenantName ?? ""}`} open={target !== null} onClose={reset.close} dismissDisabled={saving}>
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
           For an admin who lost their phone. This removes their authenticators and signs them out everywhere.
@@ -51,7 +51,7 @@ export function TwoStepResetModal({ reset }: { reset: ReturnType<typeof useTwoSt
           <Button onClick={reset.confirm} disabled={!choice || !approvedBy.trim() || saving}>
             {saving ? "Resetting…" : "Reset two-step sign-in"}
           </Button>
-          <Button variant="secondary" onClick={reset.close}>Cancel</Button>
+          <Button variant="secondary" onClick={reset.close} disabled={saving}>Cancel</Button>
         </div>
       </div>
     </Modal>

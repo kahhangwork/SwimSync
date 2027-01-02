@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
@@ -13,7 +13,7 @@ const SIGN_IN_CHANGED = ["TOKEN_REFRESHED", "SIGNED_IN", "PASSWORD_RECOVERY"];
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [openFor, setOpenFor] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const latest = useRef(0);
   const passed = useRef<string | null>(null);
@@ -26,15 +26,17 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
+    const userId = data.session.user.id;
+    const place = `${userId} ${pathname}`;
     const { value, error } = await readTwoStep();
     if (turn !== latest.current) return;
     setProblem(error);
     if (error !== null) {
-      if (passed.current !== pathname) setOpen(false);
+      if (passed.current !== place) setOpenFor(null);
       return;
     }
-    passed.current = value === "ok" ? pathname : null;
-    setOpen(value === "ok");
+    passed.current = value === "ok" ? place : null;
+    setOpenFor(value === "ok" ? userId : null);
     if (value === "signed_out") {
       await forgetSignIn();
       router.replace("/login");
@@ -61,7 +63,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     };
   }, [router, check]);
 
-  if (open) return <>{children}</>;
+  if (openFor !== null) return <Fragment key={openFor}>{children}</Fragment>;
   if (problem === null) return <div className="p-6 text-ink-muted">Loading…</div>;
   return (
     <div className="space-y-4 p-6">

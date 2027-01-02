@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { readDraft, writeDraft } from "@/lib/settingsDrafts";
@@ -7,6 +8,7 @@ const h = vi.hoisted(() => ({
   readTwoStep: vi.fn(),
   forgetSignIn: vi.fn(),
   path: "/students",
+  user: "ann",
   tell: (_event: string) => {},
 }));
 vi.mock("next/navigation", () => {
@@ -17,7 +19,7 @@ vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep, forgetSignIn:
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: {} } }),
+      getSession: async () => ({ data: { session: { user: { id: h.user } } } }),
       onAuthStateChange: (listen: (event: string) => void) => {
         h.tell = listen;
         return { data: { subscription: { unsubscribe: () => {} } } };
@@ -34,6 +36,7 @@ beforeEach(() => {
   h.replace = vi.fn();
   h.forgetSignIn = vi.fn();
   h.path = "/students";
+  h.user = "ann";
   say("ok");
 });
 
@@ -118,6 +121,27 @@ it("a failed check on the next page closes it, but a failed check behind an open
   await act(async () => {});
   expect(screen.queryByText("Class list")).toBeNull();
   expect(screen.getByRole("alert").textContent).toBe("We couldn't check that.");
+});
+
+it("another account signing in from a second tab never keeps the first one's page", async () => {
+  function Loaded() {
+    const [whose] = useState(h.user);
+    return <p>{`${whose}'s students`}</p>;
+  }
+  render(<AuthGuard><Loaded /></AuthGuard>);
+  await act(async () => {});
+  expect(screen.getByText("ann's students")).toBeTruthy();
+  h.user = "bea";
+  const change = () => act(async () => {
+    h.tell("SIGNED_IN");
+    await new Promise((done) => setTimeout(done, 5));
+  });
+  await change();
+  expect(screen.getByText("bea's students")).toBeTruthy();
+  h.user = "cat";
+  h.readTwoStep.mockResolvedValue({ value: null, error: "We couldn't check that." });
+  await change();
+  expect(screen.queryByText("bea's students")).toBeNull();
 });
 
 it("asks again when the sign-in refreshes", async () => {

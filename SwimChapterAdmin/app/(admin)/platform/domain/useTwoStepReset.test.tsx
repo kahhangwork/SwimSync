@@ -68,3 +68,17 @@ it("one school's late list never lands in another's window", async () => {
   });
   expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose the admin…", "Bea"]);
 });
+
+it("can't be closed while a reset is being sent, so its answer never lands in another school's window", async () => {
+  let answer!: (v: unknown) => void;
+  rpc.resetTwoStep.mockReturnValue(new Promise((r) => (answer = r)));
+  render(<Screen />);
+  await act(() => open(ALPHA));
+  choose("Cora", "Olive");
+  act(() => void fireEvent.click(button()));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(screen.getByRole("heading", { name: "Reset two-step sign-in — Alpha Swim" })).toBeTruthy();
+  await act(async () => answer({ error: { message: "Refused." } }));
+  expect(screen.getByRole("alert").textContent).toBe("Refused.");
+});

@@ -14,6 +14,7 @@ export function useTwoStepReset(setMessage: (m: string | null) => void) {
   const opened = useRef<string | null>(null);
 
   function close() {
+    if (saving) return;
     opened.current = null;
     setTarget(null);
   }
@@ -43,7 +44,7 @@ export function useTwoStepReset(setMessage: (m: string | null) => void) {
       return;
     }
     setMessage(`Two-step sign-in was reset for ${person.email}. They're signed out everywhere.`);
-    close();
+    setTarget(null);
   }
 
   return { target, admins, choice, setChoice, approvedBy, setApprovedBy, saving, error, open, close, confirm };
