@@ -154,11 +154,11 @@ try {
   const owner = await fresh();
   await loginAdmin(owner, OWNER);
   await titled(owner, "Set up two-step sign-in");
-  const ownerKey = await pair(owner, "3-owner");
+  await pair(owner, "3-owner");
   check("the owner must add a backup", await titled(owner, "Add a backup"));
   await owner.goto(`${ADMIN}/students`);
   check("…and no admin page opens until then", await at(owner, "/two-step"), owner.url());
-  await pair(owner, "4-backup");
+  const ownerBackup = await pair(owner, "4-backup");
   check("…then the admin panel opens", await at(owner, "/students"), owner.url());
 
   const invite = await fetch(`${ADMIN}/api/invite-admin`, {
@@ -180,10 +180,10 @@ try {
   await reset.goto(link.data.properties.action_link);
   check("a password reset link asks for the code first",
     (await reset.getByLabel("6-digit code").waitFor().then(() => true, () => false)) && (await reset.locator('input[type="password"]').count()) === 0, reset.url());
-  await enter(reset, ownerKey);
+  await enter(reset, ownerBackup);
   for (const label of ["New Password", "Confirm New Password"]) await passwordField(reset, label).fill("password456");
   await reset.getByRole("button", { name: "Update Password" }).click();
-  check("…then saves the new password", await titled(reset, "Password updated"));
+  check("…takes one from the backup, then saves the new password", await titled(reset, "Password updated"));
 
   const platform = await fresh();
   await loginAdmin(platform, PLATFORM);
