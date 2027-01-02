@@ -9,7 +9,7 @@ SITE_DEADLINE=900
 CI_GRACE=180
 CI_DEADLINE=2400
 GITHUB_OUTAGE=300
-SITES=(https://swimsync.sg https://admin.swimsync.sg https://docs.swimsync.sg)
+SITES=(https://app.swimchapter.com https://admin.swimchapter.com https://docs.swimchapter.com https://swimsync.sg https://admin.swimsync.sg https://docs.swimsync.sg)
 
 (($# >= 1)) || { echo "usage: $0 <sha> [--expect <url> <string>]... [--sites <app> <admin> <guides>] [--no-ci]" >&2; exit 2; }
 SHA="$(git rev-parse --verify --quiet "$1^{commit}")" || { echo "FAIL  not a commit: $1"; exit 2; }

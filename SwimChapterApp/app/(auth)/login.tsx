@@ -12,6 +12,7 @@ import { router } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
+import { MovedNote } from "@/components/MovedAddress";
 import { useLogin } from "@/features/login/domain/useLogin";
 
 
@@ -38,6 +39,8 @@ export default function LoginScreen() {
           <Logo size="lg" className="mb-3" />
           <Text className="text-display font-semibold text-ink">SwimChapter</Text>
         </View>
+
+        <MovedNote />
 
         <Surface className="gap-4">
           <Text className="text-headline font-semibold text-ink">Sign In</Text>

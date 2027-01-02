@@ -1,6 +1,7 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { fileURLToPath } from "node:url";
+import { MOVED } from "./src/moved.mjs";
 import { SECTIONS } from "./src/sections.mjs";
 
 const group = ([label, directory]) => ({ label, items: [{ autogenerate: { directory } }] });
@@ -17,6 +18,7 @@ export default defineConfig({
       title: "SwimChapter Guides",
       logo: { src: "./src/assets/logo.svg" },
       favicon: "/favicon.svg",
+      head: [{ tag: "script", content: MOVED }],
       customCss: ["@fontsource-variable/geist", "./src/styles/swimsync.css"],
       sidebar: Object.values(SECTIONS).flatMap(({ groups, news }) => [
         ...(news ? [{ label: "What's new", link: news }] : []),

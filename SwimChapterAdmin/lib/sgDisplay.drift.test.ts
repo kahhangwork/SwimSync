@@ -18,6 +18,7 @@ const SCAN_DIRS = [
   "SwimChapterApp/constants",
 ];
 
+const SCAN_FILES = ["SwimChapterAdmin/middleware.ts"];
 const NOT_SCANNED = /^Swim(ChapterApp|ChapterAdmin)\/([^/]+\.config\.ts|[^/]+\.d\.ts)$/;
 
 const ALLOWED: { file: string; contains: string; why: string }[] = [
@@ -132,7 +133,7 @@ function sourceFiles(): string[] {
     }
   };
   for (const dir of SCAN_DIRS) walk(join(ROOT, dir));
-  return found;
+  return [...found, ...SCAN_FILES.map((file) => join(ROOT, file))];
 }
 
 function blockStart(raw: string, at: number): number {
@@ -237,7 +238,7 @@ describe("dates are displayed in Singapore, not the viewer's timezone", () => {
       .split("\n")
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
     expect(tracked.length).toBeGreaterThan(500);
-    const outside = tracked.filter((f) => !NOT_SCANNED.test(f) && !SCAN_DIRS.some((d) => f.startsWith(d + "/")));
+    const outside = tracked.filter((f) => !NOT_SCANNED.test(f) && !SCAN_FILES.includes(f) && !SCAN_DIRS.some((d) => f.startsWith(d + "/")));
     expect(outside).toEqual([]);
   });
 

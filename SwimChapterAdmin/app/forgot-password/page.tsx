@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { MovedNote } from "@/components/MovedNote";
 import { Button } from "@/components/ui/Button";
 import { useForgotPassword } from "./domain/useForgotPassword";
 
@@ -16,6 +17,8 @@ export default function ForgotPasswordPage() {
           <Logo size="lg" className="mb-3" />
           <h1 className="text-display font-semibold text-ink">Reset Password</h1>
         </div>
+
+        <MovedNote />
 
         <div className="bg-surface rounded-card border border-border p-6">
           {sent ? (

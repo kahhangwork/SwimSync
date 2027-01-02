@@ -9,6 +9,7 @@ import { landingFor, isInsideLanding } from "@/lib/landing";
 import { allowsNoSession, isPublicPage } from "@/lib/publicRoutes";
 import { useAppStore } from "@/store/useAppStore";
 import Toast from "@/components/Toast";
+import { MoveAfterPaymentPage } from "@/components/MovedAddress";
 import GeistFonts from "@/components/GeistFonts";
 
 function parseAuthTokens(
@@ -181,6 +182,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <GeistFonts />
+      <MoveAfterPaymentPage />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" />

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { MovedNote } from "@/components/MovedNote";
 import { Button } from "@/components/ui/Button";
 import { useLogin } from "./domain/useLogin";
 
@@ -18,6 +19,8 @@ export default function LoginPage() {
           <Logo size="lg" className="mb-3" />
           <h1 className="text-display font-semibold text-ink">SwimChapter Admin</h1>
         </div>
+
+        <MovedNote />
 
         <div className="bg-surface rounded-card border border-border p-6">
           <h2 className="text-headline font-semibold text-ink mb-5">Sign In</h2>
