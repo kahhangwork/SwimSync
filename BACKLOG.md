@@ -1,6 +1,6 @@
 # SwimChapter — Backlog
 
-_Last updated: 2027-01-02 — SwimChapter is live (v1.5.16). December 2026 is billed. Tasks 4 to 8 remain._
+_Last updated: 2027-01-03 — Two-step sign-in for admins is live (v1.5.17). December 2026 is billed. Tasks 4 to 8 remain._
 
 Things SwimChapter **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -65,7 +65,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 |---|---|
 | 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
-| 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
+| 6. Commercial readiness | Two-step admin sign-in is built (v1.5.17); its [guide](#guides-for-two-step-sign-in--s-2027-01-03-v1517-release) is not. Then school agreements and a fictional onboarding rehearsal. |
 | 7. Mobile readiness | Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
 | 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
 
@@ -570,17 +570,26 @@ Replace the short policy on the website with the full one, which covers deleting
 - The user wants a written agreement with each school, drafted without a lawyer. The draft is kept outside this public project.
 - Someone who signs up while the policy is being replaced can be recorded under the new date, though they read the old one.
 
-### Two-step sign-in for school admins — **M** `[2026-12-25, privacy check]`
-An admin enters a code from their phone as well as a password.
+### Guides for two-step sign-in — **S** `[2027-01-03, v1.5.17 release]`
+Show admins how to set up a code, add a backup and replace a phone, and add the reset to the platform guide.
 
-**Why:** an admin's password opens every family's details at that school. Singapore's guide on children's data lists two-step sign-in for admins, and a log of their access, as extra protection to consider.
+**Why:** the screens are live without a guide. An admin who meets one for the first time has nothing to look up.
 
-**Scope agreed 31 December.** Require two-step sign-in for school and platform admins, including
-owners and admins who coach. Initially optional for coach-only accounts. Prove sole-owner recovery
-before enforcement. School owners and the platform owner must set up a second way to get codes. Other admins can skip it.
-Supabase's guides don't confirm a backup authenticator for app users, so prove one works first. Removing a lost authenticator doesn't end
-its sessions, so recovery must also sign the person out everywhere. The recovery steps are in the private
-[round 2 decisions](docs/plans/README.md#round-2--product-readiness).
+**Notes:** behaviour is in PRD §7.1. Say plainly that an admin who coaches must sign in to the phone app again after entering a code.
+
+### Two-step sign-in for coaches — **M** `[2026-12-31, owner's scope]`
+Offer coaches the same code at sign-in.
+
+**Why:** a coach's login opens the families they teach. The owner chose admins first and optional for coaches.
+
+**Notes:** the phone app has no code screen, and the database asks only admins ([ARCHITECTURE §6an](docs/ARCHITECTURE.md)). Entering a code ends that person's password-only sign-ins elsewhere, so decide how a coach with two phones works first.
+
+### One account per form on the password and two-step pages — **S** `[2027-01-02, two-step sign-in build]`
+If someone signs in to another account in a second tab, the admin password reset page and the two-step pages should start again.
+
+**Why:** the form still shows the first person's email, but the change goes to the second account.
+
+**Notes:** the admin pages already start afresh when the account changes (`AuthGuard`). The reset page had this before two-step sign-in.
 
 ### Back up the live database every day — **M** `[2026-12-25, privacy check]`
 Back up the database and the actual school logos and payment images every day.

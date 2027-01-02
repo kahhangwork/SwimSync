@@ -115,6 +115,7 @@ WT=.claude/worktrees/<name>
 cp SwimChapterAdmin/.env.local      $WT/SwimChapterAdmin/
 cp SwimChapterApp/.env              $WT/SwimChapterApp/
 cp supabase/functions/.env       $WT/supabase/functions/     # gitignored too — `functions serve` dies without it
+mkdir -p $WT/supabase/.temp && cp supabase/.temp/*-version supabase/.temp/storage-migration $WT/supabase/.temp/   # or a reset there rebuilds storage with another version, and every upload fails (42P10)
 grep -c '127.0.0.1:54321' $WT/SwimChapterApp/.env    # MUST be ≥1
 ```
 

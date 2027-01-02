@@ -892,6 +892,8 @@ Memory files (Claude project memory dir) also capture project state + backend
 | `supabase/migrations/20261222000500_payment_tags.sql` · `SwimChapterAdmin/app/(admin)/overview/` · `SwimChapterAdmin/lib/paymentTag*.ts` | Billing → Overview and the payment tag. The tag is a LABEL: nothing that draws or bills may read it (`payment_tags.test.sql` refuses). It has its own table because a parent can update their child's `students` row. No row means Monthly |
 | `SwimChapterAdmin/components/RequiresTenant.tsx` | The audience gate, applied once in the `(admin)` layout: role gate (coach/parent → "use the SwimChapter app", **only on a resolved profile** — §7.91), suspension screen for deactivated admins, then tenant-vs-platform scope. **Early-returns** so a refused page's children never mount — an overlay would leave the queries running (§7.10) |
 | `SwimChapterAdmin/app/(admin)/admins/page.tsx` + `app/api/{invite,resend-admin-invite,deactivate,reactivate,delete,list}-admin*` | Co-admin management (§8.31): roster visible to every admin, levers owner-only. Routes call the RPCs **as the caller** (service-role would blow past `is_tenant_owner()`); delete order is ban → RPC → deleteUser |
+| `SwimChapterAdmin/lib/adminCaller.ts` | Who is calling a server route: asks the database as the caller, two-step code included (§6an). `adminManagementGate.ts` and `platformGate.ts` build on it |
+| `SwimChapterAdmin/lib/twoStep.auth.ts` · `app/two-step/` · `components/twoStep/` | Reading the database's two-step answer, entering a code, and adding or removing an authenticator |
 | `SwimChapterAdmin/lib/adminManagementGate.ts` | The shared route gate (caller's tenant from their OWN profile, owner check against `tenants.owner_profile_id`) — five routes, one boundary | **Since roles:** `requireArea(req, area, level)` (asks `has_admin_area` as the caller) and `refuseOwnerTarget()` before any auth side effect (§7.293).
 | `SwimChapterAdmin/lib/permissions.ts` (+ test) · `components/PermissionsProvider.tsx` | The role model the panel reads: 8 areas, `can()`, `gridProblem()` (mirrors `set_role_grid`), `isWithin()`; the provider loads `my_admin_permissions` once (§6ab) |
 | `SwimChapterAdmin/app/(admin)/roles/` | The Roles page — roles, holders, the 8×3 grid; owner-only writes (D9) |
@@ -1260,3 +1262,16 @@ UEN shapes come from the tax authority's file specification. No official rule fo
 
 Known limits, left unfixed on 2027-01-01. If one admin removes the UEN while another is testing a mobile, the second screen still says "only a spare" until it reloads.
 If an "I've paid" press fails after the parent opened another bill, the error shows over the second bill, because hiding it would lose a failed save.
+
+### 6an. The database decides whether an admin needs a code (2027-01-03)
+
+`private.two_step_state()` answers from the signed-in token and the stored sign-in together. `is_platform_admin()`, `is_tenant_admin()` and `current_tenant_id()`
+ask it, and `has_admin_area()` follows. **Never decide admin access from `profiles.role` in a policy, function or route:** that skips the code. A policy
+that lets an admin in some other way, such as `created_by`, must ask `two_step_passed()` too, as `students_select` does.
+
+- **Server routes ask as the caller,** through `lib/adminCaller.ts`. The service role passes every check. `lib/routeGate.drift.test.ts` refuses a route that skips it.
+- **The state is one plpgsql function on purpose.** Nested SQL functions made the Parents list four times slower. Time the big lists again if you split it.
+- **It fails closed.** A sign-in that was ended is refused at once, and `AuthGuard` shows no admin page until the answer is "ok".
+- **Requiring it of everyone is a row only the database owner can write.** No screen or API reaches it, so a stolen admin login can't switch it off. Don't add one.
+- **Coach access is separate.** `current_coach_id()` doesn't ask, so an admin who coaches can still mark lessons from the phone app.
+- **Never add an authenticator to a seed login.** Every later test that signs in as them would stop at the code page. Use the `two-step` fixture's own people.

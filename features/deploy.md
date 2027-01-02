@@ -42,6 +42,8 @@ One codebase builds for either host. Each build writes its commit to `/build.txt
 Each site's build folder is a Cloudflare setting, not a file here: the Worker → Settings → Build → Root directory. It must name the same folder as the commit being
 released, so a release that moves a folder changes all three just before the push. A wrong one fails the build and leaves the old site live.
 
+The Worker names, the `swimsync-live` tag and the test database kept their old names after the rename. Nobody outside sees them.
+
 The app's deploy command uploads the new version, waits 60 seconds, then switches visitors to it. On 1 January the page switched before its main script was ready, so visitors
 got a blank app. If the upload fails, the old version stays.
 **Rolling the app back? Cancel any build still running first**, or its switch undoes the rollback a minute later. `scripts/watch-deploy.sh` also downloads each page's scripts before it says `DEPLOY`.

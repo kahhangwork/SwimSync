@@ -1,6 +1,6 @@
 # SwimChapter — Session Handover
 
-_Last updated: 2027-01-02 — **SwimChapter is live** (v1.5.16) on app., admin. and docs.swimchapter.com. The old addresses forward. The sites run on Cloudflare
+_Last updated: 2027-01-03 — **Two-step sign-in for admins is live** (v1.5.17) on app., admin. and docs.swimchapter.com. The sites run on Cloudflare
 ([how](features/deploy.md#the-two-web-hosts)). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
@@ -10,7 +10,7 @@ _Last updated: 2027-01-02 — **SwimChapter is live** (v1.5.16) on app., admin. 
 - [x] **3. SwimChapter** — Launched on 2 January 2027. The owner kept the old payment links: [replace them later](BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
 - [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). The late-lesson report refreshes by itself (v1.5.6). Decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
 - [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
-- [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
+- [ ] **6. Commercial readiness** — Two-step admin sign-in is built (v1.5.17). Write [its guide](BACKLOG.md#guides-for-two-step-sign-in--s-2027-01-03-v1517-release), finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
 - [ ] **7. Mobile readiness** — Verify backup retention, implement account deletion, publish the matching full privacy policy and test [signed Android and iPhone builds](docs/plans/STORE_BUILD_PLAN.md).
 - [ ] **8. Distribution** — Submit to Google Play and the Apple App Store, then implement [push notifications](BACKLOG.md#push-notifications--m-mvp-excluded).
 
@@ -327,18 +327,18 @@ code at `app.swimchapter.com/welcome` and the admin assigns each child to a clas
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.289 (2027-01-03) — Two-step sign-in for admins
+
+**Live as v1.5.17, [deployment 222](docs/DEPLOYMENT.md).** The database decides who needs a code, and every admin page and server route asks it ([why it is shaped this way](docs/ARCHITECTURE.md), §6an).
+Two things were only found by measuring: entering a code signs that person out of the phone app, and the first version of the check made the Parents list four times slower.
+**Recovery steps and the setting's state are in the owner's private notes, on purpose.** Never write them here.
+
 ## 8.288 (2027-01-02) — SwimSync became SwimChapter
 
 **Live as v1.5.16, [deployment 221](docs/DEPLOYMENT.md).** The name, logo, addresses, emails, guides and privacy policy changed together, and everyone signs in again at the new address.
 The launch day was practised on made-up schools first, going back included. Two settings slips were caught by sending a real password email before the release: the email keys only allowed the old domain, and the sender was typed with the wrong ending.
 **The payment links were deliberately not replaced.** The owner had just sent families their bills again, and a swap would have broken those links.
 Not tried on production yet: invitation, bill and package emails from the new sender.
-
-## 8.287 (2027-01-02) — Faster read rules, new folder names, and the new domain
-
-**Live as v1.5.13 to v1.5.15, [deployments 218 to 220](docs/DEPLOYMENT.md).** The database works out who is asking once per request, so lists stay quick at bigger schools. The three site folders
-are now `SwimChapterApp`, `SwimChapterAdmin` and `SwimChapterDocs`, and the GitHub project is `SwimChapter`. Worker names, the live tag and the test database keep their old names for now.
-**An older branch needs the folders moved before `main` is merged in**, `feat/admin-two-step-sign-in` included. The script is with the private rename notes.
 
 ## 9. Next steps (pick with the user)
 
@@ -350,7 +350,7 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Two-step sign-in, then the remaining speed work.** The order and the safety steps are in the owner's private combined plan. Turning it on is a separate yes.
+1. **The remaining speed work:** steps 12 to 14 of the owner's private combined plan, starting with a smaller first download. Two-step sign-in's own next steps are in its private notes, and each needs the owner's yes.
 2. **When every bill and package offer is settled and before the next ones are made,** offer to [replace the old payment links](BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
 3. **With each release,** check that the app and admin [don't go blank](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release).
 
@@ -367,8 +367,8 @@ matches its school. Details are in the private `INFRASTRUCTURE.md`. Run *Check s
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**1 January scheduled sweep passed.** [Run 53062396419](https://github.com/kahhangwork/SwimSync/actions/runs/53062396419)
-ran on `b7f5b031`, so it covers v1.5.4. The next scheduled run is the first to cover v1.5.5 to v1.5.12 (`20359164`). No extra run was requested.
+**2 January scheduled sweep passed.** [Run 53224435221](https://github.com/kahhangwork/SwimChapter/actions/runs/53224435221)
+ran on `20359164`, so it covers up to v1.5.12. The next scheduled run is the first to cover v1.5.13 to v1.5.17 (`28b64a11`). No extra run was requested.
 The owner accepted the 31 December run ([52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405), 87/87 on `4a4bb5f7`)
 for [S1](docs/plans/COMMENT_PURGE_PLAN.md). Issue #56 is closed.
 
@@ -414,7 +414,7 @@ Database §4 and function removals need separate approval.
 ⚠ **Keep Settings → Missed lessons off in every school** until the user has gone through *Before you switch it on* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md). Its first box, the date order fix, is live as v1.5.1. Any admin with Billing and Packages edit can switch it on. Check:
 `scripts/prod-query-ro.sh "select count(*) from (select distinct on (tenant_id) enabled from absence_charge_terms order by tenant_id, id desc) t where enabled"` was 0 on 2026-12-26.
 Undoing any of this has an order: read *How each release ships* in the [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) and *Undo* in the [referral plan](docs/plans/REFERRAL_INVOICE_DISCOUNT_PLAN.md) first.
-**Local branch to keep, not on GitHub:** `db/returned-lessons-rule` (the earlier try, its tests and design note). `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
+**Local branch to keep, not on GitHub:** `db/returned-lessons-rule` (the earlier try, its tests and design note). It has the old folder names: run the folder script in the private rename notes before merging `main` into it. `feat/coach-question-on` is no longer needed: its wording went live in v1.4.9.
 
 ### Before activating reviewed billing or restoring v1.5.2
 

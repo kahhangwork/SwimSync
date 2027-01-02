@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.287** | 2027-01-02 | Faster read rules, new folder names, the new domain, v1.5.13–15 | `docs/DEPLOYMENT.md` 218–220 · `features/deploy.md` |
 | **8.286** | 2027-01-01 | The PayNow QR picture is gone, v1.5.11 and v1.5.12 | `docs/DEPLOYMENT.md` 217 |
 | **8.285** | 2027-01-01 | PayNow number check and test QR, v1.5.9. An admin scans a test QR and confirms the account name before bills use a number | `docs/DEPLOYMENT.md` 216 |
 | **8.284** | 2027-01-01 | Late lessons, package displays and marked times (v1.5.6) | DEPLOYMENT #215 · [BACKLOG](../BACKLOG.md#small-wording-faults-found-after-v156--s-2027-01-01-release-check) |
