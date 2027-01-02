@@ -28,6 +28,9 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 
 ## The two web hosts
 
+Each site answers on two addresses since 2 January 2027: `app.`, `admin.` and `docs.swimchapter.com`, and the old `swimsync.sg` ones. The sites forward old visits themselves
+(`entry.js`, `middleware.ts`, `src/moved.mjs`), so going back to an earlier version undoes the forwarding too. Payment, invitation and password links stay on the old address.
+
 One codebase builds for either host. Each build writes its commit to `/build.txt`, and the watcher reads that, so it works on both.
 
 | Site | Folder | Cloudflare build | Cloudflare deploy |
@@ -79,7 +82,7 @@ Releases go to Cloudflare only and Vercel stays frozen on an old version, so rel
 6. **The live host is Cloudflare since 1 January 2027.** Vercel no longer builds from `main` and stays on v1.5.9.
    An address needs its Worker route before its DNS record is proxied. A proxied address without a route breaks.
 7. **Vercel functions default to `iad1`; ours run in `sin1` by a dashboard-only setting (§7.392).** A re-created
-   project loses it. Check: `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.
+   project loses it. Check: `curl -sI https://admin.swimchapter.com/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.
 8. **`mailer_otp_exp` is one lifetime for every email link (§7.210).** Invites, magic links and password resets share it.
    Change it on prod with `PATCH /v1/projects/{ref}/config/auth`, and change the copy in `inviteEmail.ts` with it.
 9. **Never roll an app back past v1.5.11 on its own.** Older code asks for `tenants.paynow_qr_url` on every Pay screen, and v1.5.12 dropped it.

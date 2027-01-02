@@ -1,10 +1,10 @@
-# SwimSync
+# SwimChapter
 
 Swim-coach attendance & billing app for Singapore. **Multi-tenant** — a tenant is a
 business; a private coach is a tenant of one. Three roles: **parent** (mobile),
 **coach** (mobile), **tenant admin** (web), plus a cross-tenant **platform admin**.
 
-Live: app **https://swimsync.sg** · admin **https://admin.swimsync.sg** (Cloudflare),
+Live: app **https://app.swimchapter.com** · admin **https://admin.swimchapter.com** (Cloudflare),
 backend on Supabase, email via Resend.
 
 ## Where the code is
@@ -13,7 +13,7 @@ backend on Supabase, email via Resend.
 |---|---|
 | `SwimChapterApp/` | Expo / React Native — parent + coach. Runs on web too (RN-web). |
 | `SwimChapterAdmin/` | Next.js admin panel — tenant admin + platform admin |
-| `SwimChapterDocs/` | The guide website, docs.swimsync.sg. Rename a button and its guide changes too (CI). Rules: its `WRITING.md` |
+| `SwimChapterDocs/` | The guide website, docs.swimchapter.com. Rename a button and its guide changes too (CI). Rules: its `WRITING.md` |
 | `supabase/migrations/` | **The schema's source of truth.** Never edit an applied migration. |
 | `supabase/functions/generate-invoices/` | The billing engine, tiered (2026-11-18): `dao/` holds every query, `domain/` the logic (pure but for the injected client), `core.ts` composes them; `index.ts` is the handler. |
 | `.claude/skills/run-ui-playwright/drivers/` | End-to-end UI drivers |

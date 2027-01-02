@@ -345,7 +345,7 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
   "deployed" the moment all three sites serve the commit and CI as a separate, later line:
 
   ```
-  Monitor  command: scripts/watch-deploy.sh <sha> --expect https://swimsync.sg/ '<string only the new build has>'
+  Monitor  command: scripts/watch-deploy.sh <sha> --expect https://app.swimchapter.com/ '<string only the new build has>'
            timeout_ms: 1800000
   ```
 

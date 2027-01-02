@@ -65,6 +65,7 @@ app	/invoice/:param	invoice-overdue,payment-collection	-
 app	/invoice/00000000000000000000000000000000	payment-collection	-
 app	/login	app-auth,app-home-writes,coach-roster,coach-wages,join-code,level-skills,levels,parent-address,paynow-fallback,smoke-app,student-identity,tenant-branding	admin-reset-password,app-coach-settings,app-money
 app	/package/:param	app-money,package-no-expiry	-
+app	/package/:param\n	referrals	-
 app	/package/00000000000000000000000000000000	-	smoke-app
 app	/pay	-	smoke-app
 app	/privacy	privacy	smoke-app

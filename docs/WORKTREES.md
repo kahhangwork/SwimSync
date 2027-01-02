@@ -1,4 +1,4 @@
-# SwimSync — Working in parallel worktrees
+# SwimChapter — Working in parallel worktrees
 
 _How to run two sessions at once without them destroying each other's work._
 

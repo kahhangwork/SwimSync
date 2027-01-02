@@ -56,7 +56,7 @@ If unavailable, request just the missing notes. Implementation and releases need
 
 | Plan | Status | What it is |
 |---|---|---|
-| SWIMCHAPTER_RENAME_PLAN.md | IN PROGRESS, public name built, not released | [SwimChapter rename](SWIMCHAPTER_RENAME_PLAN.md) · B2 “Current” chosen in §2. Follow the [execution order](../../HANDOVER.md#pending-execution) after the infrastructure checks. Replace public payment links at launch |
+| SWIMCHAPTER_RENAME_PLAN.md | LIVE, clean-up left | [SwimChapter rename](SWIMCHAPTER_RENAME_PLAN.md) · launched 2 January 2027 as v1.5.16. Replacing old payment links and the internal names wait in the backlog |
 | STORE_BUILD_PLAN.md | IN PROGRESS — only steps 5, 6 and 7 are approved (user, 2026-12-25), without a release | [App stores](STORE_BUILD_PLAN.md) · put the parent and coach app on the App Store and Google Play as SwimChapter |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |

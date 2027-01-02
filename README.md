@@ -1,13 +1,13 @@
-<img src="SwimChapterApp/assets/icon.png" alt="SwimSync logo" width="80">
+<img src="SwimChapterApp/assets/icon.png" alt="SwimChapter logo" width="80">
 
-# SwimSync
+# SwimChapter
 
 Attendance and billing for swim schools and private swimming coaches in Singapore.
 
-Coaches mark attendance at the pool. SwimSync turns the lessons that actually happened into
+Coaches mark attendance at the pool. SwimChapter turns the lessons that actually happened into
 monthly invoices, and parents pay by PayNow.
 
-**[Open the app](https://swimsync.sg)** · **[Admin panel](https://admin.swimsync.sg)**
+**[Open the app](https://app.swimchapter.com)** · **[Admin panel](https://admin.swimchapter.com)**
 
 <!-- Screenshots go here: parent invoice, coach attendance, admin invoices. Use seed data only, never real families. -->
 

@@ -1,8 +1,8 @@
-# SwimSync — Local Dev Guide
+# SwimChapter — Local Dev Guide
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification), [Local UAT](01_SESSION_WORKFLOW.md#local-uat) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-Everything needed to run and test SwimSync on your machine: the commands, the
+Everything needed to run and test SwimChapter on your machine: the commands, the
 dummy credentials, and the test flows. All of this is **local dev only** —
 never reuse these secrets/passwords in a cloud project.
 
@@ -203,7 +203,7 @@ in and their status flipping `invited` → `active`.
    them.
 3. Admin → **Invoices** → **Generate invoices** for a completed month. If a walk-in has a
    **paid** trial in that month, generation creates everyone else's invoices but
-   **refuses to close the month**, names the child, and offers *Paid outside SwimSync*
+   **refuses to close the month**, names the child, and offers *Paid outside SwimChapter*
    (an amount is required) or *Write off* inline.
 4. Either settle, or Admin → **Students** → **Invite parent**. The invite lands on the
    **mobile app's** `/accept-invite` — locally there is no `RESEND_API_KEY`, so the link

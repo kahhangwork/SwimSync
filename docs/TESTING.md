@@ -1,4 +1,4 @@
-# SwimSync — Test catalog and UI drivers (§5)
+# SwimChapter — Test catalog and UI drivers (§5)
 
 Follow [verification](../01_SESSION_WORKFLOW.md#verification), [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) and [post-deploy regression](../01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
@@ -654,7 +654,7 @@ render assertion on such a screen was green, then red, with no change. No conten
 opens** (seven admin pages and most small app screens on the 2026-09-12 map), and the once-per-batch
 gate of the feature-tier lite track. `smoke-app` reuses `fixtures-payment-collection.sql`; the admin
 one runs on bare seed. **One content check, added 2026-10-14 (UI restyle 4.6):** the bad-token `/package` page
-offers *Sign in to SwimSync* and it opens `/login` (a Playwright click on the link; `pressByText` also presses an
+offers *Sign in to SwimChapter* and it opens `/login` (a Playwright click on the link; `pressByText` also presses an
 `<a>` leaf itself since 2026-11-19, §7.382). **And (2026-11-11):** Profile → *Add Child Profile* → *+ Add another coach or
 school* asserts the URL stays in the Profile stack AND the selected tab is Profile (`[role="tab"][aria-selected]`;
 innerText carries icon glyphs first, so compare the last line). They replaced `smoke-admin-screens.mjs` (four routes, no exit code — it
@@ -782,7 +782,7 @@ carries the tokenized link and reference (wa.me 302s to `api.whatsapp.com/send`,
 number, not the host, is the assertion), the "chat opened" stamp wording (never
 "reminded" — RISK 7), the tokenized page rendering **sessionless** (amount, reference,
 computed QR, Save-QR; the amount asserted as `S$88.00` since UI restyle 4.5 — a bare `$88.00` matched both), a bad token's
-"Invoice not found" offering *Sign in to SwimSync* (4.5), the RISK 4 auth-gate pair (sessionless `/billing` still bounces
+"Invoice not found" offering *Sign in to SwimChapter* (4.5), the RISK 4 auth-gate pair (sessionless `/billing` still bounces
 to login; a SIGNED-IN parent opening the public link is not stolen from it), the
 sessionless "I've paid" claim, the admin's "parent says paid" badge + Claimed filter,
 the converged RPC Mark Paid, and the public page's paid state. **The fixture resets its
@@ -1270,7 +1270,7 @@ The delayed roster now passes. A missing row or Deactivate button still produces
 - Deactivating an admin who only has that role blocks sign-in. Reactivation restores access.
   A coach who loses admin access can still sign in and sees the suspension screen.
 - A co-admin without Admins & roles sees a role refusal and no management buttons.
-  A plain coach is directed to the SwimSync app.
+  A plain coach is directed to the SwimChapter app.
 - Deletion requires typing DELETE. The driver checks the audit warning, removal of an admin
   without history and loss of login. For an admin with history (§7.153), it checks the
   refusal message, waits for the row after reload and verifies sign-in still works. The route

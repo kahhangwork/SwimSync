@@ -1,4 +1,4 @@
-# SwimSync — Session Workflow
+# SwimChapter — Session Workflow
 
 **What to type, when to run each skill and how to retire subagents.** Skill details live in
 `AVAIL_SKILLS.md`; how the product works lives in `PRD.md`.

@@ -1,13 +1,13 @@
-# SwimSync — Session Handover
+# SwimChapter — Session Handover
 
-_Last updated: 2027-01-02 — **The rename to SwimChapter is under way.** The folders, the GitHub project and the domain are done, the public name is not live. The sites run on Cloudflare
+_Last updated: 2027-01-02 — **SwimChapter is live** (v1.5.16) on app., admin. and docs.swimchapter.com. The old addresses forward. The sites run on Cloudflare
 ([how](features/deploy.md#the-two-web-hosts)). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
 - [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
 - [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Staff logins were checked on 1 January 2027. Before any [separate move](#pending-plans), verify rollback.
-- [ ] **3. SwimChapter** — [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md), apply the approved branding, switch domains and email, and replace payment links after recovery proof.
+- [x] **3. SwimChapter** — Launched on 2 January 2027. The owner kept the old payment links: [replace them later](BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
 - [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). The late-lesson report refreshes by itself (v1.5.6). Decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
 - [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.
 - [ ] **6. Commercial readiness** — Implement two-step admin sign-in, finalise school agreements and [rehearse onboarding the first school](BACKLOG.md#rehearse-the-first-external-school-onboarding--s-2026-12-31).
@@ -54,7 +54,7 @@ there is no second index to go through.
 
 ---
 
-## 1. What SwimSync is
+## 1. What SwimChapter is
 
 Swim-coach attendance & billing app for Singapore. Three roles:
 - **Parent** — self-registers (mobile), adds children, views attendance, invoices,
@@ -299,12 +299,12 @@ stays below is the small set of production FACTS that live nowhere else, plus th
   a count in prose. Five edge functions today (`public-invoice`/`public-package` are `verify_jwt false` by design).
 
 **Live in production on its own domain (web-first, $0 free tier)** — app at
-**https://swimsync.sg**, admin at **https://admin.swimsync.sg**, real email via
-**Resend** (`noreply@swimsync.sg`).
+**https://app.swimchapter.com**, admin at **https://admin.swimchapter.com**, real email via
+**Resend** (`noreply@swimchapter.com`).
 
 **Not done yet** (see §9): native **App Store / Play Store** builds remain deferred (web
 app on iPhone for now). Parent onboarding is routine, not a gate: a family enters the join
-code at `swimsync.sg/welcome` and the admin assigns each child to a class.
+code at `app.swimchapter.com/welcome` and the admin assigns each child to a class.
 ---
 
 ---
@@ -327,20 +327,18 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.288 (2027-01-02) — SwimSync became SwimChapter
+
+**Live as v1.5.16, [deployment 221](docs/DEPLOYMENT.md).** The name, logo, addresses, emails, guides and privacy policy changed together, and everyone signs in again at the new address.
+The launch day was practised on made-up schools first, going back included. Two settings slips were caught by sending a real password email before the release: the email keys only allowed the old domain, and the sender was typed with the wrong ending.
+**The payment links were deliberately not replaced.** The owner had just sent families their bills again, and a swap would have broken those links.
+Not tried on production yet: invitation, bill and package emails from the new sender.
+
 ## 8.287 (2027-01-02) — Faster read rules, new folder names, and the new domain
 
 **Live as v1.5.13 to v1.5.15, [deployments 218 to 220](docs/DEPLOYMENT.md).** The database works out who is asking once per request, so lists stay quick at bigger schools. The three site folders
 are now `SwimChapterApp`, `SwimChapterAdmin` and `SwimChapterDocs`, and the GitHub project is `SwimChapter`. Worker names, the live tag and the test database keep their old names for now.
-`swimchapter.com` is on Cloudflare: `app.`, `admin.` and `docs.` open the live sites, and Resend has verified the sender. Nothing links to them yet.
-The public name, the new logo and the words on a replaced payment link wait on `feat/swimchapter-rename` for launch day.
 **An older branch needs the folders moved before `main` is merged in**, `feat/admin-two-step-sign-in` included. The script is with the private rename notes.
-
-## 8.286 (2027-01-01) — The PayNow QR picture is gone
-
-**Live as v1.5.11 and v1.5.12, [deployment 217](docs/DEPLOYMENT.md).** The apps went first and the two database changes straight after, because the old app code asked for the picture
-column on every Pay screen. An independent check found that the written delete steps would have run even after a failed backup, so they now stop between blocks.
-Nothing was deleted that day. On 2 January 2027 the owner deleted the 2 old pictures, and the old links stopped working.
-Pay was not opened signed in on production. **Merge `main` into `feat/admin-two-step-sign-in` before using it:** its older code still reads the dropped column.
 
 ## 9. Next steps (pick with the user)
 
@@ -352,10 +350,9 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Finish the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md):** rehearse launch day with made-up schools, then launch. Never between pressing Generate and the last bill sent.
-2. **Then two-step sign-in, then the remaining speed work.** The order and the safety steps are in the owner's private combined plan.
-3. **With each release,** check that the app [doesn't go blank](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release). Ask the owner about
-   [correcting the privacy policy](BACKLOG.md#correct-the-privacy-policy-about-paynow-pictures--s-2026-12-31) together with its launch day change.
+1. **Two-step sign-in, then the remaining speed work.** The order and the safety steps are in the owner's private combined plan. Turning it on is a separate yes.
+2. **When every bill and package offer is settled and before the next ones are made,** offer to [replace the old payment links](BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
+3. **With each release,** check that the app and admin [don't go blank](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release).
 
 **GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
 
@@ -392,10 +389,7 @@ which mutate shared seed state — are in the same section.
 
 ### Pending plans
 
-Require an eligible host before the rename release. Any necessary move is a separate project
-with a [matched comparison and rollback rehearsal](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design).
-[Rename §5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once)
-requires recovery proof before rotating payment links. Backup automation stays parked.
+Backup automation stays parked.
 
 Review billing mode before the post-expiry make-up feature.
 The owner has not approved a migration or activation.
@@ -432,7 +426,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 - The user can check the privacy note on an existing family's Home, verify a real invite and
   choose the interval at Settings → Update schedule. Production billing screens were checked signed out.
 
-- **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
+- **Pending delivery check:** verify the next real invitation, bill, package or credit-note email arrives from `noreply@swimchapter.com` (DEPLOYMENT 221). Only a package or credit-note email sent from a browser also proves the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
   without a prompt (§7.407). A raw `supabase db query --remote` can WRITE and asks first (DEPLOYMENT #47, #62).
 - **Before picking any BACKLOG item, check it has not already shipped** (`git log -S'<key symbol>'`, §8.127) **and
@@ -446,7 +440,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · v1.5.15. All 327 migrations through `20270102000200` verified on 2027-01-02. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.16. All 328 migrations through `20270102000300` verified on 2027-01-02. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

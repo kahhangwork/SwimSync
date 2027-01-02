@@ -1,4 +1,4 @@
-# SwimSync in Codex
+# SwimChapter in Codex
 
 Read and follow [CLAUDE.md](CLAUDE.md) before starting work. It holds the shared project rules.
 Start with [HANDOVER.md](HANDOVER.md) and the relevant feature maps as directed there.

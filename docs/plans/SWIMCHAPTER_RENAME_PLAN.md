@@ -6,6 +6,13 @@ Keep existing payment links working until launch. Replace the public links for a
 
 **Before publishing this plan**, the root owner must align [HANDOVER §9](../../HANDOVER.md#9-next-steps-pick-with-the-user) and the build order, store prerequisites and rename entry in [BACKLOG.md](../../BACKLOG.md) on local `main` after integration. Link here, keep infrastructure checks before the rename and preserve the launch rule above. Verify all three documents agree before any push to `main`.
 
+## Launched, 2 January 2027
+
+Live as v1.5.16 ([deployment 221](../DEPLOYMENT.md)). These lines replace any older wording below.
+- **The payment links were not replaced.** Families had just been sent their bills again, so the owner kept every link. §5 waits in the [backlog](../../BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
+- **No record for the bare domain or `www`**, by the owner's choice. A landing page may go there.
+- **Still on the old name:** [Workers, the live tag, the release token and the local test database](../../BACKLOG.md#finish-the-swimchapter-rename-behind-the-scenes--s-2027-01-02-swimchapter-launch).
+
 ## Update, 1 January 2027
 
 These lines replace older wording below where they differ.

@@ -1,6 +1,6 @@
-# SwimSync — Monthly Invoice Runbook
+# SwimChapter — Monthly Invoice Runbook
 
-How to generate and collect invoices each month. Invoicing on SwimSync is
+How to generate and collect invoices each month. Invoicing on SwimChapter is
 **manual** (the free-tier cloud project has no cron), so the business's admin runs it
 by hand on the 1st. Keep this handy — it's a recurring task and easy to slip on
 the "bill the *previous* month" detail.
@@ -9,7 +9,7 @@ the "bill the *previous* month" detail.
 
 ## TL;DR
 
-> On/after the **1st**: finish marking last month's attendance → finish the [checklist](#before-you-generate--checklist), backup last → **admin.swimsync.sg → Billing → Monthly invoices** →
+> On/after the **1st**: finish marking last month's attendance → finish the [checklist](#before-you-generate--checklist), backup last → **admin.swimchapter.com → Billing → Monthly invoices** →
 > check the card says **Close LAST month** (it does by default) → [verify the email setting](#invoice-emails-switched-off-2026-11-19) and confirm intended sends with the owner →
 > **Generate invoices for LAST month** → if it says lessons are unmarked, **get them marked and come
 > back** (there is no override) → if it says a class is still priced S$0, **set its price there, recheck the backup and generate again** → confirm → eyeball the results → tell parents to pay →
@@ -89,7 +89,7 @@ ignore every S1, clearance and freeze condition. Those applied to December 2026 
    Correct genuine marking errors through the normal workflow first and reload. Never change
    attendance to clear a warning. Generate cannot add lessons to an existing invoice.
 
-   For a confirmed unbilled amount, arrange separate collection. Record **Paid outside SwimSync**
+   For a confirmed unbilled amount, arrange separate collection. Record **Paid outside SwimChapter**
    only for verified payment of the whole line. **Write off** requires the owner’s explicit
    approval to forgo the entire line and saves immediately. Neither action has an Admin undo.
    Reload and verify after each action. Leave partial or disputed lines open and escalate.
@@ -166,7 +166,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 
 ## Step-by-step
 
-1. Log in to **https://admin.swimsync.sg** as the **tenant admin** — the business whose
+1. Log in to **https://admin.swimchapter.com** as the **tenant admin** — the business whose
    invoices you are generating. *(Roles changed with multi-tenancy: `superadmin` split
    into `tenant_admin` and `platform_admin`. A **platform admin has no Generate button**,
    because generation runs for one business at a time — see PRD §4.3.)*
@@ -241,7 +241,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
   inspect the response. If off, follow [Invoice emails switched off](#invoice-emails-switched-off-2026-11-19)
   and use the agreed channel. For WhatsApp, verify delivery [as in December 2026](#december-2026-delivery).
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
-  the app (`swimsync.sg`).
+  the app (`app.swimchapter.com`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:
   Invoices → find the row → **Mark paid**, check the name and amount, then press **Payment received**. This stamps the paid time. The button follows the status: a family who
   says they paid shows **Confirm payment**, and an overdue one shows **Send reminder**, with **Mark paid** in the row's **…**.
@@ -360,7 +360,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
   **Last run failed** entry, include its reason. The latest attempt may have no saved entry.
   If all expected invoices are saved and only a large email batch timed out, follow **A big month**
   above instead. Wait 15 minutes before retrying delivery. Otherwise retry once for the same
-  business and month. SwimSync skips existing invoices. If the error repeats, stop and escalate.
+  business and month. SwimChapter skips existing invoices. If the error repeats, stop and escalate.
 - **If a read or verification error says no invoices were made**, copy the month and message
   before retrying or leaving the page. This includes billing settings, earlier months, closure
   checks, lesson and payment records, lesson charges and package usage. These refusals do
@@ -369,7 +369,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
   stop and escalate with the recorded message. Do not change attendance to clear a read error.
 - **“Could not confirm month closure”** means existing invoices are saved. It also appears if a lesson was marked or a day restored
   during the run: mark any restored lessons first. Check the month
-  and press **Generate** again. SwimSync skips a closed month and families already invoiced.
+  and press **Generate** again. SwimChapter skips a closed month and families already invoiced.
   If closure is still uncertain, stop and escalate. Do not delete the month or recreate invoices.
 - **"N families were not billed: their invoices could not be saved"** means the save failed, not the marking. Nothing
   was half-written and the month stays open. Press Generate again: families already billed are skipped. If it fails

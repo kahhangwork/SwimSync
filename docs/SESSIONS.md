@@ -1,4 +1,4 @@
-# SwimSync — Session ledger (§8, older sessions)
+# SwimChapter — Session ledger (§8, older sessions)
 
 _One row per session, oldest work at the bottom. Split out of `HANDOVER.md` on 2026-08-10,
 when the ledger had reached 21.5 KB — 24% of a file that is read at the start of every
@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.286** | 2027-01-01 | The PayNow QR picture is gone, v1.5.11 and v1.5.12 | `docs/DEPLOYMENT.md` 217 |
 | **8.285** | 2027-01-01 | PayNow number check and test QR, v1.5.9. An admin scans a test QR and confirms the account name before bills use a number | `docs/DEPLOYMENT.md` 216 |
 | **8.284** | 2027-01-01 | Late lessons, package displays and marked times (v1.5.6) | DEPLOYMENT #215 · [BACKLOG](../BACKLOG.md#small-wording-faults-found-after-v156--s-2027-01-01-release-check) |
 | **8.283** | 2027-01-01 | Eight rare billing cases fixed (v1.5.5) | DEPLOYMENT #214 · [BACKLOG](../BACKLOG.md#check-the-parent-again-when-an-invoice-is-written--s-2027-01-01-eight-billing-cases) |

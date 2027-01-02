@@ -1,6 +1,6 @@
-# SwimSync — Available Skills
+# SwimChapter — Available Skills
 
-A reference to the **skills** available when working on SwimSync with Claude Code and Codex,
+A reference to the **skills** available when working on SwimChapter with Claude Code and Codex,
 what each one does, how to invoke it, and when it's useful here.
 
 _Last updated: 2026-12-19_
@@ -27,7 +27,7 @@ Skills come from two places:
 
 | Source | Location | Scope |
 |--------|----------|-------|
-| **Project skills** | `.claude/skills/<name>/SKILL.md` (in this repo) | Just SwimSync; committed, shared with anyone who clones |
+| **Project skills** | `.claude/skills/<name>/SKILL.md` (in this repo) | Just SwimChapter; committed, shared with anyone who clones |
 | **Built-in skills** | Ship with Claude Code | Every project |
 
 To add a project skill, create `.claude/skills/<name>/SKILL.md` with `name:` and
@@ -36,7 +36,7 @@ as a worked example.
 
 ---
 
-## Project skills (SwimSync-specific)
+## Project skills (SwimChapter-specific)
 
 ### `run-ui-playwright` — drive the apps end-to-end in a browser
 
@@ -226,7 +226,7 @@ See [the skill](.claude/skills/update-guides/SKILL.md) for the release checkpoin
 
 _Called `/session-close` before 2026-07-26._
 
-SwimSync splits its knowledge across three documents by how often each changes:
+SwimChapter splits its knowledge across three documents by how often each changes:
 **PRD.md** (what exists), **BACKLOG.md** (what doesn't yet), **HANDOVER.md**
 (the state the next session inherits) — see [docs/README.md](docs/README.md). This skill
 walks all three near the end of a session and updates each **by its own rule**,
@@ -309,7 +309,7 @@ login, decisions deliberately left open.
 |-------|--------------|--------------|
 | `/dataviz` | Design system for **any** chart/graph/dashboard (loaded before writing chart code). | Building an admin dashboard chart or billing report |
 | `/artifact-design` | Design guidance for **Artifacts** (shareable hosted HTML/MD pages on claude.ai). | Producing a polished visual page/report to share |
-| `/claude-api` | Reference for the Claude API / Anthropic SDK — model IDs, pricing, params, tool use, caching. | Adding any LLM feature to SwimSync |
+| `/claude-api` | Reference for the Claude API / Anthropic SDK — model IDs, pricing, params, tool use, caching. | Adding any LLM feature to SwimChapter |
 
 ---
 
@@ -331,7 +331,7 @@ login, decisions deliberately left open.
 /session-close            shut down: fixtures, ports, local-only commits, worktree      [last]
 
 # Run & verify
-/run-ui-playwright        drive both SwimSync UIs in Chrome (project skill)
+/run-ui-playwright        drive both SwimChapter UIs in Chrome (project skill)
 /run                      launch/drive the app (defers to the project skill)
 /verify                   exercise a change end-to-end
 

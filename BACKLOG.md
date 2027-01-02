@@ -1,8 +1,8 @@
-# SwimSync — Backlog
+# SwimChapter — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5), the late lesson and package display fixes (v1.5.6) and checked PayNow numbers without a QR picture (v1.5.9, v1.5.11, v1.5.12) are live. Tasks 2 to 8 remain._
+_Last updated: 2027-01-02 — SwimChapter is live (v1.5.16). December 2026 is billed. Tasks 2 and 4 to 8 remain._
 
-Things SwimSync **could** become. Nothing here is built or committed to — if it were
+Things SwimChapter **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
 documents are split this way.
 
@@ -26,7 +26,7 @@ stays reachable:
 
 - `[MVP-excluded]` — one of the 14 items PRD §3.2 deliberately ruled out of the MVP.
   §3.2 stays in the PRD as the historical record of that scope decision; the items are
-  mirrored here now that SwimSync is past pure MVP-building and they're live options
+  mirrored here now that SwimChapter is past pure MVP-building and they're live options
   rather than a boundary.
 - `[Phase 2]` / `[Phase 3]` — from the PRD §15 release plan.
 - `[handover]` — carried over from HANDOVER §9, which was doing the backlog's job before
@@ -64,7 +64,6 @@ Each task needs separate approval. Engineering checks can run alongside independ
 | Task | Dependencies and scope |
 |---|---|
 | 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first run *Check staff logins* again and verify rollback in a separate migration project. |
-| 3. SwimChapter | [Rename the product](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) (**M**) after infrastructure checks. Prove recovery before replacing payment links. |
 | 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
@@ -228,7 +227,7 @@ Reconcile incoming PayNow transfers against outstanding invoices automatically.
 the one most likely to be done wrong or late — every "have you paid?" message to a
 parent who already paid comes from this gap.
 
-**Notes:** the hard part isn't SwimSync, it's the bank. Singapore retail bank feeds
+**Notes:** the hard part isn't SwimChapter, it's the bank. Singapore retail bank feeds
 aren't openly available to a part-timer; realistically this needs either a payments
 provider or manual bank-statement import. **A CSV/statement import that suggests matches
 is the 10% of this that delivers 80% of the value** and is an M, not an L — worth
@@ -242,7 +241,7 @@ verification with it.
 
 **Notes:** in tension with the product's whole economic premise. PayNow QR is **free**;
 a gateway takes a cut of a part-time coach's margin, and the current stack is
-deliberately $0. Probably only makes sense if SwimSync ever serves coaches other than
+deliberately $0. Probably only makes sense if SwimChapter ever serves coaches other than
 its owner. Related: automatic PayNow detection above gets much of the benefit without
 the fee.
 
@@ -302,7 +301,7 @@ Give every bill and package a new payment link once, so links sent before the la
 
 **Why:** the launch left them alone because families had just been sent their bills again. Old links still open on `swimsync.sg`. Anyone who has one can see the child's first name, the amount and the school's PayNow number.
 
-**Notes:** the change is written and practised, and the owner keeps it outside the repository. Run it when no bill is unpaid or waiting for a payment to be confirmed, and before the next bills are created, so no family needs a new link. Do it sooner if a link may have reached the wrong person. Count everything again first. It can't be undone. Keep renewing `swimsync.sg` either way: a stranger who bought it could put up a fake payment page.
+**Notes:** the change is written and practised, and the owner keeps it outside the repository. Run it when no bill or package offer is unpaid or waiting for a payment to be confirmed, and before the next bills are created, so no family needs a new link. Packages has no way to send a pending offer's link again. Take a fresh backup first: restoring an older one brings the old links back, so run it again after any restore. Do it sooner if a link may have reached the wrong person. Count everything again first. It can't be undone. Keep renewing `swimsync.sg` either way: a stranger who bought it could put up a fake payment page.
 
 ## Notifications and reminders
 
@@ -500,8 +499,8 @@ Put the parent and coach app on the App Store and Google Play, in Singapore only
 
 **Notes:** planned with the user and reviewed on 2026-12-25. The user approved the first preparation steps only: photo and camera permissions, the build file and App ID, and a privacy policy draft. The first two
 went out on 2026-12-25 and nothing was sent to a store. The full plan is `docs/plans/STORE_BUILD_PLAN.md`. Any release needs the user's word.
-- **Needed first:** *Rename the product to SwimChapter*, *Delete an account* and *Publish the full privacy policy with account deletion*, all below.
-- **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. Follow the [rename plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) before store submission.
+- **Needed first:** *Delete an account* and *Publish the full privacy policy with account deletion*, all below.
+- **Name:** SwimChapter, chosen by the user on 2026-12-25. Another app is already called SwimSync in both stores. The public rename is live since 2 January 2027.
   `name` in `app.json` is also the live website's title, unless `web.name` is set.
 - **App ID:** `com.swimchapter.app`. It can never change after the first upload.
 - **Still to build here:** a script that makes a sample school, for the store reviewers and testers. It needs one coach and two parents, one of them with a bill, and it must be able to make them again after a reviewer deletes one.
@@ -512,15 +511,22 @@ went out on 2026-12-25 and nothing was sent to a store. The full plan is `docs/p
 - **Cost:** Google Play is paid (US$25). Apple's US$99 a year is not, and waits until we are ready to start the first iPhone build.
 - **Still unproven:** a real store build. The phone tests run inside Expo Go, so its own photo permission has never been asked for.
 
-### Rename the product to SwimChapter — **M** `[2026-12-25, store build planning]`
-Change the name in the app, the admin panel, the guides and the emails.
+### Finish the SwimChapter rename behind the scenes — **S** `[2027-01-02, SwimChapter launch]`
+Change or retire the old names that only we see.
 
-**Why:** another app is already called SwimSync in both stores. A phone app called SwimChapter that still says SwimSync inside looks like a mistake to parents and store reviewers.
+**Why:** two names for one thing cause mistakes in releases and settings. Nobody using the app is affected.
 
-The [reviewed plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md) covers the public brand, internal names and launch checks. The owner still needs to approve implementation.
-- Keep current payment links working until launch. [§5](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#5-replace-public-payment-links-once) requires recovery proof before replacement and separate delivery approvals.
-- `public-invoice` and `public-package` each hold a list of allowed web addresses. They are deployed by name, not by a push.
-- `web.name` in `app.json` holds the website's title at SwimSync until this ships, and `storeIdentity.drift.test.ts` checks it. Change both together.
+**Notes:** the public rename is live ([plan](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)). Still on the old name: the three Cloudflare Workers, the `swimsync-live` tag, `SWIMSYNC_RELEASE_TOKEN` and the local test database.
+- A renamed Worker starts with no routes and no secrets. Add both, then switch, and keep the old Worker for a day.
+- Later, limit the three Resend keys to `swimchapter.com`. They allow every domain for now, because both addresses sent email on launch day.
+- Keep the old addresses in the sign-in and allowed-site lists until the old payment links are [replaced](#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
+
+### Say "try again" when the database is down on a payment page — **S** `[2027-01-02, launch review]`
+Let the two public payment functions tell a database error apart from a link that matches nothing.
+
+**Why:** both answer "not found" today, so during an outage a parent with a good link is told it no longer works and asks the school for a new one.
+
+**Notes:** `public-invoice/core.ts` and `public-package/core.ts` return nothing for both cases. The page already has the right words for a page that couldn't load. It is a billing path, so the bill comparison runs.
 
 ### Delete an account — **L** `[2026-12-25, store build planning]`
 A parent asks to delete their account in the app or on a web page, and it finishes by itself.
@@ -709,6 +715,7 @@ Confirm over the next releases that the app's main script loads from the first s
 **Why:** the app can't start without that script, so a parent or coach who opens it then gets a blank page. All 7 server errors on 1 January were that script, across three releases.
 
 **Notes:** Cloudflare now uploads the app, waits 60 seconds, then switches ([deploy map](features/deploy.md#the-two-web-hosts)). The watcher downloads the scripts and prints `WAIT` or `SLOW`.
+- **The admin site has the same gap and no wait.** On 2 January 2027 a few of its page files were missing for under two minutes after the switch. Give it the same upload, wait and switch steps.
 - **Not proven:** that the wait is the cure. The first download took 0.8 seconds on v1.5.13 and 11.5 seconds on v1.5.14, then under 1 second each time. If it is slow again, ask Cloudflare and include the `cf-ray`.
 
 ## Deliberately not doing
@@ -756,13 +763,13 @@ Kept so the reasoning doesn't get re-litigated.
 | **Modelling level families and a progression graph** (Toddler/Beginner/Intermediate tiers, "T4 → B3" rules, milestone markers) | Considered 2026-07-19 from a real swim school's level table, and rejected by the user: **different schools and coaches have different ladders, and different mappings between them.** Modelling tiers and progression edges would bake one business's structure into the schema and make every other tenant bend to it — the opposite of what a per-tenant curriculum is for. The generic primitive already covers it: a school with 16 rungs across 5 tiers simply names them that way (`Toddler 1` … `Epic 2`) and orders them, and `tenant_levels.note` carries any progression rule *in that business's own words* ("Progress to B3 upon completing T4"). Free text is the right amount of structure here — human-readable, and no schema commitment to a shape only one customer has. Revisit only if something needs to *compute* over progression (auto-advancing a child, say), which nothing does. |
 | ~~**Modelling substitute coaches**~~ **— REVERSED 2026-08-08, now a real item** | **Two things in the original refusal were wrong.** (1) *"The schema already supports it (`session_pay_overrides`)"* is **FALSE**: that table is `(lesson_session_id, pays_coach BOOLEAN, set_by, set_at)` — it can suppress a lesson's pay and cannot name another coach. (2) *"Revisit when a business has enough coaches to cover for each other"* — that is now; the user asked for it directly on 2026-08-08, including trainee coaches, and decided pay follows **whoever actually taught**. See *A lesson can have a substitute coach, temporarily* and *Trainee coaches shadow the main coach on a lesson* under **Coach workflow**. **The row's one durable finding survives and is why this is not a regression:** a PERMANENT handover is not this problem and already works through effective-dated class terms (`set_class_terms()` writes `class_rates.paid_coach_id` + `effective_from`). What had no representation was the one-off cover. |
 | **Wiring anything to `tenants.kind`** | The column is an enum defaulting to `'private'` that **nothing sets, changes or reads** — the tenancy backfill hardcoded it in July 2026 and no screen, RPC or admin control has touched it since. It is reserved for future *pricing*, and §6 forbids it reaching an RLS policy. It briefly appeared as a "Type" column on the Platform page and was replaced 2026-07-19 with a **derived** shape (one coach who is also the admin = a private coach), because the stored value would have read "private" for an actual swim school and nobody would have noticed. **Don't display it, and don't branch on it** — if a business's shape matters, derive it. If pricing eventually needs a stored kind, give it a writer and a UI at the same time, or it will drift again. |
-| **A browsable directory of coaches / schools for parents** | Considered as the way a parent picks their business, rejected 2026-07-19 in favour of **join codes** (PRD §5.1). A list publishes SwimSync's entire customer roster to every parent and every competing school; worse, a mis-tap puts a child on a stranger's roster where that business's admin can see and bill them, because nothing in the flow proves the family deals with them. **Possession of a code is that proof.** It also stops scaling at a few hundred tenants. If a discovery feature is ever wanted, make it search-by-exact-name so the full list is never enumerable. |
+| **A browsable directory of coaches / schools for parents** | Considered as the way a parent picks their business, rejected 2026-07-19 in favour of **join codes** (PRD §5.1). A list publishes SwimChapter's entire customer roster to every parent and every competing school; worse, a mis-tap puts a child on a stranger's roster where that business's admin can see and bill them, because nothing in the flow proves the family deals with them. **Possession of a code is that proof.** It also stops scaling at a few hundred tenants. If a discovery feature is ever wanted, make it search-by-exact-name so the full list is never enumerable. |
 | **A "view as tenant" impersonation mode for the platform admin** | Rejected 2026-07-19 while building the platform page. It means scoping *every* admin screen to a chosen tenant rather than the caller's own — far larger than the support need, which is answered by a cross-tenant business list plus the ability to **move a student** between businesses (PRD §4.4). Revisit only if support actually gets stuck without it. |
 | **Cross-tenant students** (one child taking lessons at two businesses) | Out of scope 2026-07-19. A student belongs to one business. *(The old wording added "and `one_active_enrolment_per_student` already enforces one active class" — that index was dropped by Wave 2 on 2026-08-11 and a child may now hold several enrolments. The tenant boundary is what makes this out of scope; the enrolment count never was.)* Note this **is** a real thing in Singapore, so this is a "not yet" rather than a "never" — but it touches enrolment, billing and the tenant boundary at once. Revisit on actual demand, not in anticipation. |
-| **Platform billing (SwimSync charging the schools)** | Deliberately unbuilt 2026-07-19: the pilot is free. `tenants` is the natural billing subject when it arrives, so nothing in the current schema blocks it — but building it now would be a second money model with no payer. |
-| **Putting the SwimSync mark on the invoice email** | Rejected 2026-07-19 while adding the logo. That header is the **tenant's** logo and business name by design (PRD §7.10): a parent pays their coach or school, and an invoice headed "SwimSync" reads as a platform bill — actively confusing for a family with children at two businesses. SwimSync is named in the footer as sender of record, and that is the whole of its billing there. The *recovery* email is a separate case and also stays wordmark-only: SVG does not render in most mail clients, and a hosted PNG adds a broken-image failure mode to the one message a locked-out user needs. (HANDOVER §8.2, `brand/README.md`.) |
+| **Platform billing (SwimChapter charging the schools)** | Deliberately unbuilt 2026-07-19: the pilot is free. `tenants` is the natural billing subject when it arrives, so nothing in the current schema blocks it — but building it now would be a second money model with no payer. |
+| **Putting the SwimChapter mark on the invoice email** | Rejected 2026-07-19 while adding the logo. That header is the **tenant's** logo and business name by design (PRD §7.10): a parent pays their coach or school, and an invoice headed "SwimChapter" reads as a platform bill — actively confusing for a family with children at two businesses. SwimChapter is named in the footer as sender of record, and that is the whole of its billing there. The *recovery* email is a separate case and also stays wordmark-only: SVG does not render in most mail clients, and a hosted PNG adds a broken-image failure mode to the one message a locked-out user needs. (HANDOVER §8.2, `brand/README.md`.) |
 | **A non-calendar wage cycle** (e.g. 16th–15th) | Wages assume **calendar months**, with only the *pay day* configurable (PRD §7.13). A different period boundary is a new period concept rather than a setting, and would need its own sealing and adjustment rules. Nobody has asked for it. |
-| **Public self-service signup for businesses** (a "Start your business" page on the admin panel) | Considered 2026-07-21 while building tenant provisioning (PRD §4.4) and rejected in favour of platform-admin onboarding. With **no platform billing and no approval step**, an open signup form is an open door: spam tenants, unbounded free-tier growth, and — the real cost — every one of them mints a **join code**, which is the only proof a family deals with a business (§5.1). SwimSync onboards businesses one conversation at a time; the second one is a hand-onboarded school. Revisit when there is inbound demand *and* something gating it (payment, or manual approval before the tenant becomes joinable). |
+| **Public self-service signup for businesses** (a "Start your business" page on the admin panel) | Considered 2026-07-21 while building tenant provisioning (PRD §4.4) and rejected in favour of platform-admin onboarding. With **no platform billing and no approval step**, an open signup form is an open door: spam tenants, unbounded free-tier growth, and — the real cost — every one of them mints a **join code**, which is the only proof a family deals with a business (§5.1). SwimChapter onboards businesses one conversation at a time; the second one is a hand-onboarded school. Revisit when there is inbound demand *and* something gating it (payment, or manual approval before the tenant becomes joinable). |
 | **Deleting a business from the admin panel** | Rejected 2026-07-21 with provisioning. A tenant deletion cascades into its families, students, invoices, credit notes and attendance — so a destructive button sitting on a support panel is a bigger risk than the mis-typed name it would fix, and the mistake it fixes is rare and cheap to correct in SQL. A **failed** provision already cleans up after itself (the route deletes the tenant if the invite fails), which covers the only case that happens automatically. An "only if the tenant is empty" variant was considered and judged not worth its own RPC, guard and tests. |
 | **Sending the invite through Supabase Auth's own invite email** | Considered 2026-07-21 and rejected in favour of `generateLink({type:'invite'})` + our own Resend send. Supabase's path would need a `templates/invite.html` **pasted into the production dashboard**, where nothing in the repo can see it and no test can catch it drifting from the file — and resending to an already-invited user has uncertain semantics (it may 422 rather than re-send). Our own send makes the template code-owned and unit-tested, no-ops without `RESEND_API_KEY`, and makes Resend deterministic. Note the deliberate inversion of the invoice-email rule: an invoice email is best-effort because billing must not depend on delivery, whereas **the invite IS the deliverable**, so a failed send surfaces the link for the operator instead of being swallowed. |
 | **Per-coach / per-tenant timezone (now)** | The invoice engine's billing timezone is a single configurable seam (`APP_TIMEZONE`, default `Asia/Singapore` — `generate-invoices/dates.ts`), and the frontend stays SG-hardcoded. Multi-timezone is a "don't-paint-into-a-corner" concern, **not near-term** (the user's explicit call). Don't build per-tenant TZ or generalize `lessonDates.ts` to multi-TZ before then — true multi-timezone folds into the **tenanted admin accounts** item when that lands. (HANDOVER §8a.) |

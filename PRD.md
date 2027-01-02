@@ -1,4 +1,4 @@
-# SwimSync — Product Requirements Document
+# SwimChapter — Product Requirements Document
 
 **Swim Coach Attendance & Billing App**
 **MVP Version 1.0**
@@ -9,9 +9,13 @@
 | **Version** | 1.0 |
 | **Date** | March 2026 |
 
-> **Build status (July 2026):** Backend rebuilt as reproducible Supabase CLI migrations with full RLS; runs on a local Supabase stack (Docker). The **entire MVP core loop works and is verified end to end across the UI + backend**: parent self-registration, joining a business by code, child creation, admin assignment, coach attendance marking, invoice generation (automatic *and* manual on-demand, with an on/off switch), the **credit-note correction flow** (auto-issue on attendance edit + FIFO application incl. partial carry-forward — see §5.6), and **PayNow QR** (made from the business's checked number). A partial-application ledger bug found during credit-note verification was fixed via a `credit_applications` allocation table (see §9.17). An **automated test suite** now covers the billing/credit engine (Deno) and DB triggers/RLS/constraints (pgTAP). **Password reset** is implemented on the mobile app (self-service recovery flow via `resetPasswordForEmail` → in-app reset screen → `updateUser`, working across Expo web and native deep links), and login/register errors are mapped to friendly copy — see §7.1. The code lives on GitHub (public, `kahhangwork/SwimSync`). **Now live in production on its own domain (web-first, free tier):** the mobile app at **https://swimsync.sg** and the admin at **https://admin.swimsync.sg** (Vercel), backend on Supabase, real transactional email via **Resend** (`noreply@swimsync.sg`, e.g. password-reset). A real coach + 4 classes are onboarded, alongside real families and children; real attendance has been marked since 2026-07-26, and **the first real invoices were generated — and the first real payments collected — on 2026-08-02** (counts are `SELECT count(*)` against production, never this sentence; HANDOVER §3). Automated tests (pgTAP + Deno + frontend vitest/jest-expo suites — counts live in `docs/TESTING.md` §5, whose own rule applies: the test runner is the fact, prose is the hint) run in CI on every push. Swimming ability is no longer a parent-entered field (see §5.1). Invoice generation is **manual** — cron is built and per-tenant but **not yet enabled**, a decision now open rather than blocked (both original blockers — the UTC-derived billing month and the fixed run day — are fixed); see `INVOICE_RUNBOOK.md` and `HANDOVER.md` §9. **SwimSync is now MULTI-TENANT** *(July 2026)*: a **tenant is a business**, a **private coach is a tenant of one**, and the old global `superadmin` has split into a **tenant admin** (one business) and a **platform admin** (cross-tenant support) — see §4.3; the platform admin now has **their own panel** and the single-business pages are closed to them (§4.4). Parents join a business with a **join code** (§5.1); there is no public directory. Invoices, credit, month-sealing, the completeness block and the billing schedule are all **per business**, credit **never crosses** businesses (§5.6), invoice emails and the PayNow payee are **the business's** (§7.10), and **coach wages** are computed from attendance with effective-dated rates (§7.13). **A lesson is priced and attributed by its OWN date** *(2026-07-19)*: a class's price and its paid coach are effective-dated, so editing a price no longer reprices the previous month and handing a class to another coach no longer moves the outgoing coach's pay — and a payout correction is carried once rather than every month thereafter (§7.3, §7.7, §7.13). Cross-tenant isolation is enforced in RLS *and*, because the billing engine bypasses RLS, in engine code. **Each parent gets one invoice per business covering every class their children attend there**, a billing month must have **ENDED before it can be billed** *(2026-07-19 — live; billing a month still in progress used to seal it and strand its remaining lessons permanently, §7.7)*, generation is **blocked until all of the month's attendance is marked** (no override — a lesson that didn't run is marked *cancelled*), a finished month is **sealed** so it is never reprocessed (but a month with **nothing recorded** is never sealed — that vacuous seal locked a month out of billing entirely until it was fixed 2026-07-18), and the automatic path waits until a **configurable day of the month** (default the 7th) — see §7.7. Removing a child from a class, or marking them inactive, is available to the **business's admin and their coach** (§7.4). **Families and children carry an active/inactive state per business** *(2026-07-19)*, with the date they left; deactivating the last child marks the family inactive too, and a departed family returns by re-entering the join code (§7.14). Generation also **emails the parent** a branded, itemized invoice on creation (best-effort, isolated from billing; live in production since 2026-07-16 — see §7.7) — *switched off on prod since 2026-11-19* via `INVOICE_EMAILS=off` (§7.7). **Lesson sessions are created lazily, not pre-generated, and the lessons that *should* have happened are derived from each class's weekday at read time** — surfacing unmarked lessons to the coach and reporting attendance gaps to the admin before invoices are generated (see §7.5 and §7.7), which closes a hole where a forgotten lesson was silently unbillable and invisible to everyone. **The marking window is now enforced by the database rather than by the screen** *(2026-07-27)*: attendance may only be recorded for a lesson on the class's own weekday between the business's marking floor and today, so a phantom lesson can no longer be created — and billed — by reaching the screen with a hand-typed date; a genuine makeup lesson is scheduled by the business's admin instead, and **who was expected at a lesson is now answered per date**, so a child who joined mid-month no longer blocks that whole month from being billed (§7.5, §7.6). **That floor follows what the business has BILLED rather than the calendar** *(2026-08-07)* — the 1st of last month, or the month after its most recently billed month, whichever is earlier — because the calendar version made a month billed LATE permanently unbillable: the gate named an unmarked lesson nobody could record any more, with no override by design (§7.6). **Real billing happened**: the engine processed its first real month (July 2026) on 2026-08-02 — real invoices with `INV-YYYY-NNNN` references, real PayNow payments against the dynamic QR (§7.21), and the month sealed (HANDOVER §8.26). Parents self-register at `swimsync.sg`, enter their coach's join code, add children, and the business's admin assigns classes. Native App/Play Store builds are deferred. Sections marked *(implemented)* reflect build decisions that extend or refine the original spec. **Child identity, levels and family address** *(2026-07-19 — live)*: a child is identified by **name + date of birth** rather than name alone, with age **derived** from that date rather than stored (§5.1); each business defines **its own swimming-level ladder** (§7.15); families have an **address and postal code** (§5.1); and a **parent can edit their child's profile** — which the spec had claimed since the original draft while nothing implemented it (§7.4). Making that editable surfaced two pre-existing defects that had been unreachable only because nothing in the app could write to a student: a parent could **move their own child into another business**, defeating the join code, and **renaming a child rewrote invoices already sent** and credit notes §7.8 calls immutable. Both are fixed; invoices and credit notes now record the name they were issued with (§7.7). **Prepaid lesson packages** *(2026-07-20)*: a business can sell N lessons at a locked rate, valid M months, scoped to its own class categories — a prepaid dollar balance drawn down at the package's rate *the moment a covered lesson is marked* (since 2026-10-06 — before that, by the monthly invoice engine), displayed everywhere as an always-exact lesson counter that is live to the day (§7.16). Ad-hoc after-the-fact billing is unchanged and remains the default; §3.2's "package-based pricing" exclusion is hereby retired. **A business can now be created from inside SwimSync** *(2026-07-21 — live)*: the platform admin provisions a business and emails its first admin a link to set their password (§4.4). Until this shipped every tenant had been inserted by hand — seed file, backfill migration, or dashboard SQL — and there was no way to create a tenant admin at all; onboarding a second business meant a database console. There is deliberately **no public signup** for staff: *(implemented 2026-09-27)* a coach or admin account can only
+> **Build status (July 2026):** Backend rebuilt as reproducible Supabase CLI migrations with full RLS; runs on a local Supabase stack (Docker). The **entire MVP core loop works and is verified end to end across the UI + backend**: parent self-registration, joining a business by code, child creation, admin assignment, coach attendance marking, invoice generation (automatic *and* manual on-demand, with an on/off switch), the **credit-note correction flow** (auto-issue on attendance edit + FIFO application incl. partial carry-forward — see §5.6), and **PayNow QR** (made from the business's checked number). A partial-application ledger bug found during credit-note verification was fixed via a `credit_applications` allocation table (see §9.17). An **automated test suite** now covers the billing/credit engine (Deno) and DB triggers/RLS/constraints (pgTAP). **Password reset** is implemented on the mobile app (self-service recovery flow via `resetPasswordForEmail` → in-app reset screen → `updateUser`, working across Expo web and native deep links), and login/register errors are mapped to friendly copy — see §7.1. The code lives on GitHub (public, `kahhangwork/SwimChapter`). **Now live in production on its own domain (web-first, free tier):** the mobile app at **https://app.swimchapter.com** and the admin at **https://admin.swimchapter.com** (Vercel), backend on Supabase, real transactional email via **Resend** (`noreply@swimsync.sg`, e.g. password-reset). A real coach + 4 classes are onboarded, alongside real families and children; real attendance has been marked since 2026-07-26, and **the first real invoices were generated — and the first real payments collected — on 2026-08-02** (counts are `SELECT count(*)` against production, never this sentence; HANDOVER §3). Automated tests (pgTAP + Deno + frontend vitest/jest-expo suites — counts live in `docs/TESTING.md` §5, whose own rule applies: the test runner is the fact, prose is the hint) run in CI on every push. Swimming ability is no longer a parent-entered field (see §5.1). Invoice generation is **manual** — cron is built and per-tenant but **not yet enabled**, a decision now open rather than blocked (both original blockers — the UTC-derived billing month and the fixed run day — are fixed); see `INVOICE_RUNBOOK.md` and `HANDOVER.md` §9. **SwimChapter is now MULTI-TENANT** *(July 2026)*: a **tenant is a business**, a **private coach is a tenant of one**, and the old global `superadmin` has split into a **tenant admin** (one business) and a **platform admin** (cross-tenant support) — see §4.3; the platform admin now has **their own panel** and the single-business pages are closed to them (§4.4). Parents join a business with a **join code** (§5.1); there is no public directory. Invoices, credit, month-sealing, the completeness block and the billing schedule are all **per business**, credit **never crosses** businesses (§5.6), invoice emails and the PayNow payee are **the business's** (§7.10), and **coach wages** are computed from attendance with effective-dated rates (§7.13). **A lesson is priced and attributed by its OWN date** *(2026-07-19)*: a class's price and its paid coach are effective-dated, so editing a price no longer reprices the previous month and handing a class to another coach no longer moves the outgoing coach's pay — and a payout correction is carried once rather than every month thereafter (§7.3, §7.7, §7.13). Cross-tenant isolation is enforced in RLS *and*, because the billing engine bypasses RLS, in engine code. **Each parent gets one invoice per business covering every class their children attend there**, a billing month must have **ENDED before it can be billed** *(2026-07-19 — live; billing a month still in progress used to seal it and strand its remaining lessons permanently, §7.7)*, generation is **blocked until all of the month's attendance is marked** (no override — a lesson that didn't run is marked *cancelled*), a finished month is **sealed** so it is never reprocessed (but a month with **nothing recorded** is never sealed — that vacuous seal locked a month out of billing entirely until it was fixed 2026-07-18), and the automatic path waits until a **configurable day of the month** (default the 7th) — see §7.7. Removing a child from a class, or marking them inactive, is available to the **business's admin and their coach** (§7.4). **Families and children carry an active/inactive state per business** *(2026-07-19)*, with the date they left; deactivating the last child marks the family inactive too, and a departed family returns by re-entering the join code (§7.14). Generation also **emails the parent** a branded, itemized invoice on creation (best-effort, isolated from billing; live in production since 2026-07-16 — see §7.7) — *switched off on prod since 2026-11-19* via `INVOICE_EMAILS=off` (§7.7). **Lesson sessions are created lazily, not pre-generated, and the lessons that *should* have happened are derived from each class's weekday at read time** — surfacing unmarked lessons to the coach and reporting attendance gaps to the admin before invoices are generated (see §7.5 and §7.7), which closes a hole where a forgotten lesson was silently unbillable and invisible to everyone. **The marking window is now enforced by the database rather than by the screen** *(2026-07-27)*: attendance may only be recorded for a lesson on the class's own weekday between the business's marking floor and today, so a phantom lesson can no longer be created — and billed — by reaching the screen with a hand-typed date; a genuine makeup lesson is scheduled by the business's admin instead, and **who was expected at a lesson is now answered per date**, so a child who joined mid-month no longer blocks that whole month from being billed (§7.5, §7.6). **That floor follows what the business has BILLED rather than the calendar** *(2026-08-07)* — the 1st of last month, or the month after its most recently billed month, whichever is earlier — because the calendar version made a month billed LATE permanently unbillable: the gate named an unmarked lesson nobody could record any more, with no override by design (§7.6). **Real billing happened**: the engine processed its first real month (July 2026) on 2026-08-02 — real invoices with `INV-YYYY-NNNN` references, real PayNow payments against the dynamic QR (§7.21), and the month sealed (HANDOVER §8.26). Parents self-register at `app.swimchapter.com`, enter their coach's join code, add children, and the business's admin assigns classes. Native App/Play Store builds are deferred. Sections marked *(implemented)* reflect build decisions that extend or refine the original spec. **Child identity, levels and family address** *(2026-07-19 — live)*: a child is identified by **name + date of birth** rather than name alone, with age **derived** from that date rather than stored (§5.1); each business defines **its own swimming-level ladder** (§7.15); families have an **address and postal code** (§5.1); and a **parent can edit their child's profile** — which the spec had claimed since the original draft while nothing implemented it (§7.4). Making that editable surfaced two pre-existing defects that had been unreachable only because nothing in the app could write to a student: a parent could **move their own child into another business**, defeating the join code, and **renaming a child rewrote invoices already sent** and credit notes §7.8 calls immutable. Both are fixed; invoices and credit notes now record the name they were issued with (§7.7). **Prepaid lesson packages** *(2026-07-20)*: a business can sell N lessons at a locked rate, valid M months, scoped to its own class categories — a prepaid dollar balance drawn down at the package's rate *the moment a covered lesson is marked* (since 2026-10-06 — before that, by the monthly invoice engine), displayed everywhere as an always-exact lesson counter that is live to the day (§7.16). Ad-hoc after-the-fact billing is unchanged and remains the default; §3.2's "package-based pricing" exclusion is hereby retired. **A business can now be created from inside SwimChapter** *(2026-07-21 — live)*: the platform admin provisions a business and emails its first admin a link to set their password (§4.4). Until this shipped every tenant had been inserted by hand — seed file, backfill migration, or dashboard SQL — and there was no way to create a tenant admin at all; onboarding a second business meant a database console. There is deliberately **no public signup** for staff: *(implemented 2026-09-27)* a coach or admin account can only
 be created by an invitation the business (or the platform admin) issues — a public sign-up is always a parent,
-whatever it asks to be. **A business can have multiple admins** *(2026-08-06)*: the first admin is the **owner**, who invites, deactivates and deletes co-admins from their own panel — each on a **role** the owner defines (*since 2026-09-27*), and the owner can never be removed (§4.3). Coach and parent accounts are refused at the admin panel's door. **A child can now exist before their parent does** *(2026-07-25)*: the business's **admin** books a trial or adds an unregistered student (the coach cannot — see §7.17), the coach marks them from then on, the admin later invites the parent by email, and the parent **adopts the existing record** rather than anything being transferred — so the attendance marked before they had an account is simply theirs. A billable lesson with nobody to bill **holds the billing month open** rather than being silently dropped and sealed over, released either by inviting the parent or by recording the money as settled outside SwimSync (§7.17). See `HANDOVER.md` for the current working state and next steps.
+whatever it asks to be. **A business can have multiple admins** *(2026-08-06)*: the first admin is the **owner**, who invites, deactivates and deletes co-admins from their own panel — each on a **role** the owner defines (*since 2026-09-27*), and the owner can never be removed (§4.3). Coach and parent accounts are refused at the admin panel's door. **A child can now exist before their parent does** *(2026-07-25)*: the business's **admin** books a trial or adds an unregistered student (the coach cannot — see §7.17), the coach marks them from then on, the admin later invites the parent by email, and the parent **adopts the existing record** rather than anything being transferred — so the attendance marked before they had an account is simply theirs. A billable lesson with nobody to bill **holds the billing month open** rather than being silently dropped and sealed over, released either by inviting the parent or by recording the money as settled outside SwimChapter (§7.17). See `HANDOVER.md` for the current working state and next steps.
+
+> **SwimSync became SwimChapter on 2 January 2027.** The app is at app.swimchapter.com, the admin panel at admin.swimchapter.com and the guides at docs.swimchapter.com. Everyone signed in again with
+> the same details. The old addresses lead to the new sign-in page with a short note to update the bookmark. Payment, invitation and password links sent earlier still open on the old addresses.
+> Payments recorded before then keep the words “outside SwimSync”.
 
 ---
 
@@ -40,16 +44,16 @@ whatever it asks to be. **A business can have multiple admins** *(2026-08-06)*: 
 
 ## 1. Product Overview
 
-**SwimSync** is a mobile-first application with a companion web admin panel designed for part-time private swimming coaches in Singapore. It enables coaches to manage students, classes, attendance, and monthly billing through a streamlined digital workflow.
+**SwimChapter** is a mobile-first application with a companion web admin panel designed for part-time private swimming coaches in Singapore. It enables coaches to manage students, classes, attendance, and monthly billing through a streamlined digital workflow.
 
-SwimSync supports four user types *(implemented — the original three, with `superadmin` split in two; see §4.3)*:
+SwimChapter supports four user types *(implemented — the original three, with `superadmin` split in two; see §4.3)*:
 
 | User Type | Description |
 |-----------|-------------|
 | **Parent** | Registers, creates child profiles, views attendance and invoices |
 | **Coach** | Manages attendance, tracks payments, views their own payout |
 | **Tenant admin** | Runs **one business**: its classes, assignments, billing and PayNow QR |
-| **Platform admin** | SwimSync itself, cross-tenant, for support only |
+| **Platform admin** | SwimChapter itself, cross-tenant, for support only |
 
 > *(implemented)* The original spec named a single global **Superadmin**. It was doing two
 > different jobs — running a business, and operating the platform — so it split into a
@@ -59,7 +63,7 @@ SwimSync supports four user types *(implemented — the original three, with `su
 > the capability is unchanged, only its blast radius is. See §4.3.
 
 > *The original MVP note here — "may initially be used by a single coach, but the
-> architecture should support multiple coaches" — was met and then exceeded: SwimSync is
+> architecture should support multiple coaches" — was met and then exceeded: SwimChapter is
 > multi-tenant, so it supports multiple coaches **and** multiple independent businesses.*
 
 > *(implemented 2026-08-30)* **Every date the product displays is the SINGAPORE date of that
@@ -73,7 +77,7 @@ SwimSync supports four user types *(implemented — the original three, with `su
 
 ### Key Purposes
 
-- Allow parents to create accounts and add their children's profiles in SwimSync
+- Allow parents to create accounts and add their children's profiles in SwimChapter
 - Allow the business's admin to assign children to coaches and classes
 - Help coaches manage attendance and payment tracking
 - Allow parents to view their children's attendance and payment status
@@ -90,7 +94,7 @@ SwimSync supports four user types *(implemented — the original three, with `su
 
 ### 2.1 Primary Goals
 
-- Give parents an easy way to register and add their children's information via SwimSync
+- Give parents an easy way to register and add their children's information via SwimChapter
 - Give superadmin a simple way to assign children to coaches and classes
 - Give coaches a simple way to manage attendance and billing follow-up
 - Give parents visibility into attendance and payment status
@@ -179,11 +183,11 @@ SwimSync supports four user types *(implemented — the original three, with `su
 
 ### 4.1 Parent
 
-A parent registers on SwimSync using email/password and creates profiles for their own children.
+A parent registers on SwimChapter using email/password and creates profiles for their own children.
 
 #### Parent Permissions
 
-- Register and log in to SwimSync
+- Register and log in to SwimChapter
 - Create and edit child/student profiles
 - View all linked children
 - View class details for assigned children
@@ -199,7 +203,7 @@ A parent registers on SwimSync using email/password and creates profiles for the
 
 ### 4.2 Coach
 
-A coach uses SwimSync to manage attendance and payment tracking for students assigned to their own classes.
+A coach uses SwimChapter to manage attendance and payment tracking for students assigned to their own classes.
 
 #### Coach Permissions
 
@@ -233,7 +237,7 @@ A coach uses SwimSync to manage attendance and payment tracking for students ass
 
 ### 4.3 Tenant Admin *(implemented — replaces "Superadmin")*
 
-SwimSync is **multi-tenant**: a **tenant** is a *business*. Everything below happens
+SwimChapter is **multi-tenant**: a **tenant** is a *business*. Everything below happens
 inside one, and no rule anywhere branches on what kind of business it is.
 
 > **A private coach is a school of one.** They are a tenant whose single coach is also
@@ -254,7 +258,7 @@ different jobs:
 | Role | Scope | Who |
 |---|---|---|
 | **Tenant admin** | One business, entirely | A school owner, or a private coach |
-| **Platform admin** | Cross-tenant, belongs to no business | SwimSync itself, for support |
+| **Platform admin** | Cross-tenant, belongs to no business | SwimChapter itself, for support |
 
 **Read "superadmin" elsewhere in this document as "the business's tenant admin"** —
 the capability is unchanged, only its blast radius is.
@@ -348,7 +352,7 @@ depends on.
 
 **Coach and parent accounts cannot enter the admin panel at all** — the login page (and
 the panel itself, for any session that arrives another way) turns them away with
-"please use the SwimSync app", rather than the half-working read-only panel a hired
+"please use the SwimChapter app", rather than the half-working read-only panel a hired
 coach's credentials used to reach.
 
 #### Disabling a coach *(implemented 2026-08-13)*
@@ -403,7 +407,7 @@ to ~1 hour; the login ban is what ends it.
 
 ### 4.4 Platform Admin *(implemented)*
 
-SwimSync's own operator. Belongs to no tenant, sees every tenant, and exists for
+SwimChapter's own operator. Belongs to no tenant, sees every tenant, and exists for
 support rather than daily operation. Search and filter all businesses and parents without a business. Family and student searches still require a term. Sort and filter all matching results across pages before choosing a move destination.
 
 - **An operations view of every business** *(implemented 2026-07-19)* — one row each with
@@ -413,7 +417,7 @@ support rather than daily operation. Search and filter all businesses and parent
   whether any **member of staff** has no pay rate (which is why payroll would silently pay
   them nothing). A coach who *owns* the business is deliberately not counted there: their
   income is their own parents' invoices and a rate would be meaningless, per §7.13.
-  **SwimSync does not classify a business as a private coach or a school** *(2026-08-01;
+  **SwimChapter does not classify a business as a private coach or a school** *(2026-08-01;
   the reasoning below corrected 2026-08-04)*. Nothing in the product branches on the
   distinction, and no screen shows it. The question a platform admin actually has is
   *"will anyone here be paid nothing by mistake?"*, which needs no classification: an owner
@@ -494,7 +498,7 @@ than the support capability this role needs.)*
 
 #### Onboarding a business *(implemented 2026-07-21)*
 
-Until this shipped, **nothing in SwimSync could create a business.** Every tenant alive
+Until this shipped, **nothing in SwimChapter could create a business.** Every tenant alive
 had been inserted by hand — the seed file, a one-off backfill migration, or SQL typed into
 the Supabase dashboard — and there was no way to create a **tenant admin** at all. The
 admin panel had a login page and no signup, which was correct but left onboarding with no
@@ -523,7 +527,7 @@ admin: the owner; everyone after that is the owner's to invite.
 *(Deliberately not built: public self-service signup. Anyone being able to create a
 business, with no billing and no approval step in front of it, is an open door — and the
 join codes it would mint are the only proof a family deals with a business (§5.1). Businesses
-are onboarded by SwimSync, one conversation at a time, until there is a reason for that to
+are onboarded by SwimChapter, one conversation at a time, until there is a reason for that to
 change.)*
 
 *(Deliberately not built: deleting a business. Removing a tenant cascades into its families,
@@ -532,7 +536,7 @@ than the rare mis-typed name it would fix. A business created in error and never
 corrected in SQL. A **failed** creation cleans up after itself — see below.)*
 
 **A business is created before its admin exists**, because the two writes cannot share a
-transaction: SwimSync refuses to create an admin without knowing which business they belong
+transaction: SwimChapter refuses to create an admin without knowing which business they belong
 to, so the business must be saved first. That leaves a bad state in between — a business
 that is live and **joinable**, with nobody able to operate it — so if the invite fails, the
 business is removed again rather than left stranded. Any that still slips through is shown
@@ -545,13 +549,13 @@ but has not yet signed in.
 
 ### 5.1 Parent Registration and Child Creation
 
-- Parents can self-register on SwimSync using email/password
-- *(implemented 2026-09-25)* **`swimsync.sg/register` opens the Register screen directly** for a
+- Parents can self-register on SwimChapter using email/password
+- *(implemented 2026-09-25)* **`app.swimchapter.com/register` opens the Register screen directly** for a
   signed-out visitor — it is the link a coach sends a new family (it used to land on Sign In). A
   signed-in user opening it is sent to their home, as `/login` does. `/forgot-password` behaves the same.
 - *(implemented 2026-12-25)* **A new parent reads and accepts the privacy policy first.** Register opens on a short summary with a box
   to tick, and the form comes after it. An invited parent sees the same step before choosing a password. A new parent who gets past
-  it is asked before Home opens. The policy is at **`swimsync.sg/privacy`**, open without signing in, with links on Account, Me, the
+  it is asked before Home opens. The policy is at **`app.swimchapter.com/privacy`**, open without signing in, with links on Account, Me, the
   admin menu and the staff invite page. **Families who joined before it see one note on Home until they press OK, and are never blocked.** Coaches
   and admins are never asked. If the check can't be read, Home opens as usual. The database keeps who accepted or was told, the
   policy's date and the time. An account made by hand with SQL is never asked.
@@ -582,12 +586,12 @@ but has not yet signed in.
 
 **A name alone is not an identifier.** A coach with two students called "Ethan Tan"
 on one roster has no way to tell them apart on the attendance screen, and picks wrong.
-Name + date of birth is enough, and needs no information SwimSync doesn't already
+Name + date of birth is enough, and needs no information SwimChapter doesn't already
 collect — DOB is already required when adding a child.
 
 The pair is **unique within a business** (`students_identity_uniq`). Two businesses may
 each teach a child of the same name and birthday; neither can see the other's roster in
-any case. Re-registering a child SwimSync already knows about is refused with a plain
+any case. Re-registering a child SwimChapter already knows about is refused with a plain
 explanation rather than a database error.
 
 **A child with no birthday is matched on name alone** *(2026-12-16)*: when the admin adds a child, or
@@ -614,7 +618,7 @@ proves DOB insufficient.)*
 ### 5.2 Child Assignment Rules
 
 - Superadmin is responsible for assigning children to coaches/classes in MVP
-- SwimSync web admin panel shall include a **No class yet** page (Students → *No class yet*; called
+- SwimChapter web admin panel shall include a **No class yet** page (Students → *No class yet*; called
   *Unassigned Children* until 2026-12-22) — its tab carries an **amber count badge** of the
   active children with no class yet, and the Students section adds it to its own badge,
   so a child with no class is visible from any page *(implemented 2026-08-22)*. Every menu and tab badge counts again after a save that can change it, as well as on each page change, and keeps its last number if a count can't be read. Generate on Monthly invoices still updates the badges on the next page change *(2026-12-24)*
@@ -634,7 +638,7 @@ proves DOB insufficient.)*
 
 ### 5.4 Attendance Rules
 
-Attendance must be tracked per student per lesson session in SwimSync. Allowed attendance statuses:
+Attendance must be tracked per student per lesson session in SwimChapter. Allowed attendance statuses:
 
 | Status | Billable? | Notes |
 |--------|-----------|-------|
@@ -651,7 +655,7 @@ Billing is based on actual attendance records, not scheduled lesson count.
 
 #### Invoice Generation Timing
 
-SwimSync generates invoices for a month only **after that month has ended**, so a lesson conducted on its last day is still included (§11.1).
+SwimChapter generates invoices for a month only **after that month has ended**, so a lesson conducted on its last day is still included (§11.1).
 
 *(implemented)* The original spec said the **1st** of the following month. The automatic
 run now waits until a **configurable day** of the following month — the business's own run day
@@ -681,12 +685,12 @@ uniqueness rule is therefore `(parent, tenant, billing month)`.
 - Parents pay externally via PayNow using the **business's** QR code — the one belonging
   to the business that *issued that invoice* *(implemented — changed from the coach's QR;
   see §7.10)*
-- Coach manually checks bank account and marks invoice as paid in SwimSync
+- Coach manually checks bank account and marks invoice as paid in SwimChapter
 - No automatic reconciliation in MVP
 
 ### 5.6 Credit Note Rules
 
-SwimSync supports **credit notes** to handle attendance corrections made after an invoice has already been generated. This ensures billing accuracy without requiring invoice deletion or manual recalculation.
+SwimChapter supports **credit notes** to handle attendance corrections made after an invoice has already been generated. This ensures billing accuracy without requiring invoice deletion or manual recalculation.
 
 #### When a Credit Note Is Issued
 
@@ -759,7 +763,7 @@ Rationale, guards and the drawdown-lock that makes voiding race-safe:
 
 Credit note balances are **automatically deducted** from the parent's next outstanding invoice. If the credit exceeds the next invoice total, the remaining balance carries forward to subsequent invoices.
 
-- Parents can view their credit note history and current credit balance in SwimSync
+- Parents can view their credit note history and current credit balance in SwimChapter
 - Coaches and their business's admin can view that business's credit notes in the admin views
 - If no future invoices are generated (e.g. student leaves), the credit remains on record for manual resolution
 
@@ -772,7 +776,7 @@ answer. Within a business it still pools freely across all of that parent's chil
 there, which is what the one-invoice-per-parent-per-business rule requires.
 
 This reverses an earlier decision to pool credit per parent. That was correct while
-SwimSync served a single business and became wrong the moment it served two.
+SwimChapter served a single business and became wrong the moment it served two.
 
 **What the parent sees** *(implemented; rebuilt 2026-12-24)*: credit is shown on **Payments**, per school, with the reason it was given. A child's page
 never shows a total that mixes schools, because credit is only spendable at the school that owes it.
@@ -780,10 +784,10 @@ never shows a total that mixes schools, because credit is only spendable at the 
 #### Credit Note Flow
 
 1. Coach changes attendance from billable to non-billable on an already-invoiced lesson
-2. SwimSync detects the linked invoice and calculates the credit amount
+2. SwimChapter detects the linked invoice and calculates the credit amount
 3. A credit note record is created, linked to the parent, student, invoice, and lesson
 4. Parent is shown the credit note in their billing view
-5. On next invoice generation, SwimSync automatically applies outstanding credit balance
+5. On next invoice generation, SwimChapter automatically applies outstanding credit balance
 6. If credit fully covers the next invoice, invoice is marked as Paid; if partially, the remaining amount is shown as Outstanding
 
 ---
@@ -794,7 +798,7 @@ never shows a total that mixes schools, because credit is only spendable at the 
 
 #### Registration and Child Profile Creation
 
-- As a parent, I want to register on SwimSync using my email so that I can access the app
+- As a parent, I want to register on SwimChapter using my email so that I can access the app
 - As a parent, I want to add my children's information so that the platform has the details needed for class assignment
 - As a parent, I want to edit my child's details if needed
 
@@ -823,7 +827,7 @@ never shows a total that mixes schools, because credit is only spendable at the 
 - As a coach, I want to view my assigned class roster so that I can take attendance
 - As a coach, I want to mark attendance for each student in a class so that billing can be based on actual attendance
 - As a coach, I want to mark a lesson as a Paid Trial or Free Trial where applicable
-- As a coach, I want to correct a past attendance record, and if the lesson was already invoiced, I expect SwimSync to issue a credit note automatically
+- As a coach, I want to correct a past attendance record, and if the lesson was already invoiced, I expect SwimChapter to issue a credit note automatically
 
 #### Billing
 
@@ -865,12 +869,12 @@ never shows a total that mixes schools, because credit is only spendable at the 
 
 ### 7.1 Authentication
 
-SwimSync shall support email/password authentication for parent and coach accounts.
+SwimChapter shall support email/password authentication for parent and coach accounts.
 
 - Parent can self-register, log in, log out, and reset password
 - Coach accounts may initially be created manually by superadmin/system owner
 - Superadmin account(s) shall exist
-- Role-based access must be enforced across all SwimSync features
+- Role-based access must be enforced across all SwimChapter features
 
 *(implemented)* **Every account has exactly one route in, and only parents make their
 own.** A **parent** self-registers in the app. A **coach** is created by their own
@@ -883,7 +887,7 @@ reset.
 *(implemented 2026-09-24)* **A refresh keeps you where you were.** On the web app, a signed-in
 user who reloads the page, opens a bookmark, or follows a shared link to one of their **own**
 screens stays on it — a coach on a class roster, a parent on their profile. Only the login
-screen, the bare `swimsync.sg/` and the *other* role's screens send them to their landing tab
+screen, the bare `app.swimchapter.com/` and the *other* role's screens send them to their landing tab
 (a coach's Schedule, a parent's home). Until this date every full-page load bounced to the
 landing tab, so a coach who refreshed mid-marking lost their place with nothing saying why.
 
@@ -902,7 +906,7 @@ for *(implemented 2026-11-11)*.
 
 ### 7.2 Parent Account and Child Linking
 
-SwimSync shall support linking child profiles to parent accounts.
+SwimChapter shall support linking child profiles to parent accounts.
 
 - A parent may have zero, one, or many children
 - A parent can create child/student profiles under their own account
@@ -912,7 +916,7 @@ SwimSync shall support linking child profiles to parent accounts.
 
 ### 7.3 Class Management
 
-SwimSync shall allow superadmin to manage classes.
+SwimChapter shall allow superadmin to manage classes.
 
 - Create and edit classes
 - Set weekday, start time, and end time
@@ -954,7 +958,7 @@ no new lessons can be marked on it — while **everything it already taught stil
 Retired classes are hidden behind a **Show retired classes** tick-box, carry a *Retired*
 badge with the date, and can be **restored** at any time.
 
-**SwimSync refuses to retire a class when something is still expected of it**, and always
+**SwimChapter refuses to retire a class when something is still expected of it**, and always
 says what. There is no override on any of the three:
 
 | Refusal | Why | What to do |
@@ -1080,7 +1084,7 @@ marked, drawn or billed.
 
 Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** shows the linked parent’s phone, email and read-only home address with postal code. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
 
-SwimSync shall allow **parents to create student profiles** and **superadmin to manage assignment** of those students.
+SwimChapter shall allow **parents to create student profiles** and **superadmin to manage assignment** of those students.
 
 - Parent can create and edit student profiles
 - Profile includes: full name, age/DOB, gender, optional notes *(swimming ability is **not** parent-entered — see §5.1)*
@@ -1165,7 +1169,7 @@ SwimSync shall allow **parents to create student profiles** and **superadmin to 
 
 ### 7.5 Lesson Session Generation
 
-SwimSync shall generate lesson session records from class schedule.
+SwimChapter shall generate lesson session records from class schedule.
 
 - Generate dated lesson sessions for each recurring class
 - Each session should inherit class date/time/location details
@@ -1277,14 +1281,14 @@ booked evidence, not a guess). The status filter applies only to the history bel
 
 ### 7.6 Attendance Management
 
-SwimSync shall allow coach to record attendance per student per lesson session.
+SwimChapter shall allow coach to record attendance per student per lesson session.
 
 - Coach can mark one attendance status per student per session
 - Attendance statuses: Present, Absent, Cancelled due to rain, Cancelled by coach, Trial
 - If Trial is selected, coach must specify Paid Trial or Free Trial
 - Attendance records must store who marked them and when
 - Attendance records must be editable by authorized coach/admin
-- If an attendance edit changes a billable status to non-billable on an already-invoiced lesson, SwimSync shall **automatically generate a credit note**
+- If an attendance edit changes a billable status to non-billable on an already-invoiced lesson, SwimChapter shall **automatically generate a credit note**
 - An audit log entry must be created for every attendance edit
 
 #### Who may mark a lesson follows the lesson's roster *(implemented 2026-08-11)*
@@ -1372,7 +1376,7 @@ app showed only *"Please try again"* until 2026-10-09, which no retry could sati
 
 The floor is **the 1st of last month, or the month after the business's most recently
 billed month — whichever is earlier**. A business that has never billed can mark back to
-the day it joined SwimSync. It is therefore **per business**: one school sealing July
+the day it joined SwimChapter. It is therefore **per business**: one school sealing July
 does not close July for anyone else.
 
 Until 2026-08-06 the floor was the calendar alone, and that had a consequence with **no
@@ -1559,7 +1563,7 @@ abandoned cancellation is indistinguishable from a forgotten lesson (§7.5), whi
 
 ### 7.7 Invoice Generation
 
-SwimSync shall generate invoices monthly, with two trigger modes sharing one billing engine.
+SwimChapter shall generate invoices monthly, with two trigger modes sharing one billing engine.
 
 - Invoice generation runs after the billing month has ended — automatically from a **configurable day of the following month** (default the **7th**), or manually on demand (§5.5)
 - Invoice must cover the previous calendar month only
@@ -1607,7 +1611,7 @@ to bill** — empty, or fully marked absent — does not block, so a quiet month
 next one. *(implemented 2026-12-14)* A lesson the admin **cancelled in advance** counts as done, exactly as it
 does for the month's own completeness block, so it never makes an earlier month look unfinished.
 
-*(implemented 2026-12-28)* If SwimSync cannot read the business’s billing settings or verify earlier months,
+*(implemented 2026-12-28)* If SwimChapter cannot read the business’s billing settings or verify earlier months,
 it stops billing that business and asks the admin to retry. Treating a failed check as an empty month
 could leave earlier lessons behind when a later month closes.
 
@@ -1680,7 +1684,7 @@ fixed. Those fall back to the live name, which is no worse than the previous beh
 #### Attendance-gap check before generating *(implemented)*
 
 Because billing is derived from attendance, a lesson nobody marked has no record and is
-therefore **unbillable and invisible**. Before invoices are generated, SwimSync compares
+therefore **unbillable and invisible**. Before invoices are generated, SwimChapter compares
 each class's weekly schedule against what is actually marked for the billing month and
 reports any gaps — per class, `N of M lessons marked`, naming the missing dates (see
 §7.5). Future-dated lessons in the current month are not counted as gaps.
@@ -1794,7 +1798,7 @@ unmarked, no parent was deferred, and no invoice write failed. Both modes also s
 who already have an invoice for that month (no double-billing).
 
 *(implemented 2026-12-28)* A successful invoice save alone cannot confirm that the month closed.
-If closure cannot be confirmed, SwimSync tells the admin that saved invoices remain in place
+If closure cannot be confirmed, SwimChapter tells the admin that saved invoices remain in place
 and to generate again. A retry checks for a closed month and skips existing invoices.
 
 > *Earlier behaviour, corrected 2026-07-18:* manual runs used to bypass the completeness
@@ -1870,11 +1874,11 @@ reads *"Reason not recorded — generate again to see why"*.
 
 #### Email notification on generation *(implemented)*
 
-When invoice generation creates a **new** invoice, SwimSync emails that parent an
+When invoice generation creates a **new** invoice, SwimChapter emails that parent an
 itemized "your invoice is ready" message **branded as the business** — its name in the
 subject and heading, and its logo if set. A parent pays their coach or school, not
-SwimSync, and for a family dealing with two businesses an email headed "SwimSync" gives
-no clue which one is asking. SwimSync appears only in the footer, as the sending
+SwimChapter, and for a family dealing with two businesses an email headed "SwimChapter" gives
+no clue which one is asking. SwimChapter appears only in the footer, as the sending
 platform. The message is (line items + gross/credit/net; a fully
 credit-covered invoice gets a "nothing to pay" variant). Delivery is **best-effort and
 isolated from billing** — it runs after the invoice is committed, via the Resend HTTP API,
@@ -1911,13 +1915,13 @@ invoice email low value — parents act on WhatsApp.)
 
 ### 7.8 Credit Note Management
 
-SwimSync shall support credit notes for post-invoice attendance corrections.
+SwimChapter shall support credit notes for post-invoice attendance corrections.
 
 - Credit notes are generated automatically when attendance is corrected on an already-invoiced lesson
 - Each credit note records: parent, student, original invoice reference, lesson date, credit amount, reason, and timestamp
 - Credit notes are immutable once created (cannot be edited or deleted)
 - Outstanding credit balances are automatically applied to the next invoice during generation
-- Parents can view credit note history in SwimSync's billing section
+- Parents can view credit note history in SwimChapter's billing section
 - Coaches and superadmin can view credit notes in their respective views *(implemented: the business's admins with
   Billing: View see them on the Credit Notes page; coaches do not — the coach app never showed them, and the
   database access was removed 2026-09-27, §4.3)*
@@ -1926,7 +1930,7 @@ SwimSync shall support credit notes for post-invoice attendance corrections.
 #### The parent is emailed when a credit note is issued *(implemented 2026-08-17)*
 
 > *(Delivery fixed 2026-12-11.)* Until then, credit-note **and package** emails triggered from a **web browser**
-> — the admin panel, and the coach/parent app on swimsync.sg — never reached the email function: it did not answer
+> — the admin panel, and the coach/parent app on app.swimchapter.com — never reached the email function: it did not answer
 > the browser's CORS check, and every caller hid the failure. Both functions now answer it, so these emails go out
 > as described here. Calls from the native app were never affected.
 
@@ -1934,7 +1938,7 @@ Until this shipped, a parent learned about an adjustment only by opening the app
 coach fielded "why is my bill different?" by hand — the same silent-notification gap the
 invoice email closes, on the other side of the ledger.
 
-When a correction issues a credit note, SwimSync emails that parent a message **branded as
+When a correction issues a credit note, SwimChapter emails that parent a message **branded as
 the business** (§7.7's rule) naming the credited lesson — child, class and date, taken from
 the invoice's own snapshot so a later rename or class hand-over cannot make the email
 contradict the invoice the parent is holding — the credit note's reference number, the
@@ -1966,7 +1970,7 @@ lesson's value returns to the package instead (§7.16).
 
 ### 7.9 Payment Tracking
 
-SwimSync shall support manual payment verification.
+SwimChapter shall support manual payment verification.
 
 - Parent sees invoice status and outstanding amount (net of any credits applied)
 - Paid timestamp should be stored
@@ -1989,11 +1993,11 @@ bound while sitting between two today-scoped numbers.
 Every mark-paid still runs through the one converged `confirm_invoice_paid()` path (§9.13),
 now reached only from the **admin panel** and the **public invoice page**. A private coach
 holds the tenant-admin role anyway, so nothing they could do before is lost — it moved to
-`admin.swimsync.sg`.
+`admin.swimchapter.com`.
 
 ### 7.10 PayNow QR
 
-SwimSync shall support a separate PayNow QR code per **business**.
+SwimChapter shall support a separate PayNow QR code per **business**.
 
 - The business's admin sets its PayNow UEN or mobile in the admin panel, and the QR is made from it
 - Parents see the QR of the business that **issued the invoice**
@@ -2007,7 +2011,7 @@ is their own business, so nothing changes for them.
 *(implemented 2027-01-01 — there is no QR picture any more)* A school used to upload a picture of its QR, which parents saw when no QR could be
 made. An old picture could send money to the wrong account, so the upload, the picture and its column are gone. The stored pictures were deleted on 2 January 2027.
 The PayNow popup under the coach's *Me* says whether an ID is set and points to Settings → Invoices and PayNow. An admin without the right to edit
-billing is told to ask one who has it. The same screen has an **Open admin panel** link to `admin.swimsync.sg`, shown only to a coach who is also a
+billing is told to ask one who has it. The same screen has an **Open admin panel** link to `admin.swimchapter.com`, shown only to a coach who is also a
 tenant admin, because the panel refuses a plain coach.
 
 *(2027-01-01)* **A PayNow number reaches bills only after the admin checks it.** On Settings → Invoices and PayNow, **Save and test** refuses a
@@ -2029,7 +2033,7 @@ Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *C
   progress updates, and a card per child. A child's card opens their own page: class, lessons left, skills, progress (§7.15) and their lessons.
 - **Lessons** lists what is coming up and what is past, for everyone or one child, with **Can't make it** (§7.6). A past lesson says what it cost.
 - **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, past payments and *Invite a friend*. The tab carries the number of bills to pay.
-- **Account** holds the family's children, phone and address, *Contact the school*, **Help** and sign out. Help opens the parent guides at docs.swimsync.sg in a new tab *(2026-12-24)*.
+- **Account** holds the family's children, phone and address, *Contact the school*, **Help** and sign out. Help opens the parent guides at docs.swimchapter.com in a new tab *(2026-12-24)*.
 - **A read that fails is an error, never S$0.00 or an empty list.** After a good load, a failed one keeps the page and says it may be out of date.
 - **I've paid works for a package bought in the app too**, as it already did on the public page. A package order can be cancelled, even one already said to be paid,
   with a warning about the money.
@@ -2040,7 +2044,7 @@ Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *C
 
 ### 7.12 Web Admin Panel
 
-SwimSync shall provide a simple web panel for superadmin operations.
+SwimChapter shall provide a simple web panel for superadmin operations.
 
 - Login and role-based access
 - View classes, class rosters, students, attendance, and invoices
@@ -2063,7 +2067,7 @@ SwimSync shall provide a simple web panel for superadmin operations.
 
 ### 7.13 Coach Wages *(implemented)*
 
-SwimSync tracked every dollar coming **in** from parents and nothing going **out** to
+SwimChapter tracked every dollar coming **in** from parents and nothing going **out** to
 coaches. The moment a coach is not also the business owner, payroll is a spreadsheet
 rebuilt by hand each month from attendance the app already holds. This closes that loop.
 
@@ -2264,7 +2268,7 @@ inactive has no effect on their private coach.
 
 Marking a child inactive is a **choice** — the admin is asked whether the siblings go too,
 and is shown their names. A family with no active children left being inactive is a
-**consequence** of that choice, so SwimSync states it rather than asking again:
+**consequence** of that choice, so SwimChapter states it rather than asking again:
 
 > *"That leaves no active children, so the Tan family will be marked inactive at this
 > business too. They can rejoin any time with your join code."*
@@ -2357,7 +2361,7 @@ working towards?"* — a question it previously could not answer at all.
 
 **The ladder is a flat, ordered list of labels, deliberately.** Businesses structure their
 levels differently — tiers, numbered rungs, non-linear progression between them — so
-SwimSync models none of that. A school with sixteen rungs across five tiers names them
+SwimChapter models none of that. A school with sixteen rungs across five tiers names them
 that way and orders them; any progression rule lives in the level's **note**, in that
 business's own words. Imposing a tier-and-progression model would force every other
 tenant into one school's shape.
@@ -2555,11 +2559,11 @@ cash paid always equals value granted — nothing to reconcile.
   27 Sep first — the package has 1 lesson left. (Ava · Dolphins) Nothing was saved."*; nothing in that save is
   kept, so they mark the named lesson first. Marking absent/cancelled is never blocked, and re-saving marks that
   are unchanged is never refused. The check **fails open**: if it cannot decide, the mark saves.
-- **A package bought before SwimSync can be brought in part-way through** *(implemented 2026-11-18 — user
+- **A package bought before SwimChapter can be brought in part-way through** *(implemented 2026-11-18 — user
   feedback from Little Orcas; `docs/plans/archive/CARRIED_OVER_PACKAGES_PLAN.md`)*. On *Record a sale* the admin ticks
-  **Existing package (bought before SwimSync)**, picks the family and a product, and enters the package's **Original
+  **Existing package (bought before SwimChapter)**, picks the family and a product, and enters the package's **Original
   start date** and the **Lessons remaining (of N)** — counted **as of today**, after every lesson before today,
-  including any already marked in SwimSync. The button reads **Bring in package**. The package is active at once with
+  including any already marked in SwimChapter. The button reads **Bring in package**. The package is active at once with
   `remaining × rate` left; **it covers lessons from today on only** — nothing dated before today ever draws from it;
   it **expires `original start + the product's weeks`** (add any extension already given with **Extend**). **Nothing
   was paid here**: it records S$0, adds nothing to package revenue on Accounting, takes no referral discount, settles
@@ -2572,8 +2576,8 @@ cash paid always equals value granted — nothing to reconcile.
   is not refused. This is the last check, so any other refusal is shown first. The held row shows the
   original start with *Brought in DD Mon · N left then*; the parent sees an ordinary package. **Refund** stays
   available once it is cancelled, capped at **the value left on the package** (not "what the family paid", which is
-  S$0) — so a lesson already taught in SwimSync cannot be refunded. Backdating attendance before the marking floor
-  (PRD §7.6) remains refused; this is the route for a business moving onto SwimSync mid-cycle.
+  S$0) — so a lesson already taught in SwimChapter cannot be refunded. Backdating attendance before the marking floor
+  (PRD §7.6) remains refused; this is the route for a business moving onto SwimChapter mid-cycle.
 - **A package confirmed with a start date in the past asks about lessons already marked** *(implemented
   2026-10-06)*. After *Payment received* or *Record sale* succeeds, if the family already has un-invoiced lessons
   marked since the start date that this package could cover, a dialog lists them (with which package would pay
@@ -2712,7 +2716,7 @@ cash paid always equals value granted — nothing to reconcile.
   refuses a suspended business — an offer is prepayment for lessons that may never run,
   unlike an invoice for lessons delivered.)*
 - **Referral discounts — a double-sided refer-a-friend** *(implemented 2026-08-15, for packages)*.
-  The business's own marketing, and SwimSync's **first price modifier**: it changes only what
+  The business's own marketing, and SwimChapter's **first price modifier**: it changes only what
   a family **pays** for a package (`amount_payable`), never what the package is **worth**
   (`total_value` / `value_remaining` / invoice netting are untouched). Every member of a
   business has a **referral code** — a second kind of join code, `REF-XXXXX`, shown under
@@ -2772,7 +2776,7 @@ cash paid always equals value granted — nothing to reconcile.
   then reduce the remaining cash amount.
 
 - **Refunds are recorded in-app** *(implemented 2026-09-27)*. Cancelling still freezes the
-  remaining value; the money is still sent outside SwimSync (PayNow, bank). Once it has been
+  remaining value; the money is still sent outside SwimChapter (PayNow, bank). Once it has been
   sent, a cancelled package that was **paid** shows **Record refund** on its row (Admin →
   Packages → *Who holds one*): the admin types the amount (**nothing is suggested**), the date
   it was paid out and an optional note. The database refuses a refund **above what the family
@@ -2793,10 +2797,10 @@ backlogged behind cron.)*
 
 ### 7.17 A Child Before Their Parent *(implemented 2026-07-25)*
 
-Two everyday situations had no answer in SwimSync, and both stalled onboarding:
+Two everyday situations had no answer in SwimChapter, and both stalled onboarding:
 
 - **A trial.** A parent arranges for a child to try a lesson. That child does not exist
-  in SwimSync, so there is nobody for the coach to mark. *(Originally framed as a
+  in SwimChapter, so there is nobody for the coach to mark. *(Originally framed as a
   **walk-in** the coach handled at the poolside. That was wrong — see the note below the
   table: a trial is arranged ahead of time, by the admin.)*
 - **A student whose parent hasn't registered.** The child has been attending for weeks;
@@ -2820,7 +2824,7 @@ can a coach from another business.
 *(implemented 2026-10-16)* **Both forms require the child's gender, and neither pre-selects one** — the same rule
 as the parent's Add / Edit Child. Before this neither asked, so every admin-added child had none (27 on prod). For
 those, and any child, the admin sets it from the student's row: **Actions → Profile → Set gender** (the button reads *Set
-gender (not recorded)* when none is). A trial booked for a child already in SwimSync asks nothing — they are on
+gender (not recorded)* when none is). A trial booked for a child already in SwimChapter asks nothing — they are on
 file. Setting is audited; a gender is never cleared. *(implemented 2026-11-11)* **The database refuses a new child
 without one too** — both the admin's add and the parent's Add Child (every mode, a claim included) are refused with
 *a gender is required*; until then only the forms required it. Since 2026-12-23 no login can add a child any other way:
@@ -2933,7 +2937,7 @@ Nothing is copied or migrated, which is what makes this safe.
 
 The admin invites them by email from the Students page. The parent sets a password and
 finds their child already there, with everything the coach has recorded. If the parent
-already has a SwimSync account (a second child at the same school, say) the child is
+already has a SwimChapter account (a second child at the same school, say) the child is
 simply added to it.
 
 *(Implemented 2026-08-14: the child's NAME is the one field the coach's record often does
@@ -2955,7 +2959,7 @@ own may create a duplicate, which the admin resolves.)*
 #### A lesson nobody can be billed for holds the month open
 
 A billable lesson attended by a child with no parent account **cannot be invoiced** —
-there is nobody to invoice. SwimSync therefore refuses to **close** that billing month
+there is nobody to invoice. SwimChapter therefore refuses to **close** that billing month
 (§7.7), names the children responsible, and offers the remedy on the same screen.
 
 Without this the month would close over those lessons and they could never be billed at
@@ -2967,7 +2971,7 @@ The month is released in one of two ways:
 | | What it means |
 |---|---|
 | **Invite the parent** | The preferred one. The lessons then bill normally and nothing is lost. |
-| **Record it as settled** | The money was taken outside SwimSync (a PayNow transfer straight to the business), or is not being collected. |
+| **Record it as settled** | The money was taken outside SwimChapter (a PayNow transfer straight to the business), or is not being collected. |
 
 A settlement records **how much** and **up to which date**, so a lesson taught afterwards
 still has to be decided on its own merits rather than being covered by an earlier
@@ -2992,7 +2996,7 @@ covers and no live settlement clears — one line per child per month, with the 
 count and date range. The **Invoices tab and the Billing section carry a count badge** whenever
 lines exist, because the report only renders on a page an admin who is not billing may
 not visit for weeks. Each line persists until the admin records what happened to the
-money, using the same settlement instrument as above (*paid outside SwimSync* with the
+money, using the same settlement instrument as above (*paid outside SwimChapter* with the
 amount, or *write off*). *(implemented 2026-12-25)* A settlement covers only the lessons it settled: those in that line,
 and earlier ones in months not billed yet. An earlier lesson marked Present or added later is listed again and decided
 deliberately, never billed by itself. Settling one month doesn't clear another month's line. The report is a
@@ -3123,7 +3127,7 @@ now also at the moment of creation — see *Catching a duplicate before it is cr
 
 #### Catching a duplicate before it is created *(implemented 2026-08-14)*
 
-When the admin adds an unregistered child (Students → *Add student*), SwimSync checks the
+When the admin adds an unregistered child (Students → *Add student*), SwimChapter checks the
 roster first and, if a possible duplicate is found, shows it and lets the admin decide —
 *Add anyway* proceeds, or they close the dialog and find the child already on the roster.
 The check is **advisory**: it never blocks the add, and it fails open if it cannot run. An exact
@@ -3175,7 +3179,7 @@ is entered wrongly, we may need to delete the whole child record and recreate it
 
 - **Name and phone are editable** per parent, and saving writes **the parent's own profile** —
   never a second copy on the child's row (the stale-duplicate fault that removed `students.age`).
-  A parent is global to SwimSync, so the correction shows in **every business the family
+  A parent is global to SwimChapter, so the correction shows in **every business the family
   belongs to**; the screen says so. Audited against the editing business.
 - **The email is NOT editable.** It is the parent's login; they change it in the app under
   *Profile → Contact Details*, and the screen says where.
@@ -3291,7 +3295,7 @@ read a guest's *name* (which also closed the same latent gap for trial guests).
 
 ### 7.21 Fee-Free Payment Collection *(Phase 1 implemented 2026-08-02)*
 
-SwimSync never sits in the money path: a parent pays the business's own PayNow account
+SwimChapter never sits in the money path: a parent pays the business's own PayNow account
 directly, and no gateway takes a percentage. What the product supplies is
 **identification** — knowing who paid for what — built from three pieces
 (design record: `docs/design/PAYMENT_COLLECTION_DESIGN.md`):
@@ -3324,24 +3328,26 @@ directly, and no gateway takes a percentage. What the product supplies is
   *(implemented 2026-08-09)* **The no-QR state is payable rather than a dead end.**
   When neither QR can be produced but the business has a PayNow ID, the parent's screen
   shows that **ID, the amount and the reference as selectable text** under *"Transfer to
-  this PayNow ID"* — the flow every SwimSync parent used before 2026-08-02. *(2027-01-01)* The public invoice
+  this PayNow ID"* — the flow every SwimChapter parent used before 2026-08-02. *(2027-01-01)* The public invoice
   and package pages do the same. They used to say *not found*. A business
   that has genuinely configured nothing gets distinct copy naming the fix (*"This
   business hasn't set up PayNow yet"*), replacing *"QR not uploaded yet. Contact your
   coach directly"*, which sent the parent to chase someone who might not be able to fix
   it.
-- **A tokenized public invoice page** — `swimsync.sg/invoice/<128-bit token>`, no
+- **A tokenized public invoice page** — `app.swimchapter.com/invoice/<128-bit token>`, no
   login, served by the `public-invoice` Edge Function (deliberately not an anon RPC —
   §7.39). Shows business name, month, child **first names only**, amount, reference
   and the QR; a **Save QR image** button with a scan-from-gallery instruction covers
   the you-can't-scan-your-own-screen case; amount and reference are selectable text.
-  Every failure mode returns one identical not-found response. The page is where the
+  Every link that doesn't match a bill returns one identical not-found response. *(2027-01-02)* The page then says the link no longer works, to ask the school for
+  a new one and not to pay twice. A page that couldn't load says to check the connection and offers **Try again**. A database error still shows the first message ([BACKLOG](BACKLOG.md#say-try-again-when-the-database-is-down-on-a-payment-page--s-2027-01-02-launch-review)). Package links do the same. The page is where the
   WhatsApp reminder link lands.
+  Links sent before the SwimChapter launch use `swimsync.sg` and still open there.
   *(implemented 2026-10-14, UI restyle 4.5/4.6 — on both public pages, invoice and package,
   every amount reads **`S$`** (it was a bare `$`); **Save QR image** is the one primary
   button and **I've paid** a text link beneath it; a claim shows a blue acknowledgement
   panel, Paid / Active a green one. The not-found page is no longer a dead end: it offers
-  **Sign in to SwimSync**, a link the parent presses — not a redirect)*
+  **Sign in to SwimChapter**, a link the parent presses — not a redirect)*
 - **WhatsApp reminders, by click-to-chat** *(Phase 2, implemented 2026-08-02)*. Every
   outstanding invoice row has a **WhatsApp** button: it opens a pre-filled chat
   (wa.me — free, ToS-compliant; the fixed message carries business name, children,
@@ -3377,7 +3383,7 @@ Parents with accounts see the same dynamic QR on the in-app PayNow screen, on th
 
 ### 7.22 Admin Calendar *(implemented 2026-08-19)*
 
-SwimSync shall show the tenant admin **every lesson of every coach** on one calendar, so the
+SwimChapter shall show the tenant admin **every lesson of every coach** on one calendar, so the
 admin can see at a glance which class at a given time has a free slot for a make-up.
 
 - **Admin panel → Calendar** (`/calendar`): **Day / Week / Month / List** views, **Today**,
@@ -3417,7 +3423,7 @@ admin can see at a glance which class at a given time has a free slot for a make
 
 ### 7.23 Owner-only Accounting *(implemented 2026-08-23)*
 
-SwimSync tracked money **in** (invoices) and money **out** (coach wages, §7.13) but never
+SwimChapter tracked money **in** (invoices) and money **out** (coach wages, §7.13) but never
 summed either into "what did the business make this month?". The Accounting page
 (Admin → Reports → **Accounting**) is that single answer, for **one closed month at a time**.
 
@@ -3498,13 +3504,13 @@ is retained as an internal mirror during roll-out.
 
 ### 8.1 Platform
 
-- Mobile app for iOS and Android (SwimSync mobile)
-- Simple web admin panel (SwimSync Admin)
+- Mobile app for iOS and Android (SwimChapter mobile)
+- Simple web admin panel (SwimChapter Admin)
 - English only for MVP
 
 ### 8.2 Security
 
-- Role-based access control is mandatory across all SwimSync features
+- Role-based access control is mandatory across all SwimChapter features
 - Parents must only see their own linked children and related invoices/credit notes
 - Coaches must only see their own classes and assigned students
 - Superadmin has full operational access
@@ -3528,11 +3534,11 @@ is retained as an internal mirror during roll-out.
 
 ## 9. Data Model
 
-Below is the detailed SwimSync MVP entity structure with field-level definitions.
+Below is the detailed SwimChapter MVP entity structure with field-level definitions.
 
 ### 9.1 Profiles
 
-*Core user account for all SwimSync user types.*
+*Core user account for all SwimChapter user types.*
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -3962,7 +3968,7 @@ and level change with its date since v1.3.2.
 
 ## 10. Invoice Calculation Logic
 
-For each parent account, SwimSync performs the following:
+For each parent account, SwimChapter performs the following:
 
 1. Find all children linked to the parent
 2. Find all attendance records for those children in the target month
@@ -3982,15 +3988,15 @@ For each parent account, SwimSync performs the following:
 
 ### 11.1 Last Day of Month Lesson
 
-A lesson conducted on the last day of the month must still be included in that month's invoice. Therefore, SwimSync never generates a month's invoices until that month has ended — automatically from the configured run day of the following month (default the 7th), which also allows time for the final lessons to be marked (§5.5).
+A lesson conducted on the last day of the month must still be included in that month's invoice. Therefore, SwimChapter never generates a month's invoices until that month has ended — automatically from the configured run day of the following month (default the 7th), which also allows time for the final lessons to be marked (§5.5).
 
 ### 11.2 Parent Self-Registers Before Assignment
 
-A parent may register on SwimSync and create child profiles before any class assignment is done. The app should show an unassigned state, not an error.
+A parent may register on SwimChapter and create child profiles before any class assignment is done. The app should show an unassigned state, not an error.
 
 ### 11.3 Parent Has Children Under Multiple Coaches
 
-A parent should see all linked children under one SwimSync account. Each coach should still only see students assigned to that coach's classes.
+A parent should see all linked children under one SwimChapter account. Each coach should still only see students assigned to that coach's classes.
 
 ### 11.4 Trial Lesson
 
@@ -3998,11 +4004,11 @@ If Trial is chosen, the coach must classify it as Paid Trial or Free Trial befor
 
 ### 11.5 Student Changes Class in Future
 
-For MVP, each student may only have one active class enrolment at a time in SwimSync. Historical records must remain intact.
+For MVP, each student may only have one active class enrolment at a time in SwimChapter. Historical records must remain intact.
 
 ### 11.6 Attendance Correction After Invoice Generation
 
-If a coach changes attendance from a billable to non-billable status after the invoice has been generated, SwimSync **must not modify or delete the original invoice**. Instead, a credit note is issued and applied to the next billing cycle.
+If a coach changes attendance from a billable to non-billable status after the invoice has been generated, SwimChapter **must not modify or delete the original invoice**. Instead, a credit note is issued and applied to the next billing cycle.
 
 - The original invoice remains as a historical record
 - The credit note links back to the specific invoice and lesson
@@ -4014,7 +4020,7 @@ If a parent's accumulated credit balance exceeds the net amount of the next invo
 
 ### 11.8 Student Leaves With Outstanding Credit
 
-If a student is unenrolled and the parent has an outstanding credit balance with no future invoices expected, the credit remains on record. Resolution (e.g. refund) is handled manually outside SwimSync for MVP.
+If a student is unenrolled and the parent has an outstanding credit balance with no future invoices expected, the credit remains on record. Resolution (e.g. refund) is handled manually outside SwimChapter for MVP.
 
 ---
 
@@ -4025,8 +4031,8 @@ the coach's Me tab and the parent's Account show the live product version separa
 loaded on the device. If the live version is unavailable, the build remains visible.
 
 **What's new** *(implemented 2026-12-29)* — Help opens the guides for
-[parents](https://docs.swimsync.sg/parent/), [coaches](https://docs.swimsync.sg/coach/)
-or [admins](https://docs.swimsync.sg/admin/). Each section has its own What's new page.
+[parents](https://docs.swimchapter.com/parent/), [coaches](https://docs.swimchapter.com/coach/)
+or [admins](https://docs.swimchapter.com/admin/). Each section has its own What's new page.
 It lists selected changes for that audience, newest first, with the version, release
 date and a link to the current instructions. Search stays within that section.
 
@@ -4038,7 +4044,7 @@ a family to the school. A coach or admin still assigns the child to a class.
 
 ### Parent Experience
 
-The SwimSync parent onboarding should be simple:
+The SwimChapter parent onboarding should be simple:
 
 1. Create account
 2. Add child/children
@@ -4049,11 +4055,11 @@ The four tabs and what each answers: §7.11.
 
 ### Coach Experience
 
-The SwimSync coach workflow should prioritize speed and simplicity. The most frequent action is attendance marking, so it happens on the first screen, **Today**, without opening a class first *(2026-12-24)*.
+The SwimChapter coach workflow should prioritize speed and simplicity. The most frequent action is attendance marking, so it happens on the first screen, **Today**, without opening a class first *(2026-12-24)*.
 
 ### Superadmin Experience
 
-The SwimSync superadmin web panel should prioritize operational visibility. The **No class yet** page should be easy to scan and act on.
+The SwimChapter superadmin web panel should prioritize operational visibility. The **No class yet** page should be easy to scan and act on.
 
 ### Payment Status Display
 
@@ -4067,7 +4073,7 @@ The SwimSync superadmin web panel should prioritize operational visibility. The 
 
 ## 13. Suggested Tech Stack
 
-The following technology stack is recommended for SwimSync based on the requirements of a mobile-first app with a web admin panel, relational data model, role-based access control, file storage (PayNow QR), and real-time data needs.
+The following technology stack is recommended for SwimChapter based on the requirements of a mobile-first app with a web admin panel, relational data model, role-based access control, file storage (PayNow QR), and real-time data needs.
 
 ### 13.1 Mobile App
 
@@ -4091,7 +4097,7 @@ The following technology stack is recommended for SwimSync based on the requirem
 | Layer | Technology | Rationale |
 |-------|------------|-----------|
 | **Backend-as-a-Service** | Supabase | PostgreSQL, Auth, Storage, Edge Functions, RLS — all-in-one |
-| **Database** | PostgreSQL (Supabase) | Relational model ideal for SwimSync's strongly linked entities |
+| **Database** | PostgreSQL (Supabase) | Relational model ideal for SwimChapter's strongly linked entities |
 | **Authentication** | Supabase Auth | Email/password, role-based; integrates with RLS |
 | **File Storage** | Supabase Storage | School logos. The old PayNow QR pictures are deleted and their store is empty *(2027-01-02)* |
 | **Serverless Functions** | Supabase Edge Functions | Invoice generation, credit note processing, scheduled jobs |
@@ -4107,11 +4113,11 @@ The following technology stack is recommended for SwimSync based on the requirem
 | **Scheduling** | Supabase pg_cron / Edge Functions | Daily run; the engine decides which month is due and whether the run day has arrived (§5.5) |
 | **Language** | TypeScript | Shared types across mobile, web, and backend |
 
-#### Why Supabase for SwimSync?
+#### Why Supabase for SwimChapter?
 
-- PostgreSQL gives full relational database capabilities ideal for SwimSync's linked entities (parents, students, classes, attendance, invoices, credit notes)
+- PostgreSQL gives full relational database capabilities ideal for SwimChapter's linked entities (parents, students, classes, attendance, invoices, credit notes)
 - Row Level Security (RLS) enforces data isolation at the database level — parents only see their children, coaches only see their classes
-- Built-in Auth with email/password and role management matches SwimSync's three-role model
+- Built-in Auth with email/password and role management matches SwimChapter's three-role model
 - Storage for school logos with access control
 - Edge Functions for server-side logic (invoice generation, credit note processing)
 - Real-time subscriptions allow live attendance updates if needed
@@ -4121,7 +4127,7 @@ The following technology stack is recommended for SwimSync based on the requirem
 
 ## 14. Screen Flow & Wireframe Reference
 
-The following section provides a screen-by-screen reference for each SwimSync user role. This serves as a guide for UI implementation and vibe coding.
+The following section provides a screen-by-screen reference for each SwimChapter user role. This serves as a guide for UI implementation and vibe coding.
 
 ### 14.1 Parent App — Screen Flow
 
@@ -4331,7 +4337,7 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 
 ### Phase 1 — Core MVP
 
-- SwimSync authentication and parent registration
+- SwimChapter authentication and parent registration
 - Parent child profile creation
 - Superadmin class setup and unassigned children listing
 - Superadmin assignment of children to classes/coaches
@@ -4340,7 +4346,7 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 - Invoice generation after the billing month ends (run day configurable, default the 7th)
 - Credit note generation for post-invoice attendance corrections
 - Manual paid marking and PayNow QR display
-- Basic SwimSync web admin panel
+- Basic SwimChapter web admin panel
 
 ### Phase 2 — Enhancements
 
@@ -4362,7 +4368,7 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 
 ## 16. Success Criteria for MVP
 
-SwimSync MVP is successful if:
+SwimChapter MVP is successful if:
 
 - Parents can register and add their children without admin help
 - Superadmin can see and assign unassigned children easily
@@ -4378,7 +4384,7 @@ SwimSync MVP is successful if:
 
 ## 17. Open Implementation Notes
 
-> *These are not product decisions, but suggested engineering decisions for SwimSync.*
+> *These are not product decisions, but suggested engineering decisions for SwimChapter.*
 
 - Use Supabase (PostgreSQL) as the database because the entities are strongly linked
 - Enforce access control using Supabase Row Level Security policies
@@ -4389,7 +4395,7 @@ SwimSync MVP is successful if:
 - Add an explicit student assignment status: **Unassigned, Assigned, Inactive**
 - Use Supabase Edge Functions for monthly invoice generation triggered by pg_cron
 - Implement credit note processing as a database trigger or Edge Function on attendance update
-- Maintain an audit log for all sensitive SwimSync operations
+- Maintain an audit log for all sensitive SwimChapter operations
 
 > **Removed UI stubs (July 2026, during deployment):** placeholder buttons that had
 > no implementation were removed so the shipped app has no dead controls —
@@ -4403,7 +4409,7 @@ SwimSync MVP is successful if:
 
 ## 18. Final MVP Decisions Summary
 
-| Decision Area | SwimSync MVP Decision |
+| Decision Area | SwimChapter MVP Decision |
 |---------------|----------------------|
 | **Platform** | React Native (Expo) mobile + Next.js web admin |
 | **Backend** | Supabase (PostgreSQL, Auth, Storage, Edge Functions) |

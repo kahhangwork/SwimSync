@@ -152,7 +152,7 @@ Follow the root ownership rule in /deploy Step 3d. Watch the deploy and CI with
 **`scripts/watch-deploy.sh` in a background terminal (Claude Monitor)** — never a hand-written loop:
 
 ```
-Monitor  command: scripts/watch-deploy.sh <sha> --expect https://swimsync.sg/ '<string only the new build has>'
+Monitor  command: scripts/watch-deploy.sh <sha> --expect https://app.swimchapter.com/ '<string only the new build has>'
          timeout_ms: 1800000
 ```
 

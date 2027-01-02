@@ -6,7 +6,7 @@ fact in the wrong one is how it goes stale without anyone noticing.
 
 | Document | Answers | Changes when | Lifetime |
 |---|---|---|---|
-| **[PRD.md](../PRD.md)** | How does SwimSync behave? | A **shipped** behaviour changes | Long — it's the spec |
+| **[PRD.md](../PRD.md)** | How does SwimChapter behave? | A **shipped** behaviour changes | Long — it's the spec |
 | **[BACKLOG.md](../BACKLOG.md)** | What could we build, and why does it matter? | An idea arrives, or ships | Medium — items enter and leave |
 | **[HANDOVER.md](../HANDOVER.md)** | What's the state right now, what's next, **and where everything else lives** | Every working session | Short — rewritten constantly |
 | **[LOCAL_DEV_GUIDE.md](../LOCAL_DEV_GUIDE.md)** | How do I run and test it? | Setup changes | Long |
@@ -61,7 +61,7 @@ categorised by what it *is*:
 |---|---|
 | `01_SESSION_WORKFLOW.md` | **Start here** — which skill to run when |
 | `CLAUDE.md` | Auto-loaded every session: commands, boundaries, the rules that bite |
-| `README.md` | The public front page: what SwimSync is, for someone who has never seen it |
+| `README.md` | The public front page: what SwimChapter is, for someone who has never seen it |
 | `PRD.md` `BACKLOG.md` `HANDOVER.md` `LOCAL_DEV_GUIDE.md` | The living documents |
 | `AVAIL_SKILLS.md` `INVOICE_RUNBOOK.md` | Reference and procedure |
 | **`docs/`** | `README.md` (this file: which document to write in), `GOTCHA_INDEX.md` (§7, frozen), `ARCHITECTURE.md` (§6/§10/§12), `TESTING.md` (§5), `DEPLOYMENT.md` (§11), `SESSIONS.md` (§8 ledger, moved 2026-08-10) — split out of `HANDOVER.md`, section numbers preserved |

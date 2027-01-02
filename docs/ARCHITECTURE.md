@@ -1,4 +1,4 @@
-# SwimSync — Architecture, file map, and removed UI (§6, §10, §12)
+# SwimChapter — Architecture, file map, and removed UI (§6, §10, §12)
 
 _Split out of `HANDOVER.md` on 2026-07-26. Three stable references that change only when
 the shape of the system changes:_
@@ -688,7 +688,7 @@ the shape of the system changes:_
 
 | Path | What |
 |------|------|
-| [SwimChapter rename plan](plans/SWIMCHAPTER_RENAME_PLAN.md) · [B2 reference](plans/assets/swimchapter-b2-current.png) | Proposed branding and launch checks. The current logo source is still `brand/mark.svg`. |
+| [SwimChapter rename plan](plans/SWIMCHAPTER_RENAME_PLAN.md) · [B2 reference](plans/assets/swimchapter-b2-current.png) | Launch decisions and what is still to do. The logo source is `brand/mark.svg`. |
 | `SwimChapterDocs/src/news.mjs` · `SwimChapterDocs/src/components/WhatsNew.astro` | Public release notes, filtered by guide section at build time. [Guide maintenance](../.claude/skills/update-guides/SKILL.md) tracks the reviewed product version and commit in `SwimChapterDocs/reviewed-release.json`. |
 | `DESIGN.md` · `docs/plans/UI_RESTYLE_PLAN.md` | The visual system (final) and the restyle's step-by-step plan; §3 of the plan is the landing state |
 | `SwimChapterAdmin/app/(admin)/students/` | `useColumns` persists choices per user and business through `student_columns`. `student_postcodes` returns only codes, and no screen calls it any more. `loadDetails` reads all parents independently of roster search, so filtering by one parent keeps the others visible in the drawer. |
@@ -867,7 +867,7 @@ the shape of the system changes:_
 | `AVAIL_SKILLS.md` | Reference for all available skills |
 | `LOCAL_DEV_GUIDE.md` | Run/test commands, seed logins, service URLs |
 | `INVOICE_RUNBOOK.md` | Monthly manual invoice-generation procedure (superadmin) |
-| `README.md` | Public front page: what SwimSync is, the stack, how to run it |
+| `README.md` | Public front page: what SwimChapter is, the stack, how to run it |
 | `docs/README.md` | **The rule for which document to write in** |
 | `PRD.md` | Product spec — **what exists** (*(implemented)* sections = build decisions) |
 | `BACKLOG.md` | **What doesn't exist yet** — every item carries a `Why` |
@@ -890,7 +890,7 @@ Memory files (Claude project memory dir) also capture project state + backend
 | `SwimChapterAdmin/components/NavContext.ts` · `NavCountsProvider.tsx` · `SectionTabs.tsx` | The sections a role can see and the four counts, read once for the menu, the tabs and the Settings list *(2026-12-22)*. `NavContext` holds no database import, so a page header can be tested alone. |
 | `SwimChapterAdmin/lib/adminNav.ts` (+ test) | **Which pages** an admin sees, keyed on `tenant_id` (§7.19). Panel **entry** is a separate, role-based question since co-admins — the two-question split is §7.91 and the file's own header. Sidebar, the layout gate and the post-login landing all derive from it, so they cannot disagree. Unknown routes fail closed |
 | `supabase/migrations/20261222000500_payment_tags.sql` · `SwimChapterAdmin/app/(admin)/overview/` · `SwimChapterAdmin/lib/paymentTag*.ts` | Billing → Overview and the payment tag. The tag is a LABEL: nothing that draws or bills may read it (`payment_tags.test.sql` refuses). It has its own table because a parent can update their child's `students` row. No row means Monthly |
-| `SwimChapterAdmin/components/RequiresTenant.tsx` | The audience gate, applied once in the `(admin)` layout: role gate (coach/parent → "use the SwimSync app", **only on a resolved profile** — §7.91), suspension screen for deactivated admins, then tenant-vs-platform scope. **Early-returns** so a refused page's children never mount — an overlay would leave the queries running (§7.10) |
+| `SwimChapterAdmin/components/RequiresTenant.tsx` | The audience gate, applied once in the `(admin)` layout: role gate (coach/parent → "use the SwimChapter app", **only on a resolved profile** — §7.91), suspension screen for deactivated admins, then tenant-vs-platform scope. **Early-returns** so a refused page's children never mount — an overlay would leave the queries running (§7.10) |
 | `SwimChapterAdmin/app/(admin)/admins/page.tsx` + `app/api/{invite,resend-admin-invite,deactivate,reactivate,delete,list}-admin*` | Co-admin management (§8.31): roster visible to every admin, levers owner-only. Routes call the RPCs **as the caller** (service-role would blow past `is_tenant_owner()`); delete order is ban → RPC → deleteUser |
 | `SwimChapterAdmin/lib/adminManagementGate.ts` | The shared route gate (caller's tenant from their OWN profile, owner check against `tenants.owner_profile_id`) — five routes, one boundary | **Since roles:** `requireArea(req, area, level)` (asks `has_admin_area` as the caller) and `refuseOwnerTarget()` before any auth side effect (§7.293).
 | `SwimChapterAdmin/lib/permissions.ts` (+ test) · `components/PermissionsProvider.tsx` | The role model the panel reads: 8 areas, `can()`, `gridProblem()` (mirrors `set_role_grid`), `isWithin()`; the provider loads `my_admin_permissions` once (§6ab) |
@@ -1172,7 +1172,7 @@ both workflows since 2026-12-11) with WIDENINGS applied. A dao exports its row t
 ### 6ai. A carried-over package's COVERAGE start is not its VALIDITY anchor (2026-11-18)
 
 `20261118000200`, `docs/plans/archive/CARRIED_OVER_PACKAGES_PLAN.md` (D1–D8, Q1, the user's).
-- A package bought before SwimSync is brought in by **`record_carried_over_package()`** only (an authenticated direct
+- A package bought before SwimChapter is brought in by **`record_carried_over_package()`** only (an authenticated direct
   insert that sets `carried_over_*` is refused). Its row: `start_date` = the day it was brought in (coverage — lessons
   marked before it never draw), `carried_over_start` = the ORIGINAL start, `value_remaining` = lessons × rate,
   `amount_payable` = 0 (so Accounting counts S$0 revenue).
@@ -1181,7 +1181,7 @@ both workflows since 2026-12-11) with WIDENINGS applied. A dao exports its row t
   function body for `package_effective_end(start_date…` / `start_date + validity_weeks…`.
 - The refund cap is `value_remaining` for a carried row, `amount_payable` otherwise (`refundCap()` in the admin, the
   same branch in `record_package_refund`). No referral discount or reward is applied or settled by a carried row.
-- ⚠ **Prohibitions:** never anchor a START comparison on `carried_over_start` (pre-SwimSync lessons would draw); never
+- ⚠ **Prohibitions:** never anchor a START comparison on `carried_over_start` (pre-SwimChapter lessons would draw); never
   treat `amount_payable = 0` as "nothing to refund" or "free" without checking `carried_over_start`; never compute a
   package's expiry in TypeScript or an Edge Function from `start_date` alone (`public-package/core.ts`
   `validUntilPreview` is the one known site — BACKLOG *Carried-over packages — the two accepted gaps*).
