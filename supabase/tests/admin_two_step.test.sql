@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(70);
+SELECT plan(71);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 DELETE FROM private.two_step_required;
 
@@ -197,6 +197,13 @@ SELECT is((SELECT count(*)::int FROM auth.mfa_factors WHERE user_id = pg_temp.si
 SELECT is((SELECT concat_ws('|', actor_id, tenant_id, entity_id, new_value->>'approved_by') FROM audit_log WHERE action = 'two_step_reset' AND entity_id = pg_temp.sid(12)),
   concat_ws('|', pg_temp.sid(10), pg_temp.sid(1), pg_temp.sid(12), 'The owner'), 'reset: records who did it, for whom and who approved it');
 SELECT is((SELECT count(*)::int FROM auth.mfa_factors WHERE user_id = pg_temp.sid(11)), 1, 'reset: nobody else is touched');
+
+SELECT pg_temp.authenticator(13, 1), pg_temp.sign_in(11, 'aal2');
+SET LOCAL ROLE authenticated;
+SELECT remove_admin_role('18000000-0000-0000-0000-000000000013');
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM auth.mfa_factors WHERE user_id = pg_temp.sid(13)), 0,
+  'an admin who goes back to coaching loses the authenticator, which would block a new password in the app');
 
 SELECT is((SELECT string_agg(r || ' ' || p, ', ') FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r,
     unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p WHERE has_table_privilege(r, 'private.two_step_required', p)),
