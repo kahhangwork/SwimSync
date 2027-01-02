@@ -36,6 +36,9 @@ One codebase builds for either host. Each build writes its commit to `/build.txt
 | Admin | `SwimChapterAdmin` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy` |
 | Guides | `SwimChapterDocs` | `npm run build` | `npx wrangler@4.177.0 deploy` |
 
+Each site's build folder is a Cloudflare setting, not a file here: the Worker → Settings → Build → Root directory. It must name the same folder as the commit being
+released, so a release that moves a folder changes all three just before the push. A wrong one fails the build and leaves the old site live.
+
 - Cloudflare builds from `main` only, with preview builds off and `NODE_VERSION` 24. Build variables: the `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*`
   names. Admin runtime secrets: the list in `SwimChapterAdmin/wrangler.jsonc`.
 - **Never deploy the live sites from a Mac.** The admin build packs `.env.local` into the bundle. The deploy hook refuses it. The user can roll back on the Cloudflare dashboard, or with a leading `!`.
