@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import QRCode from "qrcode";
 import { confirmAction, showNotice } from "@/lib/confirm";
+import { DEAD_LINK_ON_CLAIM } from "@/lib/paymentLinkText";
 import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
 import { fetchPublicPackage, postPublicPackageClaim } from "../dao/publicPackage.api";
 import type { PublicPackage } from "../types";
@@ -83,6 +84,19 @@ export function usePublicPackage() {
         setClaiming(true);
         try {
           const res = await postPublicPackageClaim(token);
+          if (res.status === 404) {
+            const again = await fetchPublicPackage(token);
+            if (again.status === 404) {
+              setState("not_found");
+              showNotice("Payment not recorded", DEAD_LINK_ON_CLAIM);
+              return;
+            }
+            const latest: PublicPackage | null = again.ok ? await again.json() : null;
+            if (latest && (latest.paid_claimed_at || latest.status !== pkg.status)) {
+              setPkg(latest);
+              return;
+            }
+          }
           if (!res.ok) throw new Error("the claim was refused");
           const { paid_claimed_at } = await res.json();
           setPkg((prev) => (prev ? { ...prev, paid_claimed_at } : prev));

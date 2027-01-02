@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import QRCode from "qrcode";
 import { confirmAction, showNotice } from "@/lib/confirm";
+import { DEAD_LINK_ON_CLAIM } from "@/lib/paymentLinkText";
 import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
 import { fetchPublicInvoice, postPublicInvoiceClaim } from "../dao/publicInvoice.api";
 import type { PublicInvoice } from "../types";
@@ -86,6 +87,19 @@ export function usePublicInvoice() {
         setClaiming(true);
         try {
           const res = await postPublicInvoiceClaim(token);
+          if (res.status === 404) {
+            const again = await fetchPublicInvoice(token);
+            if (again.status === 404) {
+              setState("not_found");
+              showNotice("Payment not recorded", DEAD_LINK_ON_CLAIM);
+              return;
+            }
+            const latest: PublicInvoice | null = again.ok ? await again.json() : null;
+            if (latest && (latest.paid_claimed_at || latest.status !== invoice.status)) {
+              setInvoice(latest);
+              return;
+            }
+          }
           if (!res.ok) throw new Error("the claim was refused");
           const { paid_claimed_at } = await res.json();
           setInvoice((prev) =>

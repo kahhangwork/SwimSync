@@ -64,7 +64,8 @@ describe("usePublicInvoice", () => {
 
   it.each([
     ["a dropped connection", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["a refusal", () => Promise.resolve({ ok: false })],
+    ["a refusal", () => Promise.resolve({ ok: false, status: 500 })],
+    ["a refusal while the link still opens", () => Promise.resolve({ ok: false, status: 404 })],
   ])("%s: the claim is said to be not saved, and can be pressed again", async (_name, answer) => {
     mockBuild.mockReturnValue("PAYLOAD");
     mockNotice.mockClear();
@@ -82,5 +83,45 @@ describe("usePublicInvoice", () => {
     expect(result.current.claiming).toBe(false);
     expect(result.current.invoice?.paid_claimed_at).toBeNull();
     expect(mockNotice).toHaveBeenCalledWith("Not saved", expect.stringMatching(/could not be saved/));
+  });
+
+  it("a link replaced while the page was open: says to ask for a new link, never to press again", async () => {
+    mockBuild.mockReturnValue("PAYLOAD");
+    mockNotice.mockClear();
+    const { result } = renderHook(() => usePublicInvoice());
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    mockFetchInvoice.mockResolvedValue({ ok: false, status: 404 });
+    mockPostClaim.mockResolvedValue({ ok: false, status: 404 });
+    act(() => {
+      result.current.claimPaid();
+    });
+    await act(async () => {
+      await mockConfirmed!;
+    });
+    expect(mockNotice).toHaveBeenCalledTimes(1);
+    expect(mockNotice).toHaveBeenCalledWith("Payment not recorded", expect.stringMatching(/no longer works.*don't pay again.*ask for a new link/));
+    expect(result.current.claiming).toBe(false);
+    expect(result.current.state).toBe("not_found");
+  });
+
+  it.each([
+    ["the school settled it", { status: "paid" }],
+    ["the payment was recorded after all", { status: "outstanding", paid_claimed_at: "2026-12-02T02:00:00Z" }],
+  ])("%s while the page was open: shows that, with no message to press again", async (_name, latest) => {
+    mockBuild.mockReturnValue("PAYLOAD");
+    mockNotice.mockClear();
+    const { result } = renderHook(() => usePublicInvoice());
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    mockFetchInvoice.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ...INVOICE, ...latest }) });
+    mockPostClaim.mockResolvedValue({ ok: false, status: 404 });
+    act(() => {
+      result.current.claimPaid();
+    });
+    await act(async () => {
+      await mockConfirmed!;
+    });
+    expect(result.current.invoice).toMatchObject(latest);
+    expect(result.current.state).toBe("ready");
+    expect(mockNotice).not.toHaveBeenCalled();
   });
 });

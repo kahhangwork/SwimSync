@@ -2,6 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Link } from "expo-router";
 import Logo from "@/components/Logo";
+import { DEAD_LINK } from "@/lib/paymentLinkText";
 
 export function NotFoundView() {
   return (
@@ -12,8 +13,7 @@ export function NotFoundView() {
           Invoice not found
         </Text>
         <Text className="text-body text-ink-secondary text-center max-w-sm">
-          This link is not valid. Please check with your swim school for a new
-          link.
+          {DEAD_LINK}
         </Text>
         <Link
           href="/(auth)/login"

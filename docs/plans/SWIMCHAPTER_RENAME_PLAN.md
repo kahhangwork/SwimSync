@@ -12,7 +12,7 @@ These lines replace older wording below where they differ.
 
 **Changed since the plan was written**
 - The three sites run on Cloudflare. Going back after a release means the previous Cloudflare version. The Vercel copy has the old name and its certificates start ending on 12 February 2027, so it is not a way back.
-- `swimchapter.com` still uses Vercel's name servers and has no mail records. DNSSEC is off. Move its DNS to Cloudflare before setting up the three addresses. Each address needs its Worker route before its orange cloud.
+- Done on 2 January 2027: `swimchapter.com` is on Cloudflare. `app.`, `admin.` and `docs.swimchapter.com` open the three live Workers, which still show the old name. Resend's sender records and DMARC are in place. The bare domain and `www` have no record yet: send them to the app on launch day.
 - A renamed Worker starts with no routes and no secrets. Add both, then switch. Keep the old Worker for a day.
 - A moved folder needs its Cloudflare build folder changed in the same sitting. Pass: each live site shows text that only the new build has.
 
@@ -33,7 +33,7 @@ These lines replace older wording below where they differ.
 - No built site or function holds `swimsync.sg` as a link it sends. Both read their address setting, and ignore an old or empty one.
 - Count package offers still waiting for payment. Packages has no way to send a pending offer's link again, so replacing those tokens needs an answer first.
 - Pause “I have paid” on both public pages before replacing the link tokens, and let requests in progress finish (section 5). As a second safeguard, a press that reads the old link just before the swap and saves just after is refused. A press saved before the swap stays recorded.
-- Decide what a family sees when they press on a replaced link. Today both pages say to check the connection and press again, which never works. They should ask the school for a new link, and not pay twice.
+- Settled on 2 January 2027: a replaced link says it no longer works, to ask the school for a new one, and not to pay again. Pressing “I've paid” on a page that was already open says the same. The words are in `SwimSyncApp/lib/paymentLinkText.ts`. A page opened before that release keeps the old message, to press again, until it is reloaded. Nothing is recorded from it. Include one in the rehearsal, and release the new words before replacing any link.
 - Invite an admin, a coach and a parent once the sender address is verified. Package emails report success even when Resend refuses them.
 - Ask each admin to save any half-finished settings first. Unsaved edits stay behind on the old address.
 
