@@ -144,6 +144,52 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.remove_admin_role(p_profile_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_tenant UUID;
+  v_target profiles%ROWTYPE;
+BEGIN
+  SELECT tenant_id INTO v_tenant FROM profiles WHERE id = auth.uid();
+  IF NOT has_admin_area(v_tenant, 'admins', 'edit') THEN
+    RAISE EXCEPTION 'only the business owner may manage admin accounts';
+  END IF;
+
+  SELECT * INTO v_target FROM profiles
+   WHERE id = p_profile_id AND tenant_id = v_tenant AND role = 'tenant_admin';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not an admin of your business';
+  END IF;
+
+  IF p_profile_id = (SELECT owner_profile_id FROM tenants WHERE id = v_tenant)
+     AND p_profile_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'the business owner cannot be changed by another admin'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF p_profile_id = auth.uid() THEN
+    RAISE EXCEPTION 'the owner cannot remove their own admin role';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM coaches WHERE profile_id = p_profile_id) THEN
+    RAISE EXCEPTION
+      'this admin is not a coach — a pure admin account is deleted, not demoted';
+  END IF;
+
+  UPDATE profiles SET role = 'coach', admin_disabled_at = NULL
+   WHERE id = p_profile_id;
+  DELETE FROM auth.mfa_factors WHERE user_id = p_profile_id;
+
+  INSERT INTO audit_log (actor_id, action, entity_type, entity_id, new_value)
+  VALUES (auth.uid(), 'admin_role_removed', 'Profile', p_profile_id,
+          jsonb_build_object('tenant_id', v_tenant));
+END;
+$function$;
+
 REVOKE ALL ON FUNCTION public.two_step_passed(), public.two_step_status(),
   public.platform_reset_two_step(uuid, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.two_step_passed(), public.two_step_status(),
