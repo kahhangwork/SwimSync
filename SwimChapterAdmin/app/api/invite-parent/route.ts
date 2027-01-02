@@ -1,23 +1,12 @@
 import { APP_URL } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.overrides";
+import { requireArea } from "@/lib/adminManagementGate";
 import { sendParentInviteEmail } from "@/lib/parentInviteEmail";
 
 export async function POST(req: NextRequest) {
-  const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
-
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${token}` } } }
-  );
-
-  const { data: userData } = await callerClient.auth.getUser(token);
-  if (!userData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await requireArea(req, "operations", "edit");
+  if (!gate.ok) return gate.response;
+  const { adminClient, callerClient } = gate;
 
   const { student_id, email: rawEmail } = await req.json();
   if (!student_id || !rawEmail?.trim()) {
@@ -27,8 +16,6 @@ export async function POST(req: NextRequest) {
     );
   }
   const email = String(rawEmail).trim().toLowerCase();
-
-  const adminClient = createAdminClient();
 
   const { data: student } = await adminClient
     .from("students")

@@ -1,47 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.overrides";
+import { requireBiller } from "@/lib/adminManagementGate";
 
 export async function POST(req: NextRequest) {
-  const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-  const { data: userData } = await callerClient.auth.getUser(token);
-  if (!userData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const adminClient = createAdminClient();
-  const { data: profile } = await adminClient
-    .from("profiles")
-    .select("role, tenant_id")
-    .eq("id", userData.user.id)
-    .single();
-
-  const isTenantAdmin = profile?.role === "tenant_admin";
-  const isPlatformAdmin = profile?.role === "platform_admin";
-  if (!isTenantAdmin && !isPlatformAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  if (isTenantAdmin) {
-    const asCaller = createClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { global: { headers: { Authorization: `Bearer ${token}` } } }
-    );
-    const { data: mayBill } = await asCaller.rpc("has_admin_area", {
-      p_tenant: profile!.tenant_id,
-      p_area: "billing",
-      p_level: "edit",
-    });
-    if (mayBill !== true) {
-      return NextResponse.json({ error: "Your role doesn't include billing." }, { status: 403 });
-    }
-  }
+  const gate = await requireBiller(req);
+  if (!gate.ok) return gate.response;
+  const isPlatformAdmin = gate.role === "platform_admin";
 
   const body = await req.json();
   const billing_month = body?.billing_month;
@@ -52,7 +15,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const tenantId = isTenantAdmin ? profile!.tenant_id : body?.tenant_id;
+  const tenantId = isPlatformAdmin ? body?.tenant_id : gate.tenantId;
   if (!tenantId) {
     return NextResponse.json(
       {
@@ -85,7 +48,7 @@ export async function POST(req: NextRequest) {
         mode: "manual",
         billing_month,
         tenant_id: tenantId,
-        requested_by: userData.user.id,
+        requested_by: gate.callerId,
       }),
     });
   } catch (e) {

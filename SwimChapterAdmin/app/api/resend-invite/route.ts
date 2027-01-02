@@ -1,8 +1,6 @@
 import { adminUrlFor } from "@/lib/siteUrls";
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.overrides";
+import { requirePlatformAdmin } from "@/lib/platformGate";
 import { sendInviteEmail } from "@/lib/inviteEmail";
 
 export type ResendInviteResponse = {
@@ -14,31 +12,9 @@ export type ResendInviteResponse = {
 };
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const token = authHeader?.replace("Bearer ", "") ?? "";
-
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-  const { data: userData } = await callerClient.auth.getUser(token);
-  if (!userData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const adminClient = createAdminClient();
-  const { data: profile } = await adminClient
-    .from("profiles")
-    .select("role")
-    .eq("id", userData.user.id)
-    .single();
-
-  if (profile?.role !== "platform_admin") {
-    return NextResponse.json(
-      { error: "Only the platform admin may resend an invite" },
-      { status: 403 }
-    );
-  }
+  const gate = await requirePlatformAdmin(req, "Only the platform admin may resend an invite");
+  if (!gate.ok) return gate.response;
+  const { adminClient } = gate;
 
   const { tenantId } = await req.json();
   if (!tenantId) {

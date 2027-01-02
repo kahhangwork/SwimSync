@@ -1,87 +1,37 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import type { NextRequest, NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminCaller, refuse, type AdminCaller, type Refused } from "@/lib/adminCaller";
 import type { Database } from "@/lib/database.overrides";
 import type { AdminArea } from "@/lib/permissions";
 
-
 export type GateResult =
-  | { ok: false; response: NextResponse }
-  | {
-      ok: true;
-      callerId: string;
+  | Refused
+  | (Omit<AdminCaller, "role" | "tenantId"> & {
       tenantId: string;
       ownerProfileId: string | null;
       isOwner: boolean;
-      adminClient: SupabaseClient<Database>;
-      callerClient: SupabaseClient<Database>;
-    };
+    });
 
-async function gate(req: NextRequest): Promise<GateResult> {
-  const authHeader = req.headers.get("authorization");
-  const token = authHeader?.replace("Bearer ", "") ?? "";
+const NO_SCHOOL = "A platform admin belongs to no business — only a business's own admin can manage its admin accounts.";
 
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${token}` } } }
-  );
+async function gate(req: NextRequest, noSchool = NO_SCHOOL): Promise<GateResult> {
+  const caller = await adminCaller(req);
+  if (!caller.ok) return caller;
+  const { role, tenantId, ...rest } = caller;
+  if (!tenantId) return refuse(role === "platform_admin" ? noSchool : "Forbidden");
 
-  const { data: userData } = await callerClient.auth.getUser(token);
-  if (!userData.user) {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
-    };
-  }
-
-  const adminClient = createAdminClient();
-  const { data: profile } = await adminClient
-    .from("profiles")
-    .select("role, tenant_id, admin_disabled_at")
-    .eq("id", userData.user.id)
-    .single();
-
-  if (profile?.role !== "tenant_admin" || !profile.tenant_id) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        {
-          error:
-            profile?.role === "platform_admin"
-              ? "A platform admin belongs to no business — only a business's own admin can manage its admin accounts."
-              : "Forbidden",
-        },
-        { status: 403 }
-      ),
-    };
-  }
-
-  if (profile.admin_disabled_at) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "Your admin access has been suspended." },
-        { status: 403 }
-      ),
-    };
-  }
-
-  const { data: tenant } = await adminClient
+  const { data: tenant } = await rest.adminClient
     .from("tenants")
     .select("owner_profile_id")
-    .eq("id", profile.tenant_id)
+    .eq("id", tenantId)
     .single();
+  const ownerProfileId = tenant?.owner_profile_id ?? null;
+  return { ...rest, tenantId, ownerProfileId, isOwner: ownerProfileId === rest.callerId };
+}
 
-  return {
-    ok: true,
-    callerId: userData.user.id,
-    tenantId: profile.tenant_id,
-    ownerProfileId: tenant?.owner_profile_id ?? null,
-    isOwner: tenant?.owner_profile_id === userData.user.id,
-    adminClient,
-    callerClient,
-  };
+async function mayUse(callerClient: SupabaseClient<Database>, tenantId: string, area: AdminArea, level: "view" | "edit") {
+  const { data } = await callerClient.rpc("has_admin_area", { p_tenant: tenantId, p_area: area, p_level: level });
+  return data === true;
 }
 
 export async function requireActiveAdmin(req: NextRequest): Promise<GateResult> {
@@ -91,40 +41,27 @@ export async function requireActiveAdmin(req: NextRequest): Promise<GateResult> 
 export async function requireOwner(req: NextRequest): Promise<GateResult> {
   const result = await gate(req);
   if (!result.ok) return result;
-  if (!result.isOwner) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "Only the business owner may manage admin accounts." },
-        { status: 403 }
-      ),
-    };
-  }
-  return result;
+  return result.isOwner ? result : refuse("Only the business owner may manage admin accounts.");
 }
 
 export async function requireArea(
   req: NextRequest,
   area: AdminArea,
-  level: "view" | "edit"
+  level: "view" | "edit",
+  words: { noArea?: string; noSchool?: string } = {}
 ): Promise<GateResult> {
-  const result = await gate(req);
+  const result = await gate(req, words.noSchool);
   if (!result.ok) return result;
-  const { data: allowed } = await result.callerClient.rpc("has_admin_area", {
-    p_tenant: result.tenantId,
-    p_area: area,
-    p_level: level,
-  });
-  if (allowed !== true) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "Your role doesn't include this." },
-        { status: 403 }
-      ),
-    };
-  }
-  return result;
+  if (await mayUse(result.callerClient, result.tenantId, area, level)) return result;
+  return refuse(words.noArea ?? "Your role doesn't include this.");
+}
+
+export async function requireBiller(req: NextRequest): Promise<Refused | AdminCaller> {
+  const caller = await adminCaller(req);
+  if (!caller.ok || caller.role === "platform_admin") return caller;
+  if (!caller.tenantId) return refuse("Forbidden");
+  if (await mayUse(caller.callerClient, caller.tenantId, "billing", "edit")) return caller;
+  return refuse("Your role doesn't include billing.");
 }
 
 export function refuseOwnerTarget(
@@ -132,10 +69,7 @@ export function refuseOwnerTarget(
   profileId: string
 ): NextResponse | null {
   if (profileId === gate.ownerProfileId && profileId !== gate.callerId) {
-    return NextResponse.json(
-      { error: "The business owner cannot be changed by another admin." },
-      { status: 403 }
-    );
+    return refuse("The business owner cannot be changed by another admin.").response;
   }
   return null;
 }

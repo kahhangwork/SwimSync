@@ -20,6 +20,7 @@ function chain(result: unknown): unknown {
 function rpcFor(label: string) {
   return vi.fn((name: string) => {
     calls.push(`${label}.rpc:${name}`);
+    if (name !== "provision_tenant") return Promise.resolve({ data: true, error: null });
     return chain({ data: { tenant_id: "tenant-new", slug: "orcas", join_code: "ABC123" }, error: null });
   });
 }
@@ -34,11 +35,7 @@ vi.mock("@/lib/supabase-admin", () => ({
   createAdminClient: vi.fn(() => ({
     from: vi.fn((t: string) => {
       calls.push(`adminClient.from:${t}`);
-      return chain(
-        t === "profiles" && calls.filter((c) => c === "adminClient.from:profiles").length === 1
-          ? { data: { role: "platform_admin" }, error: null }
-          : { data: state.existing, error: null },
-      );
+      return chain({ data: state.existing, error: null });
     }),
     rpc: rpcFor("adminClient"),
     auth: {

@@ -20,6 +20,7 @@ function chain(table: string): unknown {
         ? { data: state.existingProfile, error: null }
         : { data: null, count: 2, error: null };
   self.maybeSingle = async () => result;
+  self.single = async () => ({ data: { role: "tenant_admin", tenant_id: "tenant-A", admin_disabled_at: null }, error: null });
   self.then = (resolve: (v: unknown) => unknown) => resolve(result);
   return self;
 }
@@ -27,7 +28,7 @@ function chain(table: string): unknown {
 function rpcFor(label: string) {
   return vi.fn(async (name: string) => {
     calls.push(`${label}.rpc:${name}`);
-    return { data: null, error: null };
+    return { data: name === "link_invited_parent" ? null : true, error: null };
   });
 }
 

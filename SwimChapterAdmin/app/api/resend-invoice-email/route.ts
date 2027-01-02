@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.overrides";
+import { requireArea } from "@/lib/adminManagementGate";
+
+const NOT_YOURS = "Only this business's admin can resend its invoice emails";
 
 export async function POST(req: NextRequest) {
-  const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
-  const anonClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-  const { data: userData } = await anonClient.auth.getUser(token);
-  if (!userData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await requireArea(req, "billing", "edit", { noArea: NOT_YOURS, noSchool: NOT_YOURS });
+  if (!gate.ok) return gate.response;
 
   const body = await req.json().catch(() => ({}));
   const invoiceId = body?.invoice_id;
@@ -20,7 +13,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invoice_id is required" }, { status: 400 });
   }
 
-  const { data: invoice } = await createAdminClient()
+  const { data: invoice } = await gate.adminClient
     .from("invoices")
     .select("tenant_id")
     .eq("id", invoiceId)
@@ -29,21 +22,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No such invoice" }, { status: 404 });
   }
 
-  const callerClient = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${token}` } } }
-  );
-  const { data: isTenantAdmin } = await callerClient.rpc("has_admin_area", {
-    p_tenant: invoice.tenant_id,
-    p_area: "billing",
-    p_level: "edit",
-  });
-  if (isTenantAdmin !== true) {
-    return NextResponse.json(
-      { error: "Only this business's admin can resend its invoice emails" },
-      { status: 403 }
-    );
+  if (invoice.tenant_id !== gate.tenantId) {
+    return NextResponse.json({ error: NOT_YOURS }, { status: 403 });
   }
 
   const cronSecret = process.env.CRON_SECRET;

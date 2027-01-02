@@ -42,7 +42,7 @@ const req = () =>
 
 beforeEach(() => {
   h.createClientArgs = [];
-  h.callerRpc.mockImplementation(async () => h.rpcResult);
+  h.callerRpc.mockImplementation(async (name: string) => (name === "has_admin_area" ? h.rpcResult : { data: true, error: null }));
   h.adminRpc.mockImplementation(async () => ({ data: true, error: null }));
 });
 

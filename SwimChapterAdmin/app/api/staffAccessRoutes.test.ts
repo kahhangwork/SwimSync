@@ -23,6 +23,8 @@ vi.mock("@supabase/supabase-js", () => ({
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
       world().spend();
+      if (name === "is_platform_admin") return { data: state.role === "platform_admin", error: null };
+      if (name === "two_step_passed") return { data: true, error: null };
       state.rpcs.push(name);
       const message = state.rpc(name, args);
       return { data: null, error: message ? { message } : null };
@@ -30,21 +32,7 @@ vi.mock("@supabase/supabase-js", () => ({
   }),
 }));
 vi.mock("@/lib/supabase-admin", () => ({
-  createAdminClient: () => {
-    const client = world().client();
-    const from = client.from.bind(client) as (table: string) => unknown;
-    return Object.assign(client, {
-      from: (table: string) => {
-        const query = from(table) as { select: (columns: string) => unknown };
-        const select = query.select;
-        query.select = (columns: string) =>
-          columns === "role"
-            ? { eq: () => ({ single: async () => { world().spend(); return { data: { role: state.role } }; } }) }
-            : select(columns);
-        return query;
-      },
-    });
-  },
+  createAdminClient: () => world().client(),
 }));
 
 const { gate } = vi.hoisted(() => ({ gate: { refusal: null as unknown } }));
