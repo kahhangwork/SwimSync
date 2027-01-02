@@ -2098,6 +2098,7 @@ All three in CI; every case was red on the code before its fix.
 - **`block-shell-traps.sh`** refuses a tab-IFS `read` into two or more names, or an array: empty columns collapse.
 - **`scripts/watch-deploy.sh`** says "cannot say: GitHub API unreachable" after 300 s of silence, and silence no longer uses up
   the wait for Vercel or CI. `scripts/test-watch-deploy.sh` (CI) runs it on a fake `gh` and clock; 5 cases red on the old script.
+  Rewritten for the Cloudflare move: it now reads each site's `/build.txt` and downloads its page scripts. CI's `cloudflare-build` job builds the admin site for Cloudflare.
 - **`swimsync/no-late-answer`** (`tools/eslint/late-answer.mjs`): a load that re-runs on an input may not set state after a wait
   without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows a
   loader or helper into any file of the app through the type checker; `SwimChapterAdmin/lib/lateAnswer.fixture.ts` is its cross-file

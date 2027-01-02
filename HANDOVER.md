@@ -6,7 +6,7 @@ _Last updated: 2027-01-02 — **SwimChapter is live** (v1.5.16) on app., admin. 
 ## Pending execution
 
 - [x] **1. January billing** — December 2026 invoiced, delivered by WhatsApp, reconciled and backed up on 1 January 2027. The owner [lifted the freeze](INVOICE_RUNBOOK.md#december-2026-delivery).
-- [ ] **2. Infrastructure** — Record hosting, privacy and recovery checks. If staying on an eligible host, this task is complete. Staff logins were checked on 1 January 2027. Before any [separate move](#pending-plans), verify rollback.
+- [x] **2. Infrastructure** — The three sites moved to Cloudflare on 1 January 2027 ([how](features/deploy.md#the-two-web-hosts)). Staff logins were checked and a live backup was restored in practice. Daily backups stay parked.
 - [x] **3. SwimChapter** — Launched on 2 January 2027. The owner kept the old payment links: [replace them later](BACKLOG.md#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
 - [ ] **4. Billing** — The eight rare cases are fixed (v1.5.5). The late-lesson report refreshes by itself (v1.5.6). Decide whether to activate [reviewed billing Phase 7](docs/plans/BILLING_SIMPLIFICATION_PLAN.md#required-release-sequence).
 - [ ] **5. Product** — Build [post-expiry make-ups](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b3--post-expiry-make-up), expand the [Attendance CSV](docs/plans/ADMIN_WAVES_16_19_PLAN.md#e--wave-19) and finish the Admin list follow-ups.

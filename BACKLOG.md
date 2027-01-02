@@ -1,6 +1,6 @@
 # SwimChapter — Backlog
 
-_Last updated: 2027-01-02 — SwimChapter is live (v1.5.16). December 2026 is billed. Tasks 2 and 4 to 8 remain._
+_Last updated: 2027-01-02 — SwimChapter is live (v1.5.16). December 2026 is billed. Tasks 4 to 8 remain._
 
 Things SwimChapter **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -54,7 +54,7 @@ when the order changes. Keep proposals separate until the owner accepts them.
 ### Current build order — 1 January 2027
 
 The owner ordered eight tasks on 31 December 2026. Task 1, January billing, finished on 1 January 2027.
-Check infrastructure first to avoid combining a host move with the rename.
+Task 2, infrastructure, and task 3, the SwimChapter launch, finished on 2 January 2027.
 
 [Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
@@ -63,7 +63,6 @@ Each task needs separate approval. Engineering checks can run alongside independ
 
 | Task | Dependencies and scope |
 |---|---|
-| 2. Infrastructure | Record [hosting, privacy and recovery checks](docs/plans/SWIMCHAPTER_RENAME_PLAN.md#2-confirm-hosting-mail-and-design). If the current host qualifies and stays, this completes task 2. If moving, first run *Check staff logins* again and verify rollback in a separate migration project. |
 | 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
@@ -520,6 +519,13 @@ Change or retire the old names that only we see.
 - A renamed Worker starts with no routes and no secrets. Add both, then switch, and keep the old Worker for a day.
 - Later, limit the three Resend keys to `swimchapter.com`. They allow every domain for now, because both addresses sent email on launch day.
 - Keep the old addresses in the sign-in and allowed-site lists until the old payment links are [replaced](#replace-the-payment-links-left-over-from-swimsync--s-2027-01-02-swimchapter-launch).
+
+### Keep the admin site's font in the project — **S** `[2027-01-01, Cloudflare move]`
+Store the Geist font files with the admin site instead of downloading them from Google on each build.
+
+**Why:** the download failed once in six admin builds, and a failed build holds up a release.
+
+**Notes:** `SwimChapterAdmin/app/layout.tsx` uses `next/font/google`. `next/font/local` takes the same files. The screens must look the same.
 
 ### Say "try again" when the database is down on a payment page — **S** `[2027-01-02, launch review]`
 Let the two public payment functions tell a database error apart from a link that matches nothing.
