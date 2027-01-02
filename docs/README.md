@@ -48,7 +48,7 @@ Two more, narrower: **[INVOICE_RUNBOOK.md](../INVOICE_RUNBOOK.md)** is the month
 invoice-generation procedure for the business's tenant admin, and
 **[AVAIL_SKILLS.md](../AVAIL_SKILLS.md)** lists the Claude Code skills set up for this
 repo. **[brand/](../brand/)** holds the logo — `mark.svg` is the source of truth, and
-every icon under `SwimSyncApp/assets/` and `SwimSyncAdmin/public/` is rasterised from
+every icon under `SwimChapterApp/assets/` and `SwimChapterAdmin/public/` is rasterised from
 it; `brand/README.md` covers regeneration and the places the mark deliberately does
 *not* go.
 

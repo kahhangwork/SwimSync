@@ -112,10 +112,10 @@ a driver dies on a missing login field and it reads exactly like "my change brok
 
 ```bash
 WT=.claude/worktrees/<name>
-cp SwimSyncAdmin/.env.local      $WT/SwimSyncAdmin/
-cp SwimSyncApp/.env              $WT/SwimSyncApp/
+cp SwimChapterAdmin/.env.local      $WT/SwimChapterAdmin/
+cp SwimChapterApp/.env              $WT/SwimChapterApp/
 cp supabase/functions/.env       $WT/supabase/functions/     # gitignored too — `functions serve` dies without it
-grep -c '127.0.0.1:54321' $WT/SwimSyncApp/.env    # MUST be ≥1
+grep -c '127.0.0.1:54321' $WT/SwimChapterApp/.env    # MUST be ≥1
 ```
 
 Three env files, not two: `supabase functions serve --env-file supabase/functions/.env` from
@@ -126,8 +126,8 @@ preflight then reports "edge functions not served".
 **production**.
 
 ```bash
-cd $WT/SwimSyncAdmin && npm install
-cd $WT/SwimSyncApp   && npm install
+cd $WT/SwimChapterAdmin && npm install
+cd $WT/SwimChapterApp   && npm install
 cd $WT/.claude/skills/run-ui-playwright/drivers && npm install    # playwright-core — the drivers dir has its own package.json
 npm ci --prefix $WT/tools/eslint    # the pre-commit comment check refuses every commit without it
 ```

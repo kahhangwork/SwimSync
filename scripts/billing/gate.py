@@ -38,7 +38,7 @@ def billing_paths(base, head):
     require(patterns, "Missing billing scope")
     direct = re.compile("|".join(patterns))
     return [p for p in paths if direct.match(p) or
-            (p.startswith(("SwimSyncApp/", "SwimSyncAdmin/")) and p.endswith((".ts", ".tsx"))
+            (re.match("Swim(Sync|Chapter)(App|Admin)/", p) and p.endswith((".ts", ".tsx"))
              and ".test." not in p and INDIRECT.search(p))]
 
 

@@ -116,7 +116,7 @@ The **Q** column once flagged rows that depended on an open question; all four (
 | platform_tenant_admins, platform_tenant_overview | literal | unchanged (platform only) | P7 |
 | parents_select, profiles_select *(policies)* | literal via `tenant_admin_has_member` | operations → view | |
 
-## 4. Admin API routes (`SwimSyncAdmin/app/api/`)
+## 4. Admin API routes (`SwimChapterAdmin/app/api/`)
 
 | Route | Gate today | Becomes |
 |---|---|---|
@@ -137,8 +137,8 @@ The **Q** column once flagged rows that depended on an open question; all four (
 | `credit-note-emails` session path | admin OR main coach | operations:edit OR main coach |
 | `package-emails` offered / referral reward | `can_admin_tenant` | packages → edit |
 | `generate-invoices/email.ts` `notifyGenerationBlocked` | every coach + tenant_admin | coaches + owner + admins with operations:edit (X4) |
-| `SwimSyncApp/features/coach-settings` PayNow editor | `role === 'tenant_admin'`, ignores deactivation | billing → edit via `my_admin_permissions` |
-| `SwimSyncApp/lib/landing.ts` | routes `tenant_admin` home | unchanged (routing, not a permission) |
+| `SwimChapterApp/features/coach-settings` PayNow editor | `role === 'tenant_admin'`, ignores deactivation | billing → edit via `my_admin_permissions` |
+| `SwimChapterApp/lib/landing.ts` | routes `tenant_admin` home | unchanged (routing, not a permission) |
 
 ## 6. Decisions on the ambiguous rows (user, 2026-09-27)
 

@@ -7,7 +7,7 @@ import tsParser from "@typescript-eslint/parser";
 import { Linter, RuleTester } from "eslint";
 import { noSubtitleLiteral } from "./subtitle-literal.mjs";
 
-const ADMIN = join(dirname(fileURLToPath(import.meta.url)), "../../SwimSyncAdmin");
+const ADMIN = join(dirname(fileURLToPath(import.meta.url)), "../../SwimChapterAdmin");
 const languageOptions = { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } };
 
 RuleTester.describe = describe;

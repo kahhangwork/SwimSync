@@ -102,7 +102,7 @@ const LATE_OK = [
   effect("    const mine = ++turn.current;\n    void load(id, () => mine !== turn.current);", "[id]", "  async function load(x: string, isStale: () => boolean = () => false) {\n    if (!x) setValue(\"\");\n    const v = await get(x);\n    if (isStale()) return;\n    setValue(v);\n  }\n"),
   effect("    void load();", "[load]", "  const load = useCallback(async () => {\n    const mine = ++turn.current;\n    const fresh = () => mine === turn.current;\n    const v = await get(id);\n    if (!fresh()) return;\n    setValue(v);\n  }, [id, get]);\n"),
 ];
-const PULL = "SwimSyncAdmin/lib/lateAnswer.fixture.ts";
+const PULL = "SwimChapterAdmin/lib/lateAnswer.fixture.ts";
 const pulls = (name, deps = `[${name}]`, hook = ["useEffect(", ")"]) =>
   `import { useCallback, useEffect } from "react";\nimport { useFocusEffect } from "expo-router";\nimport { usePull } from "./lateAnswer.fixture";\nexport { useCallback, useFocusEffect, useEffect };\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const { value, ${name} } = usePull(id, get);\n  ${hook[0]}() => {\n    ${name}().catch((e) => console.error(e));\n  }, ${deps}${hook[1]};\n  return value;\n}\n`;
 const guarded = (body, params = "isStale") =>
@@ -234,8 +234,8 @@ if (!staged && files.length < FLOOR) broken(`scanned only ${files.length} JS/TS 
 
 const AREAS = {
   ...Object.fromEntries(APPS.map((app) => [app, [app]])),
-  [PROJECTS.functions]: ["SwimSyncAdmin"],
-  [PROJECTS.drivers]: ["SwimSyncAdmin", PROJECTS.drivers],
+  [PROJECTS.functions]: ["SwimChapterAdmin"],
+  [PROJECTS.drivers]: ["SwimChapterAdmin", PROJECTS.drivers],
 };
 const areaOf = (p) => Object.keys(AREAS).find((dir) => p.startsWith(`${dir}/`));
 const areasHere = new Set(files.map(areaOf).filter(Boolean));

@@ -3,10 +3,10 @@ import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const file = path => new URL(path, import.meta.url);
-const admin = createRequire(file("../../../../SwimSyncAdmin/package.json"));
+const admin = createRequire(file("../../../../SwimChapterAdmin/package.json"));
 const sharp = admin("sharp");
 const loadFont = admin("next/dist/compiled/@next/font/dist/fontkit").default;
-const font = loadFont(readFileSync(file("../../../../SwimSyncApp/node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf")));
+const font = loadFont(readFileSync(file("../../../../SwimChapterApp/node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf")));
 const blue = "#2563eb";
 const white = "#ffffff";
 const ink = "#0a0a0a";

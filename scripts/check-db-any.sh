@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-APPS=(SwimSyncApp SwimSyncAdmin supabase/functions)
+APPS=(SwimChapterApp SwimChapterAdmin supabase/functions)
 BASE=${G6_BASE:-HEAD~1}
 UPDATE=0
 [[ "${1:-}" == "--update" ]] && UPDATE=1
@@ -85,7 +85,7 @@ for app in "${APPS[@]}"; do
     app="$app" <(echo "$cur") <(echo "$counts"))
   [[ -n "$out" ]] && { echo "$out"; fail=1; }
 
-  if base_txt=$(git show "$BASE:$af" 2>/dev/null); then
+  if base_txt=$(git show "$BASE:$af" 2>/dev/null || git show "$BASE:${af/#SwimChapter/SwimSync}" 2>/dev/null); then
     up=$(awk 'NR==FNR { if ($0 != "") { split($0, a, " "); was[a[1]] = a[2] }; next }
               $0 != "" { split($0, a, " "); if (a[2] > was[a[1]] + 0) print "✗ G6: " af " raises " a[1] ": " (was[a[1]] + 0) " → " a[2] " (vs " base ") — the allowance only goes down" }' \
          af="$af" base="$BASE" <(allowance_of <<<"$base_txt") <(echo "$cur"))

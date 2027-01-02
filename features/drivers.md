@@ -48,7 +48,7 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 7. **`accessibilityRole="button"` renders a `<button>`, which has no `tabindex` (§7.367).** A driver locating a
    control by `[tabindex="0"]` or by `getByRole` stops finding it once the role is added. Before giving an existing
    control the role, grep the drivers for those locators near it, not only for its `testID`. The `disabled` half is
-   checked by `SwimSyncApp/lib/rnWebScreens.drift.test.ts`.
+   checked by `SwimChapterApp/lib/rnWebScreens.drift.test.ts`.
 8. **The coach's Today and Week show one lesson in more than one place (§7.267).** Find it by its id, never by its class name:
    `openCard()`, `openWeekDay()`, `markChild()` and `saveMarks()` in `lib.mjs` scope to `lesson-card-`, `lesson-row-` or `done-row-<class>-<date>`.
    `check-driver-locators.sh` refuses `.last()`/`.nth()` and `pressByText(…, N≠0)`, but a `pressByText` on its first match is invisible to it.

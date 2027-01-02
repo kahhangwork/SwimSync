@@ -63,7 +63,7 @@ Emails are a **logged no-op unless `RESEND_API_KEY` is set** in
 `supabase/functions/.env`, so leaving it blank locally is expected and correct.
 
 > **`CRON_SECRET` is shared between two files** and they must match:
-> `supabase/functions/.env` and `SwimSyncAdmin/.env.local` both carry
+> `supabase/functions/.env` and `SwimChapterAdmin/.env.local` both carry
 > `CRON_SECRET=local-dev-cron-secret`. The admin's Generate Invoices button sends it as the
 > `Authorization: Bearer …` header, so a mismatch reads as an auth failure from the
 > function rather than as a config problem. All `.env` files are git-ignored; the
@@ -71,14 +71,14 @@ Emails are a **logged no-op unless `RESEND_API_KEY` is set** in
 
 ### Terminal 3 — Admin panel (web)
 ```bash
-cd /Users/kahhang/Documents/Code/SwimSync/SwimSyncAdmin
+cd /Users/kahhang/Documents/Code/SwimSync/SwimChapterAdmin
 npm run dev
 ```
 Opens at **http://localhost:3000**. Restart this if you change `.env.local`.
 
 ### Terminal 4 — Mobile app
 ```bash
-cd /Users/kahhang/Documents/Code/SwimSync/SwimSyncApp
+cd /Users/kahhang/Documents/Code/SwimSync/SwimChapterApp
 npx expo start
 ```
 The app needs **Node 22.13+, 24.3+ or 26+** (Expo 58). Node 25 is not supported.
@@ -86,7 +86,7 @@ Then press **`w`** for web (simplest) or **`i`** for the iOS simulator, and
 **`r`** to reload after code changes.
 (Shortcuts: `npm run web`, `npm run ios`, `npm run android`.)
 > A **physical phone** can't reach `127.0.0.1` — set your Mac's LAN IP in
-> `SwimSyncApp/.env` instead.
+> `SwimChapterApp/.env` instead.
 
 ---
 
@@ -196,7 +196,7 @@ in and their status flipping `invited` → `active`.
    > **The COACH cannot do this, and this guide used to say they could.** An
    > *"Add a walk-in"* form existed on the coach's attendance screen in slice 1 and was
    > **removed** when a trial became a booking arranged ahead of time (HANDOVER §8.11).
-   > `grep -rn "rpc(" SwimSyncApp/app/\(coach\)` returns nothing — the coach app calls no
+   > `grep -rn "rpc(" SwimChapterApp/app/\(coach\)` returns nothing — the coach app calls no
    > RPCs at all; marking attendance is its only write path. A private coach arranges
    > trials through their **tenant admin** account, which they hold anyway.
 2. Admin → **Students** → they show as **No parent account**, with a filter chip counting
@@ -306,8 +306,8 @@ supabase/functions/generate-invoices/test.sh
 > billing month, so leaked state makes a second run short-circuit on `already_complete` —
 > passing once proves nothing (CI runs it twice, §7.15).
 
-The frontend suites need no stack: `cd SwimSyncAdmin && npm test` (vitest) and
-`cd SwimSyncApp && npm test` (jest-expo). Current counts live in `docs/TESTING.md` §5 — and by
+The frontend suites need no stack: `cd SwimChapterAdmin && npm test` (vitest) and
+`cd SwimChapterApp && npm test` (jest-expo). Current counts live in `docs/TESTING.md` §5 — and by
 its own rule, **the test runner is the fact and the prose is the hint**.
 
 Each test seeds its own data and rolls back / tears down, so they leave the DB as
@@ -329,7 +329,7 @@ stack, and adds and deletes its own test school. Set up once:
 
 1. Maestro (`https://docs.maestro.dev`) and Android Studio, with one emulator.
 2. `xcodebuild -downloadPlatform iOS`.
-3. Expo Go: run `npx expo start --android`, then `npx expo start --ios`, in `SwimSyncApp`.
+3. Expo Go: run `npx expo start --android`, then `npx expo start --ios`, in `SwimChapterApp`.
 
 Expo Go is wiped on the Android emulator it uses: `PHONE_AVD=<name>` picks another. The iPhone is a simulator of its own, *SwimSync phone tests*.
 They run on this Mac only, not in CI.

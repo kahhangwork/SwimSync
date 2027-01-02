@@ -1,7 +1,7 @@
 
-DB_TYPES_TARGETS=(SwimSyncApp/lib/database.types.ts SwimSyncAdmin/lib/database.types.ts supabase/functions/_shared/database.types.ts)
+DB_TYPES_TARGETS=(SwimChapterApp/lib/database.types.ts SwimChapterAdmin/lib/database.types.ts supabase/functions/_shared/database.types.ts)
 
-DB_OVERRIDES_SOURCE=SwimSyncAdmin/lib/database.overrides.ts
+DB_OVERRIDES_SOURCE=SwimChapterAdmin/lib/database.overrides.ts
 DB_OVERRIDES_FUNCTIONS=supabase/functions/_shared/database.overrides.ts
 DB_OVERRIDES_IMPORT_FROM='from "./database.types";'
 DB_OVERRIDES_IMPORT_TO='from "./database.types.ts";'

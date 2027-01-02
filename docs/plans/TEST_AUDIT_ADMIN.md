@@ -1,6 +1,6 @@
 # Admin panel test audit, Part 1 (report only) · 2026-12-23
 
-Scope: `SwimSyncAdmin`, 367 files, 3,321 tests, at `abd51b66`. No admin code or test was changed. `A/` means `SwimSyncAdmin/app/(admin)/`.
+Scope: `SwimChapterAdmin`, 367 files, 3,321 tests, at `abd51b66`. No admin code or test was changed. `A/` means `SwimChapterAdmin/app/(admin)/`.
 
 ## Status
 

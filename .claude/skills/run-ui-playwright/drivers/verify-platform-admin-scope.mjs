@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { launch, loginAdmin, sidebarLinks, ADMIN } from "./lib.mjs";
 
 const NAV_TENANT_PAGES = [
-  ...readFileSync(new URL("../../../../SwimSyncAdmin/lib/adminNav.ts", import.meta.url), "utf8").matchAll(
+  ...readFileSync(new URL("../../../../SwimChapterAdmin/lib/adminNav.ts", import.meta.url), "utf8").matchAll(
     /href:\s*"([^"]+)"[^}\n]*scope:\s*"tenant"/g,
   ),
 ].map((m) => m[1]).sort();

@@ -25,8 +25,8 @@ comments_mode() {
       supabase/migrations/*|supabase/rollback/*|*/database.types.ts) bad+=("M $path (never purged)") ;;
       *.ts|*.tsx|*.js|*.mjs|*.cjs)
         js+=("$path")
-        [[ "$path" == SwimSyncAdmin/* ]] && admin=1
-        [[ "$path" == SwimSyncApp/* ]] && app=1 ;;
+        [[ "${path/#SwimSync/SwimChapter}" == SwimChapterAdmin/* ]] && admin=1
+        [[ "${path/#SwimSync/SwimChapter}" == SwimChapterApp/* ]] && app=1 ;;
       *.sql) sql+=("$path") ;;
       *.sh) sh+=("$path") ;;
       *) bad+=("M $path (not TS/JS/SQL/SH — out of scope for a comment proof)") ;;
@@ -48,8 +48,8 @@ comments_mode() {
   ((${#sh[@]})) && ((rc == 0)) && echo "✓ ${#sh[@]} .sh file(s): bash's canonical form identical"
   local all=(${js[@]+"${js[@]}"} ${sql[@]+"${sql[@]}"} ${sh[@]+"${sh[@]}"})
   if ((${#all[@]})); then node "$ROOT/scripts/lib/marker-census.mjs" "$base" "$head" "${all[@]}" || rc=1; fi
-  ((admin)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimSyncAdmin "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
-  ((app)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimSyncApp "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
+  ((admin)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimChapterAdmin "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
+  ((app)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimChapterApp "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
   if ((rc)); then echo "  NOT comment-only → not a comments(…) commit."; exit 1; fi
   echo "✓ comment-only — a comments(…) label is allowed"
   exit 0
@@ -67,8 +67,8 @@ is_test() { [[ "$1" =~ \.test\.tsx?$ ]]; }
 
 compare=(); runtime=(); added=(); added_check=()
 while IFS=$'\t' read -r status path; do
-  case "$path" in
-    SwimSyncApp/*|SwimSyncAdmin/*)
+  case "${path/#SwimSync/SwimChapter}" in
+    SwimChapterApp/*|SwimChapterAdmin/*)
       app=${path%%/*}; rel=${path#*/}; types_file=lib/database.types.ts; overrides_file=lib/database.overrides.ts ;;
     supabase/migrations/*|supabase/config.toml) runtime+=("$status $path"); continue ;;
     supabase/functions/*)
@@ -97,10 +97,10 @@ for a in ${added_check[@]+"${added_check[@]}"}; do
   stem=${a%.*}
   why=""
   if [[ "$a" == supabase/functions/* ]]; then
-    app=supabase/functions; ts_home=SwimSyncAdmin; rel=${a#supabase/functions/}
+    app=supabase/functions; ts_home=SwimChapterAdmin; rel=${a#supabase/functions/}
     [[ "$rel" == */index.ts || "$rel" != */* ]] && why="function entry point or functions-root file"
   else
-    app=${a%%/*}; ts_home=$app; rel=${a#*/}
+    app=${a%%/*}; ts_home=${app/#SwimSync/SwimChapter}; rel=${a#*/}
     [[ "$rel" == app/* || "$rel" != */* ]] && why="route or app-root file"
   fi
   [[ -z "$why" && "$stem" =~ \.(web|native|ios|android)$ ]] && why="platform extension (replaces its sibling)"

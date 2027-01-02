@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { ROOT, commentsOf, langOf, selfTest, exceptionProblem } from "./comments.mjs";
+import { foldMoves } from "./folder-names.mjs";
 
 const REQUIRED = new Set(["shebang", "clock-pinnable", "clock-own-literal"]);
 const [base, head = "HEAD"] = process.argv.slice(2);
@@ -14,15 +15,15 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore" }).f
 
 const fails = [];
 let files = 0, markersBase = 0, markersHead = 0;
-for (const row of git("diff", "--no-renames", "--name-status", base, head).split("\n").filter(Boolean)) {
-  const [status, path] = row.split("\t");
+const rows = git("diff", "--no-renames", "--name-status", base, head).split("\n").filter(Boolean).map((r) => r.split("\t"));
+for (const [status, path, was = path] of foldMoves(rows)) {
   if (status === "D") continue;
   const lang = langOf(path);
   if (!lang) continue;
   if (path.startsWith("supabase/migrations/") && status !== "A") continue;
   files++;
   const after = commentsOf(show(head, path) ?? "", path, lang);
-  const before = status === "A" ? [] : commentsOf(show(base, path) ?? "", path, lang);
+  const before = status === "A" ? [] : commentsOf(show(base, was) ?? "", path, lang);
   const prose = (cs) => cs.filter((c) => c.prose).length;
   const optOuts = (cs) => cs.filter((c) => c.marker && c.marker !== "comment-ok" && !REQUIRED.has(c.marker)).length;
   if (prose(after) > prose(before)) {

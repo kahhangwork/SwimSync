@@ -65,8 +65,8 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 - **Superadmin** — web admin panel: assigns children to classes, manages
   classes/coaches, oversees invoices/credit notes.
 
-**Stack:** Expo (React Native) mobile app `SwimSyncApp/`, Next.js admin
-`SwimSyncAdmin/`, Supabase backend (Postgres + Auth + Storage + Edge Functions).
+**Stack:** Expo (React Native) mobile app `SwimChapterApp/`, Next.js admin
+`SwimChapterAdmin/`, Supabase backend (Postgres + Auth + Storage + Edge Functions).
 
 ---
 
@@ -232,13 +232,13 @@ first-firing trigger is what to watch for.
   `trg_parent_package_lifecycle`, which fills `tenant_id`. Renaming it breaks **every**
   package request. `docs/ARCHITECTURE.md` §6.
 - **Before changing an RPC signature, GREP for the coach app's callers — do not trust a list,
-  including this one.** `grep -rn 'supabase.rpc(' SwimSyncApp` is the fact. This bullet said
+  including this one.** `grep -rn 'supabase.rpc(' SwimChapterApp` is the fact. This bullet said
   "no RPCs at all" until 2026-08-11 (false — that is why §7.123's live breakage was not
   anticipated), was corrected to an enumeration, and **the enumeration was stale within one
   day**: 2026-08-12 added two more callers. A list of call sites drifts; the command that
   produces it does not. **⚠ The pattern is `\.rpc(`, NOT `supabase.rpc(`** — four call sites
   including `close_student_enrolment()` go through an injected client (`db.rpc`,
-  `SwimSyncApp/lib/studentStatus.ts`), so the narrower pattern misses the very call whose
+  `SwimChapterApp/lib/studentStatus.ts`), so the narrower pattern misses the very call whose
   signature change caused §7.123. Found while writing this bullet, which is the third time
   this fact has been wrong. A private coach arranges trials through their tenant-admin
   account; `add_unclaimed_student()` is **admin-only on both arms** as of §7.202 (2026-08-21) —

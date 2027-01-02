@@ -22,8 +22,8 @@ try {
   git(root, "init", "-q");
   put(root, ".gitignore", ".env\n");
   put(root, ".env", "ignored");
-  mkdirSync(join(root, "SwimSyncAdmin/app/(admin)/example"), {recursive:true});
-  const a = "SwimSyncAdmin/app/(admin)/example/a.ts", b = "SwimSyncAdmin/app/(admin)/example/b.ts";
+  mkdirSync(join(root, "SwimChapterAdmin/app/(admin)/example"), {recursive:true});
+  const a = "SwimChapterAdmin/app/(admin)/example/a.ts", b = "SwimChapterAdmin/app/(admin)/example/b.ts";
   put(root, a, "old\n");
   put(root, b, "old\n");
   git(root, "add", ".gitignore", a, b);
@@ -59,71 +59,71 @@ try {
   git(left, "update-index", "--assume-unchanged", a);
   assert.match(run(left, "freeze", base, a).stderr, /hidden/);
   git(left, "update-index", "--no-assume-unchanged", a);
-  const blocked = "SwimSyncAdmin/app/api/delete-admin/route.ts";
-  mkdirSync(join(left, "SwimSyncAdmin/app/api/delete-admin"), {recursive:true});
+  const blocked = "SwimChapterAdmin/app/api/delete-admin/route.ts";
+  mkdirSync(join(left, "SwimChapterAdmin/app/api/delete-admin"), {recursive:true});
   put(left, blocked, "forbidden");
   git(left, "add", blocked);
   assert.match(run(left, "freeze", base, a, blocked).stderr, /ownership/);
   git(left, "rm", "-q", "-f", blocked);
   const missed = [];
   const mapped = [
-    "SwimSyncAdmin/app/(admin)/accounting/page.tsx",
-    "SwimSyncApp/app/(coach)/schedule/index.tsx",
-    "SwimSyncApp/app/(coach)/week/index.tsx"
+    "SwimChapterAdmin/app/(admin)/accounting/page.tsx",
+    "SwimChapterApp/app/(coach)/schedule/index.tsx",
+    "SwimChapterApp/app/(coach)/week/index.tsx"
   ];
   for (const path of [
     ...mapped,
-    "SwimSyncAdmin/app/(admin)/wages/page.tsx",
-    "SwimSyncAdmin/app/(admin)/admins/page.tsx",
-    "SwimSyncAdmin/app/(admin)/roles/page.tsx",
-    "SwimSyncApp/features/paynow/Amount.tsx",
-    "SwimSyncApp/app/(auth)/login.tsx",
-    "SwimSyncApp/app/(auth)/future-screen.tsx",
-    "SwimSyncApp/app/(coach, auth)/future-screen.tsx",
-    "SwimSyncApp/app/package/[token].tsx",
-    "SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx",
-    "SwimSyncApp/app/(coach)/pay/index.tsx",
-    "SwimSyncApp/app/(parent)/profile/change-password.tsx",
-    "SwimSyncApp/features/login/ui/Form.tsx",
-    "SwimSyncApp/features/register/ui/Form.tsx",
-    "SwimSyncApp/features/accept-invite/ui/Form.tsx",
-    "SwimSyncApp/features/forgot-password/ui/Form.tsx",
-    "SwimSyncApp/features/reset-password/ui/Form.tsx",
-    "SwimSyncApp/features/join-tenant/ui/Form.tsx",
-    "SwimSyncApp/app/(coach)/settings/index.tsx",
-    "SwimSyncApp/features/coach-settings/dao/coachSettings.repo.ts",
-    "SwimSyncApp/features/profile/dao/profile.auth.ts",
-    "SwimSyncApp/features/profile/ui/paymentHistory.tsx",
-    "SwimSyncApp/features/parent-attendance/ui/HistoryList.tsx",
-    "SwimSyncApp/features/example/ui/login_form.tsx",
-    "SwimSyncApp/features/example/ui/PayNowQrCard.tsx",
-    "SwimSyncApp/features/signup/ui/Form.tsx",
-    "SwimSyncApp/features/profile/ui/LogOut.tsx",
-    "SwimSyncAdmin/app/(admin)/classes/dao/classes.rpc.ts",
-    "SwimSyncAdmin/app/(admin)/classes/domain/useClassForm.ts",
-    "SwimSyncAdmin/app/(admin)/trials/domain/useTrials.ts",
-    "SwimSyncAdmin/app/(admin)/trials/ui/TrialPricesSection.tsx",
-    "SwimSyncAdmin/app/(admin)/referrals/dao/referrals.rpc.ts",
-    "SwimSyncAdmin/app/(admin)/makeups/page.tsx",
-    "SwimSyncApp/app/(parent)/home/child/[id].tsx",
-    "SwimSyncApp/features/schedule/ui/RoleBadge.tsx",
-    "SwimSyncApp/features/authentication/dao/session.ts",
-    "SwimSyncAdmin/app/(admin)/holidays/dao/holidays.repo.ts",
-    "SwimSyncAdmin/app/(admin)/students/page.tsx",
-    "SwimSyncAdmin/app/(admin)/students/domain/useColumns.ts",
-    "SwimSyncAdmin/app/(admin)/business/dao/business.rpc.ts",
-    "SwimSyncAdmin/app/(admin)/dashboard/dao/dashboard.repo.ts",
-    "SwimSyncAdmin/app/(admin)/levels/layout.tsx",
-    "SwimSyncApp/features/add-child/dao/addChild.rpc.ts",
-    "SwimSyncApp/features/roster/domain/useRemoveStudent.ts",
-    "SwimSyncApp/features/roster/dao/roster.rpc.ts",
-    "SwimSyncApp/features/contact/dao/contact.repo.ts",
-    "SwimSyncAdmin/app/(admin)/assessment/[classId]/dao/assessClass.repo.ts",
-    "SwimSyncApp/features/example/ui/OAuth2.tsx",
-    "SwimSyncApp/app/(parent)/home/index.tsx",
-    "SwimSyncApp/features/registration/domain/useRegistration.ts",
-    "SwimSyncApp/features/withdrawal/ui/Confirm.tsx",
-    "SwimSyncApp/features/schedule/ui/PassCodeSheet.tsx"
+    "SwimChapterAdmin/app/(admin)/wages/page.tsx",
+    "SwimChapterAdmin/app/(admin)/admins/page.tsx",
+    "SwimChapterAdmin/app/(admin)/roles/page.tsx",
+    "SwimChapterApp/features/paynow/Amount.tsx",
+    "SwimChapterApp/app/(auth)/login.tsx",
+    "SwimChapterApp/app/(auth)/future-screen.tsx",
+    "SwimChapterApp/app/(coach, auth)/future-screen.tsx",
+    "SwimChapterApp/app/package/[token].tsx",
+    "SwimChapterApp/app/(coach)/classes/[id]/attendance.tsx",
+    "SwimChapterApp/app/(coach)/pay/index.tsx",
+    "SwimChapterApp/app/(parent)/profile/change-password.tsx",
+    "SwimChapterApp/features/login/ui/Form.tsx",
+    "SwimChapterApp/features/register/ui/Form.tsx",
+    "SwimChapterApp/features/accept-invite/ui/Form.tsx",
+    "SwimChapterApp/features/forgot-password/ui/Form.tsx",
+    "SwimChapterApp/features/reset-password/ui/Form.tsx",
+    "SwimChapterApp/features/join-tenant/ui/Form.tsx",
+    "SwimChapterApp/app/(coach)/settings/index.tsx",
+    "SwimChapterApp/features/coach-settings/dao/coachSettings.repo.ts",
+    "SwimChapterApp/features/profile/dao/profile.auth.ts",
+    "SwimChapterApp/features/profile/ui/paymentHistory.tsx",
+    "SwimChapterApp/features/parent-attendance/ui/HistoryList.tsx",
+    "SwimChapterApp/features/example/ui/login_form.tsx",
+    "SwimChapterApp/features/example/ui/PayNowQrCard.tsx",
+    "SwimChapterApp/features/signup/ui/Form.tsx",
+    "SwimChapterApp/features/profile/ui/LogOut.tsx",
+    "SwimChapterAdmin/app/(admin)/classes/dao/classes.rpc.ts",
+    "SwimChapterAdmin/app/(admin)/classes/domain/useClassForm.ts",
+    "SwimChapterAdmin/app/(admin)/trials/domain/useTrials.ts",
+    "SwimChapterAdmin/app/(admin)/trials/ui/TrialPricesSection.tsx",
+    "SwimChapterAdmin/app/(admin)/referrals/dao/referrals.rpc.ts",
+    "SwimChapterAdmin/app/(admin)/makeups/page.tsx",
+    "SwimChapterApp/app/(parent)/home/child/[id].tsx",
+    "SwimChapterApp/features/schedule/ui/RoleBadge.tsx",
+    "SwimChapterApp/features/authentication/dao/session.ts",
+    "SwimChapterAdmin/app/(admin)/holidays/dao/holidays.repo.ts",
+    "SwimChapterAdmin/app/(admin)/students/page.tsx",
+    "SwimChapterAdmin/app/(admin)/students/domain/useColumns.ts",
+    "SwimChapterAdmin/app/(admin)/business/dao/business.rpc.ts",
+    "SwimChapterAdmin/app/(admin)/dashboard/dao/dashboard.repo.ts",
+    "SwimChapterAdmin/app/(admin)/levels/layout.tsx",
+    "SwimChapterApp/features/add-child/dao/addChild.rpc.ts",
+    "SwimChapterApp/features/roster/domain/useRemoveStudent.ts",
+    "SwimChapterApp/features/roster/dao/roster.rpc.ts",
+    "SwimChapterApp/features/contact/dao/contact.repo.ts",
+    "SwimChapterAdmin/app/(admin)/assessment/[classId]/dao/assessClass.repo.ts",
+    "SwimChapterApp/features/example/ui/OAuth2.tsx",
+    "SwimChapterApp/app/(parent)/home/index.tsx",
+    "SwimChapterApp/features/registration/domain/useRegistration.ts",
+    "SwimChapterApp/features/withdrawal/ui/Confirm.tsx",
+    "SwimChapterApp/features/schedule/ui/PassCodeSheet.tsx"
   ]) {
     mkdirSync(join(left, path, ".."), {recursive:true});
     put(left, path, "strict");
@@ -135,9 +135,9 @@ try {
   }
   assert.deepEqual(missed, []);
   const ordinary = [
-    "SwimSyncApp/app/(coach)/schedule/DayHeading.tsx",
-    "SwimSyncApp/features/schedule/ui/CoachLayout.tsx",
-    "SwimSyncAdmin/app/(admin)/students/ui/TableHeading.tsx"
+    "SwimChapterApp/app/(coach)/schedule/DayHeading.tsx",
+    "SwimChapterApp/features/schedule/ui/CoachLayout.tsx",
+    "SwimChapterAdmin/app/(admin)/students/ui/TableHeading.tsx"
   ];
   for (const path of ordinary) {
     mkdirSync(join(left, path, ".."), {recursive:true});

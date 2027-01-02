@@ -9,7 +9,7 @@ CONTAINER=$(db_types_container "$ROOT")
 if (($# > 0)); then
   FILES=("$@")
 else
-  FILES=("$ROOT/SwimSyncApp/lib/database.overrides.ts" "$ROOT/SwimSyncAdmin/lib/database.overrides.ts")
+  FILES=("$ROOT/SwimChapterApp/lib/database.overrides.ts" "$ROOT/SwimChapterAdmin/lib/database.overrides.ts")
 fi
 
 entries_of() {

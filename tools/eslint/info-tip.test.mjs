@@ -6,8 +6,8 @@ import config from "./lint.config.mjs";
 const help = 'import { InfoTip as Hint } from "@/components/ui/InfoTip";';
 const copy = "swimsync/no-inline-explanation";
 const nesting = "swimsync/no-nested-info-tip";
-const admin = "SwimSyncAdmin/components/Heading.tsx";
-const app = "SwimSyncApp/features/family/ui/bits.tsx";
+const admin = "SwimChapterAdmin/components/Heading.tsx";
+const app = "SwimChapterApp/features/family/ui/bits.tsx";
 
 function check(filename, jsx, expected = [], imports = "") {
   const linter = new Linter({ cwd: process.cwd() });
@@ -30,7 +30,7 @@ it("rejects known optional copy across both surfaces", () => {
 
 it("leaves actions, links, warnings, live facts and ambiguous copy alone", () => {
   for (const jsx of ['<p role="alert">All assigned classes</p>', '<p><a href="/classes">All assigned classes</a></p>', '<Text>{count} classes</Text>', '<p>Press Send in WhatsApp</p>', '<p>New language for review.</p>', '<Hint text="All assigned classes" />']) check(admin, jsx);
-  check("SwimSyncApp/components/Header.test.tsx", "<Text>All assigned classes</Text>");
+  check("SwimChapterApp/components/Header.test.tsx", "<Text>All assigned classes</Text>");
 });
 
 it("requires a separate help control, including renamed imports", () => {

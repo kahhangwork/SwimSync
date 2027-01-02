@@ -30,7 +30,7 @@ for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
   if [[ "$want" != *[[:space:]]* && "$want" =~ ^[a-z]+[A-Z0-9_][A-Za-z0-9_]*$ ]]; then
     echo "FAIL  --expect '$want' is an identifier — a minified bundle renames it. Grep a contiguous user-visible string (§7.51)"; exit 2
   fi
-  if git grep -qF -- "$want" "$SHA^" -- SwimSyncApp SwimSyncAdmin 2>/dev/null; then
+  if git grep -qF -- "$want" "$SHA^" -- Swim{Chapter,Sync}{App,Admin} 2>/dev/null; then
     echo "FAIL  --expect '$want' is already in $(git rev-parse --short "$SHA^") — the host can build every commit of a push, so it proves nothing about $(git rev-parse --short "$SHA"). Pick a string only the LAST commit adds (§7.271)"; exit 2
   fi
 done

@@ -11,7 +11,7 @@ This runs independently of feature development and session close.
 ## Establish coverage
 
 Run `git status --short --branch` and `node .claude/skills/update-guides/scripts/status.mjs`.
-The helper reads the checkout's [checkpoint](../../../SwimSyncDocs/reviewed-release.json)
+The helper reads the checkout's [checkpoint](../../../SwimChapterDocs/reviewed-release.json)
 and uses [release history](../../../docs/RELEASES.md) to verify the remote tags.
 Local `swimsync-live` can be stale. If verification fails, report unknown coverage
 and leave the checkpoint intact. Never reset it to bypass a mismatch.
@@ -44,7 +44,7 @@ and leave the checkpoint intact. Never reset it to bypass a mismatch.
    and activation records. Leave unreleased, disabled and future behaviour out.
    Flag uncertain availability. Correct dangerous or irreversible instructions
    first and alert the user promptly.
-4. Follow [WRITING.md](../../../SwimSyncDocs/WRITING.md). Update each affected
+4. Follow [WRITING.md](../../../SwimChapterDocs/WRITING.md). Update each affected
    guide once to the final workflow. Add missing tasks, remove obsolete steps,
    repair incoming links and check images against the screen. Use the documented
    demo capture procedure only when safe and permitted. Flag stale images that
@@ -53,7 +53,7 @@ and leave the checkpoint intact. Never reset it to bypass a mismatch.
 
 ## What's new
 
-Keep one collection of approved public copy in `SwimSyncDocs/src`, outside
+Keep one collection of approved public copy in `SwimChapterDocs/src`, outside
 the guide directory. Reuse existing entries by version and topic on retries.
 For the first notes, create the collection and a shared Astro renderer for the
 affected roles. Use `/<role>/whats-new/` in the existing guide tree, link from
@@ -77,8 +77,8 @@ own guides. Check rendered links separately from the Markdown checker.
 
 ## Finish one batch
 
-Run `npm --prefix SwimSyncDocs test`, `npm --prefix SwimSyncDocs run check`
-and `npm --prefix SwimSyncDocs run build`. Inspect affected built pages, links
+Run `npm --prefix SwimChapterDocs test`, `npm --prefix SwimChapterDocs run check`
+and `npm --prefix SwimChapterDocs run build`. Inspect affected built pages, links
 and role filtering. Report guide and release-note changes, intentional skips,
 outstanding screenshots and failed checks. Present the changes for review.
 

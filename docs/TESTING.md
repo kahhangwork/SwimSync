@@ -48,10 +48,10 @@ supabase test db                                  # 397 tests across 22 files
 supabase/functions/generate-invoices/test.sh      # 108 tests; needs deno (brew install deno)
 
 # Frontend — Admin (Next/React) component + logic tests (vitest)
-cd SwimSyncAdmin && npm test                       # 151 tests
+cd SwimChapterAdmin && npm test                       # 151 tests
 
 # Frontend — Mobile (Expo/RN) unit tests (jest-expo)
-cd SwimSyncApp && npm test                         # 91 tests
+cd SwimChapterApp && npm test                         # 91 tests
 
 # Either frontend suite in another zone — CI runs both apps under these two as well as UTC
 TEST_TZ=Pacific/Auckland npm test                  # ahead of UTC
@@ -63,7 +63,7 @@ three times (UTC, Auckland, Los Angeles), the admin one on a runner per zone. Ea
 an SGT `timeZone`, Los Angeles one that lost its `timeZone: "UTC"`. `lib/testTimezone.drift.test.ts` (both apps)
 asserts the runtime zone is the pinned one.
 
-**React slowed down (2026-12-24).** `npm run test:slow` in `SwimSyncAdmin` runs the same suite with React's work 25 ms late
+**React slowed down (2026-12-24).** `npm run test:slow` in `SwimChapterAdmin` runs the same suite with React's work 25 ms late
 (`lib/slowEffects.ts`), and CI runs it as its own job. A test that fails only there acts before the page has sent its request:
 wait for the request, not the text.
 
@@ -72,7 +72,7 @@ busy port, up to three attempts, and prints the sockets holding it. Any other st
 **Testing a change to `ci.yml`:** open a draft pull request. CI runs there without a push to `main`. Do not press Merge on
 GitHub, because that deploys the apps without `/deploy`.
 
-**Fence rules (2026-12-15).** `SwimSyncApp/lib/fenceRules.drift.test.ts` holds source rules that used to be comments
+**Fence rules (2026-12-15).** `SwimChapterApp/lib/fenceRules.drift.test.ts` holds source rules that used to be comments
 (coach app never touches money, `Alert.alert` allowlist, no cross-feature imports, dao repos return the builder, …).
 `scripts/check-fence-guard.sh` (repo-invariants) refuses a push that deletes or edits a fence comment that is not
 closed in `docs/plans/FENCE_RULINGS.tsv` (`COMMENT_PURGE_PLAN.md`, Phase 4 results). Each `enforced` row names the
@@ -329,7 +329,7 @@ _PRD §11 edge cases are now all individually tested_ — 11.1 & 11.7 (Deno),
 11.2/11.4/11.5/11.8 (`edge_cases`), 11.3 (`rls_isolation`), 11.6 (`credit_note_trigger`).
 
 _Frontend tests:_
-`SwimSyncAdmin` uses **vitest** + Testing Library (`vitest.config.ts`) — **27 files, 350
+`SwimChapterAdmin` uses **vitest** + Testing Library (`vitest.config.ts`) — **27 files, 350
 tests** (2026-08-14; the runner is the fact, this number is a hint that drifts). **2026-08-17
 (Wave C)** added four pure libs, each with its risk-mitigation proven red first:
 `lib/csv.test.ts` (serialisation + the §7.179 formula-injection
@@ -384,7 +384,7 @@ the bug it prevents — *"NEVER says nobody when only inactive children hold the
 (§7.69). `Table.test.tsx` gained sortable-header render tests (click, reverse, `firstDir`,
 `aria-sort`, non-sortable columns) plus width assertions, and keeps its `<Thead>`-owns-its-
 `<tr>` call-site scan.
-`SwimSyncApp` uses **jest-expo** (`jest.config.js`) — **19 files, 348 tests** (2026-08-11).
+`SwimChapterApp` uses **jest-expo** (`jest.config.js`) — **19 files, 348 tests** (2026-08-11).
 **2026-08-17 (Wave C)** added `lib/upcomingLessons.test.ts` — the parent upcoming-lessons
 projection (weekday walk over ~4 weeks, per-`(class,date)` dedup), with the **public-holiday
 exclusion proven red** (§7.179-era Wave C): a date on `tenant_public_holidays` is dropped, so
@@ -483,7 +483,7 @@ what each one *pins* is the point:
 > `find components lib -name "*.test.ts*"` in either app is the answer.*
 
 _Note:_ both apps now **typecheck clean** and CI enforces it — a **Typecheck (tsc)**
-step runs `tsc --noEmit` for `SwimSyncApp` and `SwimSyncAdmin` in the `frontend-tests`
+step runs `tsc --noEmit` for `SwimChapterApp` and `SwimChapterAdmin` in the `frontend-tests`
 matrix (§8d). The app's 5 long-standing `tsc` errors in
 `app/(parent)/home/child/[id].tsx` (Supabase join typing) were cleared with an `any`
 cast. Run `npm run typecheck` in either app locally — but see §7.11: a local pass can
@@ -556,7 +556,7 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > Since 2026-12-17 it also refuses `[zoneless-midnight]` (§7.227), which the allowlist never excuses; canary on every run.
 > Its comment-stripper is not the lexer G3-apps has: a `//` inside a string (a URL) hides the rest of that line.
 > **Neither app does either — G3-apps** (`scripts/check-apps-sg-date.sh`, repo-invariants): every tracked non-test
-> source file in `SwimSyncApp/` + `SwimSyncAdmin/`; `slice`/`substring`/`substr(0, 10)` on ANY receiver and any
+> source file in `SwimChapterApp/` + `SwimChapterAdmin/`; `slice`/`substring`/`substr(0, 10)` on ANY receiver and any
 > `split("T")`; per-line `// sg-date-ok: <why>` only, no allowlist. Its comment-stripper is a lexer (strings, templates
 > with `${…}` as code, regex literals) and matched TypeScript's scanner on all 815 files. Proven red on the old bodies
 > of Wave 8 Bug ledger #3–#5 and green on benign edits, on macOS awk and Ubuntu mawk (§7.231). Two more rules since
@@ -910,7 +910,7 @@ here silently `.filter(Boolean)`s the child away rather than erroring), the gues
 counted a member (`Students (0)`), the marking screen lists them with a "Make-up" chip,
 and the parent's Lessons page lists the make-up **in addition to** the weekly class
 block. The test host ends at `24:00` because the parent list drops a lesson at its end minute.
-`SwimSyncApp/lib/makeupFixture.drift.test.ts` checks every minute from 23:45 through 23:59 SGT
+`SwimChapterApp/lib/makeupFixture.drift.test.ts` checks every minute from 23:45 through 23:59 SGT
 and the following midnight. The original end time lost all 15 minutes. A 23:59 end lost the last one.
 Coach screens are reached by fixed-id deep links (§7.58 — tab taps force-click the
 overlaying screen). **Re-load the fixture between runs** — the driver books through the
@@ -1350,11 +1350,11 @@ Specifying `!tenant_id` in both affected queries resolved the ambiguity.
 
 - **`skill_progress.test.sql` (23, pgTAP)** — see the table above (seed trigger, coach/parent/admin policies,
   cross-tenant trigger, upsert-key REPLACE, the two `ON DELETE RESTRICT` refusals, keep-records, top-rank-is-done).
-- **`skillProgress.test.ts` (16, jest — `SwimSyncApp/lib`)** — the pure read/write helpers shared by the coach
+- **`skillProgress.test.ts` (16, jest — `SwimChapterApp/lib`)** — the pure read/write helpers shared by the coach
   and parent screens: `summariseSkillProgress` (n-of-m at the top grade, ignoring stale rows, empty scale) and
   `cycleGrade` (ungraded → lowest → top → ungraded, keyed on rank not array order). No screen render test exists
   (jest.config restricts to `lib/**`), so the tested layer is these helpers; the screens stay thin.
-- **`skillScale.test.ts` (8, vitest — `SwimSyncAdmin/app/(admin)/levels/domain`, was `lib/` until Admin L-D)** — `nextRank` and `describeDeleteError`, which turns
+- **`skillScale.test.ts` (8, vitest — `SwimChapterAdmin/app/(admin)/levels/domain`, was `lib/` until Admin L-D)** — `nextRank` and `describeDeleteError`, which turns
   the FK-refusal (23503) on an in-use skill/level/grade into the friendly "records are kept" message the Levels
   page shows, and falls back to a generic message for any other error.
 - **`stranger_isolation.test.sql`** — its member-sees pin bumped 16→17 tables (skill_grade_levels is seeded per
@@ -1407,7 +1407,7 @@ package, cancel → refund up to the value left.
 
 ### A selected state reaches the DOM (2026-10-16)
 
-**`SwimSyncApp/lib/ariaState.drift.test.ts` (2 checks).** Scans `app/`, `features/`, `components/` source: every JSX
+**`SwimChapterApp/lib/ariaState.drift.test.ts` (2 checks).** Scans `app/`, `features/`, `components/` source: every JSX
 tag whose `accessibilityState` carries `selected` must also carry `aria-pressed`/`aria-checked` (RN-web drops
 `accessibilityState`, §7.378). A second check requires ≥11 such tags, so the scan cannot go vacuous. Proven red by
 deleting `Tabs.tsx`'s `aria-pressed`. Alongside it: `lib/money.test.ts` (`formatSgd`), `components/Toast.test.tsx`
@@ -1445,7 +1445,7 @@ fail.
 
 ### Auth email config (2026-08-30)
 
-**`SwimSyncAdmin/lib/authEmailConfig.drift.test.ts` — 7 checks.** The second structural guard of
+**`SwimChapterAdmin/lib/authEmailConfig.drift.test.ts` — 7 checks.** The second structural guard of
 this shape (after `sgDisplay.drift.test.ts`): it reads `supabase/config.toml` and the two branded
 templates it points at, none of which any app test could previously see. It exists for **one**
 assertion — `enable_confirmations` must stay `false` — because signup confirmation stranded web
@@ -1473,13 +1473,13 @@ stays a manual dashboard check (§7.232).
 
 ### Feature-tier boundaries (admin refactor, 2026-09-12)
 
-**`SwimSyncAdmin/lib/tierBoundaries.drift.test.ts` — 6 tests, 4 checks.** The third structural guard of
+**`SwimChapterAdmin/lib/tierBoundaries.drift.test.ts` — 6 tests, 4 checks.** The third structural guard of
 the `sgDisplay.drift.test.ts` shape, and the boundary rule for every feature decomposed by
 `docs/refactor/FEATURE_TIER_REFACTOR_PLAYBOOK.md`. It scans `SCOPE_DIRS` (today: `students` + the five
 Admin L-A "people" pages `coaches`/`admins`/`parents`/`unassigned`/`claims`, added 2026-09-13; `PAGE` is
 now `PAGES`, one per scoped dir) and asserts the tier contract: (1) `ui/` never imports `dao/`; (2) `dao/` never imports React, `ui/` or
 `@/components`; (3) nothing outside `dao/` uses the supabase client or calls `fetch(`; (4) the page file
-imports only its own tiers, React, Next and `@/components/*` — never `@/lib/*`. `SwimSyncAdmin` has no
+imports only its own tiers, React, Next and `@/components/*` — never `@/lib/*`. `SwimChapterAdmin` has no
 ESLint on purpose (§10 *Deliberately not doing*); this is how the one rule that matters is enforced, in
 the idiom the repo already uses. Each check was proven RED by breaking it on purpose (§7.25).
 
@@ -1493,7 +1493,7 @@ both back to empty. Converting the next page (`packages/`) re-opens them again: 
 **The tiers are feature-scoped (under `students/`)** precisely so this and `sgDisplay.drift.test.ts` keep
 scanning them; a new top-level folder would silently narrow both (§7.233). The coach app is the case
 where that bites: Expo Router routes every file under `app/`, so its tiers must live in
-`SwimSyncApp/features/`, and **both** `sgDisplay` twins' `SCAN_DIRS` plus jest's `testMatch` (which only
+`SwimChapterApp/features/`, and **both** `sgDisplay` twins' `SCAN_DIRS` plus jest's `testMatch` (which only
 sees `lib/`) must widen in the same commit (playbook §1).
 
 **`app/(admin)/students/domain/*.test.ts` — 3 files.** `studentRows.test.ts` (11 characterisation tests
@@ -1557,7 +1557,7 @@ link and presses through it; `verify-admins` only asserts the string appears in 
 `${EXPO}`. Read that script before writing the next batch's: §7.251 is the two ways its first run lied.
 
 **The app half of the fence began with the coach roster (2026-09-21, §8.114).**
-`SwimSyncApp/lib/tierBoundaries.drift.test.ts` (7 tests — the runner, 2026-09-22) is the app's fence — how it differs from the admin twin
+`SwimChapterApp/lib/tierBoundaries.drift.test.ts` (7 tests — the runner, 2026-09-22) is the app's fence — how it differs from the admin twin
 is playbook §3. Characterisation files: **`features/roster/domain/rosterFormat.test.ts` (5)** and
 **`features/roster/domain/rosterRows.test.ts` (21)**, whose load-bearing half pins the coach's backlog — the
 union that must agree with `generate-invoices`: the Mark target is last-write-wins over ASCENDING dates even
@@ -1607,7 +1607,7 @@ against a worktree (playbook §4).
 
 ### App L-F/G/H + the app fence (2026-09-23)
 
-**The app fence now covers every route** (`SwimSyncApp/lib/tierBoundaries.drift.test.ts`, 8 tests): `PAGES` is
+**The app fence now covers every route** (`SwimChapterApp/lib/tierBoundaries.drift.test.ts`, 8 tests): `PAGES` is
 `{page, feature|null}`, `SCOPE_DIRS` the set of features, and a NEW test fails on any `features/` folder no route
 names. Both ledgers EMPTY. **Characterisation tests added** (headers say so; §7.25 cannot apply; each guarded line
 was mutated once and a named case went red): `parent-home/domain/homeRows` (8), `child-profile/domain/childFormat`
@@ -2044,7 +2044,7 @@ until a reset, so this caution stands.
 
 - **`swimsync/no-bare-fetch`** (canaries in `scripts/lib/lint.mjs`): no `fetch(` in an admin `dao/`; call `lib/apiFetch.ts`. Red on the old
   `invoices.api.ts` and `students.api.ts`. No old hits: the last four calls moved to `apiFetch`.
-- **`SwimSyncAdmin/lib/apiFetch.test.ts`**: a lost connection while inviting a parent, generating a month or resending an invoice
+- **`SwimChapterAdmin/lib/apiFetch.test.ts`**: a lost connection while inviting a parent, generating a month or resending an invoice
   email; and a 200 whose body is cut off counts as a lost connection, not a success. Red on the old code.
 - **`components/useGuardedLoad.ts`** owns the load counter for nine admin hooks: it runs the newest load with the newest inputs and
   hands it `isStale`. `swimsync/one-load-guard` refuses a hand-rolled counter or an optional `isStale` in the admin, and
@@ -2080,12 +2080,12 @@ All three in CI; every case was red on the code before its fix.
 
 ### 2026-12-17 — `showNotice` (§8.215)
 
-- **`SwimSyncApp/lib/confirm.test.ts`**: `confirmAction` and `showNotice`, each on web and on a phone. The `Alert.alert` fence rule now
+- **`SwimChapterApp/lib/confirm.test.ts`**: `confirmAction` and `showNotice`, each on web and on a phone. The `Alert.alert` fence rule now
   allows `lib/confirm.ts` alone. `useCoachSettings.test` gains the refused photo permission: message shown, picker shut.
 
 ### 2026-12-17 — four small fixes (§8.213)
 
-- **`SwimSyncAdmin/lib/apiFetch.test.ts`**: the real Admins, Coaches and Platform hooks with a `fetch` that throws; the button is
+- **`SwimChapterAdmin/lib/apiFetch.test.ts`**: the real Admins, Coaches and Platform hooks with a `fetch` that throws; the button is
   freed and the message shown. Also a 502 HTML page, which `coaches.api.ts` used to throw on. All 4 red on the old code.
 - **`useInvoiceDetail.late`** (a late claim) and **`useGenerateOffers`** (a late price): one new case each, red on the old hook.
 - **`scripts/test-watch-deploy.sh`**: 7 cases for a cancelled build, red on the old script: replaced by a newer or an older commit,
@@ -2100,7 +2100,7 @@ All three in CI; every case was red on the code before its fix.
   the wait for Vercel or CI. `scripts/test-watch-deploy.sh` (CI) runs it on a fake `gh` and clock; 5 cases red on the old script.
 - **`swimsync/no-late-answer`** (`tools/eslint/late-answer.mjs`): a load that re-runs on an input may not set state after a wait
   without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows a
-  loader or helper into any file of the app through the type checker; `SwimSyncAdmin/lib/lateAnswer.fixture.ts` is its cross-file
+  loader or helper into any file of the app through the type checker; `SwimChapterAdmin/lib/lateAnswer.fixture.ts` is its cross-file
   canary. No old hits: 17 hooks were fixed. It covers loads only, not a save started by a press.
 - **Late-answer tests**, each red on the old hook: `usePayNow.late`, `useStudentGrades.late`, `useInvoiceDetail.late`,
   `useChildProfile.late`, `useAssessClass.late`, and cases in `useRosterData`, `useAttendanceLoad.errors` and `useClassDrawer`.
@@ -2365,7 +2365,7 @@ All three in CI; every case was red on the code before its fix.
 
 ### 2026-12-25 — phone tests
 
-- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own school `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
+- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimChapterApp/.maestro/`, own school `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
   in the phone's own picker and reads the birthday back from the database, in any `--zone` (the script stops if the phone does not take the zone). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
 - **`coach-mark` and `coach-week`** (2026-12-25): a coach marks yesterday's lesson and the script reads the marks back from the database. Cancel on *Change marks already made?* and on *Sign out* changes nothing, and
   the other button does it. After the app is closed and opened again, a signed-in coach is still signed in (`coach-mark`) and a signed-out one still signed out (`coach-week`). Today and Week show the lesson on Singapore's date with the phone on another day (`--zone another-day`). Each was seen to fail with the code behind it broken.
@@ -2442,10 +2442,10 @@ See the [review of existing scenarios](plans/MISSED_LESSON_TEST_PLAN.md) for exc
 
 ### Customer guides and release notes
 
-Run `npm --prefix SwimSyncDocs test`, `npm --prefix SwimSyncDocs run check` and
-`npm --prefix SwimSyncDocs run build`. The tests check section menus, newest dates first,
+Run `npm --prefix SwimChapterDocs test`, `npm --prefix SwimChapterDocs run check` and
+`npm --prefix SwimChapterDocs run build`. The tests check section menus, newest dates first,
 duplicate entries and same-role guide targets. The Markdown checker validates bold
-labels and internal links. [Check the built pages and search](../SwimSyncDocs/WRITING.md#whats-new)
+labels and internal links. [Check the built pages and search](../SwimChapterDocs/WRITING.md#whats-new)
 for each audience. A label can match another screen.
 
 `bash scripts/test-agent-setup.sh` also tests the [review checkpoint](../.claude/skills/update-guides/SKILL.md)

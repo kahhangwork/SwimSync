@@ -5,8 +5,8 @@ description: Drive SwimSync in local Chrome for the cases listed in Local UAT, i
 
 # Running & driving SwimSync's UIs (Playwright + Chrome)
 
-Two apps: **SwimSyncApp** (Expo / React-Native, driven in **web** mode) and
-**SwimSyncAdmin** (Next.js). We drive them with `playwright-core` against the
+Two apps: **SwimChapterApp** (Expo / React-Native, driven in **web** mode) and
+**SwimChapterAdmin** (Next.js). We drive them with `playwright-core` against the
 **installed Google Chrome** (`channel: "chrome"`) so there's no Chromium
 download. This skill captures the non-obvious mechanics — especially for the
 Expo/RN-web app — so you don't re-derive them.
@@ -25,9 +25,9 @@ First apply [Local UAT](../../../01_SESSION_WORKFLOW.md#local-uat). If no condit
 
 ```bash
 # Admin (Next.js) → http://localhost:3000
-cd SwimSyncAdmin && npm run dev
+cd SwimChapterAdmin && npm run dev
 # Mobile (Expo web) → http://localhost:8081  (Metro compiles on first request)
-cd SwimSyncApp && npx expo start --web
+cd SwimChapterApp && npx expo start --web
 ```
 
 At startup record each owned listener's port, PID, command, start time and exact

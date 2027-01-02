@@ -38,7 +38,7 @@ const key = (k) => {
   return m[1];
 };
 const { createClient } = await import(
-  new URL("../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
+  new URL("../../../../SwimChapterAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
 );
 const service = createClient(API_URL, key("SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const signsIn = async (email, password) => {

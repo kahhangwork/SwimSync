@@ -22,15 +22,15 @@ async function shot(f, size, alpha) {
   return page.screenshot({ omitBackground: alpha, clip: { x: 0, y: 0, width: size, height: size } });
 }
 const out = [
-  ["SwimSyncApp/assets/icon.png", "icon-tile.svg", 1024, false],
-  ["SwimSyncApp/assets/adaptive-icon.png", "adaptive-foreground.svg", 1024, true],
-  ["SwimSyncApp/assets/splash.png", "mark-white.svg", 512, true],
-  ["SwimSyncApp/assets/favicon.png", "icon-tile.svg", 48, false],
-  ["SwimSyncApp/assets/logo-mark.png", "mark-white.svg", 64, true],
-  ["SwimSyncApp/assets/logo-mark@2x.png", "mark-white.svg", 128, true],
-  ["SwimSyncApp/assets/logo-mark@3x.png", "mark-white.svg", 192, true],
-  ["SwimSyncAdmin/public/icon.png", "icon-tile.svg", 32, false],
-  ["SwimSyncAdmin/public/apple-touch-icon.png", "icon-tile.svg", 180, false],
+  ["SwimChapterApp/assets/icon.png", "icon-tile.svg", 1024, false],
+  ["SwimChapterApp/assets/adaptive-icon.png", "adaptive-foreground.svg", 1024, true],
+  ["SwimChapterApp/assets/splash.png", "mark-white.svg", 512, true],
+  ["SwimChapterApp/assets/favicon.png", "icon-tile.svg", 48, false],
+  ["SwimChapterApp/assets/logo-mark.png", "mark-white.svg", 64, true],
+  ["SwimChapterApp/assets/logo-mark@2x.png", "mark-white.svg", 128, true],
+  ["SwimChapterApp/assets/logo-mark@3x.png", "mark-white.svg", 192, true],
+  ["SwimChapterAdmin/public/icon.png", "icon-tile.svg", 32, false],
+  ["SwimChapterAdmin/public/apple-touch-icon.png", "icon-tile.svg", 180, false],
 ];
 for (const [dst, src, size, alpha] of out) { writeFileSync(`${ROOT}/${dst}`, await shot(src, size, alpha)); console.log("wrote", dst, size); }
 // favicon.ico: 16 + 32 + 48, PNG-encoded entries (valid ICO since Vista).
@@ -45,6 +45,6 @@ pngs.forEach(([s, b], i) => {
   head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
   head.writeUInt32LE(b.length, e + 8); head.writeUInt32LE(off, e + 12); off += b.length;
 });
-writeFileSync(`${ROOT}/SwimSyncAdmin/public/favicon.ico`, Buffer.concat([head, ...pngs.map(([, b]) => b)]));
+writeFileSync(`${ROOT}/SwimChapterAdmin/public/favicon.ico`, Buffer.concat([head, ...pngs.map(([, b]) => b)]));
 console.log("wrote favicon.ico");
 await browser.close();

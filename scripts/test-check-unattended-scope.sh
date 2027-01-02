@@ -10,31 +10,35 @@ t() {
   if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-70s want %s got %s\n' "$1" "$2" "$got"; fi
 }
 
-t 'SwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
-t 'SwimSyncAdmin/app/(admin)/accounting/page.tsx' REFUSE
-t 'SwimSyncAdmin/app/(admin)/invoices/page.tsx' REFUSE
-t 'SwimSyncAdmin/app/(admin)/holidays/page.tsx' REFUSE
-t 'SwimSyncAdmin/app/(admin)/classes/page.tsx' REFUSE
-t 'SwimSyncAdmin/app/(admin)/dashboard/dao/coverage.ts' REFUSE
-t 'SwimSyncAdmin/components/BillingRoutes.tsx' REFUSE
-t 'SwimSyncAdmin/components/LessonReview.tsx' REFUSE
-t 'SwimSyncAdmin/lib/lessonReview.ts' REFUSE
-t 'SwimSyncAdmin/lib/holidayClasses.ts' REFUSE
-t 'SwimSyncAdmin/lib/classPrice.rpc.ts' REFUSE
-t 'SwimSyncAdmin/app/api/generate-invoices/route.ts' REFUSE
-t 'SwimSyncApp/features/coach-settings/ui/MyPay.tsx' REFUSE
-t 'SwimSyncApp/features/public-invoice/index.tsx' REFUSE
-t 'SwimSyncApp/features/public-package/index.tsx' REFUSE
-t 'SwimSyncApp/lib/markableFloor.ts' REFUSE
-t 'SwimSyncAdmin/lib/billingMonths.ts' REFUSE
-t 'SwimSyncApp/lib/paynow.ts' REFUSE
-t 'SwimSyncApp/features/family/domain/usePay.ts' REFUSE
-t 'SwimSyncApp/lib/packageCoverage.ts' REFUSE
-t 'SwimSyncApp/lib/payoutBreakdown.ts' REFUSE
+t 'SwimChapterAdmin/app/(admin)/wages/page.tsx' REFUSE
+t 'SwimChapterAdmin/app/(admin)/accounting/page.tsx' REFUSE
+for now in 'SwimChapterAdmin/app/api/delete-admin/route.ts' 'SwimChapterAdmin/lib/money.ts' 'SwimChapterApp/features/family/index.tsx' 'SwimChapterApp/lib/paynowText.ts'; do
+  t "$now" REFUSE
+  t "${now/Chapter/Sync}" REFUSE
+done
+t 'SwimChapterAdmin/app/(admin)/invoices/page.tsx' REFUSE
+t 'SwimChapterAdmin/app/(admin)/holidays/page.tsx' REFUSE
+t 'SwimChapterAdmin/app/(admin)/classes/page.tsx' REFUSE
+t 'SwimChapterAdmin/app/(admin)/dashboard/dao/coverage.ts' REFUSE
+t 'SwimChapterAdmin/components/BillingRoutes.tsx' REFUSE
+t 'SwimChapterAdmin/components/LessonReview.tsx' REFUSE
+t 'SwimChapterAdmin/lib/lessonReview.ts' REFUSE
+t 'SwimChapterAdmin/lib/holidayClasses.ts' REFUSE
+t 'SwimChapterAdmin/lib/classPrice.rpc.ts' REFUSE
+t 'SwimChapterAdmin/app/api/generate-invoices/route.ts' REFUSE
+t 'SwimChapterApp/features/coach-settings/ui/MyPay.tsx' REFUSE
+t 'SwimChapterApp/features/public-invoice/index.tsx' REFUSE
+t 'SwimChapterApp/features/public-package/index.tsx' REFUSE
+t 'SwimChapterApp/lib/markableFloor.ts' REFUSE
+t 'SwimChapterAdmin/lib/billingMonths.ts' REFUSE
+t 'SwimChapterApp/lib/paynow.ts' REFUSE
+t 'SwimChapterApp/features/family/domain/usePay.ts' REFUSE
+t 'SwimChapterApp/lib/packageCoverage.ts' REFUSE
+t 'SwimChapterApp/lib/payoutBreakdown.ts' REFUSE
 t 'supabase/migrations/20270101000000_probe.sql' REFUSE
 t 'supabase/tests/probe.test.sql' REFUSE
 t 'supabase/seed.sql' REFUSE
-t 'SwimSyncAdmin/package-lock.json' REFUSE
+t 'SwimChapterAdmin/package-lock.json' REFUSE
 t 'tools/eslint/package-lock.json' REFUSE
 t 'HANDOVER.md' REFUSE
 t 'PRD.md' REFUSE
@@ -57,16 +61,16 @@ t '.codex/hooks.json' REFUSE
 t '.agents/skills/deploy' REFUSE
 t 'AGENTS.md' REFUSE
 t 'AGENTS.override.md' REFUSE
-t 'SwimSyncApp/AGENTS.md' REFUSE
-t 'SwimSyncApp/.agents/skills/demo/SKILL.md' REFUSE
-t 'SwimSyncAdmin/.codex/hooks.json' REFUSE
+t 'SwimChapterApp/AGENTS.md' REFUSE
+t 'SwimChapterApp/.agents/skills/demo/SKILL.md' REFUSE
+t 'SwimChapterAdmin/.codex/hooks.json' REFUSE
 t 'features/INDEX.tsv' REFUSE
-t $'SwimSyncAdmin/app/(admin)/students/page.tsx\nSwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
+t $'SwimChapterAdmin/app/(admin)/students/page.tsx\nSwimChapterAdmin/app/(admin)/wages/page.tsx' REFUSE
 
-t 'SwimSyncAdmin/app/(admin)/students/page.tsx' allow
-t 'SwimSyncAdmin/app/(admin)/locations/page.tsx' allow
-t 'SwimSyncApp/features/coach-classes/index.tsx' allow
-t 'SwimSyncAdmin/lib/adminNavLabels.ts' allow
+t 'SwimChapterAdmin/app/(admin)/students/page.tsx' allow
+t 'SwimChapterAdmin/app/(admin)/locations/page.tsx' allow
+t 'SwimChapterApp/features/coach-classes/index.tsx' allow
+t 'SwimChapterAdmin/lib/adminNavLabels.ts' allow
 t 'scripts/check-lint.sh' REFUSE
 t 'scripts/lib/drivers-for-change.mjs' REFUSE
 t 'scripts/lib/driver-visits.mjs' REFUSE
@@ -93,12 +97,12 @@ t $'A\t.claude/hooks/new-hook.sh' REFUSE
 t $'A\t.githooks/post-commit' REFUSE
 t $'A\t.github/workflows/new.yml' REFUSE
 t $'A\t.claude/skills/run-ui-playwright/drivers/check-new.sh' REFUSE
-t $'A\tSwimSyncAdmin/app/(admin)/wages/new.tsx' REFUSE
+t $'A\tSwimChapterAdmin/app/(admin)/wages/new.tsx' REFUSE
 t $'A\tsupabase/migrations/20270101000000_x.sql' REFUSE
 t $'A\tscripts/check-red-proof.sh\nM\tscripts/check-lint.sh' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/verify-app-auth.mjs' allow
 t 'docs/TESTING.md' allow
-t 'SwimSyncAdmin/package.json' REFUSE
+t 'SwimChapterAdmin/package.json' REFUSE
 t '' allow
 
 S="$(mktemp -d)"

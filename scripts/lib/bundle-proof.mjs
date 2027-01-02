@@ -3,6 +3,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { APPS, appOf, graphOf, isModule, routesReached } from "./ui-routes.mjs";
+import { thenNamed } from "./folder-names.mjs";
 
 export function tokensOf(added) {
   const found = new Set();
@@ -49,8 +50,8 @@ async function main([from, pidAdmin, pidApp]) {
     const routes = new Map(older.flatMap((f) => routesReached(graph, f, { inBrowser: true })).map((r) => [r.route, r]));
     const texts = await served(app, base[app], [...routes.values()]);
     for (const file of older) {
-      const added = git("diff", "-U0", from, "--", file).split("\n").filter((l) => /^\+(?!\+\+ )/.test(l)).map((l) => l.slice(1));
-      const fresh = tokensOf(added).filter((t) => spawnSync("git", ["-C", root, "grep", "-qF", "-e", t, from, "--", APPS[app]]).status === 1);
+      const added = git("diff", "-U0", "-M", from, "--", thenNamed(file), file).split("\n").filter((l) => /^\+(?!\+\+ )/.test(l)).map((l) => l.slice(1));
+      const fresh = tokensOf(added).filter((t) => spawnSync("git", ["-C", root, "grep", "-qF", "-e", t, from, "--", APPS[app], thenNamed(APPS[app])]).status === 1);
       const hit = fresh.find((t) => texts.some((js) => js.includes(t)));
       if (hit) console.log(`✓ ${file}: served, the bundle holds "${hit}"`);
       else {

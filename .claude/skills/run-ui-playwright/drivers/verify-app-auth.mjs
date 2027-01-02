@@ -32,7 +32,7 @@ const key = (k) => {
   return statusEnv.match(new RegExp(`^${k}="?([^"\\n]+)"?$`, "m"))[1];
 };
 const { createClient } = await import(
-  new URL("../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
+  new URL("../../../../SwimChapterAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
 );
 const admin = createClient(API_URL, key("SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const anonSignIn = async (email, password) => {

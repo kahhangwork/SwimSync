@@ -3,15 +3,16 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, existsSync
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { ROOT, commentsOf } from "./comments.mjs";
+import { thenNamed } from "./folder-names.mjs";
 
 const APPS = {
-  SwimSyncAdmin: { config: "tailwind.config.ts", input: "app/globals.css", dirs: ["app", "components", "lib"] },
-  SwimSyncApp: { config: "tailwind.config.js", input: "global.css", dirs: ["app", "components", "features"] },
+  SwimChapterAdmin: { config: "tailwind.config.ts", input: "app/globals.css", dirs: ["app", "components", "lib"] },
+  SwimChapterApp: { config: "tailwind.config.js", input: "global.css", dirs: ["app", "components", "features"] },
 };
 
 const [app, base, head] = process.argv.slice(2);
 if (!APPS[app] || !base || !head) {
-  console.error("usage: node scripts/lib/tailwind-comments.mjs <SwimSyncAdmin|SwimSyncApp> <base> <head>");
+  console.error("usage: node scripts/lib/tailwind-comments.mjs <SwimChapterAdmin|SwimChapterApp> <base> <head>");
   process.exit(2);
 }
 const spec = APPS[app];
@@ -22,8 +23,9 @@ const work = mkdtempSync(join(tmpdir(), "tw-comments-"));
 let builds = 0;
 function build(rev) {
   const dir = join(work, `b${builds++}`);
-  execFileSync("bash", ["-c", `mkdir -p "${dir}" && git -C "${ROOT}" archive "${rev}" "${app}" | tar -x -C "${dir}"`]);
-  const appDir = join(dir, app);
+  const folder = execFileSync("git", ["-C", ROOT, "ls-tree", "--name-only", rev, "--", app], { encoding: "utf8" }).trim() || thenNamed(app);
+  execFileSync("bash", ["-c", `mkdir -p "${dir}" && git -C "${ROOT}" archive "${rev}" "${folder}" | tar -x -C "${dir}"`]);
+  const appDir = join(dir, folder);
   if (!existsSync(join(appDir, "node_modules"))) symlinkSync(join(ROOT, app, "node_modules"), join(appDir, "node_modules"));
   const css = execFileSync(bin, ["-c", spec.config, "-i", spec.input], { cwd: appDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 });
   const selectors = new Set();

@@ -21,25 +21,34 @@ msg() {
 
 g init -q
 g config core.hooksPath "$S/.git/hooks"
-put SwimSyncApp/lib/old.test.ts
-put SwimSyncApp/lib/pay.ts
+put SwimChapterApp/lib/old.test.ts
+put SwimChapterApp/lib/pay.ts
 g commit -qm base
 
-put SwimSyncAdmin/lib/x.test.ts
+put SwimChapterAdmin/lib/x.test.ts
 msg 'a new test and a silent message' REFUSE 'test: add x\n\nadds a test\n'
 msg 'a new test proven red' allow 'test: add x\n\nProven red without the fix.\n'
 msg 'the proof in the subject' allow 'fix: x, red without the guard\n'
 msg 'the proof only in a git comment line' REFUSE 'test: add x\n# proven red\n'
 msg 'the proof only under the scissors line' REFUSE 'test: add x\n# ------------------------ >8 ------------------------\n+ proven red\n'
-g rm -qf --cached SwimSyncAdmin/lib/x.test.ts
+g rm -qf --cached SwimChapterAdmin/lib/x.test.ts
+
+now=SwimChapterApp/lib/moved.test.ts; was="${now/Chapter/Sync}"
+put "$was"
+g commit -qm 'old folder'
+g mv "$was" "$now"
+msg 'a test that moved with its folder' allow 'refactor: move the folders\n'
+put SwimChapterApp/lib/fresh.test.ts
+msg 'a new test beside a moved one' REFUSE 'refactor: move the folders\n'
+g reset -q --hard HEAD~1
 
 put supabase/tests/café.test.sql
 msg 'a new test with a non-ASCII name' REFUSE 'test: add x\n'
 g rm -qf --cached supabase/tests/café.test.sql
 
-put SwimSyncApp/lib/old.test.ts
+put SwimChapterApp/lib/old.test.ts
 msg 'an existing test edited' allow 'test: edit x\n'
-put SwimSyncApp/lib/pay.ts
+put SwimChapterApp/lib/pay.ts
 msg 'a test commit that changes app code' REFUSE 'test: edit x\n'
 msg 'a fix commit that changes app code' allow 'fix: x\n'
 g reset -q --hard
@@ -60,14 +69,14 @@ commit() {
   judge "$name" "$got" "$want"
 }
 g switch -qc side
-put SwimSyncApp/lib/y.test.ts
+put SwimChapterApp/lib/y.test.ts
 commit REFUSE 'hook: a real commit with no proof' commit -m 'test: y'
 commit allow 'hook: the same commit with a proof' commit -m 'test: y' -m 'Proven red on the old code.'
-put SwimSyncApp/lib/z.test.ts
+put SwimChapterApp/lib/z.test.ts
 put docs/note.md
 commit allow 'hook: a partial commit ignores the other staged test' commit -m 'docs: note' -- docs/note.md
-commit REFUSE 'hook: a partial commit of the test itself' commit -m 'test: z' -- SwimSyncApp/lib/z.test.ts
-g rm -qf --cached SwimSyncApp/lib/z.test.ts
+commit REFUSE 'hook: a partial commit of the test itself' commit -m 'test: z' -- SwimChapterApp/lib/z.test.ts
+g rm -qf --cached SwimChapterApp/lib/z.test.ts
 g switch -q -
 put docs/other.md
 g commit -qm 'docs: other' >/dev/null 2>&1

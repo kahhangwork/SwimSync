@@ -9,7 +9,7 @@ Metro serves the Expo app on :8081. UI drivers need all of it at once. Setup and
 
 - `supabase start` / `supabase status`; `scripts/db-reset.sh` (never a bare reset — hook-blocked, §7.44).
 - `supabase functions serve --env-file supabase/functions/.env --no-verify-jwt`.
-- `cd SwimSyncAdmin && npm run dev`; `cd SwimSyncApp && npx expo start --web --port 8081 < /dev/null`.
+- `cd SwimChapterAdmin && npm run dev`; `cd SwimChapterApp && npx expo start --web --port 8081 < /dev/null`.
 
 ## How to drive it
 
@@ -18,7 +18,7 @@ Metro serves the Expo app on :8081. UI drivers need all of it at once. Setup and
 ## Gotchas
 
 1. **A fresh worktree has no `.env` files (§7.56).** Login never renders and drivers time out like a regression. Copy
-   `SwimSyncApp/.env` and `SwimSyncAdmin/.env.local` from the root and check they point at `127.0.0.1:54321`.
+   `SwimChapterApp/.env` and `SwimChapterAdmin/.env.local` from the root and check they point at `127.0.0.1:54321`.
 2. **A renamed route folder leaves a ghost tab until Metro restarts (§7.81).** After adding, deleting or renaming a
    file under `app/`, restart with `npx expo start --clear`.
 3. **Metro can serve a stale bundle (§7.238).** Before believing a fix failed, fetch the served bundle

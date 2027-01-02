@@ -118,7 +118,7 @@ components:
 > **Status (2026-10-14): ADOPTED.** Every screen in the parent app, coach app, admin panel, platform panel, public
 > token pages, auth screens and every transactional email follows this file (UI restyle Phases 0–7,
 > `docs/plans/UI_RESTYLE_PLAN.md`). The legacy sky palette is gone, and each app's `lib/designTokens.drift.test.ts`
-> fails on any Tailwind default-palette colour class outside its allowlist (`SwimSyncAdmin/lib/classColours.ts`,
+> fails on any Tailwind default-palette colour class outside its allowlist (`SwimChapterAdmin/lib/classColours.ts`,
 > tenant data). The gaps it left were closed on 2026-11-18 (`docs/BACKLOG_SHIPPED.md`, *UI restyle leftovers*). Code that disagrees with this file is now a defect.
 > Chosen from three drawn directions; mock-ups:
 > https://claude.ai/artifact/2gSDdtZbKEb3pVnmDiVEKK · logo concepts: https://claude.ai/artifact/PxWBq9tXtsBYZEgnnvRYKT
@@ -278,7 +278,7 @@ a word. A person's initials sit in a round disc beside their name (`Person`, use
   at rest and underlines on hover; a link **inside a sentence is always underlined**, so colour is not its only
   signal. At least 44px tall on mobile.
 - **Destructive** (Write off, Void, Cancel package): secondary style with Danger text `#b91c1c`, always behind a
-  confirmation step (in the mobile app `confirmAction`, `SwimSyncApp/lib/confirm.ts` — never `Alert.alert`, which
+  confirmation step (in the mobile app `confirmAction`, `SwimChapterApp/lib/confirm.ts` — never `Alert.alert`, which
   does nothing on RN-web).
 - **Disabled:** `#f5f5f5` fill, `#6b6b6b` text, and **the reason shown next to it** (see the Blocked-Action Rule).
 - **Focus:** 2px Lane Blue ring, 2px offset, on every interactive element.
@@ -355,7 +355,7 @@ and reads `1000+` when the list is cut off. On a page with a button but no filte
 outstanding, Overdue and Claimed. Pressing one shows exactly the invoices behind it (`MetricCard` with `onClick`).
 
 ### Redesigned app screens (coach app, 2026-12-24; the parent app follows)
-Colours come from the tokens above. These sizes apply to the redesigned screens only (`text-app-*` in `SwimSyncApp/tailwind.config.js`).
+Colours come from the tokens above. These sizes apply to the redesigned screens only (`text-app-*` in `SwimChapterApp/tailwind.config.js`).
 - **Type:** page title 26px, a lesson's time 20px, section heading 17px, rows and buttons 15px, the line under a name 14px. Amounts and times are tabular.
 - **Cards** have 12px corners. A lesson card carries a 4px stripe in its class colour; the lesson on now has a 2px Lane Blue border.
 - **Marking:** Present and Absent are 74 × 46px. Chosen, Present is `#166534` and Absent `#525252`, always with the word. A phone 360px wide or

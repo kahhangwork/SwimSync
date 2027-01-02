@@ -1,4 +1,4 @@
-<img src="SwimSyncApp/assets/icon.png" alt="SwimSync logo" width="80">
+<img src="SwimChapterApp/assets/icon.png" alt="SwimSync logo" width="80">
 
 # SwimSync
 
@@ -34,8 +34,8 @@ a business of one. A separate platform admin role handles support across busines
 
 | Piece | Path | Stack |
 |---|---|---|
-| App (parent + coach) | `SwimSyncApp/` | Expo / React Native, also exported as a web app |
-| Admin panel | `SwimSyncAdmin/` | Next.js |
+| App (parent + coach) | `SwimChapterApp/` | Expo / React Native, also exported as a web app |
+| Admin panel | `SwimChapterAdmin/` | Next.js |
 | Backend | `supabase/` | Supabase: Postgres, Auth, Storage, Edge Functions |
 
 - **Data isolation lives in the database.** Postgres row-level security separates businesses and families.
@@ -55,8 +55,8 @@ scripts/db-reset.sh      # migrations + seed data; wipes the local database
 
 # then one terminal each, from the repo root
 supabase functions serve generate-invoices --env-file supabase/functions/.env --no-verify-jwt
-cd SwimSyncAdmin && npm install && npm run dev      # localhost:3000
-cd SwimSyncApp && npm install && npx expo start     # press w for web
+cd SwimChapterAdmin && npm install && npm run dev      # localhost:3000
+cd SwimChapterApp && npm install && npx expo start     # press w for web
 ```
 
 Tests, each from the repo root:
@@ -64,8 +64,8 @@ Tests, each from the repo root:
 ```bash
 supabase test db                               # database
 supabase/functions/generate-invoices/test.sh   # billing engine: run it twice, both must pass
-(cd SwimSyncAdmin && npm test)                 # admin panel
-(cd SwimSyncApp && npm test)                   # app
+(cd SwimChapterAdmin && npm test)                 # admin panel
+(cd SwimChapterApp && npm test)                   # app
 ```
 
 ## Working on the code

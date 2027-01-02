@@ -208,7 +208,7 @@ function appPlaceholders() {
       }
     }
   };
-  for (const app of ["SwimSyncApp", "SwimSyncAdmin"]) read(join(ROOT, app));
+  for (const app of ["SwimChapterApp", "SwimChapterAdmin"]) read(join(ROOT, app));
   if (placeholders.size < 20) throw new Error(`found only ${placeholders.size} placeholder(s) in the two apps — the scan is broken`);
   return placeholders;
 }

@@ -53,7 +53,7 @@ while IFS= read -r v; do
     && block "zsh runs \$${v} as ONE command name because it holds several words. Use a function or a bash script (§7.340)."
 done < <(perl -ne 'while (/(?:^|[;&|(\s])([A-Za-z_]\w*)=(["\x27])([^"\x27]*\s[^"\x27]*)\2/g) { print "$1\n" }' <<<"$cmd")
 if has "${AT}(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+)?(mv|rm)[[:space:]]" \
-  && { has "Swim(SyncApp|SyncAdmin)(/|[[:space:]]|\$)" || [[ "$PWD" =~ /Swim(SyncApp|SyncAdmin)(/|$) ]]; } \
+  && { has "Swim(Sync|Chapter)(App|Admin)(/|[[:space:]]|\$)" || [[ "$PWD" =~ /Swim(Sync|Chapter)(App|Admin)(/|$) ]]; } \
   && pgrep -f 'run-all-drivers\.sh|node [^ ]*verify-[a-z0-9-]+\.mjs' >/dev/null 2>&1; then
   block "a UI driver batch is running, and moving or deleting an imported module breaks every screen the bundler serves mid-run — wait for the batch to finish (§7.261)."
 fi

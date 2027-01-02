@@ -7,8 +7,8 @@ notes). An IPOS trademark search on it came back clear the same day. It replaced
 poolside pace clock (2026-07-19 → 2026-10-11).
 
 `mark.svg` is the **source of truth**. Everything else in this directory is a
-recolour or a composition of it, and everything under `SwimSyncApp/assets/` and
-`SwimSyncAdmin/public/` is rasterised from these files.
+recolour or a composition of it, and everything under `SwimChapterApp/assets/` and
+`SwimChapterAdmin/public/` is rasterised from these files.
 
 | File | What it is |
 |---|---|
@@ -38,14 +38,14 @@ must have run), and writes `favicon.ico` itself.
 
 | Output | Source | Size |
 |---|---|---|
-| `SwimSyncApp/assets/icon.png` | `icon-tile.svg` | 1024 (**no alpha** — iOS rejects it) |
-| `SwimSyncApp/assets/adaptive-icon.png` | `adaptive-foreground.svg` | 1024 (alpha required) |
-| `SwimSyncApp/assets/splash.png` | `mark-white.svg` | 512 (alpha; the blue ground comes from `app.json`) |
-| `SwimSyncApp/assets/favicon.png` | `icon-tile.svg` | 48 |
-| `SwimSyncApp/assets/logo-mark{,@2x,@3x}.png` | `mark-white.svg` | 64 / 128 / 192 |
-| `SwimSyncAdmin/public/icon.png` | `icon-tile.svg` | 32 |
-| `SwimSyncAdmin/public/apple-touch-icon.png` | `icon-tile.svg` | 180 |
-| `SwimSyncAdmin/public/favicon.ico` | `icon-tile.svg` | 16 + 32 + 48 in one ICO |
+| `SwimChapterApp/assets/icon.png` | `icon-tile.svg` | 1024 (**no alpha** — iOS rejects it) |
+| `SwimChapterApp/assets/adaptive-icon.png` | `adaptive-foreground.svg` | 1024 (alpha required) |
+| `SwimChapterApp/assets/splash.png` | `mark-white.svg` | 512 (alpha; the blue ground comes from `app.json`) |
+| `SwimChapterApp/assets/favicon.png` | `icon-tile.svg` | 48 |
+| `SwimChapterApp/assets/logo-mark{,@2x,@3x}.png` | `mark-white.svg` | 64 / 128 / 192 |
+| `SwimChapterAdmin/public/icon.png` | `icon-tile.svg` | 32 |
+| `SwimChapterAdmin/public/apple-touch-icon.png` | `icon-tile.svg` | 180 |
+| `SwimChapterAdmin/public/favicon.ico` | `icon-tile.svg` | 16 + 32 + 48 in one ICO |
 
 `favicon.ico` exists because browsers request `/favicon.ico` unconditionally,
 regardless of the `metadata.icons` links in `app/layout.tsx` — without it those
@@ -53,10 +53,10 @@ bare requests 404.
 
 ## How each app renders it
 
-- **`SwimSyncAdmin`** — `components/Logo.tsx` inlines the paths as a React SVG and
+- **`SwimChapterAdmin`** — `components/Logo.tsx` inlines the paths as a React SVG and
   colours them with `currentColor`. It is a hand-kept copy of `mark.svg`; if the
   mark is redrawn, update both.
-- **`SwimSyncApp`** — `components/Logo.tsx` renders `assets/logo-mark.png` (a white
+- **`SwimChapterApp`** — `components/Logo.tsx` renders `assets/logo-mark.png` (a white
   knockout at @1x/@2x/@3x) inside a blue tile, recoloured with `tintColor`.
   Deliberately **not** an SVG component: the app has no `react-native-svg`, and
   adding a native module to a project that has not cut a native build yet is a

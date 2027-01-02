@@ -86,7 +86,7 @@ async function lint(src, path) {
     .filter((m) => m.severity === 2)
     .map((m) => ({ path, line: m.line, why: m.ruleId === RULE ? m.message : `${m.ruleId ?? "parse error"}: ${m.message}` }));
 }
-for (const path of ["SwimSyncAdmin/lib/a.ts", "SwimSyncApp/lib/a.tsx", "supabase/functions/a/index.ts", "scripts/a.mjs"]) {
+for (const path of ["SwimChapterAdmin/lib/a.ts", "SwimChapterApp/lib/a.tsx", "supabase/functions/a/index.ts", "scripts/a.mjs"]) {
   const found = await lint("/* eslint-disable */\n// !/ a story\nexport const a = 1;\n", path);
   if (found.length !== 2) broken(`self-test: ESLint found ${found.length} problem(s) in the ${path} canary, want 2`);
 }

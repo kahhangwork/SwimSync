@@ -3313,7 +3313,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   corporate account is guaranteed to receive the reference on its statement, a personal
   mobile proxy is best-effort and the copy never promises it). Every outstanding
   invoice then renders an EMVCo QR with the **amount and reference locked in**,
-  computed client-side (`SwimSyncApp/lib/paynow.ts`, pinned to an independent
+  computed client-side (`SwimChapterApp/lib/paynow.ts`, pinned to an independent
   generator's test vector). The generator **throws on dubious input** rather than
   encode a wrong-but-scannable QR.
   *(implemented 2026-08-09)* **A package request now gets the same QR** — see §7.16 —

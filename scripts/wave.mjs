@@ -36,7 +36,7 @@ const protectedArea = /\b(api|dao|rpc|repo|auth|authentication|authori[sz](ation
 const accountFlow = /\b(log(ged)? ?(in|out)s?|register|registration|pass ?words?|invites?|invitations?|join tenant|add child|edit child|coach settings|sign ?(in|out|up)|otp|tokens?|delete (my )?account)\b/;
 const money = /\b(wages?|salar(y|ies)|unpaid|prepaid|paid|charge[ds]?|receipts?|(re)?payments?|billing|paynow|pay|payouts?|payroll|invoices?|packages?|prices?|pricing|checkout|subscriptions?|wallet|transactions?|ledger|outstanding|deposits?)\b/;
 const credits = /\b(referrals?|rewards?|discount(s|ed)?|credit(s|ed)?|refund(s|ed)?|make ?ups?|rates?|fees?|balances?|parent home)\b/;
-const sensitiveAdminLogic = /^SwimSyncAdmin\/app\/\(admin\)\/(business|classes|coaches|dashboard|holidays|parents|students|substitutes|trials|unassigned)\/(domain\/|page\.|types\.)/i;
+const sensitiveAdminLogic = /^SwimChapterAdmin\/app\/\(admin\)\/(business|classes|coaches|dashboard|holidays|parents|students|substitutes|trials|unassigned)\/(domain\/|page\.|types\.)/i;
 
 function requiresStrictReview(name) {
   if (sensitiveAdminLogic.test(name) || /\/(_?layout|middleware|route)([./-]|$)/i.test(name)) return true;
@@ -58,7 +58,7 @@ function freeze(base, paths) {
   const diff = ["diff", "--cached", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv", base];
   const names = git(root, ...diff, "--name-only", "-z").toString().split("\0").slice(0, -1);
   if (!names.length || names.length !== paths.length || names.some(name =>
-    !paths.includes(name) || !/^(SwimSyncAdmin\/app\/\(admin\)|SwimSyncApp\/(app|features))\/[^/]+\/.+\.(tsx?|jsx?)$/.test(name) ||
+    !paths.includes(name) || !/^(SwimChapterAdmin\/app\/\(admin\)|SwimChapterApp\/(app|features))\/[^/]+\/.+\.(tsx?|jsx?)$/.test(name) ||
     /[\t\r\n]/.test(name)))
     throw Error("Check exact app source and test ownership");
   if (names.some(requiresStrictReview)) throw Error("Use strict verification for protected routes and features");

@@ -415,7 +415,7 @@ The review grants no activation authority and cannot replace the operator checks
    the apps cannot repair a shared engine defect. Keep holiday writes paused and isolate
    the older family schedule and estimates. They can hide running lessons or show cancelled
    classes. Reconcile invoices, seals, credits and waivers before retrying.
-3. Before activation, follow the [guide checklist](../../SwimSyncDocs/WRITING.md#before-switching-on-reviewed-billing).
+3. Before activation, follow the [guide checklist](../../SwimChapterDocs/WRITING.md#before-switching-on-reviewed-billing).
    Verify that the live guide covers class selection and recovery alongside the current
    instructions. Keep both routes available during the changeover.
    Check every school's upcoming holidays, including today in Singapore.

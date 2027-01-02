@@ -31,9 +31,11 @@ class Gate(unittest.TestCase):
         with patch.object(subprocess, "check_output", return_value="supabase/tests/booking_retire_race.test.sql\0"):
             self.assertFalse(gate.billing_paths("before", "after"))
         for path in ["supabase/migrations/bill.sql", "supabase/functions/generate-invoices/core.ts",
-                     "SwimSyncApp/features/family/guest.ts", "SwimSyncAdmin/lib/students.rpc.ts",
-                     "SwimSyncApp/lib/scheduleWeek.ts", "SwimSyncApp/features/add-child/dao/addChild.rpc.ts",
-                     "SwimSyncAdmin/app/api/disable-coach/route.ts", "SwimSyncAdmin/app/api/reactivate-coach/route.ts"]:
+                     "SwimChapterApp/features/family/guest.ts", "SwimChapterAdmin/lib/students.rpc.ts",
+                     "SwimChapterApp/lib/scheduleWeek.ts", "SwimChapterApp/features/add-child/dao/addChild.rpc.ts",
+                     "SwimChapterAdmin/app/api/disable-coach/route.ts", "SwimChapterAdmin/app/api/reactivate-coach/route.ts",
+                     "SwimChapterApp/features/family/guest.ts".replace("Chapter", "Sync"),
+                     "SwimChapterAdmin/lib/students.rpc.ts".replace("Chapter", "Sync")]:
             with patch.object(subprocess, "check_output", return_value=path + "\0docs/guide.md\0"):
                 self.assertEqual(gate.billing_paths("before", "after"), [path])
 

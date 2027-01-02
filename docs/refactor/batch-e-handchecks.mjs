@@ -17,7 +17,7 @@ import {
 
 const { createClient } = await import(
   new URL(
-    "file:///Users/kahhang/Documents/Code/SwimSync/SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs"
+    "file:///Users/kahhang/Documents/Code/SwimSync/SwimChapterAdmin/node_modules/@supabase/supabase-js/dist/index.mjs"
   ).href
 );
 
