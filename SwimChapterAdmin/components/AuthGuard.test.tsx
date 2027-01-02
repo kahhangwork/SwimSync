@@ -10,10 +10,10 @@ const h = vi.hoisted(() => ({
   tell: (_event: string) => {},
 }));
 vi.mock("next/navigation", () => {
-  const router = { replace: h.replace };
+  const router = { replace: (href: string) => h.replace(href) };
   return { useRouter: () => router, usePathname: () => h.path };
 });
-vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep, forgetSignIn: h.forgetSignIn }));
+vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep, forgetSignIn: () => h.forgetSignIn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
@@ -31,7 +31,8 @@ import { AuthGuard } from "./AuthGuard";
 const say = (value: string) => h.readTwoStep.mockResolvedValue({ value, error: null });
 
 beforeEach(() => {
-  h.replace.mockReset();
+  h.replace = vi.fn();
+  h.forgetSignIn = vi.fn();
   h.path = "/students";
   say("ok");
 });
@@ -101,6 +102,22 @@ it("asks again on the next page, and closes when a code is now needed", async ()
   await act(async () => {});
   expect(screen.queryByText("Class list")).toBeNull();
   expect(h.replace).toHaveBeenCalledWith("/two-step?next=%2Fclasses");
+});
+
+it("a failed check on the next page closes it, but a failed check behind an open page leaves it", async () => {
+  const view = render(<AuthGuard><p>Student list</p></AuthGuard>);
+  await act(async () => {});
+  h.readTwoStep.mockResolvedValue({ value: null, error: "We couldn't check that." });
+  await act(async () => {
+    h.tell("TOKEN_REFRESHED");
+    await new Promise((done) => setTimeout(done, 5));
+  });
+  expect(screen.getByText("Student list")).toBeTruthy();
+  h.path = "/classes";
+  view.rerender(<AuthGuard><p>Class list</p></AuthGuard>);
+  await act(async () => {});
+  expect(screen.queryByText("Class list")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toBe("We couldn't check that.");
 });
 
 it("asks again when the sign-in refreshes", async () => {

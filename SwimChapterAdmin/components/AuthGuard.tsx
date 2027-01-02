@@ -16,6 +16,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const latest = useRef(0);
+  const passed = useRef<string | null>(null);
 
   const check = useCallback(async () => {
     const turn = ++latest.current;
@@ -28,7 +29,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { value, error } = await readTwoStep();
     if (turn !== latest.current) return;
     setProblem(error);
-    if (error !== null) return;
+    if (error !== null) {
+      if (passed.current !== pathname) setOpen(false);
+      return;
+    }
+    passed.current = value === "ok" ? pathname : null;
     setOpen(value === "ok");
     if (value === "signed_out") {
       await forgetSignIn();
