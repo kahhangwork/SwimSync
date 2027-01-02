@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, tap, ADMIN, settles, untilText, pollUntil } from "./lib.mjs";
+import { launch, loginAdmin, tap, ADMIN, EXPO, settles, untilText, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -154,7 +154,7 @@ try {
   await tap(modal(page, "Send the renewal links").getByRole("button", { name: /^Open next chat/ }), "Open next chat");
   const chat = new URL(await page.evaluate(() => window.openedChat ?? "about:blank"));
   const message = chat.searchParams.get("text") ?? "";
-  check(chat.pathname === "/6591230102" && message.includes("$288.00") && message.includes(`\n${ADMIN.replace("admin.", "")}/package/${token}\n`),
+  check(chat.pathname === "/6591230102" && message.includes("$288.00") && message.includes(`\n${EXPO}/package/${token}\n`),
     "RISK 7: the WhatsApp message itself asks this parent for S$288.00 and links to this offer", `${chat.pathname} ${message}`);
   const payPage = await fetch(`${process.env.SUPABASE_URL ?? "http://127.0.0.1:54321"}/functions/v1/public-package?token=${token}`)
     .then(async (r) => ({ ok: r.ok, ...(await r.json()) })).catch((e) => ({ ok: false, amount: `no answer: ${e.message}` }));
