@@ -77,6 +77,22 @@ replaces() {
   ask_github gh api "repos/{owner}/{repo}/compare/$SHA...$1" && [[ "$(jq -r .status <<<"$answer")" == ahead ]] && on_main "$1"
 }
 
+exec 3>&1
+broken_script() {
+  local html src got ok kind took size ray any=""
+  html="$(curl -fsSL --max-time 20 "$1/" 2>/dev/null)" || { echo "its page"; return; }
+  for src in $(grep -oE 'src="[^"]+\.js[^"]*"' <<<"$html" | sed -E 's/^src="//; s/"$//' | sort -u); do
+    [[ "$src" == http* ]] || src="$1$src"
+    ok=1
+    got="$(curl -fsSL --max-time 50 -o /dev/null -w '%{time_total}|%{size_download}|%header{cf-ray}|%{content_type}' "$src" 2>/dev/null)" || ok=0
+    IFS='|' read -r took size ray kind <<<"$got"
+    [[ $ok == 1 && "$kind" == *javascript* && "${size:-0}" -gt 0 ]] || { echo "$src${ray:+ (cf-ray $ray)}"; return; }
+    any=1
+    ((${took%%.*} < 5)) || echo "SLOW  $src took ${took%%.*}s${ray:+ (cf-ray $ray)}" >&3
+  done
+  [[ -n "$any" ]] || echo "any script on its page"
+}
+
 told=()
 served=()
 while :; do
@@ -97,11 +113,30 @@ while :; do
     elif [[ -n "$build" ]] && replaces "$build"; then say="superseded by ${build:0:7}"
     else continue
     fi
+    if [[ "${told[i]:-}" != "$say" ]]; then
+      broken="$(broken_script "$site")"
+      if [[ -n "$broken" ]]; then
+        [[ "${told[i]:-}" == "broken $say" ]] || echo "WAIT  $site: $say, but visitors may see a blank page: $broken does not load ($(elapsed)s)"
+        told[i]="broken $say"
+        served[i]="$say with $broken not loading"
+        continue
+      fi
+      echo "DEPLOY  $site: $say ($(elapsed)s)"
+      told[i]="$say"
+    fi
     good+=("$site")
-    [[ "${told[i]:-}" == "$say" ]] || echo "DEPLOY  $site: $say ($(elapsed)s)"
-    told[i]="$say"
   done
-  ((main_ok && ${#good[@]} == ${#SITES[@]})) && break
+  if ((main_ok && ${#good[@]} == ${#SITES[@]})); then
+    for i in "${!SITES[@]}"; do
+      broken="$(broken_script "${SITES[i]}")"
+      [[ -n "$broken" ]] || continue
+      echo "WAIT  ${SITES[i]}: stopped working since the check above: $broken does not load ($(elapsed)s)"
+      served[i]="${told[i]} with $broken not loading"
+      told[i]="stopped"
+      good=()
+    done
+    ((${#good[@]})) && break
+  fi
   if ((is_tip && !SPARE)); then
     failures=""
     build_failures && [[ -n "$failures" ]] && { echo "FAIL  build of $short: $failures"; exit 1; }

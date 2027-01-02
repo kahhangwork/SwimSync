@@ -32,12 +32,16 @@ One codebase builds for either host. Each build writes its commit to `/build.txt
 
 | Site | Folder | Cloudflare build | Cloudflare deploy |
 |---|---|---|---|
-| App | `SwimChapterApp` | `npm run build` | `npx wrangler@4.177.0 deploy` |
+| App | `SwimChapterApp` | `npm run build` | `bash ../scripts/cloudflare-release.sh` |
 | Admin | `SwimChapterAdmin` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy` |
 | Guides | `SwimChapterDocs` | `npm run build` | `npx wrangler@4.177.0 deploy` |
 
 Each site's build folder is a Cloudflare setting, not a file here: the Worker → Settings → Build → Root directory. It must name the same folder as the commit being
 released, so a release that moves a folder changes all three just before the push. A wrong one fails the build and leaves the old site live.
+
+The app's deploy command uploads the new version, waits 60 seconds, then switches visitors to it. On 1 January the page switched before its main script was ready, so visitors
+got a blank app. If the upload fails, the old version stays.
+**Rolling the app back? Cancel any build still running first**, or its switch undoes the rollback a minute later. `scripts/watch-deploy.sh` also downloads each page's scripts before it says `DEPLOY`.
 
 - Cloudflare builds from `main` only, with preview builds off and `NODE_VERSION` 24. Build variables: the `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*`
   names. Admin runtime secrets: the list in `SwimChapterAdmin/wrangler.jsonc`.

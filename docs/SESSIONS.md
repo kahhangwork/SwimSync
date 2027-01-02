@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.285** | 2027-01-01 | PayNow number check and test QR, v1.5.9. An admin scans a test QR and confirms the account name before bills use a number | `docs/DEPLOYMENT.md` 216 |
 | **8.284** | 2027-01-01 | Late lessons, package displays and marked times (v1.5.6) | DEPLOYMENT #215 · [BACKLOG](../BACKLOG.md#small-wording-faults-found-after-v156--s-2027-01-01-release-check) |
 | **8.283** | 2027-01-01 | Eight rare billing cases fixed (v1.5.5) | DEPLOYMENT #214 · [BACKLOG](../BACKLOG.md#check-the-parent-again-when-an-invoice-is-written--s-2027-01-01-eight-billing-cases) |
 | **8.282** | 2027-01-01 | Five waiting branches released: deploy and command hooks, browser checks, staff login recovery (v1.5.4) | DEPLOYMENT #212, #213 · [ARCHITECTURE §6al](ARCHITECTURE.md) |

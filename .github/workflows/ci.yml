@@ -229,8 +229,11 @@ jobs:
       - name: The nightly's parts cover every driver once, and a part that died is red
         run: node --test scripts/merge-driver-parts.test.mjs
 
-      - name: The deploy watcher never blames the sha for a GitHub outage
+      - name: The deploy watcher never blames the sha for a GitHub outage, and never calls a page that cannot start live
         run: scripts/test-watch-deploy.sh
+
+      - name: Cloudflare uploads the app, waits, then switches visitors over
+        run: scripts/test-cloudflare-release.sh
 
       - name: Codex links and shell checks match Claude
         run: bash scripts/test-agent-setup.sh

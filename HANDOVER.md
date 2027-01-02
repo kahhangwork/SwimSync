@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-01 — **Parents pay only from a checked PayNow number (v1.5.11), and the old QR pictures are private (v1.5.12).** The sites run on Cloudflare
+_Last updated: 2027-01-02 — **The rename to SwimChapter is under way.** The folders and the domain are done, the public name is not live. The sites run on Cloudflare
 ([how](features/deploy.md#the-two-web-hosts)). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
@@ -327,18 +327,20 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.287 (2027-01-02) — Faster read rules, new folder names, and the new domain
+
+**Live as v1.5.13 and v1.5.14, [deployments 218 and 219](docs/DEPLOYMENT.md).** The database works out who is asking once per request, so lists stay quick at bigger schools. The three site folders
+are now `SwimChapterApp`, `SwimChapterAdmin` and `SwimChapterDocs`. Worker names, the live tag and the test database keep their old names for now.
+`swimchapter.com` is on Cloudflare: `app.`, `admin.` and `docs.` open the live sites, and Resend has verified the sender. Nothing links to them yet.
+The public name, the new logo and the words on a replaced payment link wait on `feat/swimchapter-rename` for launch day.
+**An older branch needs the folders moved before `main` is merged in**, `feat/admin-two-step-sign-in` included. The script is with the private rename notes.
+
 ## 8.286 (2027-01-01) — The PayNow QR picture is gone
 
 **Live as v1.5.11 and v1.5.12, [deployment 217](docs/DEPLOYMENT.md).** The apps went first and the two database changes straight after, because the old app code asked for the picture
 column on every Pay screen. An independent check found that the written delete steps would have run even after a failed backup, so they now stop between blocks.
 Nothing was deleted that day. On 2 January 2027 the owner deleted the 2 old pictures, and the old links stopped working.
 Pay was not opened signed in on production. **Merge `main` into `feat/admin-two-step-sign-in` before using it:** its older code still reads the dropped column.
-
-## 8.285 (2027-01-01) — PayNow number check and test QR
-
-**Live as v1.5.9, [deployment 216](docs/DEPLOYMENT.md).** An admin now scans a test QR and confirms the account name before bills use a number. The owner scanned one
-from the local build before the release. Outside reviews found real faults, such as one bill's QR staying on screen for the next bill. The last wording fix on free packages was tested
-but not reviewed again.
 
 ## 9. Next steps (pick with the user)
 
@@ -350,13 +352,10 @@ private SwimChapter index and `INFRASTRUCTURE.md`. The [results index](docs/plan
 covers round 1’s six decisions and round 2’s confirmed choices. Keep private evidence outside Git.
 Ask for missing notes if unavailable. No purchases.
 
-1. **Hosting and privacy.** See round 1 report A for the preferred host. Confirm eligibility
-   and fallback. See round 1 report D for privacy and retention.
-2. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
-   [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
-   infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
-3. **Before the next release:** [the app went blank for about 2½ minutes](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release) after v1.5.12 switched. Then ask the owner
-   about [correcting the privacy policy](BACKLOG.md#correct-the-privacy-policy-about-paynow-pictures--s-2026-12-31), which still mentions PayNow pictures.
+1. **Finish the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md):** rehearse launch day with made-up schools, then launch. Never between pressing Generate and the last bill sent.
+2. **Then two-step sign-in, then the remaining speed work.** The order and the safety steps are in the owner's private combined plan.
+3. **With each release,** check that the app [doesn't go blank](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release). Ask the owner about
+   [correcting the privacy policy](BACKLOG.md#correct-the-privacy-policy-about-paynow-pictures--s-2026-12-31) together with its launch day change.
 
 **GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
 
@@ -447,7 +446,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · v1.5.12. All 326 migrations through `20270102000100` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.14. All 327 migrations through `20270102000200` verified on 2027-01-02. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted
