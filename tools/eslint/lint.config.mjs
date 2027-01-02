@@ -10,7 +10,7 @@ import tests from "./tests.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOATING = "@typescript-eslint/no-floating-promises";
 
-export const APPS = ["SwimSyncApp", "SwimSyncAdmin"];
+export const APPS = ["SwimChapterApp", "SwimChapterAdmin"];
 export const PROJECTS = {
   functions: "supabase/functions",
   drivers: ".claude/skills/run-ui-playwright/drivers",
@@ -49,19 +49,19 @@ export default [
     rules: { [FLOATING]: ["error", { checkThenables: true }], "swimsync/no-void-save": "error", "swimsync/no-swallowed-save": "error", "swimsync/no-late-answer": "error" },
   },
   {
-    files: ["SwimSyncAdmin/app/**/dao/*.{ts,tsx}"],
+    files: ["SwimChapterAdmin/app/**/dao/*.{ts,tsx}"],
     rules: { "swimsync/no-bare-fetch": "error" },
   },
   {
-    files: ["SwimSyncAdmin/app/**/*.{ts,tsx}"],
+    files: ["SwimChapterAdmin/app/**/*.{ts,tsx}"],
     rules: { "swimsync/one-load-guard": "error" },
   },
   {
-    files: ["SwimSyncAdmin/{app,components}/**/*.tsx"],
+    files: ["SwimChapterAdmin/{app,components}/**/*.tsx"],
     rules: { "swimsync/no-subtitle-literal": "error" },
   },
   {
-    files: ["SwimSyncAdmin/{app,components}/**/*.tsx", "SwimSyncApp/{app,components,features}/**/*.tsx"],
+    files: ["SwimChapterAdmin/{app,components}/**/*.tsx", "SwimChapterApp/{app,components,features}/**/*.tsx"],
     ignores: ["**/*.{test,spec,fixture}.tsx", "**/{__tests__,__mocks__,test}/**"],
     rules: { "swimsync/no-inline-explanation": "error", "swimsync/no-nested-info-tip": "error" },
   },

@@ -151,7 +151,7 @@ function sandbox({ branch = "feat/x", gh = "", pushFails = false } = {}) {
   git("commit", "-qm", "base");
   exe(join(bin, "git"), `[[ -n "\${GIT_FAILS:-}" && "$*" == "$GIT_FAILS" ]] && exit 128; exec "${execFileSync("which", ["git"], { encoding: "utf8" }).trim()}" "$@"`);
   exe(join(bin, "pgrep"), '[[ -n "${BUSY:-}" && "$BUSY" =~ $2 ]] && { echo 4242; exit 0; }; exit 1');
-  exe(join(bin, "lsof"), '[[ "${SERVER_CWD:-}" != none ]] || exit 1; if [[ "$*" == *"-d cwd"* ]]; then echo "n${SERVER_CWD:-$(pwd -P)/SwimSyncAdmin}"; else echo 77; fi');
+  exe(join(bin, "lsof"), '[[ "${SERVER_CWD:-}" != none ]] || exit 1; if [[ "$*" == *"-d cwd"* ]]; then echo "n${SERVER_CWD:-$(pwd -P)/SwimChapterAdmin}"; else echo 77; fi');
   exe(join(bin, "gh"), `echo "$*" >> "$LOG"
 sha="\${FAKE_SHA:-$(git rev-parse HEAD)}"
 case "$1 $2" in
@@ -257,12 +257,12 @@ test("two Mac runs started together: only one runs, and the lock goes with it", 
 
 test("a Mac run refuses while the overnight loop has the machine, and refuses another checkout's servers", () => {
   const s = sandbox();
-  const wrong = s.go(["--on", "mac", "levels"], { SERVER_CWD: "/somewhere/else/SwimSyncAdmin" });
+  const wrong = s.go(["--on", "mac", "levels"], { SERVER_CWD: "/somewhere/else/SwimChapterAdmin" });
   assert.equal(wrong.rc, 2);
   assert.match(wrong.out, /\/somewhere\/else/);
   assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: "none" }).rc, 2);
-  assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/.claude/worktrees/other/SwimSyncApp` }).rc, 2);
-  assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/SwimSyncAdmin` }).rc, 0);
+  assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/.claude/worktrees/other/SwimChapterApp` }).rc, 2);
+  assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/SwimChapterAdmin` }).rc, 0);
   assert.equal(s.go(["--on", "mac", "levels"], { ADMIN_URL: "http://another-host:3000" }).rc, 2);
   assert.doesNotMatch(s.go(["--on", "mac", "levels"]).out, /other worktree/);
   s.git("worktree", "add", "-q", join(s.repo, "../sibling"), "-b", "sibling");

@@ -1,8 +1,8 @@
 {
-  "name": "swimsync-eslint",
+  "name": "swimchapter-eslint",
   "private": true,
   "type": "module",
-  "description": "Lint tooling for SwimSyncApp, UI drivers and scripts; run from the repo root with -c tools/eslint/eslint.config.mjs.",
+  "description": "Lint tooling for SwimChapterApp, UI drivers and scripts; run from the repo root with -c tools/eslint/eslint.config.mjs.",
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",

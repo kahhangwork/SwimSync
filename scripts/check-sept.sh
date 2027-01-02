@@ -11,7 +11,7 @@ if (($# > 0)); then
 else
   FILES=()
   while IFS= read -r f; do FILES+=("$ROOT/$f"); done < <(
-    git -C "$ROOT" ls-files -- SwimSyncApp SwimSyncAdmin supabase/functions |
+    git -C "$ROOT" ls-files -- SwimChapterApp SwimChapterAdmin supabase/functions |
       grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' |
       grep -vE '\.(test|spec)\.[a-z]+$|(^|/)(__tests__|__mocks__|e2e)/|\.d\.ts$|database\.types\.ts$' | sort)
   while IFS= read -r f; do

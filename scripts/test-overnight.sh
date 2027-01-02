@@ -30,29 +30,29 @@ bash "$O" --env-ok "$S/e3" EXPO_PUBLIC_SUPABASE_URL; ok "env: local URL under an
 g() { git -C "$1" -c user.email=t@t -c user.name=t "${@:2}"; }
 git init -q --bare "$S/origin.git"
 git clone -q "$S/origin.git" "$S/r" 2>/dev/null
-mkdir -p "$S/r/scripts/lib" "$S/r/features" "$S/r/docs" "$S/r/SwimSyncAdmin/app/(admin)/wages"
+mkdir -p "$S/r/scripts/lib" "$S/r/features" "$S/r/docs" "$S/r/SwimChapterAdmin/app/(admin)/wages"
 cp "$ROOT/scripts/check-unattended-scope.sh" "$S/r/scripts/"
 cp "$ROOT/scripts/lib/billing-paths.txt" "$S/r/scripts/lib/"
 cp "$ROOT/features/INDEX.tsv" "$S/r/features/"
-touch "$S/r/docs/a.md" "$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx"
+touch "$S/r/docs/a.md" "$S/r/SwimChapterAdmin/app/(admin)/wages/page.tsx"
 g "$S/r" add -A && g "$S/r" commit -qm base && g "$S/r" branch -M main && g "$S/r" push -q origin main 2>/dev/null
 morning() { (cd "$S/r" && bash "$O" --morning >/dev/null 2>&1); echo $?; }
 
 ok "morning with no overnight branch" "$(morning)" 0
 g "$S/r" switch -qc overnight/1-docs main && echo x >"$S/r/docs/a.md" && g "$S/r" commit -qam docs
 ok "morning passes a docs-only branch" "$(morning)" 0
-g "$S/r" switch -qc overnight/2-wages main && echo x >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam w
+g "$S/r" switch -qc overnight/2-wages main && echo x >"$S/r/SwimChapterAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam w
 ok "morning refuses a wages branch" "$(morning)" 1
 g "$S/r" switch -q main && g "$S/r" branch -qD overnight/2-wages
 g "$S/r" switch -qc overnight/3-self main
 printf '#!/usr/bin/env bash\ncat >/dev/null; exit 0\n' >"$S/r/scripts/check-unattended-scope.sh"
-echo x >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx"
+echo x >"$S/r/SwimChapterAdmin/app/(admin)/wages/page.tsx"
 g "$S/r" commit -qam "loosen the fence"
 ok "morning uses main's check, not the branch's" "$(morning)" 1
 g "$S/r" switch -q main
 g "$S/r" branch -qD overnight/3-self
 ok "morning clean again" "$(morning)" 0
-g "$S/r" switch -qc overnight/20261218/4-nested main && echo y >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam n
+g "$S/r" switch -qc overnight/20261218/4-nested main && echo y >"$S/r/SwimChapterAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam n
 g "$S/r" switch -q main
 ok "morning checks a nested overnight branch" "$(morning)" 1
 g "$S/r" branch -qD overnight/20261218/4-nested
@@ -66,7 +66,7 @@ g "$S/r" branch -qD overnight/5-newcheck
 g "$S/r" worktree add -q "$S/r/.claude/worktrees/overnight-x" -b overnight/x-base main 2>/dev/null
 ok "morning removes a clean overnight worktree" "$(morning):$(git -C "$S/r" worktree list | grep -c overnight-x)" "0:0"
 g "$S/r" worktree add -q "$S/r/.claude/worktrees/overnight-y" -b overnight/y-base main 2>/dev/null
-echo z >"$S/r/.claude/worktrees/overnight-y/SwimSyncAdmin/app/(admin)/wages/page.tsx"
+echo z >"$S/r/.claude/worktrees/overnight-y/SwimChapterAdmin/app/(admin)/wages/page.tsx"
 ok "morning refuses and keeps a worktree with uncommitted wages work" "$(morning):$(git -C "$S/r" worktree list | grep -c overnight-y)" "1:1"
 g "$S/r" worktree remove --force "$S/r/.claude/worktrees/overnight-y"
 

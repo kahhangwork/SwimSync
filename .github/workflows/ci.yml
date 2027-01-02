@@ -136,7 +136,7 @@ jobs:
       # Wave 8: both apps carry the SAME generated Database types (they share no
       # package). A one-sided edit or regen is a lie in one app.
       - name: Both apps' database.types.ts are byte-identical
-        run: cmp SwimSyncApp/lib/database.types.ts SwimSyncAdmin/lib/database.types.ts
+        run: cmp SwimChapterApp/lib/database.types.ts SwimChapterAdmin/lib/database.types.ts
 
       # Wave 8: the `any` ratchet. Every file's `any`-family count equals its
       # allowance; no allowance rises above the push's base; database.types is
@@ -249,8 +249,8 @@ jobs:
 
       - name: Install the types the lint rules read
         run: |
-          [[ -d SwimSyncApp/node_modules ]] || npm ci --prefix SwimSyncApp --ignore-scripts
-          [[ -d SwimSyncAdmin/node_modules ]] || npm ci --prefix SwimSyncAdmin --ignore-scripts
+          [[ -d SwimChapterApp/node_modules ]] || npm ci --prefix SwimChapterApp --ignore-scripts
+          [[ -d SwimChapterAdmin/node_modules ]] || npm ci --prefix SwimChapterAdmin --ignore-scripts
           D=.claude/skills/run-ui-playwright/drivers
           [[ -d $D/node_modules ]] || npm ci --prefix $D --ignore-scripts
 
@@ -521,13 +521,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            SwimSyncApp/package-lock.json
-            SwimSyncAdmin/package-lock.json
+            SwimChapterApp/package-lock.json
+            SwimChapterAdmin/package-lock.json
 
       - name: Install deps (each app's own TypeScript)
         run: |
-          (cd SwimSyncApp && npm ci)
-          (cd SwimSyncAdmin && npm ci)
+          (cd SwimChapterApp && npm ci)
+          (cd SwimChapterAdmin && npm ci)
           npm ci --prefix tools/eslint
 
       - name: Every types(…) commit is runtime-identical, every comments(…) commit comment-only
@@ -561,17 +561,17 @@ jobs:
         # pass takes 1.5-4 minutes, so each has its own runner. The app suite takes seconds: one runner.
         # Auckland is ahead of UTC, Los Angeles behind (§7.315).
         include:
-          - app: SwimSyncAdmin
+          - app: SwimChapterAdmin
             zones: UTC
             typecheck: true
-          - app: SwimSyncAdmin
+          - app: SwimChapterAdmin
             zones: Pacific/Auckland
-          - app: SwimSyncAdmin
+          - app: SwimChapterAdmin
             zones: America/Los_Angeles
-          - app: SwimSyncAdmin
+          - app: SwimChapterAdmin
             zones: UTC
             slow: true
-          - app: SwimSyncApp
+          - app: SwimChapterApp
             zones: UTC Pacific/Auckland America/Los_Angeles
             typecheck: true
     name: frontend-tests (${{ matrix.app }}, ${{ matrix.zones }}${{ matrix.slow && ', slowed down' || '' }})
@@ -625,11 +625,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: SwimSyncAdmin/package-lock.json
+          cache-dependency-path: SwimChapterAdmin/package-lock.json
 
       - name: Install deps
         run: npm ci
-        working-directory: SwimSyncAdmin
+        working-directory: SwimChapterAdmin
 
       - name: The admin panel builds for Cloudflare
         run: |
@@ -638,7 +638,7 @@ jobs:
           [[ "$(cat .open-next/assets/build.txt)" == "$(git rev-parse HEAD)" ]] || { echo "::error::build.txt does not name the commit"; exit 1; }
           [[ -d .open-next/assets/cdn-cgi/_next_cache ]] || { echo "::error::the prerendered pages were not copied"; exit 1; }
           npx wrangler deploy --dry-run
-        working-directory: SwimSyncAdmin
+        working-directory: SwimChapterAdmin
 
   guides:
     runs-on: ubuntu-latest
@@ -652,20 +652,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: SwimSyncDocs/package-lock.json
+          cache-dependency-path: SwimChapterDocs/package-lock.json
 
       - name: Install deps
         run: npm ci
-        working-directory: SwimSyncDocs
+        working-directory: SwimChapterDocs
 
       - name: The guide checker works
         run: npm test
-        working-directory: SwimSyncDocs
+        working-directory: SwimChapterDocs
 
       - name: Every bold name is on a real screen and every link works
         run: npm run check
-        working-directory: SwimSyncDocs
+        working-directory: SwimChapterDocs
 
       - name: The guide site builds
         run: npm run build
-        working-directory: SwimSyncDocs
+        working-directory: SwimChapterDocs

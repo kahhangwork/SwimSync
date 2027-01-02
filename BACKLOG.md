@@ -302,7 +302,7 @@ Say in the privacy policy that schools no longer upload a PayNow picture and non
 
 **Why:** the policy still says anyone with the web address can open a school's PayNow picture. The pictures were deleted on 2 January 2027.
 
-**Notes:** two sentences in `SwimSyncApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
+**Notes:** two sentences in `SwimChapterApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
 
 ## Notifications and reminders
 

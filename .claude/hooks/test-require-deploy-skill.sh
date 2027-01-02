@@ -80,9 +80,9 @@ t $'output="$(git push origin \'HEAD:main\')"' BLOCK
 t 'sha="$(git rev-parse HEAD)"; git push origin feat' allow
 t 'wrangler deploy' BLOCK
 t 'npx wrangler deploy' BLOCK
-t 'npx -y wrangler@4.177.0 deploy --config SwimSyncApp/wrangler.jsonc' BLOCK
-t 'cd SwimSyncAdmin && npx opennextjs-cloudflare deploy' BLOCK
-t 'SwimSyncAdmin/node_modules/.bin/wrangler rollback' BLOCK
+t 'npx -y wrangler@4.177.0 deploy --config SwimChapterApp/wrangler.jsonc' BLOCK
+t 'cd SwimChapterAdmin && npx opennextjs-cloudflare deploy' BLOCK
+t 'SwimChapterAdmin/node_modules/.bin/wrangler rollback' BLOCK
 t 'npx wrangler versions upload' BLOCK
 t 'npx wrangler secret put CRON_SECRET' BLOCK
 t 'npx wrangler deploy --env production' BLOCK
@@ -94,7 +94,7 @@ t 'npx wrangler deploy --env trial --domain=swimsync.sg' BLOCK
 t 'npx wrangler --env trial deploy' BLOCK
 t 'npx wrangler delete swimsync-admin --env trial' BLOCK
 t 'npx wrangler deploy --dry-run false' BLOCK
-t 'SwimSyncAdmin/node_modules/.bin/wrangler2 deploy' BLOCK
+t 'SwimChapterAdmin/node_modules/.bin/wrangler2 deploy' BLOCK
 t 'npm run build' allow
 t 'grep -rn "wrangler deploy" features' allow
 t 'npx wrangler deploy --dry-run' allow
@@ -174,7 +174,7 @@ t 'git commit -m "fix #12" && git push origin HEAD:main' BLOCK
 t 'git commit -m "a > b" && git push origin HEAD:main' BLOCK
 t 'git commit -m "a > b" 2>&1' allow
 t 'git push origin feat 2>&1' allow
-t 'cd SwimSyncAdmin && npm test' allow
+t 'cd SwimChapterAdmin && npm test' allow
 bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
 PENDING=20260309000100 t 'git push origin HEAD:main' BLOCK
@@ -321,7 +321,7 @@ git update-ref refs/remotes/origin/main HEAD
 commit() { git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -qm "$1"; }
 echo x >docs-probe.txt; git add docs-probe.txt; commit docs
 says 'marked: ✓ /deploy gate marked' HEAD
-echo x >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe
+echo x >SwimChapterAdmin/evidence-probe.txt; git add SwimChapterAdmin/evidence-probe.txt; commit probe
 rm -f "$M"
 t 'git push origin HEAD:main' BLOCK
 says 'refused: usage' HEAD --waived "retired"
@@ -332,9 +332,9 @@ says 'refused: Billing comparison blocked: Missing billing comparison' --billing
 [[ ! -f "$M" ]] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL refused mark wrote a marker"; }
 says 'marked: ✓ /deploy gate marked' HEAD
 t 'git push origin HEAD:main' allow
-echo y >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe2
+echo y >SwimChapterAdmin/evidence-probe.txt; git add SwimChapterAdmin/evidence-probe.txt; commit probe2
 t 'git push origin HEAD:main' BLOCK
-(cd SwimSyncAdmin && bash "$H" mark HEAD >/dev/null) || fail=$((fail+1))
+(cd SwimChapterAdmin && bash "$H" mark HEAD >/dev/null) || fail=$((fail+1))
 t 'git push origin HEAD:main' allow
 bash "$H" clear >/dev/null
 t 'git push origin HEAD:main' BLOCK

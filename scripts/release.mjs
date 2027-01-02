@@ -161,8 +161,8 @@ function surfaces(from, sha) {
   for (const path of paths.split("\0")) {
     if (/\.(md|test\.[jt]sx?)$|\/(__tests__|tests|test|bench)\//.test(path))
       continue;
-    if (path.startsWith("SwimSyncAdmin/")) result.add("admin");
-    if (path.startsWith("SwimSyncApp/")) result.add("app");
+    if (/^Swim(Sync|Chapter)Admin\//.test(path)) result.add("admin");
+    if (/^Swim(Sync|Chapter)App\//.test(path)) result.add("app");
     if (/^supabase\/migrations\/.*\.sql$/.test(path)) result.add("database");
     if (path === "supabase/config.toml") {
       const before = functionSettings(from),

@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { appOf, graphOf, isModule, isTest, listFiles, matches, routeOfFile, routesReached } from "./ui-routes.mjs";
+import { nowNamed, thenNamed } from "./folder-names.mjs";
+import { APPS, appOf, graphOf, isModule, isTest, listFiles, matches, routeOfFile, routesReached } from "./ui-routes.mjs";
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const DRIVERS = ".claude/skills/run-ui-playwright/drivers";
@@ -100,7 +101,9 @@ function main(argv) {
     files = lines(git("diff", "--name-only", "--no-renames", `${commit}^`, commit));
     const dir = mkdtempSync(join(tmpdir(), "drivers-for-change-"));
     try {
-      execFileSync("bash", ["-c", 'set -o pipefail; git -C "$1" archive "$2" -- SwimSyncAdmin SwimSyncApp | tar -x -C "$3"', "-", ROOT, commit, dir]);
+      const folders = Object.values(APPS).map((now) => (git("ls-tree", "--name-only", commit, "--", now).trim() ? now : thenNamed(now)));
+      execFileSync("bash", ["-c", 'set -o pipefail; git -C "$1" archive "$2" -- "${@:4}" | tar -x -C "$3"', "-", ROOT, commit, dir, ...folders]);
+      for (const was of folders) if (nowNamed(was) !== was) renameSync(join(dir, was), join(dir, nowNamed(was)));
       graph = graphOf(dir, listFiles(dir, false));
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -110,7 +113,7 @@ function main(argv) {
     const from = git("merge-base", rest[0] ?? "origin/main", "HEAD").trim();
     files = [...new Set([...lines(git("diff", "--name-only", "--no-renames", from)), ...lines(git("ls-files", "--others", "--exclude-standard"))])];
   }
-  const found = resolve({ files, graph, table, known });
+  const found = resolve({ files: [...new Set(files.map(nowNamed))], graph, table, known });
   found.notes.forEach(n => say("  " + n));
   found.refused.forEach(n => say("⚠ Coverage gap: " + n));
   const drivers = choose(found);

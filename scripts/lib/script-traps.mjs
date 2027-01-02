@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, commentsOf } from "./comments.mjs";
+import { foldMoves } from "./folder-names.mjs";
 
 const DRIVERS = ".claude/skills/run-ui-playwright/drivers";
 
@@ -80,10 +81,11 @@ export function scanGuard(raw, path) {
 
 const git = (...a) => execFileSync("git", ["-C", ROOT, ...a], { encoding: "utf8", maxBuffer: 64 << 20 });
 const TEST_FILE = /(\.test\.(tsx?|sql)$|\/test\/[^/]+\.test\.ts$|\/drivers\/verify-[^/]+\.mjs$|\/drivers\/check-[^/]+\.sh$|^scripts\/check-[^/]+\.sh$)/;
-const SHIPPED = /^(SwimSyncApp|SwimSyncAdmin)\/(?!.*\.test\.tsx?$).*\.(tsx?|css|js|mjs)$|^supabase\/functions\/(?!.*\/test\/)(?!.*\.test\.ts$)(?!.*test-helpers\.ts$).*\.ts$/;
+const SHIPPED = /^Swim(?:Sync|Chapter)(?:App|Admin)\/(?!.*\.test\.tsx?$).*\.(tsx?|css|js|mjs)$|^supabase\/functions\/(?!.*\/test\/)(?!.*\.test\.ts$)(?!.*test-helpers\.ts$).*\.ts$/;
 
-export function commitHits(subject, body, changes) {
+export function commitHits(subject, body, rows) {
   const hits = [];
+  const changes = foldMoves(rows);
   const added = changes.filter(([s, p]) => s === "A" && TEST_FILE.test(p));
   if (added.length && !/proven[- ]red|red[- ]proof|proven .{0,40}\bred\b|\bred (?:on|with|against|without|before)\b/i.test(`${subject}\n${body}`)) hits.push({ rule: "red-proof", detail: added.map(([, p]) => p).join(", ") });
   if (/^(test|ci|docs)(\(|:)/.test(subject)) {
@@ -129,15 +131,15 @@ const CANARIES = [
   ["fixture-write-unread", () => scanDriver("const { data } = await svc.from(\"t\").insert({ a: 1 }).select().single();", `${DRIVERS}/verify-x.mjs`)],
   ["pipe-verdict", () => scanShell("#!/usr/bin/env bash\nscripts/check-db-any.sh | tail -1\n", "scripts/x.sh")],
   ["guard-floor", () => scanGuard("#!/usr/bin/env bash\necho ok\n", "scripts/check-x.sh")],
-  ["red-proof", () => commitHits("test: add x", "adds a test", [["A", "SwimSyncAdmin/lib/x.test.ts"]])],
-  ["test-commit-touches-app", () => commitHits("test(app): x", "proven red", [["M", "SwimSyncApp/lib/attendanceBulk.ts"], ["A", "SwimSyncApp/lib/x.test.ts"]])],
+  ["red-proof", () => commitHits("test: add x", "adds a test", [["A", "SwimChapterAdmin/lib/x.test.ts"]])],
+  ["test-commit-touches-app", () => commitHits("test(app): x", "proven red", [["M", "SwimChapterApp/lib/attendanceBulk.ts"], ["A", "SwimChapterApp/lib/x.test.ts"]])],
 ];
 const CLEAN = [
   () => scanDriver("const { error } = await svc.from(\"t\").insert({ a: 1 });\nif (error) throw error;\nconst { error: e2 } = await svc.from(\"t\").delete().eq(\"id\", 1);\nif (e2) throw e2;\n// await svc.from(\"t\").delete();\nprocess.exit(results.length > 0 && passed === results.length ? 0 : 1);", `${DRIVERS}/verify-x.mjs`),
   () => scanShell("#!/usr/bin/env bash\nset -o pipefail\nscripts/check-db-any.sh | tail -1\n", "scripts/x.sh"),
   () => scanShell("#!/usr/bin/env bash\n# scripts/check-db-any.sh | tail -1\n", "scripts/y.sh"),
-  () => commitHits("test(pgtap): x", "Proven red by dropping the GRANT.", [["A", "supabase/tests/x.test.sql"], ["M", "SwimSyncApp/lib/x.test.ts"]]),
-  () => commitHits("feat(app): x", "no test", [["M", "SwimSyncApp/lib/attendanceBulk.ts"]]),
+  () => commitHits("test(pgtap): x", "Proven red by dropping the GRANT.", [["A", "supabase/tests/x.test.sql"], ["M", "SwimChapterApp/lib/x.test.ts"]]),
+  () => commitHits("feat(app): x", "no test", [["M", "SwimChapterApp/lib/attendanceBulk.ts"]]),
 ];
 
 export function selfTest() {

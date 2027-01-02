@@ -9,8 +9,8 @@
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "typeRoots": ["../../SwimSyncAdmin/node_modules/@types"],
-    "paths": { "npm:@supabase/supabase-js@*": ["../../SwimSyncAdmin/node_modules/@supabase/supabase-js"] }
+    "typeRoots": ["../../SwimChapterAdmin/node_modules/@types"],
+    "paths": { "npm:@supabase/supabase-js@*": ["../../SwimChapterAdmin/node_modules/@supabase/supabase-js"] }
   },
   "include": ["../../supabase/functions/**/*.ts", "deno-shim.d.ts"]
 }

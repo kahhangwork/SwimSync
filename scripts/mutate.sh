@@ -25,8 +25,8 @@ git diff --quiet HEAD -- "$file" || { echo "✗ $file differs from HEAD — comm
 
 port=""
 case "$file" in
-  SwimSyncAdmin/*) port=3000 ;;
-  SwimSyncApp/*) port=8081 ;;
+  SwimChapterAdmin/*) port=3000 ;;
+  SwimChapterApp/*) port=8081 ;;
 esac
 if [[ -n "$port" ]] && lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "✗ a dev server is listening on :$port — it would hot-reload the mutant into the running app; stop it first (§7.321)" >&2

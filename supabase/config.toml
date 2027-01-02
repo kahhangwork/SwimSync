@@ -277,7 +277,7 @@ max_frequency = "1s"
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour). Set to
 # 86400 (24h) on 2026-08-23 so the tenant-admin invite link lasts 24 hours; the
-# email copy in SwimSyncAdmin/lib/inviteEmail.ts is coupled to this value. This
+# email copy in SwimChapterAdmin/lib/inviteEmail.ts is coupled to this value. This
 # governs ALL email links (invite, magic-link, password recovery), not just
 # invites.
 otp_expiry = 86400
@@ -309,7 +309,7 @@ content_path = "./supabase/templates/recovery.html"
 # DORMANT ON PURPOSE: `enable_confirmations` above is false, so this is never sent.
 # The template is ready so that turning confirmation on is one decision, not a
 # scramble — but do NOT turn it on to test this. It stranded web parents once, which
-# is why it is off. Guarded by SwimSyncAdmin/lib/authEmailConfig.drift.test.ts.
+# is why it is off. Guarded by SwimChapterAdmin/lib/authEmailConfig.drift.test.ts.
 [auth.email.template.confirmation]
 subject = "Confirm your SwimChapter email"
 content_path = "./supabase/templates/confirmation.html"

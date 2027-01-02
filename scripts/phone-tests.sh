@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/SwimSyncApp"
+APP="$ROOT/SwimChapterApp"
 FLOWS="$APP/.maestro"
 PORT="${PHONE_PORT:-8181}"
 MAC=127.0.0.1
@@ -17,7 +17,7 @@ usage() {
   cat <<'USAGE'
 usage: scripts/phone-tests.sh android|ios [--zone <time zone>] [--my-turn] [<flow>...]
 
-Runs the flows in SwimSyncApp/.maestro (add-child, pay, coach-mark, coach-week) in Expo Go, on an Android emulator or its own iPhone simulator.
+Runs the flows in SwimChapterApp/.maestro (add-child, pay, coach-mark, coach-week) in Expo Go, on an Android emulator or its own iPhone simulator.
 Adds one test school to the LOCAL database and deletes it at the end. Never resets the database.
 Each flow starts with Expo Go wiped: its saved sign-ins and projects on that phone are lost.
   --zone      Sets the phone's time zone, such as Pacific/Auckland. another-day picks one where the date is not Singapore's now.
@@ -79,7 +79,7 @@ done
 ((${#flows[@]})) || flows=(add-child pay coach-mark coach-week)
 
 url="$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=//p' "$APP/.env" 2>/dev/null | tail -1)"
-is_local "$url" || refuse "SwimSyncApp/.env does not point at the local database, so nothing ran"
+is_local "$url" || refuse "SwimChapterApp/.env does not point at the local database, so nothing ran"
 [[ -z "${EXPO_PUBLIC_SUPABASE_URL:-}" ]] || is_local "$EXPO_PUBLIC_SUPABASE_URL" || refuse "EXPO_PUBLIC_SUPABASE_URL is set to another database"
 for f in "$APP"/.env.*; do
   [[ ! -f "$f" || "$f" == *.example ]] || ! grep -q '^EXPO_PUBLIC_SUPABASE_URL=' "$f" || refuse "$(basename "$f") can replace the address in .env. Move it away first"
@@ -111,7 +111,7 @@ finish() {
   [[ -z "$expo" ]] || { pkill -P "$expo" 2>/dev/null; kill "$expo" 2>/dev/null; }
   local left=0
   [[ -z "$added" ]] || left="$(db <"$FLOWS/data/teardown.sql" | tail -1)"
-  [[ "$left" == 0 ]] || { echo "✗ the test school was not deleted: run SwimSyncApp/.maestro/data/teardown.sql" >&2; rc=1; }
+  [[ "$left" == 0 ]] || { echo "✗ the test school was not deleted: run SwimChapterApp/.maestro/data/teardown.sql" >&2; rc=1; }
   if [[ "$phone" == android && -n "$device" ]]; then
     [[ -z "$old_zone" ]] || emu shell cmd alarm set-timezone "$old_zone" >/dev/null
     if [[ -n "$started" ]]; then
@@ -154,7 +154,7 @@ use_android() {
   fi
   if [[ "$(emu shell dumpsys package host.exp.exponent | sed -n 's/^ *versionName=//p' | head -1)" != "$sdk".* ]]; then
     go="$(find "$HOME/.expo/android-apk-cache" -maxdepth 1 -name "Expo-Go-$sdk.*.apk" 2>/dev/null | sort -V | tail -1)"
-    [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --android' in SwimSyncApp once"
+    [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --android' in SwimChapterApp once"
     emu uninstall host.exp.exponent >/dev/null 2>&1
     emu install "$go" >/dev/null || refuse "Expo Go could not be installed on $device"
   fi
@@ -181,7 +181,7 @@ use_ios() {
   started=1
   xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" >/dev/null
   go="$(find "$HOME/.expo/ios-simulator-app-cache" -maxdepth 1 -name "Expo-Go-$sdk.*" 2>/dev/null | sort -V | tail -1)"
-  [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --ios' in SwimSyncApp once"
+  [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --ios' in SwimChapterApp once"
 }
 
 reaches_this_mac() { [[ "$(emu shell "toybox nc -w 2 $MAC $PORT </dev/null && echo open" | tr -d '\r')" == *open* ]]; }

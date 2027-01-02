@@ -3,17 +3,17 @@ import swimsync from "./plugin.mjs";
 export const IGNORES = [
   "**/node_modules/**",
   "**/database.types.ts",
-  "SwimSyncApp/nativewind-env.d.ts",
-  "SwimSyncAdmin/.next/**",
-  "SwimSyncAdmin/next-env.d.ts",
-  "SwimSyncApp/dist/**",
-  "SwimSyncApp/.expo/**",
-  "SwimSyncApp/web-build/**",
+  "SwimChapterApp/nativewind-env.d.ts",
+  "SwimChapterAdmin/.next/**",
+  "SwimChapterAdmin/next-env.d.ts",
+  "SwimChapterApp/dist/**",
+  "SwimChapterApp/.expo/**",
+  "SwimChapterApp/web-build/**",
 ];
 
 export const FILES = [
-  "SwimSyncApp/**/*.{ts,tsx,js,jsx,mjs,cjs}",
-  "SwimSyncAdmin/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+  "SwimChapterApp/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+  "SwimChapterAdmin/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   "supabase/functions/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   "supabase/tests/**/*.{ts,mjs,js}",
   ".claude/skills/run-ui-playwright/drivers/**/*.{mjs,js}",

@@ -21,7 +21,7 @@ const SHOT = process.env.SHOTDIR ?? "/tmp";
 const TAG = process.env.TAG ?? "hc";
 const API_URL = "http://127.0.0.1:54321";
 const { createClient } = await import(
-  new URL("../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
+  new URL("../../../../SwimChapterAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
 );
 const env = execSync("supabase status -o env", { encoding: "utf8" });
 const key = (k) => env.match(new RegExp(`^${k}="?([^"\\n]+)"?$`, "m"))[1];

@@ -2,7 +2,7 @@
 
 _How every oversized page or screen in SwimSync gets decomposed, in both apps. Written
 2026-09-12 from the Students pilot (`STUDENTS_PAGE_REFACTOR_PLAN.md`), which took
-`SwimSyncAdmin/app/(admin)/students/page.tsx` from 2,284 lines and 68 `useState` calls to
+`SwimChapterAdmin/app/(admin)/students/page.tsx` from 2,284 lines and 68 `useState` calls to
 165 lines and none, in twelve commits, with every UI driver green at every step. **This is
 the method. The Students plan is the worked example.** Read that plan for the reasoning
 behind each decision; read this for what to do._
@@ -91,10 +91,10 @@ the feature-root `types.ts`; `dao/` and `ui/` both import them from there. (Admi
 | | Admin (Next.js) | Coach / parent app (Expo Router) |
 |---|---|---|
 | Route file | `app/(admin)/<page>/page.tsx` | `app/(coach)/<screen>/index.tsx` or `[id]/x.tsx` |
-| Tier folders | **Beside the route:** `app/(admin)/<page>/{ui,domain,dao}/`. Next only routes `page.tsx` / `route.ts`, so a sibling folder is never a URL | **Outside `app/`:** `SwimSyncApp/features/<screen>/{ui,domain,dao}/`. Expo Router treats **every** file under `app/` as a route and warns about missing default exports — a `domain/useX.ts` beside the screen would become `/coach/schedule/domain/useX` |
+| Tier folders | **Beside the route:** `app/(admin)/<page>/{ui,domain,dao}/`. Next only routes `page.tsx` / `route.ts`, so a sibling folder is never a URL | **Outside `app/`:** `SwimChapterApp/features/<screen>/{ui,domain,dao}/`. Expo Router treats **every** file under `app/` as a route and warns about missing default exports — a `domain/useX.ts` beside the screen would become `/coach/schedule/domain/useX` |
 | Import path | `./domain/useX` | `@/features/<screen>/domain/useX` |
 | Unit tests | `domain/*.test.ts`, picked up by vitest automatically | `jest.config.js` `testMatch` is `**/lib/**/*.test.ts` — **widen it to `**/features/**/*.test.ts` in the same commit as the first test**, or the tests silently never run |
-| Source-scan guards | `sgDisplay.drift.test.ts` scans `SwimSyncAdmin/app` — covered for free | `SCAN_DIRS` in **both twins** of `sgDisplay.drift.test.ts` must gain `SwimSyncApp/features` in the same commit as the folder. A scan that misses a folder stays green while checking less (Students plan §12) |
+| Source-scan guards | `sgDisplay.drift.test.ts` scans `SwimChapterAdmin/app` — covered for free | `SCAN_DIRS` in **both twins** of `sgDisplay.drift.test.ts` must gain `SwimChapterApp/features` in the same commit as the folder. A scan that misses a folder stays green while checking less (Students plan §12) |
 | Styling | Tailwind scans `app/**` — tiers under it are covered | **`tailwind.config.js` `content` must include `./features/**`** — NativeWind purges any class used only in a `features/*/ui` file, on native AND web, with no error (§7.191's shape). Added at roster 0b; prove it by `getComputedStyle` of a class used nowhere else, after `expo start --clear` |
 | The client | `@/lib/supabase` | `@/lib/supabase` (same name, different file) |
 | RN-web | — | `Alert.alert` is a no-op on web; anything you move keeps using `confirmAction` / Toast. A previous screen stays mounted under the current one (§7.10, §7.58) — keep that in mind when a `ui/` component asserts on text |
@@ -113,8 +113,8 @@ check-3 ledger to zero at Stage 3.
 **The gate, every stage, no exceptions:**
 
 ```bash
-cd SwimSyncAdmin && npm run typecheck && npm test     # admin
-cd SwimSyncApp   && npm run typecheck && npm test     # coach app
+cd SwimChapterAdmin && npm run typecheck && npm test     # admin
+cd SwimChapterApp   && npm run typecheck && npm test     # coach app
 ```
 
 Green or `git checkout -- .` and try a smaller step. Never "fix it in the next commit".
@@ -200,7 +200,7 @@ before the medium-risk slices.
 
 ## 3. The boundary test
 
-`SwimSyncAdmin/lib/tierBoundaries.drift.test.ts` is the fence. It is a source-scanning
+`SwimChapterAdmin/lib/tierBoundaries.drift.test.ts` is the fence. It is a source-scanning
 vitest file (the repo's idiom — there is no ESLint, and adopting one mid-refactor is a
 second project). Four checks over `SCOPE_DIRS`:
 
@@ -216,7 +216,7 @@ correct. Pin every current violation in `ALLOWED_DATA_ACCESS` / `ALLOWED_PAGE_IM
 removes it. The sixth test fails on any entry that no longer matches, so the ledger can only
 shrink. **Never add an entry after Stage 0b.** A new violation is a new violation.
 
-**For the coach app** the twin EXISTS: `SwimSyncApp/lib/tierBoundaries.drift.test.ts` (roster, 2026-09-21).
+**For the coach app** the twin EXISTS: `SwimChapterApp/lib/tierBoundaries.drift.test.ts` (roster, 2026-09-21).
 It is deliberately **not** a byte-for-byte twin — three checks differ, and each difference is load-bearing:
 check 2 also forbids `react-native` / `expo-router` in `dao/` (the admin's `^react(-dom)?` does not match
 `react-native`); check 3 also flags an import of any `lib/` module that **holds the client itself**, a set

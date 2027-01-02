@@ -206,23 +206,23 @@ WATCH=$!
 
 say "overnight $STAMP: $(printf '%s\n' "$ITEMS" | grep -c .) item(s), hard stop in $(( $(secs_to_stop) / 60 )) min"
 git -C "$ROOT" worktree add -q "$WT" -b "overnight/$STAMP-base" origin/main
-for f in SwimSyncAdmin/.env.local SwimSyncApp/.env supabase/functions/.env; do
+for f in SwimChapterAdmin/.env.local SwimChapterApp/.env supabase/functions/.env; do
   grep -vE '^[[:space:]]*(export[[:space:]]+)?RESEND[A-Z_]*[[:space:]]*=' "$ROOT/$f" >"$WT/$f" || true
 done
-env_url_local "$WT/SwimSyncApp/.env" EXPO_PUBLIC_SUPABASE_URL || refuse "SwimSyncApp/.env's EXPO_PUBLIC_SUPABASE_URL is not the local stack"
-env_url_local "$WT/SwimSyncAdmin/.env.local" NEXT_PUBLIC_SUPABASE_URL || refuse "SwimSyncAdmin/.env.local's NEXT_PUBLIC_SUPABASE_URL is not the local stack"
+env_url_local "$WT/SwimChapterApp/.env" EXPO_PUBLIC_SUPABASE_URL || refuse "SwimChapterApp/.env's EXPO_PUBLIC_SUPABASE_URL is not the local stack"
+env_url_local "$WT/SwimChapterAdmin/.env.local" NEXT_PUBLIC_SUPABASE_URL || refuse "SwimChapterAdmin/.env.local's NEXT_PUBLIC_SUPABASE_URL is not the local stack"
 
 say "installing dependencies"
 inst=()
-(cd "$WT/SwimSyncAdmin" && npm ci --no-audit --no-fund >"$LOGDIR/npm-admin.log" 2>&1) & inst+=($!)
-(cd "$WT/SwimSyncApp" && npm ci --no-audit --no-fund >"$LOGDIR/npm-app.log" 2>&1) & inst+=($!)
+(cd "$WT/SwimChapterAdmin" && npm ci --no-audit --no-fund >"$LOGDIR/npm-admin.log" 2>&1) & inst+=($!)
+(cd "$WT/SwimChapterApp" && npm ci --no-audit --no-fund >"$LOGDIR/npm-app.log" 2>&1) & inst+=($!)
 (cd "$WT/.claude/skills/run-ui-playwright/drivers" && npm ci --no-audit --no-fund >"$LOGDIR/npm-drivers.log" 2>&1) & inst+=($!)
 (npm ci --prefix "$WT/tools/eslint" --no-audit --no-fund >"$LOGDIR/npm-eslint.log" 2>&1) & inst+=($!)
 for p in "${inst[@]}"; do wait "$p" || refuse "an npm ci failed — read $LOGDIR/npm-*.log"; done
 
 say "starting dev servers and edge functions"
-(cd "$WT/SwimSyncAdmin" && exec npm run dev >"$LOGDIR/admin.log" 2>&1) & PIDS+=($!)
-(cd "$WT/SwimSyncApp" && exec npx expo start --web </dev/null >"$LOGDIR/expo.log" 2>&1) & PIDS+=($!)
+(cd "$WT/SwimChapterAdmin" && exec npm run dev >"$LOGDIR/admin.log" 2>&1) & PIDS+=($!)
+(cd "$WT/SwimChapterApp" && exec npx expo start --web </dev/null >"$LOGDIR/expo.log" 2>&1) & PIDS+=($!)
 (cd "$WT" && exec supabase functions serve --env-file supabase/functions/.env --no-verify-jwt >"$LOGDIR/functions.log" 2>&1) & PIDS+=($!)
 wait_200 http://localhost:3000 || refuse "the admin dev server never came up — $LOGDIR/admin.log"
 wait_200 http://localhost:8081 || refuse "Expo never came up — $LOGDIR/expo.log"

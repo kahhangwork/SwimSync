@@ -58,8 +58,8 @@ Prereqs (the script verifies all four and refuses to start otherwise):
   supabase functions serve --env-file supabase/functions/.env --no-verify-jwt
     (all functions: public-invoice for payment-collection §7.84,
      generate-invoices for the drivers that press Generate)
-  SwimSyncAdmin: npm run dev         (or ADMIN_URL=...)
-  SwimSyncApp:   npx expo start --web (or EXPO_URL=...)
+  SwimChapterAdmin: npm run dev         (or ADMIN_URL=...)
+  SwimChapterApp:   npx expo start --web (or EXPO_URL=...)
 
 Usage:
   run-all-drivers.sh                 # the full sweep
@@ -225,9 +225,9 @@ preflight() {
   node check-lib-press.mjs >/dev/null 2>&1 || \
     { echo "✗ lib.mjs press helpers fail their self-test — run: node check-lib-press.mjs  (in drivers/)" >&2; ok=1; }
   code="$(http_code "$ADMIN_URL")"
-  [[ "$code" == "000" ]] && { echo "✗ admin not answering at $ADMIN_URL — cd SwimSyncAdmin && npm run dev" >&2; ok=1; }
+  [[ "$code" == "000" ]] && { echo "✗ admin not answering at $ADMIN_URL — cd SwimChapterAdmin && npm run dev" >&2; ok=1; }
   code="$(http_code "$EXPO_URL")"
-  [[ "$code" == "000" ]] && { echo "✗ expo not answering at $EXPO_URL — cd SwimSyncApp && npx expo start --web" >&2; ok=1; }
+  [[ "$code" == "000" ]] && { echo "✗ expo not answering at $EXPO_URL — cd SwimChapterApp && npx expo start --web" >&2; ok=1; }
   code="$(functions_code "$API_URL/functions/v1/public-invoice?token=preflight")"
   [[ "$code" == "503" || "$code" == "000" ]] && { echo "✗ edge functions not served (public-invoice → $code) — supabase functions serve --env-file supabase/functions/.env --no-verify-jwt" >&2; ok=1; }
   code="$(functions_code "$API_URL/functions/v1/generate-invoices")"

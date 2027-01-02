@@ -13,18 +13,18 @@ HEAD="$2"
 git rev-parse --verify -q "$BASE^{commit}" >/dev/null || { echo "check-visual-only: bad base '$BASE'" >&2; exit 2; }
 git rev-parse --verify -q "$HEAD^{commit}" >/dev/null || { echo "check-visual-only: bad head '$HEAD'" >&2; exit 2; }
 
-UI_PATHS='^(SwimSyncApp/app/.*|SwimSyncApp/features/[^/]+/ui/.*|SwimSyncApp/components/.*|SwimSyncAdmin/app/.*|SwimSyncAdmin/components/.*|SwimSyncApp/tailwind\.config\.js|SwimSyncAdmin/tailwind\.config\.ts|SwimSyncAdmin/app/globals\.css|brand/.*|SwimSyncApp/assets/.*|SwimSyncAdmin/public/.*|\.claude/skills/run-ui-playwright/drivers/[^/]+\.mjs|.*\.test\.tsx?|.*\.md|SwimSyncApp/\.db-any-allowance|SwimSyncAdmin/\.db-any-allowance)$'
+UI_PATHS='^(SwimChapterApp/app/.*|SwimChapterApp/features/[^/]+/ui/.*|SwimChapterApp/components/.*|SwimChapterAdmin/app/.*|SwimChapterAdmin/components/.*|SwimChapterApp/tailwind\.config\.js|SwimChapterAdmin/tailwind\.config\.ts|SwimChapterAdmin/app/globals\.css|brand/.*|SwimChapterApp/assets/.*|SwimChapterAdmin/public/.*|\.claude/skills/run-ui-playwright/drivers/[^/]+\.mjs|.*\.test\.tsx?|.*\.md|SwimChapterApp/\.db-any-allowance|SwimChapterAdmin/\.db-any-allowance)$'
 
-DISPLAY_HELPERS='^(SwimSyncApp/features/mark-attendance/domain/scheduleFormat\.ts|SwimSyncApp/lib/statusTone\.ts|SwimSyncAdmin/lib/statusTone\.ts)$'
+DISPLAY_HELPERS='^(SwimChapterApp/features/mark-attendance/domain/scheduleFormat\.ts|SwimChapterApp/lib/statusTone\.ts|SwimChapterAdmin/lib/statusTone\.ts)$'
 
-NEVER_VISUAL='^(SwimSyncApp/app/_layout\.tsx|SwimSyncApp/app/\(auth\)/.*|SwimSyncApp/app/(invoice|package)/.*|SwimSyncAdmin/app/(login|accept-invite|forgot-password|reset-password|api)/.*|SwimSyncAdmin/app/layout\.tsx|SwimSyncAdmin/components/(AuthGuard|RequiresTenant|PermissionsProvider|Sidebar)\.tsx|SwimSyncAdmin/lib/adminNav\.ts|SwimSyncAdmin/lib/classColours\.ts|.*/dao/.*|supabase/.*|.*[Ee]mail[^/]*\.ts|.*package(-lock)?\.json|.*/app\.json)$'
+NEVER_VISUAL='^(SwimChapterApp/app/_layout\.tsx|SwimChapterApp/app/\(auth\)/.*|SwimChapterApp/app/(invoice|package)/.*|SwimChapterAdmin/app/(login|accept-invite|forgot-password|reset-password|api)/.*|SwimChapterAdmin/app/layout\.tsx|SwimChapterAdmin/components/(AuthGuard|RequiresTenant|PermissionsProvider|Sidebar)\.tsx|SwimChapterAdmin/lib/adminNav\.ts|SwimChapterAdmin/lib/classColours\.ts|.*/dao/.*|supabase/.*|.*[Ee]mail[^/]*\.ts|.*package(-lock)?\.json|.*/app\.json)$'
 
 LOGIC_RE='supabase\.|\.from\(|\.rpc\(|fetch\(|router\.(push|replace|back)|use(Effect|State|Memo|Callback|Ref|Query)\b|await |signUp|signIn|auth\.|disabled=|enabled=|\.filter\(|\.sort\(|toSgDate|todayInSg|nowMinutesInSg|Alert\.alert'
 
 REASONS=()
 add() { REASONS+=("$1"); }
 
-CHANGED="$(git diff --no-renames --name-only "$BASE" "$HEAD")"
+CHANGED="$(git diff --no-renames --name-only "$BASE" "$HEAD" | sed -E 's#^SwimSync(App|Admin|Docs)/#SwimChapter\1/#' | sort -u)"
 if [[ -z "$CHANGED" ]]; then
   echo "check-visual-only: no changes between $BASE and $HEAD" >&2
   exit 2
@@ -41,7 +41,7 @@ done <<<"$CHANGED"
 
 while IFS= read -r f; do
   [[ -z "$f" ]] && continue
-  [[ "$f" =~ ^(SwimSyncApp|SwimSyncAdmin)/.*\.(ts|tsx|js|jsx)$ ]] || continue
+  [[ "$f" =~ ^(SwimChapterApp|SwimChapterAdmin)/.*\.(ts|tsx|js|jsx)$ ]] || continue
   [[ "$f" =~ \.test\.tsx?$ ]] && continue
   while IFS= read -r line; do
     body="${line:1}"
@@ -50,13 +50,13 @@ while IFS= read -r f; do
     if grep -qE "$LOGIC_RE" <<<"$body"; then
       add "(c) logic pattern in $f: ${line:0:1}${trimmed:0:110}"
     fi
-  done < <(git diff -U0 "$BASE" "$HEAD" -- "$f" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)
+  done < <(git diff -U0 -M "$BASE" "$HEAD" -- "${f/#SwimChapter/SwimSync}" "$f" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)
 done <<<"$CHANGED"
 
 sum_allowance() {
-  git show "$1:$2" 2>/dev/null | awk '!/^#/ && NF >= 2 { s += $NF } END { print s + 0 }'
+  { git show "$1:$2" 2>/dev/null || git show "$1:${2/#SwimChapter/SwimSync}"; } | awk '!/^#/ && NF >= 2 { s += $NF } END { print s + 0 }'
 }
-for a in SwimSyncApp/.db-any-allowance SwimSyncAdmin/.db-any-allowance; do
+for a in SwimChapterApp/.db-any-allowance SwimChapterAdmin/.db-any-allowance; do
   before="$(sum_allowance "$BASE" "$a")"
   after="$(sum_allowance "$HEAD" "$a")"
   if ((after > before)); then
@@ -64,8 +64,8 @@ for a in SwimSyncApp/.db-any-allowance SwimSyncAdmin/.db-any-allowance; do
   fi
 done
 
-for t in SwimSyncApp/tailwind.config.js SwimSyncAdmin/tailwind.config.ts; do
-  if git diff -U0 "$BASE" "$HEAD" -- "$t" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | grep -E '\bcontent\b' >/dev/null; then
+for t in SwimChapterApp/tailwind.config.js SwimChapterAdmin/tailwind.config.ts; do
+  if git diff -U0 -M "$BASE" "$HEAD" -- "${t/#SwimChapter/SwimSync}" "$t" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | grep -E '\bcontent\b' >/dev/null; then
     add "(e) Tailwind content key changed: $t"
   fi
 done

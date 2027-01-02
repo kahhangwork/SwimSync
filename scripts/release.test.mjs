@@ -58,9 +58,10 @@ test("releases use the verified remote tip and a single atomic tag transaction",
   git("config", "user.name", "Test");
   git("init", "--bare", "remote.git");
   git("remote", "add", "origin", join(cwd, "remote.git"));
-  change("SwimSyncApp/index.ts");
+  change("SwimChapterApp/index.ts".replace("Chapter", "Sync"));
   assert.throws(() => preview(), /baseline/);
   const base = verify(preview("baseline"));
+  assert.deepEqual(base.surfaces, ["app"]);
   assert.equal(base.version, "v1.0.0");
   assert.equal(git("ls-remote", "--tags", "origin"), "");
   assert.throws(() => publish({ ...base, verified: {} }), /verification/);
@@ -74,7 +75,7 @@ test("releases use the verified remote tip and a single atomic tag transaction",
   change("supabase/functions/generate-invoices/index.ts");
   const old = verify(preview());
   assert.deepEqual(old.surfaces, ["function:generate-invoices"]);
-  change("SwimSyncAdmin/page.tsx");
+  change("SwimChapterAdmin/page.tsx");
   assert.throws(() => publish(old), /main/);
   assert.equal(preview("major").version, "v2.0.0");
   assert.equal(preview("minor").version, "v1.1.0");
@@ -171,12 +172,12 @@ test("releases use the verified remote tip and a single atomic tag transaction",
   change(datesPath, "temporary");
   change(datesPath);
   assert.equal(preview().skip, "no product changes");
-  change("SwimSyncApp/index.ts", "new app");
+  change("SwimChapterApp/index.ts", "new app");
   await t.test("subdirectory invocation fails closed", () => {
     assert.throws(
       () =>
         execFileSync(process.execPath, [cli], {
-          cwd: join(cwd, "SwimSyncApp"),
+          cwd: join(cwd, "SwimChapterApp"),
           env,
           stdio: "pipe",
         }),

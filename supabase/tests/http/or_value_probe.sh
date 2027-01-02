@@ -3,9 +3,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 eval "$(cd "$ROOT" && supabase status -o env)"
 
-API_URL="$API_URL" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" deno run --quiet --allow-net --allow-env --allow-read="$ROOT/SwimSyncAdmin/lib" - "$ROOT" <<'TS'
+API_URL="$API_URL" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" deno run --quiet --allow-net --allow-env --allow-read="$ROOT/SwimChapterAdmin/lib" - "$ROOT" <<'TS'
 const root = Deno.args[0];
-const { orIlike } = await import(`file://${root}/SwimSyncAdmin/lib/tableSearch.ts`);
+const { orIlike } = await import(`file://${root}/SwimChapterAdmin/lib/tableSearch.ts`);
 const key = Deno.env.get("SERVICE_ROLE_KEY")!;
 
 async function count(term: string): Promise<number> {

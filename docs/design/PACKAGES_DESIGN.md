@@ -217,7 +217,7 @@ Two sends, both the invoice-email pattern (business-branded, best-effort, isolat
 
 - On request (from the app path): amount + PayNow instructions.
 - On confirm (from the admin panel): "package active — N lessons, valid until D".
-- Infra: `RESEND_API_KEY` added to `SwimSyncAdmin` env (Vercel + `.env.local`
+- Infra: `RESEND_API_KEY` added to `SwimChapterAdmin` env (Vercel + `.env.local`
   documented in `.env.example`) — a **new secret surface**, called out on deploy.
 - ⚠ RISK 7 — **prohibition:** sends stay out of the engine and out of any DB
   transaction path; a delivery failure may never touch billing or a purchase state
@@ -262,7 +262,7 @@ blocker. The first three are the ones that matter most:
 - [ ] pgTAP: package-funded correction produces **no** credit note; non-package
       correction unchanged; double-correction restores once.
 - [ ] No TypeScript derivation of pending draws exists
-      (`grep -rn "value_remaining" SwimSyncApp SwimSyncAdmin` shows only RPC reads
+      (`grep -rn "value_remaining" SwimChapterApp SwimChapterAdmin` shows only RPC reads
       and display division).
 - [ ] Both apps typecheck under the CI condition (§7.11).
 - [ ] `supabase migration list`: pending set is exactly this feature's migrations.

@@ -101,14 +101,14 @@ jobs:
       - name: Write env files from supabase status
         run: |
           eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
-          cat > SwimSyncAdmin/.env.local <<EOF
+          cat > SwimChapterAdmin/.env.local <<EOF
           NEXT_PUBLIC_SUPABASE_URL=$API_URL
           NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           CRON_SECRET=ci-only-secret
           NEXT_PUBLIC_APP_URL=http://localhost:8081
           EOF
-          cat > SwimSyncApp/.env <<EOF
+          cat > SwimChapterApp/.env <<EOF
           EXPO_PUBLIC_SUPABASE_URL=$API_URL
           EXPO_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY
           EOF
@@ -121,8 +121,8 @@ jobs:
       - name: Install app + driver deps
         run: |
           pids=()
-          (cd SwimSyncAdmin && npm ci) & pids+=($!)
-          (cd SwimSyncApp && npm ci) & pids+=($!)
+          (cd SwimChapterAdmin && npm ci) & pids+=($!)
+          (cd SwimChapterApp && npm ci) & pids+=($!)
           (cd .claude/skills/run-ui-playwright/drivers && npm ci) & pids+=($!)
           rc=0
           for p in "${pids[@]}"; do wait "$p" || rc=1; done
@@ -130,8 +130,8 @@ jobs:
 
       - name: Start dev servers + edge functions (background)
         run: |
-          (cd SwimSyncAdmin && nohup npm run dev > "$RUNNER_TEMP/admin.log" 2>&1 &)
-          (cd SwimSyncApp && nohup npx expo start --web > "$RUNNER_TEMP/expo.log" 2>&1 &)
+          (cd SwimChapterAdmin && nohup npm run dev > "$RUNNER_TEMP/admin.log" 2>&1 &)
+          (cd SwimChapterApp && nohup npx expo start --web > "$RUNNER_TEMP/expo.log" 2>&1 &)
           nohup supabase functions serve --env-file supabase/functions/.env --no-verify-jwt > "$RUNNER_TEMP/functions.log" 2>&1 &
 
       # Metro compiles the bundle on first request, which takes minutes on a CI

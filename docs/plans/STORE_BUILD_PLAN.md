@@ -11,7 +11,7 @@ The [rename](SWIMCHAPTER_RENAME_PLAN.md) follows the [infrastructure checks](../
 [Round 2, reports A and B](README.md#round-2--product-readiness) contain the account prototype,
 store checklist and fictional school walkthrough. Verify these points before the relevant steps.
 
-- Both profiles in `SwimSyncApp/eas.json` select the production environment. Verify the actual
+- Both profiles in `SwimChapterApp/eas.json` select the production environment. Verify the actual
   endpoints and isolate rehearsal data before using a preview for account or billing tests.
 - For step 9, resolve cancellation during completion. Check the coach route against store rules. Prove sole-owner recovery before MFA enforcement.
 - The seller type is decided and recorded privately. Before review, prove that a deleted reviewer
@@ -43,7 +43,7 @@ store checklist and fictional school walkthrough. Verify these points before the
 
 ## Stage 2: Build what is missing
 5. Fix the photo text and remove camera and microphone access. This doesn't affect paying by PayNow, because the bank's app does the scanning.
-   - ⚠ RISK 10, step: agree with the main session first. Edit only `SwimSyncApp/app.json` and one new test file. Don't edit `lib/fenceRules.drift.test.ts`, which `feat/phone-tests` changes. That branch also fixes the headings under the clock on Android 16, and it touches a frozen file, so it must go live before 1 January or wait.
+   - ⚠ RISK 10, step: agree with the main session first. Edit only `SwimChapterApp/app.json` and one new test file. Don't edit `lib/fenceRules.drift.test.ts`, which `feat/phone-tests` changes. That branch also fixes the headings under the clock on Android 16, and it touches a frozen file, so it must go live before 1 January or wait.
    - Changed on 1 January 2027: nobody picks a photo any more, so `expo-image-picker` and its `app.json` entry are gone. `expo-media-library` stays, because it saves the QR.
    - ⚠ RISK 8, step: give `expo-media-library` a clear `photosPermission`, because its default is the generic text. The iPhone still needs one: the package contains code that can ask to read photos, though the app only asks to add them.
    - ⚠ RISK 8, step: keep CAMERA and RECORD_AUDIO in `android.blockedPermissions`.
@@ -58,8 +58,8 @@ store checklist and fictional school walkthrough. Verify these points before the
    - ⚠ RISK 6, never: add a package unless it is needed. `package-lock.json` is frozen from 1 January.
    - Found while building: `name` also sets the live website's tab title. `web.name` stays "SwimSync" until step 8. `lib/darkMode.drift.test.ts` needs `userInterfaceStyle` to stay "light".
    - Found while building: `supabase/config.toml` is frozen and shared, so the new addresses are written here for step 10: `swimchapter://reset-password` and `swimchapter:///reset-password`. Expo's `createURL("/reset-password")` gives the one with three slashes in a store build, and today's `swimsync://` entries have two. The phone app's password reset opens the website until both are on the live list. Parent invitations always open the website, because `invite-parent/route.ts` sends its address.
-   - Built: `SwimSyncApp/eas.json`. Profile `preview` makes an Android file for step 11's phone checks. Profile `production` makes the store files. Expo keeps the build number and adds 1 each time. Only committed code is built.
-   - Left for step 11, because it needs the user signed in to Expo: run `eas init` from `SwimSyncApp/`, commit the project ID it adds, then set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in Expo's `production` environment. Both profiles read that one, so both use the live database.
+   - Built: `SwimChapterApp/eas.json`. Profile `preview` makes an Android file for step 11's phone checks. Profile `production` makes the store files. Expo keeps the build number and adds 1 each time. Only committed code is built.
+   - Left for step 11, because it needs the user signed in to Expo: run `eas init` from `SwimChapterApp/`, commit the project ID it adds, then set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in Expo's `production` environment. Both profiles read that one, so both use the live database.
    - ⚠ RISK 7, pass/fail: before the first build, `eas env:list --environment production` shows the live address, not `127.0.0.1`. A build without it can't sign anyone in.
    - Found while building: the phone app's Account page would say "Build local", because `EXPO_PUBLIC_BUILD_ID` is set only for the website. Decide in step 11.
 7. Write the privacy policy and publish it at a permanent address, linked from the app. **[ONLY YOU]** Approve the wording and choose the contact email.

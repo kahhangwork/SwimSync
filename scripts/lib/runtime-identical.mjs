@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
+import { nowNamed } from "./folder-names.mjs";
 
 const COMMENTS = process.env.RI_MODE === "comments";
 const [root, base, head, ...paths] = process.argv.slice(2);
@@ -14,7 +15,7 @@ if (!root || !base || !head) {
 
 const FUNCTIONS = "supabase/functions";
 const unitOf = (path) => (path.startsWith(FUNCTIONS + "/") ? FUNCTIONS : path.split("/")[0]);
-const tsHome = (app) => (app === "SwimSyncApp" ? "SwimSyncApp" : "SwimSyncAdmin");
+const tsHome = (app) => (nowNamed(app) === "SwimChapterApp" ? "SwimChapterApp" : "SwimChapterAdmin");
 const overridesOf = (app) =>
   app === FUNCTIONS ? `${FUNCTIONS}/_shared/database.overrides` : `${app}/lib/database.overrides`;
 
@@ -178,7 +179,7 @@ const same = (ts, a, b, path, app) =>
 const shebangKept = (a, b) => !a.startsWith("#!") || a.split("\n", 1)[0] === b.split("\n", 1)[0];
 
 if (COMMENTS) {
-  const ts = tsFor("SwimSyncAdmin");
+  const ts = tsFor("SwimChapterAdmin");
   const CANARIES = [
     ["c.tsx", "export const C = () => <p>\n  {/* gone */}\n  <b>x</b>\n</p>;", "export const C = () => <p>\n  <b>x</b>\n</p>;", true],
     ["c.tsx", "export const C = () => <p>Hello{/* c */}\nWorld</p>;", "export const C = () => <p>Hello\nWorld</p>;", false],
@@ -186,7 +187,7 @@ if (COMMENTS) {
     ["c.ts", "const t = `a // b`;\nexport { t };", "const t = `a `;\nexport { t };", false],
     ["c.mjs", "#!/usr/bin/env node\nconsole.log(1);", "console.log(1);", false],
   ];
-  const missed = CANARIES.filter(([p, a, b, want]) => (same(ts, a, b, p, "SwimSyncAdmin") && shebangKept(a, b)) !== want);
+  const missed = CANARIES.filter(([p, a, b, want]) => (same(ts, a, b, p, "SwimChapterAdmin") && shebangKept(a, b)) !== want);
   if (missed.length) {
     for (const [p, a, b, want] of missed) console.error(`✗ canary missed (${p}, want ${want ? "same" : "different"}): ${JSON.stringify(a)} → ${JSON.stringify(b)}`);
     process.exit(2);

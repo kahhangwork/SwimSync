@@ -112,7 +112,7 @@ const CANARIES = [
   ["  1. Do it:\n     ```bash\n     git stash pop\n     ```\n", [3]],
   [doc('Q="docker exec db"\n$Q -c x'), [4]],
   [doc("git commit -F - <<'MSG'\nsupabase db reset\nMSG\ngit stash"), [7]],
-  [doc("git reset --hard origin/main\ngit rm SwimSyncApp/a.ts"), []],
+  [doc("git reset --hard origin/main\ngit rm SwimChapterApp/a.ts"), []],
 ];
 for (const [md, want] of CANARIES) {
   const got = refusalsIn(md).map((h) => h.line);

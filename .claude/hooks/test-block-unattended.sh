@@ -98,7 +98,7 @@ t 'npx wrangler@4.177.0 rollback' BLOCK
 t 'npx opennextjs-cloudflare deploy' BLOCK
 t 'npx @opennextjs/cloudflare deploy' BLOCK
 t 'node_modules/.bin/wrangler2 deploy' BLOCK
-t 'cat SwimSyncApp/wrangler.jsonc' allow
+t 'cat SwimChapterApp/wrangler.jsonc' allow
 
 t 'gh workflow run ui-drivers.yml' BLOCK
 t 'gh run rerun 123' BLOCK
@@ -121,7 +121,7 @@ t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only=verify-app
 
 t 'npm install left-pad' BLOCK
 t 'npm i left-pad' BLOCK
-t 'cd SwimSyncAdmin && npm install --save-dev left-pad' BLOCK
+t 'cd SwimChapterAdmin && npm install --save-dev left-pad' BLOCK
 t 'npm add left-pad' BLOCK
 t 'npx expo install expo-camera' BLOCK
 t 'yarn add left-pad' BLOCK
@@ -130,11 +130,11 @@ t 'npm install "left-pad"' BLOCK
 t "npm install '@scope/pkg@^2'" BLOCK
 t 'npm install >install.log' allow
 t 'git commit -m "npm install x"' allow
-t 'npm --prefix SwimSyncApp install left-pad' BLOCK
-t 'npm --prefix SwimSyncApp install' allow
+t 'npm --prefix SwimChapterApp install left-pad' BLOCK
+t 'npm --prefix SwimChapterApp install' allow
 t 'npm install' allow
 t 'npm ci' allow
-t 'cd SwimSyncApp && npm install --no-audit' allow
+t 'cd SwimChapterApp && npm install --no-audit' allow
 t 'npm test' allow
 t 'npm run typecheck' allow
 

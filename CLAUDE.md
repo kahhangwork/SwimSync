@@ -11,9 +11,9 @@ backend on Supabase, email via Resend.
 
 | Path | What |
 |---|---|
-| `SwimSyncApp/` | Expo / React Native — parent + coach. Runs on web too (RN-web). |
-| `SwimSyncAdmin/` | Next.js admin panel — tenant admin + platform admin |
-| `SwimSyncDocs/` | The guide website, docs.swimsync.sg. Rename a button and its guide changes too (CI). Rules: its `WRITING.md` |
+| `SwimChapterApp/` | Expo / React Native — parent + coach. Runs on web too (RN-web). |
+| `SwimChapterAdmin/` | Next.js admin panel — tenant admin + platform admin |
+| `SwimChapterDocs/` | The guide website, docs.swimsync.sg. Rename a button and its guide changes too (CI). Rules: its `WRITING.md` |
 | `supabase/migrations/` | **The schema's source of truth.** Never edit an applied migration. |
 | `supabase/functions/generate-invoices/` | The billing engine, tiered (2026-11-18): `dao/` holds every query, `domain/` the logic (pure but for the injected client), `core.ts` composes them; `index.ts` is the handler. |
 | `.claude/skills/run-ui-playwright/drivers/` | End-to-end UI drivers |
@@ -25,14 +25,14 @@ supabase start                    # Docker must be running
 scripts/db-reset.sh               # migrations + seed + kong restart — WIPES test data (a bare reset is hook-blocked, §7.44)
 supabase functions serve generate-invoices --env-file supabase/functions/.env --no-verify-jwt
 
-cd SwimSyncAdmin && npm run dev    # :3000
-cd SwimSyncApp   && npx expo start # press w for web
+cd SwimChapterAdmin && npm run dev    # :3000
+cd SwimChapterApp   && npx expo start # press w for web
 
 scripts/compare-billing.sh                          # before billing releases, published candidate, /deploy Step 2c
 supabase test db                                    # pgTAP
 supabase/functions/generate-invoices/test.sh        # Deno — RUN IT TWICE (see below)
-cd SwimSyncAdmin && npm test                        # vitest
-cd SwimSyncApp   && npm test                        # jest-expo
+cd SwimChapterAdmin && npm test                        # vitest
+cd SwimChapterApp   && npm test                        # jest-expo
 cd <app> && npm run typecheck                       # tsc --noEmit, enforced in CI
 .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh  # UI fixtures, in CI
 scripts/browser-tests.sh <name>...                           # 1-15 chosen UI drivers, on GitHub or this Mac (--on, --default)
@@ -85,7 +85,7 @@ See `/update-docs` Step 4. Read the matching `features/<area>.md` map before tou
 | A role never comes from sign-up metadata; staff come from a server-minted `staff_invitations` row | `lib/staffInvitation.ts` | `supabase/tests/http/signup_trust.sh` |
 | A new function or table is callable by nobody until its migration grants it; `authenticated` holds a table privilege only where a policy permits it | Grant in the same migration; never a blanket re-grant | `table_grants.test.sql`, `function_grants.test.sql`, `app_rpc_grants.sh` |
 | The generated `lib/database.types.ts` matches the schema; widen in `database.overrides.ts` | `scripts/gen-db-types.sh`, same commit as the migration | `scripts/check-db-types.sh` |
-| `Alert.alert` does nothing on RN-web | `confirmAction`, the global Toast, inline errors | `SwimSyncApp/lib/fenceRules.drift.test.ts` |
+| `Alert.alert` does nothing on RN-web | `confirmAction`, the global Toast, inline errors | `SwimChapterApp/lib/fenceRules.drift.test.ts` |
 | `click({ force: true })` in a driver presses the stale screen on top | `pressByText()` | `drivers/check-driver-locators.sh` |
 | A save is awaited and its error is shown: no un-awaited promise, `void save()` or empty `.catch` on a write | Await it and read `error`; after fixing an old hit, `scripts/check-lint.sh --write` | `scripts/check-lint.sh` (pre-commit hook, `/deploy`, CI) |
 | Code carries no prose comments | Turn the rule into a check. A clone needs `git config core.hooksPath .githooks` once | `scripts/check-no-comments.sh` (pre-commit hook, `/deploy`, CI); `check-comment-ratchet.sh` caps opt-outs |

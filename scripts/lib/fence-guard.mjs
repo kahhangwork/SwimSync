@@ -3,6 +3,7 @@ import { readFileSync, appendFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, langOf, selfTest as lexerSelfTest } from "./comments.mjs";
 import { fenceBlocks, selfTest, loadRulings, RULINGS_PATH, RULING_VERDICTS } from "./fences.mjs";
+import { foldMoves, nowNamed } from "./folder-names.mjs";
 
 const USAGE = `usage:
   fence-guard.mjs diff <base> [<head>]   every fence block removed between base and head must be closed
@@ -37,14 +38,14 @@ if (mode === "diff" && args[0]) {
   let removed = 0;
   const textOf = (b) => b.key.slice(b.key.lastIndexOf("#") + 1);
   const bump = (m, k, d) => m.set(k, (m.get(k) ?? 0) + d);
-  const rows = git("diff", "--no-renames", "--name-status", base, head).split("\n").filter(Boolean).map((r) => r.split("\t"));
+  const rows = foldMoves(git("diff", "--no-renames", "--name-status", base, head).split("\n").filter(Boolean).map((r) => r.split("\t")));
   const moved = new Map();
   const gone = [];
-  for (const [status, path] of rows) {
+  for (const [status, path, was = path] of rows) {
     if (!langOf(path)) continue;
     const after = new Map();
-    if (status !== "D") for (const b of fenceBlocks(show(head, path), path)) bump(after, textOf(b), 1);
-    if (status !== "A") for (const b of fenceBlocks(show(base, path), path)) {
+    if (status !== "D") for (const b of fenceBlocks(show(head, path), nowNamed(path))) bump(after, textOf(b), 1);
+    if (status !== "A") for (const b of fenceBlocks(show(base, was), nowNamed(path))) {
       if ((after.get(textOf(b)) ?? 0) > 0) { bump(after, textOf(b), -1); continue; }
       gone.push(b);
     }

@@ -10,7 +10,7 @@ hits="$(git grep -nE "from[[:space:]]+['\"]https://esm\.sh/" -- supabase/functio
 [[ -z "$hits" ]] || fail "an Edge Function imports from esm.sh — it rebuilds bundles and breaks deno.lock; import npm:@supabase/supabase-js@<pinned> (§7.385):
 $hits"
 
-for name in $(git grep -hoE 'functions\.invoke\([[:space:]]*"[a-z0-9-]+"' -- SwimSyncApp SwimSyncAdmin ':!*.test.*' | grep -oE '"[a-z0-9-]+"' | tr -d '"' | sort -u); do
+for name in $(git grep -hoE 'functions\.invoke\([[:space:]]*"[a-z0-9-]+"' -- SwimChapterApp SwimChapterAdmin ':!*.test.*' | grep -oE '"[a-z0-9-]+"' | tr -d '"' | sort -u); do
   idx="supabase/functions/$name/index.ts"
   if [[ ! -f "$idx" ]]; then fail "functions.invoke(\"$name\") has no $idx"; continue; fi
   grep -qE '\bwithCors\b' "$idx" || fail "$name is invoked from a browser but $idx does not wrap its handler in withCors (_shared/cors.ts) — a CORS failure there is invisible (§7.408)"
@@ -23,13 +23,13 @@ m = re.search(r'additional_redirect_urls\s*=\s*\[(.*?)\]', toml, re.S)
 listed = set(re.findall(r'"([^"]+)"', re.sub(r'#[^\n]*', '', m.group(1)))) if m else set()
 origins = {'app': ['http://localhost:8081', 'https://app.swimchapter.com', 'https://swimsync.sg'],
            'admin': ['http://localhost:3000', 'https://admin.swimchapter.com', 'https://admin.swimsync.sg']}
-src = subprocess.run(['git', 'grep', '-nE', r'(redirectTo|location\.origin)', '--', 'SwimSyncApp', 'SwimSyncAdmin', ':!*.test.*'],
+src = subprocess.run(['git', 'grep', '-nE', r'(redirectTo|location\.origin)', '--', 'SwimChapterApp', 'SwimChapterAdmin', ':!*.test.*'],
                      capture_output=True, text=True).stdout
 seen = 0
 for line in src.splitlines():
     path, _, text = line.split(':', 2)
     for p in re.findall(r'(?:origin\}?|APP_URL[^}]*\}|adminUrlFor\([^)]*\)\})["`+\s]*"?(/[a-z][a-z0-9-]*)', text):
-        app = 'app' if path.startswith('SwimSyncApp/') or 'APP_URL' in text else 'admin'
+        app = 'app' if path.startswith('SwimChapterApp/') or 'APP_URL' in text else 'admin'
         seen += 1
         for o in origins[app]:
             if o + p not in listed:

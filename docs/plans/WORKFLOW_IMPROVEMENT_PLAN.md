@@ -26,13 +26,13 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   `P1|P2|P3` line. Assert: a run with `codex` failing returns 4, not an empty pass.
 - ⚠ RISK 6 MITIGATION: exit 5 if an added or removed line holds an email or an SG phone (`[689][0-9]{7}`), unless `--allow-data`.
   `~/swimsync-before-orcas-reset.sql` was deleted on 2026-12-17 on the user's word; no copy is recorded.
-- ⚠ RISK 7 MITIGATION: Move student (`SwimSyncAdmin/app/(admin)/platform/ui/StudentMoveSection.tsx`,
+- ⚠ RISK 7 MITIGATION: Move student (`SwimChapterAdmin/app/(admin)/platform/ui/StudentMoveSection.tsx`,
   `domain/useStudentMove.ts`) is a live finding. **Decided by the user, 2026-12-17: add a confirm** naming the child, the
   new business and the enrolment that closes. Built 2026-12-17 as its own app change (`platform/ui/MoveStudentModal.tsx`).
 - **Same app change, decided by the user, 2026-12-17: two pay warnings** that `2efce2f5` removed with the subtitles. Built 2026-12-17.
   Each is one short line beside the control that commits the action, not a subtitle (DESIGN.md, No Subtitle Rule):
-  - `SwimSyncAdmin/app/(admin)/substitutes/`: assigning a substitute means the class's regular coach is not paid for that lesson.
-  - `SwimSyncAdmin/app/(admin)/classes/ui/RosterDrawer.tsx`: a shadow is paid for each lesson that runs (user, 2026-12-17) until the arrangement is ended,
+  - `SwimChapterAdmin/app/(admin)/substitutes/`: assigning a substitute means the class's regular coach is not paid for that lesson.
+  - `SwimChapterAdmin/app/(admin)/classes/ui/RosterDrawer.tsx`: a shadow is paid for each lesson that runs (user, 2026-12-17) until the arrangement is ended,
     except one they are marked absent from (`class_shadow_coaches.test.sql`, CASE 2). Never write "every lesson".
   - Done when: each line is asserted by a test that is red without it, and the user has seen both screens.
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
@@ -104,7 +104,7 @@ Preserve mandatory billing checks, database ownership and user-only full sweeps.
 - ⚠ RISK 2 MITIGATION: move the freeze regex to `scripts/lib/billing-paths.txt`, read by `check-billing-freeze.sh`
   (assert: same hits on a probe list before/after) and by new `scripts/check-unattended-scope.sh`. That check also
   refuses every `INDEX.tsv` glob mapped to `features/billing.md`, all of `supabase/`, `*/package-lock.json`,
-  `HANDOVER.md`, `PRD.md`, `BACKLOG.md`. Assert: a diff touching `SwimSyncAdmin/app/(admin)/wages/page.tsx` is refused.
+  `HANDOVER.md`, `PRD.md`, `BACKLOG.md`. Assert: a diff touching `SwimChapterAdmin/app/(admin)/wages/page.tsx` is refused.
   Run it on every commit while unattended (pre-commit) and again before the morning ship.
 - ⚠ RISK 8 MITIGATION: before each item, `git log -S'<key symbol>'` and grep `supabase/tests`; shipped or pinned
   opposite → skip and log it. A change to `lib/permissions.ts`, `lib/staffInvitation.ts`, `lib/adminNav.ts`, or any

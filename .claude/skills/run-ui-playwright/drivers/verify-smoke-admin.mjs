@@ -4,7 +4,7 @@ import { launch, loginAdmin, nowSg, ADMIN } from "./lib.mjs";
 
 const { createClient } = await import(
   new URL(
-    "../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs",
+    "../../../../SwimChapterAdmin/node_modules/@supabase/supabase-js/dist/index.mjs",
     import.meta.url
   ).href
 );

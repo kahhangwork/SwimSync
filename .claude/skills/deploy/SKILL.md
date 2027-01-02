@@ -62,7 +62,7 @@ mechanism, and a `git push` carries only the last one:
 | **Migrations** | `supabase/migrations/*` | `supabase db push --yes --remote` (after `--dry-run`) | `supabase migration list --remote` → `remote` filled, **0 pending** |
 | **Billing engine** | `supabase/functions/generate-invoices/core.ts` (behaviour) | `supabase functions deploy generate-invoices --yes` | grep the served bundle for a new string (§7.31/§7.51) |
 | **Other edge functions** | `supabase/functions/<name>/` | `supabase functions deploy <name> --yes`, **one at a time** | `supabase functions list`, then bundle grep |
-| **Web apps** | `SwimSyncApp/`, `SwimSyncAdmin/`, `SwimSyncDocs/` | **`git push origin <branch>:main`** ([web hosts](../../../features/deploy.md#the-two-web-hosts)) | `/build.txt`, then a served-bundle grep on the live URL |
+| **Web apps** | `SwimChapterApp/`, `SwimChapterAdmin/`, `SwimChapterDocs/` | **`git push origin <branch>:main`** ([web hosts](../../../features/deploy.md#the-two-web-hosts)) | `/build.txt`, then a served-bundle grep on the live URL |
 
 Notes that decide whether a surface is really in play:
 - **A comment-only `core.ts` change needs NO engine deploy** — the transpiled
@@ -87,7 +87,7 @@ this same change set?
 # List the new/changed DB identifiers in the pending migration(s):
 git diff origin/main..HEAD -- supabase/migrations | grep -iE '^\+.*(ADD COLUMN|CREATE (TABLE|FUNCTION|POLICY)|CREATE OR REPLACE FUNCTION)'
 # ...then grep the app diff for each new name (column / rpc / table):
-git diff origin/main..HEAD -- SwimSyncApp SwimSyncAdmin | grep -iE '\+.*(<name1>|<name2>|\.rpc\(|\.select\()'
+git diff origin/main..HEAD -- Swim{Chapter,Sync}{App,Admin} | grep -iE '\+.*(<name1>|<name2>|\.rpc\(|\.select\()'
 ```
 
 If the answer is **yes** (e.g. the Billing page now selects a new column), then

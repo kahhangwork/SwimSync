@@ -10,7 +10,7 @@ if (($# > 0)); then
 else
   FILES=()
   while IFS= read -r f; do FILES+=("$ROOT/$f"); done < <(
-    git -C "$ROOT" ls-files -- SwimSyncApp SwimSyncAdmin |
+    git -C "$ROOT" ls-files -- SwimChapterApp SwimChapterAdmin |
       grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' |
       grep -vE '\.(test|spec)\.[a-z]+$|(^|/)(__tests__|__mocks__|e2e)/|\.d\.ts$' | sort)
 fi

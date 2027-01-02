@@ -98,28 +98,28 @@ printf 'y\n' >> "$S/r/f"
 t 'git reset --hard origin/main' BLOCK
 t 'git -C . reset --hard HEAD' BLOCK
 t 'git reset --soft HEAD~1' allow
-t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' allow
+t 'git mv SwimChapterApp/lib/a.ts SwimChapterApp/features/a.ts' allow
 printf 'sleep 30\n' > "$S/run-all-drivers.sh"
 bash "$S/run-all-drivers.sh" & fake=$!
 up() { pgrep -f 'run-all-drivers\.sh' | grep -xF "$fake" >/dev/null; }
 for _ in $(seq 50); do up && break; sleep 0.1; done
 up || { echo "FAIL the stand-in driver batch never started"; fail=$((fail+1)); }
-t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' allow
+t 'git mv SwimChapterApp/lib/a.ts SwimChapterApp/features/a.ts' allow
 echo "$fake" > "$S/batch.pids"
-t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' BLOCK
-t 'cd /x && git rm SwimSyncAdmin/lib/old.ts' BLOCK
-t 'rm -f SwimSyncApp/lib/x.ts' BLOCK
+t 'git mv SwimChapterApp/lib/a.ts SwimChapterApp/features/a.ts' BLOCK
+t 'cd /x && git rm SwimChapterAdmin/lib/old.ts' BLOCK
+t 'rm -f SwimChapterApp/lib/x.ts' BLOCK
 t 'mv docs/a.md docs/b.md' allow
 t 'git mv scripts/a.sh scripts/b.sh' allow
-mkdir -p "$S/SwimSyncApp"
-t 'git mv lib/referralShare.ts features/billing/referralShare.ts' BLOCK "$S/SwimSyncApp"
-t 'cd SwimSyncAdmin && git rm lib/old.ts' BLOCK
+mkdir -p "$S/SwimChapterApp"
+t 'git mv lib/referralShare.ts features/billing/referralShare.ts' BLOCK "$S/SwimChapterApp"
+t 'cd SwimChapterAdmin && git rm lib/old.ts' BLOCK
 kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
-t 'rm -f SwimSyncApp/lib/x.ts' allow
-t 'git checkout 03b25e36 -- SwimSyncApp/lib/attendanceBulk.ts' BLOCK
+t 'rm -f SwimChapterApp/lib/x.ts' allow
+t 'git checkout 03b25e36 -- SwimChapterApp/lib/attendanceBulk.ts' BLOCK
 t 'git -C /x checkout main~3 -- a.ts' BLOCK
-t 'git checkout HEAD -- SwimSyncApp/lib/attendanceBulk.ts' allow
-t 'git checkout -- SwimSyncApp/lib/attendanceBulk.ts' allow
+t 'git checkout HEAD -- SwimChapterApp/lib/attendanceBulk.ts' allow
+t 'git checkout -- SwimChapterApp/lib/attendanceBulk.ts' allow
 t 'git checkout purge/f11' allow
 t 'git show 03b25e36:a.ts > a.ts' allow
 echo "block-shell-traps: $pass passed, $fail failed"

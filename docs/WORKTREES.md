@@ -127,12 +127,12 @@ dies on a missing login field and it reads exactly like "my change broke the app
 (`features/local-stack.md` #1, §7.56).
 
 ```bash
-cp SwimSyncAdmin/.env.local .claude/worktrees/<name>/SwimSyncAdmin/
-cp SwimSyncApp/.env        .claude/worktrees/<name>/SwimSyncApp/
+cp SwimChapterAdmin/.env.local .claude/worktrees/<name>/SwimChapterAdmin/
+cp SwimChapterApp/.env        .claude/worktrees/<name>/SwimChapterApp/
 # CHECK the copied file points at 127.0.0.1:54321 — copying a cloud-pointed env
 # aims your drivers at PRODUCTION
-cd .claude/worktrees/<name>/SwimSyncAdmin && npm install
-cd ../SwimSyncApp && npm install
+cd .claude/worktrees/<name>/SwimChapterAdmin && npm install
+cd ../SwimChapterApp && npm install
 ```
 
 Record server identity at startup and follow the exact PID and directory checks in `/worktree-close` at shutdown.
@@ -169,7 +169,7 @@ Create it at the root of your worktree:
 
 ## I own
 - `supabase/` — YES / NO   ← only one worktree may say YES
-- <paths only this worktree may edit, e.g. SwimSyncAdmin/app/(admin)/students/>
+- <paths only this worktree may edit, e.g. SwimChapterAdmin/app/(admin)/students/>
 
 ## I must NOT touch
 - `HANDOVER.md`, `PRD.md`, `BACKLOG.md` — written from the root checkout at session close
@@ -336,11 +336,11 @@ Confirm HEAD in `.claude/worktrees/upcoming-lessons/` before setup.
 
 ```bash
 WT=.claude/worktrees/upcoming-lessons
-cp SwimSyncApp/.env        $WT/SwimSyncApp/
-cp SwimSyncAdmin/.env.local $WT/SwimSyncAdmin/
-grep -c '127.0.0.1:54321' $WT/SwimSyncApp/.env   # MUST be ≥1 — a cloud-pointed env
+cp SwimChapterApp/.env        $WT/SwimChapterApp/
+cp SwimChapterAdmin/.env.local $WT/SwimChapterAdmin/
+grep -c '127.0.0.1:54321' $WT/SwimChapterApp/.env   # MUST be ≥1 — a cloud-pointed env
                                                  # aims your drivers at production
-cd $WT/SwimSyncApp && npm install
+cd $WT/SwimChapterApp && npm install
 ```
 
 **4. Write `WORKTREE.md`** at `.claude/worktrees/upcoming-lessons/WORKTREE.md`
@@ -353,11 +353,11 @@ cd $WT/SwimSyncApp && npm install
 
 ## I own
 - `supabase/` — **NO** (slot is free for someone else)
-- `SwimSyncApp/app/(parent)/`, `SwimSyncApp/lib/upcomingLessons.ts`
+- `SwimChapterApp/app/(parent)/`, `SwimChapterApp/lib/upcomingLessons.ts`
 
 ## I must NOT touch
 - `HANDOVER.md`, `PRD.md`, `BACKLOG.md` — written from the root at close
-- `SwimSyncApp/lib/lessonDates.ts` — duplicated byte-identical in both apps
+- `SwimChapterApp/lib/lessonDates.ts` — duplicated byte-identical in both apps
   (`docs/ARCHITECTURE.md` §6). READ it, extend alongside it, do not edit it.
 - `drivers/lib.mjs`, `supabase/config.toml` — shared with every worktree
 
@@ -371,9 +371,9 @@ cd $WT/SwimSyncApp && npm install
 **5. Build and run focused tests.** Use non-default ports only for required [browser checks](../01_SESSION_WORKFLOW.md#local-uat).
 
 ```bash
-cd $WT/SwimSyncApp && npx expo start --port 8082
+cd $WT/SwimChapterApp && npx expo start --port 8082
 # if you need the admin too:
-cd $WT/SwimSyncAdmin && npm run dev -- -p 3100
+cd $WT/SwimChapterAdmin && npm run dev -- -p 3100
 EXPO_URL=http://localhost:8082 node .claude/skills/run-ui-playwright/drivers/<driver>.mjs
 ```
 

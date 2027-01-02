@@ -20,7 +20,7 @@ while IFS= read -r -d '' f; do
   n=$((n + 1))
   found="$(scan <"$f")"
   [[ -z "$found" ]] || hits+="$(awk -v f="$f" '{ print "    " f ":" $0 }' <<<"$found")"$'\n'
-done < <(git ls-files -z -- 'SwimSyncApp/*.ts' 'SwimSyncApp/*.tsx' 'SwimSyncAdmin/*.ts' 'SwimSyncAdmin/*.tsx' \
+done < <(git ls-files -z -- 'SwimChapterApp/*.ts' 'SwimChapterApp/*.tsx' 'SwimChapterAdmin/*.ts' 'SwimChapterAdmin/*.tsx' \
   'supabase/functions/*.ts' ':!*.test.ts' ':!*.test.tsx' ':!supabase/functions/*/test/*')
 ((n >= 500)) || { echo "✗ scanned only $n files — the check is broken" >&2; exit 2; }
 

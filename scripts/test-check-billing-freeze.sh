@@ -49,89 +49,89 @@ while IFS= read -r file; do
   commit_change "$file"
   expect 1 freeze "$file"
 done <<'PATHS'
-SwimSyncAdmin/app/api/generate-invoices/route.ts
-SwimSyncAdmin/app/api/resend-invoice-email/route.ts
-SwimSyncAdmin/app/(admin)/holidays/dao/holidays.repo.ts
-SwimSyncAdmin/app/(admin)/classes/page.tsx
-SwimSyncAdmin/app/(admin)/dashboard/dao/coverage.ts
-SwimSyncAdmin/app/(admin)/dashboard/ui/CoverageFollowup.tsx
-SwimSyncAdmin/app/(admin)/dashboard/page.tsx
-SwimSyncAdmin/app/(admin)/layout.tsx
-SwimSyncAdmin/components/BillingRoutes.tsx
-SwimSyncAdmin/components/LessonReview.tsx
-SwimSyncAdmin/lib/lessonReview.ts
-SwimSyncAdmin/lib/holidayClasses.ts
-SwimSyncAdmin/lib/lessonAttribution.ts
-SwimSyncAdmin/lib/attendanceLabels.ts
-SwimSyncAdmin/lib/classCoverage.ts
-SwimSyncAdmin/lib/unmarkedLessonCount.ts
-SwimSyncAdmin/lib/packageNames.ts
-SwimSyncAdmin/lib/paymentTag.rpc.ts
-SwimSyncAdmin/lib/classPrice.rpc.ts
-SwimSyncAdmin/lib/classPrice.ts
-SwimSyncAdmin/lib/chargeTerms.repo.ts
-SwimSyncAdmin/lib/waMessage.ts
-SwimSyncAdmin/lib/referralDiscount.ts
-SwimSyncAdmin/lib/money.ts
-SwimSyncAdmin/lib/packageSizes.repo.ts
-SwimSyncAdmin/app/(admin)/accounting/page.tsx
-SwimSyncAdmin/app/(admin)/invoices/page.tsx
-SwimSyncAdmin/app/(admin)/packages/page.tsx
-SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/page.tsx
-SwimSyncAdmin/app/(admin)/settings/missed-lessons/page.tsx
-SwimSyncAdmin/app/(admin)/settings/coach-pay/page.tsx
-SwimSyncAdmin/app/(admin)/wages/page.tsx
-SwimSyncAdmin/app/(admin)/substitutes/dao/substitutes.repo.ts
-SwimSyncAdmin/app/(admin)/referrals/dao/referrals.rpc.ts
-SwimSyncAdmin/app/(admin)/makeups/dao/makeups.rpc.ts
-SwimSyncAdmin/app/(admin)/trials/dao/trials.rpc.ts
-SwimSyncAdmin/app/(admin)/coaches/dao/coaches.repo.ts
-SwimSyncAdmin/app/(admin)/coaches/domain/useRateEditor.ts
-SwimSyncAdmin/app/(admin)/coaches/ui/RateModal.tsx
-SwimSyncAdmin/components/useNotReceived.ts
-SwimSyncAdmin/components/NotReceived.tsx
-SwimSyncAdmin/components/PackageChip.tsx
-SwimSyncAdmin/components/StartsOnField.tsx
-SwimSyncAdmin/components/WhatsAppQueue.tsx
-SwimSyncAdmin/components/PaymentTagField.tsx
-SwimSyncAdmin/lib/tenantSettings.repo.ts
-SwimSyncAdmin/lib/enrolmentStart.rpc.ts
-SwimSyncAdmin/lib/enrolmentStart.ts
-SwimSyncAdmin/app/(admin)/students/domain/useAddClass.ts
-SwimSyncAdmin/app/(admin)/students/domain/useAddStudent.ts
-SwimSyncAdmin/lib/sessionRoster.ts
-SwimSyncAdmin/app/(admin)/unassigned/domain/useUnassigned.ts
-SwimSyncAdmin/lib/calendarData.ts
-SwimSyncAdmin/lib/calendarLessons.ts
-SwimSyncApp/lib/coachRoster.ts
-SwimSyncApp/lib/sessionMainCoach.ts
-SwimSyncAdmin/lib/studentStatus.ts
-SwimSyncApp/lib/studentStatus.ts
-SwimSyncApp/lib/qrPicture.ts
-SwimSyncApp/lib/referralPromise.ts
-SwimSyncApp/lib/onSale.ts
-SwimSyncApp/app/(parent)/home/index.tsx
-SwimSyncApp/features/public-invoice/dao/publicInvoice.api.ts
-SwimSyncApp/features/public-package/ui/OfferCard.tsx
-SwimSyncApp/features/coach-settings/ui/PayNowQrCard.tsx
-SwimSyncApp/features/coach-settings/dao/coachPay.repo.ts
-SwimSyncApp/features/coach-settings/domain/useCoachSettings.ts
-SwimSyncApp/features/family/index.tsx
-SwimSyncApp/features/mark-attendance/index.tsx
-SwimSyncApp/app/(parent)/billing/invoice/[id].tsx
-SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx
-SwimSyncApp/app/(coach)/pay/index.tsx
-SwimSyncApp/app/(coach)/schedule/index.tsx
-SwimSyncApp/app/(coach)/week/index.tsx
-SwimSyncApp/app/(coach)/settings/index.tsx
-SwimSyncApp/app/invoice/[token].tsx
-SwimSyncApp/app/package/[token].tsx
-SwimSyncApp/lib/attendanceSession.ts
-SwimSyncApp/lib/invoiceLabel.ts
-SwimSyncApp/lib/paynow.ts
-SwimSyncApp/lib/packageCoverage.ts
-SwimSyncApp/lib/payoutBreakdown.ts
-SwimSyncApp/package-lock.json
+SwimChapterAdmin/app/api/generate-invoices/route.ts
+SwimChapterAdmin/app/api/resend-invoice-email/route.ts
+SwimChapterAdmin/app/(admin)/holidays/dao/holidays.repo.ts
+SwimChapterAdmin/app/(admin)/classes/page.tsx
+SwimChapterAdmin/app/(admin)/dashboard/dao/coverage.ts
+SwimChapterAdmin/app/(admin)/dashboard/ui/CoverageFollowup.tsx
+SwimChapterAdmin/app/(admin)/dashboard/page.tsx
+SwimChapterAdmin/app/(admin)/layout.tsx
+SwimChapterAdmin/components/BillingRoutes.tsx
+SwimChapterAdmin/components/LessonReview.tsx
+SwimChapterAdmin/lib/lessonReview.ts
+SwimChapterAdmin/lib/holidayClasses.ts
+SwimChapterAdmin/lib/lessonAttribution.ts
+SwimChapterAdmin/lib/attendanceLabels.ts
+SwimChapterAdmin/lib/classCoverage.ts
+SwimChapterAdmin/lib/unmarkedLessonCount.ts
+SwimChapterAdmin/lib/packageNames.ts
+SwimChapterAdmin/lib/paymentTag.rpc.ts
+SwimChapterAdmin/lib/classPrice.rpc.ts
+SwimChapterAdmin/lib/classPrice.ts
+SwimChapterAdmin/lib/chargeTerms.repo.ts
+SwimChapterAdmin/lib/waMessage.ts
+SwimChapterAdmin/lib/referralDiscount.ts
+SwimChapterAdmin/lib/money.ts
+SwimChapterAdmin/lib/packageSizes.repo.ts
+SwimChapterAdmin/app/(admin)/accounting/page.tsx
+SwimChapterAdmin/app/(admin)/invoices/page.tsx
+SwimChapterAdmin/app/(admin)/packages/page.tsx
+SwimChapterAdmin/app/(admin)/lessons/[classId]/[date]/page.tsx
+SwimChapterAdmin/app/(admin)/settings/missed-lessons/page.tsx
+SwimChapterAdmin/app/(admin)/settings/coach-pay/page.tsx
+SwimChapterAdmin/app/(admin)/wages/page.tsx
+SwimChapterAdmin/app/(admin)/substitutes/dao/substitutes.repo.ts
+SwimChapterAdmin/app/(admin)/referrals/dao/referrals.rpc.ts
+SwimChapterAdmin/app/(admin)/makeups/dao/makeups.rpc.ts
+SwimChapterAdmin/app/(admin)/trials/dao/trials.rpc.ts
+SwimChapterAdmin/app/(admin)/coaches/dao/coaches.repo.ts
+SwimChapterAdmin/app/(admin)/coaches/domain/useRateEditor.ts
+SwimChapterAdmin/app/(admin)/coaches/ui/RateModal.tsx
+SwimChapterAdmin/components/useNotReceived.ts
+SwimChapterAdmin/components/NotReceived.tsx
+SwimChapterAdmin/components/PackageChip.tsx
+SwimChapterAdmin/components/StartsOnField.tsx
+SwimChapterAdmin/components/WhatsAppQueue.tsx
+SwimChapterAdmin/components/PaymentTagField.tsx
+SwimChapterAdmin/lib/tenantSettings.repo.ts
+SwimChapterAdmin/lib/enrolmentStart.rpc.ts
+SwimChapterAdmin/lib/enrolmentStart.ts
+SwimChapterAdmin/app/(admin)/students/domain/useAddClass.ts
+SwimChapterAdmin/app/(admin)/students/domain/useAddStudent.ts
+SwimChapterAdmin/lib/sessionRoster.ts
+SwimChapterAdmin/app/(admin)/unassigned/domain/useUnassigned.ts
+SwimChapterAdmin/lib/calendarData.ts
+SwimChapterAdmin/lib/calendarLessons.ts
+SwimChapterApp/lib/coachRoster.ts
+SwimChapterApp/lib/sessionMainCoach.ts
+SwimChapterAdmin/lib/studentStatus.ts
+SwimChapterApp/lib/studentStatus.ts
+SwimChapterApp/lib/qrPicture.ts
+SwimChapterApp/lib/referralPromise.ts
+SwimChapterApp/lib/onSale.ts
+SwimChapterApp/app/(parent)/home/index.tsx
+SwimChapterApp/features/public-invoice/dao/publicInvoice.api.ts
+SwimChapterApp/features/public-package/ui/OfferCard.tsx
+SwimChapterApp/features/coach-settings/ui/PayNowQrCard.tsx
+SwimChapterApp/features/coach-settings/dao/coachPay.repo.ts
+SwimChapterApp/features/coach-settings/domain/useCoachSettings.ts
+SwimChapterApp/features/family/index.tsx
+SwimChapterApp/features/mark-attendance/index.tsx
+SwimChapterApp/app/(parent)/billing/invoice/[id].tsx
+SwimChapterApp/app/(coach)/classes/[id]/attendance.tsx
+SwimChapterApp/app/(coach)/pay/index.tsx
+SwimChapterApp/app/(coach)/schedule/index.tsx
+SwimChapterApp/app/(coach)/week/index.tsx
+SwimChapterApp/app/(coach)/settings/index.tsx
+SwimChapterApp/app/invoice/[token].tsx
+SwimChapterApp/app/package/[token].tsx
+SwimChapterApp/lib/attendanceSession.ts
+SwimChapterApp/lib/invoiceLabel.ts
+SwimChapterApp/lib/paynow.ts
+SwimChapterApp/lib/packageCoverage.ts
+SwimChapterApp/lib/payoutBreakdown.ts
+SwimChapterApp/package-lock.json
 supabase/functions/generate-invoices/core.ts
 supabase/functions/public-invoice/index.ts
 supabase/functions/public-package/index.ts
@@ -140,24 +140,31 @@ supabase/migrations/probe.sql
 supabase/config.toml
 PATHS
 
-file='SwimSyncAdmin/app/api/generate-invoices/route.ts'
+file='SwimChapterAdmin/lib/money.ts'
+file="${file/Chapter/Sync}"
+mkdir -p "$(dirname "$file")"
+echo fixture >"$file"
+commit_change "$file"
+expect 1 old-folder-name "$file"
+
+file='SwimChapterAdmin/app/api/generate-invoices/route.ts'
 mv "$file" moved.ts
 commit_change "$file" moved.ts
 expect 1 rename "$file"
-file=$'SwimSyncApp/features/family/odd\tname.ts'
+file=$'SwimChapterApp/features/family/odd\tname.ts'
 echo fixture >"$file"
 commit_change "$file"
 expect 1 unusual "$file"
 
-mkdir -p docs 'SwimSyncAdmin/app/(admin)/holidays-old'
+mkdir -p docs 'SwimChapterAdmin/app/(admin)/holidays-old'
 echo docs >docs/guide.md
 commit_change docs/guide.md
 expect 0 docs
-touch 'SwimSyncAdmin/app/(admin)/holidays-old/page.tsx' SwimSyncAdmin/lib/lessonReviewer.ts
-commit_change 'SwimSyncAdmin/app/(admin)/holidays-old/page.tsx' SwimSyncAdmin/lib/lessonReviewer.ts
+touch 'SwimChapterAdmin/app/(admin)/holidays-old/page.tsx' SwimChapterAdmin/lib/lessonReviewer.ts
+commit_change 'SwimChapterAdmin/app/(admin)/holidays-old/page.tsx' SwimChapterAdmin/lib/lessonReviewer.ts
 expect 0 unrelated
-touch SwimSyncApp/features/coach-settings/ui/Account.tsx
-commit_change SwimSyncApp/features/coach-settings/ui/Account.tsx
+touch SwimChapterApp/features/coach-settings/ui/Account.tsx
+commit_change SwimChapterApp/features/coach-settings/ui/Account.tsx
 expect 0 account
 
 echo mixed >>docs/guide.md

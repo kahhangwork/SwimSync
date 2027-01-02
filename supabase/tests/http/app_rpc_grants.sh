@@ -6,8 +6,8 @@ cd "$ROOT"
 DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -xm1 'supabase_db_SwimSync' || true)"
 [[ -n "$DB_CONTAINER" ]] || { echo "✗ app_rpc_grants: no running supabase_db_SwimSync container" >&2; exit 2; }
 
-calls="$(git grep -hoE 'rpc\([[:space:]]*"[a-z_0-9]+"' -- 'SwimSyncApp/**/*.ts' 'SwimSyncApp/**/*.tsx' 'SwimSyncAdmin/**/*.ts' 'SwimSyncAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' || true)"
-multi="$(git grep -hA1 -E 'rpc\($' -- 'SwimSyncApp/**/*.ts' 'SwimSyncApp/**/*.tsx' 'SwimSyncAdmin/**/*.ts' 'SwimSyncAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' | grep -oE '^[[:space:]]*"[a-z_0-9]+"' || true)"
+calls="$(git grep -hoE 'rpc\([[:space:]]*"[a-z_0-9]+"' -- 'SwimChapterApp/**/*.ts' 'SwimChapterApp/**/*.tsx' 'SwimChapterAdmin/**/*.ts' 'SwimChapterAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' || true)"
+multi="$(git grep -hA1 -E 'rpc\($' -- 'SwimChapterApp/**/*.ts' 'SwimChapterApp/**/*.tsx' 'SwimChapterAdmin/**/*.ts' 'SwimChapterAdmin/**/*.tsx' ':!*.test.ts' ':!*.test.tsx' | grep -oE '^[[:space:]]*"[a-z_0-9]+"' || true)"
 names="$(printf '%s\n%s\n' "$calls" "$multi" | grep -oE '"[a-z_0-9]+"' | tr -d '"' | sort -u | paste -sd, -)"
 n="$(tr ',' '\n' <<<"$names" | grep -c . || true)"
 ((n >= 50)) || { echo "✗ app_rpc_grants: found only $n RPC names in the apps — has the call shape changed?" >&2; exit 2; }

@@ -42,8 +42,8 @@ export function scan(raw, path) {
   const src = blank(raw, path);
   const hits = [];
   const hit = (rule, off) => hits.push({ rule, line: lineAt(src, off) });
-  const app = path.startsWith("SwimSyncApp/");
-  const admin = path.startsWith("SwimSyncAdmin/");
+  const app = path.startsWith("SwimChapterApp/");
+  const admin = path.startsWith("SwimChapterAdmin/");
   const deno = path.startsWith("supabase/functions/");
 
   if (!/tierBoundaries\.drift\.test\.ts$/.test(path) && /\breaddirSync\b/.test(src)) {
@@ -95,7 +95,7 @@ export function scan(raw, path) {
 }
 
 export function files() {
-  const out = execFileSync("git", ["-C", ROOT, "ls-files", "SwimSyncApp", "SwimSyncAdmin", "supabase/functions"], { encoding: "utf8", maxBuffer: 64 << 20 })
+  const out = execFileSync("git", ["-C", ROOT, "ls-files", "SwimChapterApp", "SwimChapterAdmin", "supabase/functions"], { encoding: "utf8", maxBuffer: 64 << 20 })
     .split("\n")
     .filter((f) => /\.test\.tsx?$/.test(f) && !f.includes("node_modules/") && existsSync(join(ROOT, f)));
   return out.sort();
@@ -121,19 +121,19 @@ export function counts() {
 }
 
 const CANARIES = [
-  ["page-keyed-scan", "SwimSyncAdmin/a.test.ts", "readdirSync(d).filter((n) => n.endsWith(\"page.tsx\"));"],
-  ["not-tobe-absent", "SwimSyncAdmin/a.test.ts", "expect(m.get(id)?.status).not.toBe(\"void\");"],
-  ["spy-clear-in-beforeeach", "SwimSyncAdmin/a.test.ts", "beforeEach(() => {\n  rpc.mockClear();\n});"],
-  ["loop-without-count", "SwimSyncAdmin/a.test.tsx", "screen.getAllByRole(\"button\").forEach((b) => expect(b).toBeDisabled());"],
-  ["loop-without-count", "SwimSyncApp/a.test.tsx", "const rows = screen.getAllByText(/x/);\nfor (const r of rows) expect(r).toBeTruthy();"],
-  ["flatten-style", "SwimSyncApp/a.test.tsx", "expect(StyleSheet.flatten(el.props.style)).toEqual({});"],
-  ["parent-host", "SwimSyncApp/a.test.tsx", "const box = getByText(\"x\").parent;"],
-  ["node-tobe", "SwimSyncApp/a.test.tsx", "expect(screen.getByText(\"a\")).toBe(first);"],
+  ["page-keyed-scan", "SwimChapterAdmin/a.test.ts", "readdirSync(d).filter((n) => n.endsWith(\"page.tsx\"));"],
+  ["not-tobe-absent", "SwimChapterAdmin/a.test.ts", "expect(m.get(id)?.status).not.toBe(\"void\");"],
+  ["spy-clear-in-beforeeach", "SwimChapterAdmin/a.test.ts", "beforeEach(() => {\n  rpc.mockClear();\n});"],
+  ["loop-without-count", "SwimChapterAdmin/a.test.tsx", "screen.getAllByRole(\"button\").forEach((b) => expect(b).toBeDisabled());"],
+  ["loop-without-count", "SwimChapterApp/a.test.tsx", "const rows = screen.getAllByText(/x/);\nfor (const r of rows) expect(r).toBeTruthy();"],
+  ["flatten-style", "SwimChapterApp/a.test.tsx", "expect(StyleSheet.flatten(el.props.style)).toEqual({});"],
+  ["parent-host", "SwimChapterApp/a.test.tsx", "const box = getByText(\"x\").parent;"],
+  ["node-tobe", "SwimChapterApp/a.test.tsx", "expect(screen.getByText(\"a\")).toBe(first);"],
   ["gate-helper", "supabase/functions/x/test/a.test.ts", "Deno.test(\"the gate blocks an unmarked month\", async () => {\n  const s = await newScenario({});\n  try { await s.completeMonth(\"2026-01\"); } finally { await s.teardown(); }\n});"],
   ["fixture-finally", "supabase/functions/x/test/a.test.ts", "Deno.test(\"x\", async () => {\n  const s = await newScenario({});\n  await s.mark();\n  await s.teardown();\n});"],
 ];
 const CLEAN = [
-  ["SwimSyncAdmin/a.test.tsx", "const bs = screen.getAllByRole(\"button\");\nexpect(bs).toHaveLength(3);\nbs.forEach((b) => expect(b).toBeDisabled());\nexpect(m.get(id)).toEqual({ status: \"void\" });\n// rpc.mockClear() in beforeEach(() => {})"],
+  ["SwimChapterAdmin/a.test.tsx", "const bs = screen.getAllByRole(\"button\");\nexpect(bs).toHaveLength(3);\nbs.forEach((b) => expect(b).toBeDisabled());\nexpect(m.get(id)).toEqual({ status: \"void\" });\n// rpc.mockClear() in beforeEach(() => {})"],
   ["supabase/functions/x/test/a.test.ts", "Deno.test(\"bills a month\", async () => {\n  const s = await newScenario({});\n  try { await s.completeMonth(\"2026-01\"); } finally { await s.teardown(); }\n});"],
 ];
 

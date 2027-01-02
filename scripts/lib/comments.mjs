@@ -2,17 +2,19 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nowNamed } from "./folder-names.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const req = createRequire(join(ROOT, "tools/eslint/package.json"));
 
 export const SCOPE = [
-  "SwimSyncApp/", "SwimSyncAdmin/", "supabase/functions/", "supabase/tests/", "supabase/migrations/",
+  "SwimChapterApp/", "SwimChapterAdmin/", "supabase/functions/", "supabase/tests/", "supabase/migrations/",
   ".claude/skills/run-ui-playwright/drivers/", "scripts/", ".claude/hooks/", ".githooks/", "tools/eslint/",
 ];
-const EXCLUDE = [/(^|\/)node_modules\//, /(^|\/)database\.types\.ts$/, /^SwimSyncApp\/nativewind-env\.d\.ts$/, /^supabase\/rollback\//];
+const EXCLUDE = [/(^|\/)node_modules\//, /(^|\/)database\.types\.ts$/, /^SwimChapterApp\/nativewind-env\.d\.ts$/, /^supabase\/rollback\//];
 
-export function langOf(path) {
+export function langOf(named) {
+  const path = nowNamed(named);
   if (!SCOPE.some((p) => path.startsWith(p)) || EXCLUDE.some((r) => r.test(path))) return null;
   if (/\.(tsx?|jsx?|mjs|cjs)$/.test(path)) return "js";
   if (/\.sql$/.test(path)) return "sql";

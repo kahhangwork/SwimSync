@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
-export const APPS = { admin: "SwimSyncAdmin", app: "SwimSyncApp" };
+export const APPS = { admin: "SwimChapterAdmin", app: "SwimChapterApp" };
 const EXTS = ["", ".tsx", ".ts", ".web.tsx", ".web.ts", ".jsx", ".js", ".mjs", "/index.tsx", "/index.ts"];
 const MODULE = /\.(tsx?|jsx?|mjs)$/;
 const TEST = /\.(test|spec|fixture)\.[a-z]+$|(^|\/)(__tests__|__mocks__|test)\//;
@@ -53,7 +53,7 @@ function importsOf(src) {
   return found;
 }
 
-const handlerOf = (path) => `SwimSyncAdmin/app${path}/route.ts`;
+const handlerOf = (path) => `SwimChapterAdmin/app${path}/route.ts`;
 
 export function graphOf(root, files = listFiles(root)) {
   const have = new Set(files);

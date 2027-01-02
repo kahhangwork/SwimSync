@@ -9,13 +9,13 @@ The SVGs here are copies from that pack. To change the mark, edit the pack, run
 
 | Where | File from the pack |
 |---|---|
-| `SwimSyncApp/assets/` icon, adaptive-icon, splash, logo-mark, logo-mark-small | `icons/`, same names |
-| `SwimSyncApp/assets/favicon.png` | `icons/favicon-48.png` |
-| `SwimSyncApp/public/favicon.ico`, `SwimSyncAdmin/public/favicon.ico` | `icons/favicon.ico` |
-| `SwimSyncAdmin/public/icon.png` | `icons/favicon-32.png` |
-| `SwimSyncAdmin/public/apple-touch-icon.png` | `icons/apple-touch-icon.png` |
-| `SwimSyncDocs/public/favicon.svg` | `svg/favicon.svg` |
-| `SwimSyncDocs/src/assets/logo.svg` | `svg/favicon.svg`, with a width and height of 64 |
+| `SwimChapterApp/assets/` icon, adaptive-icon, splash, logo-mark, logo-mark-small | `icons/`, same names |
+| `SwimChapterApp/assets/favicon.png` | `icons/favicon-48.png` |
+| `SwimChapterApp/public/favicon.ico`, `SwimChapterAdmin/public/favicon.ico` | `icons/favicon.ico` |
+| `SwimChapterAdmin/public/icon.png` | `icons/favicon-32.png` |
+| `SwimChapterAdmin/public/apple-touch-icon.png` | `icons/apple-touch-icon.png` |
+| `SwimChapterDocs/public/favicon.svg` | `svg/favicon.svg` |
+| `SwimChapterDocs/src/assets/logo.svg` | `svg/favicon.svg`, with a width and height of 64 |
 
 There are two drawings. Use the small one from 16 to 32 px, because its wider gap keeps the two pages apart. Use the standard
 one above 32 px. Both `components/Logo.tsx` files choose by size. The admin draws the paths itself, so a changed mark must be
