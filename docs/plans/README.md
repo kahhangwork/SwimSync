@@ -57,7 +57,6 @@ If unavailable, request just the missing notes. Implementation and releases need
 | Plan | Status | What it is |
 |---|---|---|
 | SWIMCHAPTER_RENAME_PLAN.md | IN PROGRESS, public name built, not released | [SwimChapter rename](SWIMCHAPTER_RENAME_PLAN.md) · B2 “Current” chosen in §2. Follow the [execution order](../../HANDOVER.md#pending-execution) after the infrastructure checks. Replace public payment links at launch |
-| PAYNOW_CHECK_PLAN.md | IN PROGRESS, Release 1 live (v1.5.9), 2 and 3 next | [Checked PayNow numbers](PAYNOW_CHECK_PLAN.md) · refuse a wrong number, scan a test QR before bills use it, then remove the QR picture upload and the stored pictures |
 | STORE_BUILD_PLAN.md | IN PROGRESS — only steps 5, 6 and 7 are approved (user, 2026-12-25), without a release | [App stores](STORE_BUILD_PLAN.md) · put the parent and coach app on the App Store and Google Play as SwimChapter |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
@@ -86,6 +85,7 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| PAYNOW_CHECK_PLAN.md | DONE 2027-01-02 | [Checked PayNow numbers](archive/PAYNOW_CHECK_PLAN.md) · refuse a wrong number, scan a test QR before bills use it, remove the QR picture upload and delete the stored pictures · v1.5.9, v1.5.11, v1.5.12 |
 | ADMIN_REDESIGN_PLAN.md | DONE 2026-12-23, closed 2027-01-01 | [Admin redesign](archive/ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look · v1.2.5 to v1.2.10 · §8.245–8.248 |
 | WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md | DONE | [Closed enrolment spans](archive/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md) in the engine’s weekday projection · §8.183 |
 | BATCHES_1_5_PLAN.md | DONE 2026-12-25 | [Backlog batches 1 to 5](archive/BATCHES_1_5_PLAN.md) · small screen fixes, stronger tests, coach pay, family billing and who can see prices · v1.4.2 to v1.4.4 · §8.259 |

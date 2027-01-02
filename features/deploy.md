@@ -75,3 +75,5 @@ Releases go to Cloudflare only and Vercel stays frozen on an old version, so rel
    project loses it. Check: `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.
 8. **`mailer_otp_exp` is one lifetime for every email link (§7.210).** Invites, magic links and password resets share it.
    Change it on prod with `PATCH /v1/projects/{ref}/config/auth`, and change the copy in `inviteEmail.ts` with it.
+9. **Never roll an app back past v1.5.11 on its own.** Older code asks for `tenants.paynow_qr_url` on every Pay screen, and v1.5.12 dropped it.
+   Run `supabase/rollback/20270102000100_drop_paynow_picture_column_DOWN.sql` first. The same goes for the frozen Vercel version.

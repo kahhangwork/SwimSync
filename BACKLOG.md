@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5), the late lesson and package display fixes (v1.5.6) and the PayNow number check (v1.5.9) are live. Tasks 2 to 8 remain._
+_Last updated: 2027-01-01 — December 2026 is billed. Staff login recovery (v1.5.4), the eight rare billing cases (v1.5.5), the late lesson and package display fixes (v1.5.6) and checked PayNow numbers without a QR picture (v1.5.9, v1.5.11, v1.5.12) are live. Tasks 2 to 8 remain._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -68,7 +68,7 @@ Each task needs separate approval. Engineering checks can run alongside independ
 | 4. Billing | The eight rare cases are fixed (v1.5.5). **Recorded after billing** now refreshes and shows errors. Decide on [reviewed billing](HANDOVER.md#pending-plans) before package changes. Activation needs separate approval. |
 | 5. Product | Post-expiry make-ups (**M**). Once payment rules are stable, deliver the Wave 19 Attendance CSV (**M**) with Admin list follow-ups (**M**). |
 | 6. Commercial readiness | Two-step admin sign-in, school agreements and a fictional onboarding rehearsal. |
-| 7. Mobile readiness | Remove the QR picture upload, Releases 2 and 3 of [checked PayNow numbers](#make-payment-qrs-only-from-a-checked-paynow-number--m-2026-12-31) (**M**) first. Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
+| 7. Mobile readiness | Verify [backup retention](#back-up-the-live-database-every-day--m-2026-12-25-privacy-check). Deliver account deletion (**L**) and the [full privacy policy](#publish-the-full-privacy-policy-with-account-deletion--s-2026-12-25-store-build-planning) (**S**) together, then test native builds (**M**). |
 | 8. Distribution | Submit to both stores, then implement push notifications (**M**). |
 
 #### Wave 15 — workflow reference
@@ -144,7 +144,7 @@ _The rankings themselves are finished: `docs/BACKLOG_SHIPPED.md`._
 | Trainee coach pay? | **Their own SHADOW rate** *(revised 2026-08-12)* | A shadowed lesson produces two payout rows. "Their own rate" originally meant their teaching rate, which pays a trainee a full coach's wage; `coach_rates` gained a role so a coach can hold both, and payroll REFUSES rather than fall back when no shadow rate is in force |
 | Substitute pay? | **Whoever actually taught it** | The session override moves money, so it is a wages change, not just a roster label |
 | Multiple classes per child? | **Yes, and soon** | **SHIPPED 2026-08-11** as Wave 2 (PRD §7.4). The ranking was right: it dropped `one_active_enrolment_per_student`, and three pieces of code turned out to be correct only because that index held. Everything enrolment-shaped built after this inherits the new model |
-| Native store builds ($99/yr)? | **Not yet — stay web-only** | *Push notifications* stays blocked. **Settled by what shipped 2026-08-09:** the static PayNow QR upload was neither deleted nor hidden — it is **collapsed behind a disclosure and always present**, which keeps the native fallback path alive *and* survives a stored-but-unencodable PayNow ID. Any future native decision inherits that, not a conditional |
+| Native store builds ($99/yr)? | **Not yet — stay web-only** | *Push notifications* stays blocked. **Changed 2027-01-01:** the PayNow QR picture is gone (v1.5.11). Phones draw the QR from the school's checked number, and show the PayNow ID as text if they can't |
 
 #### Three more settled 2026-08-16 (the re-rank after referrals shipped)
 
@@ -297,19 +297,12 @@ index would refuse the second one loudly rather than silently confusing them.
 
 ---
 
-### Make payment QRs only from a checked PayNow number — **M** `[2026-12-31]`
-Stop schools uploading a QR picture, then retire the stored ones. The number check and test QR are live (v1.5.9).
+### Correct the privacy policy about PayNow pictures — **S** `[2026-12-31]`
+Say in the privacy policy that schools no longer upload a PayNow picture and none are stored.
 
-**Why:** an old picture can send payments to the wrong account, and its public link still works. Store reviewers also can't reach the upload, because it needs an admin login.
+**Why:** the policy still says anyone with the web address can open a school's PayNow picture. The pictures were deleted on 2 January 2027.
 
-**Notes:** decided by the owner on 2026-12-31. The steps are in the [plan](docs/plans/PAYNOW_CHECK_PLAN.md), Releases 2 and 3.
-- **Release 2, remove:** the upload in the coach app, the picture as the parent's backup (`usePay.ts`) and "QR image added" in `setupSteps.ts`, which counts a picture alone as done.
-- **Tests that expect the upload:** `verify-paynow-fallback`, `verify-app-coach-settings` and the app and Admin unit tests found by searching for `paynow_qr_url` and `image-picker`.
-  Change them in the same release, with the photo texts in [store plan](docs/plans/STORE_BUILD_PLAN.md) steps 5 and 11.
-- **Before removing the picture,** repeat the live count. On 2027-01-01 one school had a picture, and its number can make a QR.
-- **Two small faults go away with the picture.** An admin without billing access sees "QR image added" as done while a number still waits. The warning before removing a number
-  misses a picture uploaded after the page opened.
-- **Release 3, retire the stored pictures.** Each stays open to anyone with its old link in the public `paynow-qr` bucket. Ask the owner separately before deleting any.
+**Notes:** two sentences in `SwimSyncApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
 
 ## Notifications and reminders
 
@@ -709,6 +702,16 @@ drift is cheap to spot (`diff` the two), and each has its own test file.
 **Notes:** the reason to revisit is if workspaces arrive for *another* reason — then
 this comes along free. Until then: **edit both.** Recorded so the decision isn't
 re-litigated from scratch every time someone notices the duplication.
+
+### Stop the app going blank just after a release — **S** `[2027-01-01, v1.5.12 release]`
+Find out why the app's main script fails for a few minutes after Cloudflare switches to a new build, and stop it.
+
+**Why:** the app can't start without that script, so a parent or coach who opens it then gets a blank page. It happened on both releases that evening.
+
+**Notes:** on v1.5.12 the script was tried from 23:42 to 23:45. Three tries in a row waited about 45 seconds and returned an empty 500. Every later try worked, 24 of 24. v1.5.11 returned a 500 too.
+- **Not proven:** that Cloudflare switches the page before the new file is ready. The home page, `/build.txt` and the admin files were fine.
+- **The watcher missed it.** `scripts/watch-deploy.sh` reads `/build.txt`, so it reported the app as served while the script was failing. It should download the page's scripts before it prints `DEPLOY`, and name a site that fails.
+- Watch the next release from the moment it switches, and keep the failed responses' `cf-ray` for Cloudflare.
 
 ## Deliberately not doing
 

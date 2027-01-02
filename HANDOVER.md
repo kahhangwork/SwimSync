@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-01 — **The PayNow number check is live, as v1.5.9.** The Cloudflare move comes next, from its own worktree, and may happen this weekend.
-Keep reviewed billing off. See [§9](#next)._
+_Last updated: 2027-01-01 — **Parents pay only from a checked PayNow number (v1.5.11), and the old QR pictures are private (v1.5.12).** The sites run on Cloudflare
+([how](features/deploy.md#the-two-web-hosts)). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
 
@@ -105,7 +105,7 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 | Invoice generation — automatic + manual, one invoice per parent, month sealing | Deno ×2, LIVE | PRD §7.7 · §8a, §8a.1 |
 | Closing an enrolment, admins only — "Remove from class" / "Set inactive" via `close_student_enrolment()` | UI + DB, LIVE | PRD §7.14 · §8a |
 | Credit-note flow — billable→non-billable auto-issues, FIFO drawdown | UI + backend, LIVE | PRD §5.6 · §8m |
-| PayNow QR — belongs to the BUSINESS, not the coach. A number reaches bills only through Confirm | UI + backend, LIVE | PRD §7.10 · ARCHITECTURE §6am |
+| PayNow QR — belongs to the BUSINESS, not the coach. A number reaches bills only through Confirm | UI + backend, LIVE. **Never bring back an uploaded QR picture** | PRD §7.10 · ARCHITECTURE §6am |
 | The coach app shows NO invoices — Billing became My Pay, hidden when empty | UI, LIVE 2026-08-03 | PRD §7.9, §7.13, §7.21 · §8.27 |
 | Unmarked-lesson safety net — past lessons first on the coach's Today + `N of M lessons marked` | UI + backend, LIVE | PRD §7.6 |
 | Full RLS — parents see only their data, coaches only their classes | pgTAP, LIVE | `docs/ARCHITECTURE.md` §6 |
@@ -327,17 +327,18 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 
 Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIONS.md) with their original numbers.
 
+## 8.286 (2027-01-01) — The PayNow QR picture is gone
+
+**Live as v1.5.11 and v1.5.12, [deployment 217](docs/DEPLOYMENT.md).** The apps went first and the two database changes straight after, because the old app code asked for the picture
+column on every Pay screen. An independent check found that the written delete steps would have run even after a failed backup, so they now stop between blocks.
+Nothing was deleted that day. On 2 January 2027 the owner deleted the 2 old pictures, and the old links stopped working.
+Pay was not opened signed in on production. **Merge `main` into `feat/admin-two-step-sign-in` before using it:** its older code still reads the dropped column.
+
 ## 8.285 (2027-01-01) — PayNow number check and test QR
 
 **Live as v1.5.9, [deployment 216](docs/DEPLOYMENT.md).** An admin now scans a test QR and confirms the account name before bills use a number. The owner scanned one
 from the local build before the release. Outside reviews found real faults, such as one bill's QR staying on screen for the next bill. The last wording fix on free packages was tested
-but not reviewed again. Releases 2 and 3 (remove the picture upload, then the stored pictures) are in the [plan](docs/plans/PAYNOW_CHECK_PLAN.md).
-
-## 8.284 (2027-01-01) — Late lessons, package displays and marked times
-
-**Live as v1.5.6, [deployment 215](docs/DEPLOYMENT.md).** No database change. Outside reviews found real faults in the first version, such as an amount typed for one
-lesson being saved for two. The parent forecast was then cut back to the one case the owner had decided. A design rule also failed in CI because only the focused tests had been run
-before the pull request. GitHub `main` is now protected. Two small follow-ups are in the [backlog](BACKLOG.md#small-wording-faults-found-after-v156--s-2027-01-01-release-check).
+but not reviewed again.
 
 ## 9. Next steps (pick with the user)
 
@@ -354,8 +355,8 @@ Ask for missing notes if unavailable. No purchases.
 2. **Prepare the [rename](docs/plans/SWIMCHAPTER_RENAME_PLAN.md)** with round 1 report B and the
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
-3. **PayNow Release 2:** remove the QR picture upload, following the [plan](docs/plans/PAYNOW_CHECK_PLAN.md). Start with its live count. Release 3 deletes
-   pictures, so ask the owner separately.
+3. **Before the next release:** [the app went blank for about 2½ minutes](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release) after v1.5.12 switched. Then ask the owner
+   about [correcting the privacy policy](BACKLOG.md#correct-the-privacy-policy-about-paynow-pictures--s-2026-12-31), which still mentions PayNow pictures.
 
 **GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
 
@@ -371,7 +372,7 @@ matches its school. Details are in the private `INFRASTRUCTURE.md`. Run *Check s
 > full day after the sweep had gone red beneath it.
 
 **1 January scheduled sweep passed.** [Run 53062396419](https://github.com/kahhangwork/SwimSync/actions/runs/53062396419)
-ran on `b7f5b031`, so it covers v1.5.4. The next scheduled run is the first to cover v1.5.5 to v1.5.9 (`b2885814`). No extra run was requested.
+ran on `b7f5b031`, so it covers v1.5.4. The next scheduled run is the first to cover v1.5.5 to v1.5.12 (`20359164`). No extra run was requested.
 The owner accepted the 31 December run ([52870425405](https://github.com/kahhangwork/SwimSync/actions/runs/52870425405), 87/87 on `4a4bb5f7`)
 for [S1](docs/plans/COMMENT_PURGE_PLAN.md). Issue #56 is closed.
 
@@ -446,7 +447,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · v1.5.9. All 323 migrations through `20270101000200` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.12. All 326 migrations through `20270102000100` verified on 2027-01-01. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted
