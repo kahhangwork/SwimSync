@@ -31,7 +31,8 @@ async function gate(req: NextRequest, noSchool = NO_SCHOOL): Promise<GateResult>
 
 async function mayUse(callerClient: SupabaseClient<Database>, tenantId: string, area: AdminArea, level: "view" | "edit") {
   const { data } = await callerClient.rpc("has_admin_area", { p_tenant: tenantId, p_area: area, p_level: level });
-  return data === true;
+  if (data !== true) return false;
+  return true;
 }
 
 export async function requireActiveAdmin(req: NextRequest): Promise<GateResult> {

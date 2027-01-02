@@ -33,15 +33,16 @@ async function signedIn(req: NextRequest): Promise<Refused | Caller> {
 }
 
 async function notAdmin({ callerClient }: Caller, refusal: string): Promise<Refused> {
-  const { data: passed } = await callerClient.rpc("two_step_passed");
-  return refuse(passed === false ? CODE_FIRST : refusal);
+  const { data: passed, error } = await callerClient.rpc("two_step_passed");
+  return refuse(!error && passed === false ? CODE_FIRST : refusal);
 }
 
 export async function platformCaller(req: NextRequest, refusal: string): Promise<Refused | Caller> {
   const caller = await signedIn(req);
   if (!caller.ok) return caller;
   const { data: isPlatform } = await caller.callerClient.rpc("is_platform_admin");
-  return isPlatform === true ? caller : notAdmin(caller, refusal);
+  if (isPlatform !== true) return notAdmin(caller, refusal);
+  return caller;
 }
 
 export async function adminCaller(req: NextRequest): Promise<Refused | AdminCaller> {
@@ -55,12 +56,14 @@ export async function adminCaller(req: NextRequest): Promise<Refused | AdminCall
 
   if (profile?.role === "platform_admin") {
     const { data: isPlatform } = await caller.callerClient.rpc("is_platform_admin");
-    return isPlatform === true ? { ...caller, role: profile.role, tenantId: null } : notAdmin(caller, "Forbidden");
+    if (isPlatform !== true) return notAdmin(caller, "Forbidden");
+    return { ...caller, role: profile.role, tenantId: null };
   }
   if (profile?.role === "tenant_admin" && profile.tenant_id) {
     if (profile.admin_disabled_at) return refuse("Your admin access has been suspended.");
     const { data: isAdmin } = await caller.callerClient.rpc("is_tenant_admin", { p_tenant_id: profile.tenant_id });
-    return isAdmin === true ? { ...caller, role: profile.role, tenantId: profile.tenant_id } : notAdmin(caller, "Forbidden");
+    if (isAdmin !== true) return notAdmin(caller, "Forbidden");
+    return { ...caller, role: profile.role, tenantId: profile.tenant_id };
   }
   return { ...caller, role: null, tenantId: null };
 }
