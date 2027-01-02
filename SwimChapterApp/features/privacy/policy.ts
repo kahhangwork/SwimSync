@@ -1,9 +1,9 @@
 export type PolicyBlock = { kind: "heading" | "text"; text: string };
 
 export const POLICY: PolicyBlock[] = [
-  { kind: "text", text: "Swim schools in Singapore use SwimSync to keep track of lessons, attendance and payments. This page explains what we hold about you and your child, who can see it, and how to have it removed." },
+  { kind: "text", text: "Swim schools in Singapore use SwimChapter to keep track of lessons, attendance and payments. This page explains what we hold about you and your child, who can see it, and how to have it removed." },
   { kind: "text", text: "Your swim school decides what is recorded about your child's lessons and what you are charged, and it is responsible for those records. We store them for the school. We are responsible for the account you sign in with. You can write to either of us about any of it. If your question is about the school's records, we'll pass it to your school within 2 business days and help it answer." },
-  { kind: "text", text: "SwimSync is run by Ngo Kah Hang in Singapore. It is free to use. For any question, request or complaint about your personal data, write to our data protection officer at swimchapterapp@gmail.com. SwimSync will be renamed SwimChapter, which is why the address looks different. You don't need an account to write to us." },
+  { kind: "text", text: "SwimChapter is run by Ngo Kah Hang in Singapore. It is free to use. For any question, request or complaint about your personal data, write to our data protection officer at swimchapterapp@gmail.com. You don't need an account to write to us." },
   { kind: "text", text: "We ask you to accept this policy when you sign up. A child's details may be added only by their parent or guardian, or by a school that has the parent's or guardian's consent." },
   { kind: "heading", text: "What we hold and why" },
   { kind: "text", text: "We hold your name, email address and phone number, and your home address if you give it. We use them to sign you in, to contact you about your account, lessons and bills, and to answer you when you write to us." },

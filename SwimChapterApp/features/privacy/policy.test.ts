@@ -11,7 +11,7 @@ it("is the real policy: every section is there, with who runs the app and where 
     "Seeing or changing what we hold",
     "Security and changes",
   ]);
-  expect(text).toContain("SwimSync is run by Ngo Kah Hang in Singapore");
+  expect(text).toContain("SwimChapter is run by Ngo Kah Hang in Singapore");
   expect(text).toContain("data protection officer at swimchapterapp@gmail.com.");
 });
 
