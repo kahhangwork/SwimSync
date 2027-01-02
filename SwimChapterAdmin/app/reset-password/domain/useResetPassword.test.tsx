@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 const repo = vi.hoisted(() => ({
   unsubscribe: vi.fn(),
@@ -7,7 +7,10 @@ const repo = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signOut: vi.fn(),
   updatePassword: vi.fn(),
+  readTwoStep: vi.fn(),
 }));
+
+vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: repo.readTwoStep }));
 
 vi.mock("../dao/resetPassword.repo", () => ({
   getSession: repo.getSession,
@@ -49,5 +52,41 @@ describe("useResetPassword — unmount cleanup", () => {
     expect(repo.unsubscribe).not.toHaveBeenCalled();
     unmount();
     expect(repo.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useResetPassword — an admin with an authenticator", () => {
+  async function open(answer: { value: string | null; error: string | null }) {
+    vi.useFakeTimers();
+    repo.getSession.mockResolvedValue({ data: { session: { user: { email: "a@b.sg" } } } });
+    repo.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: repo.unsubscribe } } });
+    repo.readTwoStep.mockResolvedValue(answer);
+    const { result } = renderHook(() => useResetPassword());
+    await act(() => vi.runAllTimersAsync());
+    return result;
+  }
+
+  it("asks for the code before the new password", async () => {
+    const result = await open({ value: "needs_code", error: null });
+    expect(result.current.status).toBe("code");
+    act(() => result.current.codeDone());
+    expect(result.current.status).toBe("valid");
+  });
+
+  it("goes straight to the new password without one", async () => {
+    expect((await open({ value: "ok", error: null })).current.status).toBe("valid");
+  });
+
+  it("asks for the code when saving is refused for the lack of one", async () => {
+    const result = await open({ value: null, error: "We couldn't check that." });
+    expect(result.current.status).toBe("valid");
+    act(() => {
+      result.current.setPassword("password456");
+      result.current.setConfirm("password456");
+    });
+    repo.updatePassword.mockResolvedValue({ error: { code: "insufficient_aal", message: "AAL2 session is required" } });
+    await act(() => result.current.handleReset({ preventDefault() {} } as React.FormEvent));
+    expect(result.current.status).toBe("code");
+    expect(repo.signOut).not.toHaveBeenCalled();
   });
 });

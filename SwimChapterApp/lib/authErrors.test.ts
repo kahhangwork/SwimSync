@@ -25,6 +25,12 @@ describe("friendlyAuthError", () => {
     ).toContain("Too many attempts");
   });
 
+  it("sends an admin with two-step sign-in to the admin site", () => {
+    expect(
+      friendlyAuthError({ message: "AAL2 session is required to update email or password when MFA is enabled." })
+    ).toBe("This account uses two-step sign-in. Change your password on the admin site.");
+  });
+
   it("passes an unrecognised message through unchanged", () => {
     expect(friendlyAuthError({ message: "Some weird error" })).toBe(
       "Some weird error"

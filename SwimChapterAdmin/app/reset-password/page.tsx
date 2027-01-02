@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { CodeForm } from "@/components/twoStep/CodeForm";
 import { Button } from "@/components/ui/Button";
 import { useResetPassword } from "./domain/useResetPassword";
 
@@ -17,6 +18,7 @@ export default function ResetPasswordPage() {
     loading,
     done,
     handleReset,
+    codeDone,
   } = useResetPassword();
 
   return (
@@ -60,6 +62,8 @@ export default function ResetPasswordPage() {
                 Request New Link
               </Link>
             </div>
+          ) : status === "code" ? (
+            <CodeForm onDone={codeDone} />
           ) : done ? (
             <div>
               <h2 className="text-headline font-semibold text-ink mb-2">

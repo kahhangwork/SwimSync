@@ -1,20 +1,40 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
 import { supabase } from "@/lib/supabase";
+import { twoStepHref } from "@/lib/twoStep";
+import { readTwoStep } from "@/lib/twoStep.auth";
+
+const SIGN_IN_CHANGED = ["TOKEN_REFRESHED", "SIGNED_IN", "PASSWORD_RECOVERY"];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const latest = useRef(0);
+
+  const check = useCallback(async () => {
+    const turn = ++latest.current;
+    const { data } = await supabase.auth.getSession();
+    if (turn !== latest.current) return;
+    if (!data.session) {
+      router.replace("/login");
+      return;
+    }
+    const { value, error } = await readTwoStep();
+    if (turn !== latest.current) return;
+    setProblem(error);
+    if (error !== null) return;
+    setOpen(value === "ok");
+    if (value !== "ok") router.replace(twoStepHref(pathname + window.location.search));
+  }, [router, pathname]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        router.replace("/login");
-      }
-    });
-
+    void check();
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -22,10 +42,21 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         clearAllDrafts();
         router.replace("/login");
       }
+      if (SIGN_IN_CHANGED.includes(event)) setTimeout(() => void check(), 0);
     });
 
-    return () => subscription.unsubscribe();
-  }, [router]);
+    return () => {
+      latest.current += 1;
+      subscription.unsubscribe();
+    };
+  }, [router, check]);
 
-  return <>{children}</>;
+  if (open) return <>{children}</>;
+  if (problem === null) return <div className="p-6 text-ink-muted">Loading…</div>;
+  return (
+    <div className="space-y-4 p-6">
+      <p role="alert" className="text-body text-status-danger-text">{problem}</p>
+      <Button onClick={() => void check()}>Try again</Button>
+    </div>
+  );
 }

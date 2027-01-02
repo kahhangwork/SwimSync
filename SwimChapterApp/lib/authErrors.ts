@@ -27,6 +27,9 @@ export function friendlyAuthError(
   if (msg.includes("unable to validate email") || msg.includes("invalid email")) {
     return "Please enter a valid email address.";
   }
+  if (msg.includes("aal2")) {
+    return "This account uses two-step sign-in. Change your password on the admin site.";
+  }
   if (msg.includes("network") || msg.includes("fetch")) {
     return "Network error. Check your connection and try again.";
   }

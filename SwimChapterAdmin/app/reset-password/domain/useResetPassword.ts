@@ -6,9 +6,10 @@ import {
   updatePassword,
 } from "../dao/resetPassword.repo";
 import { accountEmailOf } from "./accountEmail";
+import { readTwoStep } from "@/lib/twoStep.auth";
 
 export function useResetPassword() {
-  const [status, setStatus] = useState<"checking" | "valid" | "invalid">(
+  const [status, setStatus] = useState<"checking" | "code" | "valid" | "invalid">(
     "checking"
   );
   const [password, setPassword] = useState("");
@@ -18,13 +19,19 @@ export function useResetPassword() {
   const [done, setDone] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
 
+  async function askForCode() {
+    const { value } = await readTwoStep();
+    setStatus(value === "needs_code" ? "code" : "valid");
+  }
+
   useEffect(() => {
     let settled = false;
     const settle = (ok: boolean, session?: unknown) => {
       if (!settled) {
         settled = true;
-        if (ok) setEmail(accountEmailOf(session));
-        setStatus(ok ? "valid" : "invalid");
+        if (!ok) return setStatus("invalid");
+        setEmail(accountEmailOf(session));
+        setTimeout(() => void askForCode(), 0);
       }
     };
 
@@ -71,7 +78,8 @@ export function useResetPassword() {
     const { error: updErr } = await updatePassword(password);
     if (updErr) {
       setLoading(false);
-      setError(updErr.message);
+      if (updErr.code === "insufficient_aal") setStatus("code");
+      else setError(updErr.message);
       return;
     }
     await signOut();
@@ -90,5 +98,6 @@ export function useResetPassword() {
     loading,
     done,
     handleReset,
+    codeDone: () => setStatus("valid"),
   };
 }

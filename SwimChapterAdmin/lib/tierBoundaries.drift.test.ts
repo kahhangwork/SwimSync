@@ -48,6 +48,8 @@ const SCOPE_DIRS = [
   "app/login",
   "app/accept-invite",
   "app/reset-password",
+  "app/two-step",
+  "app/two-step/manage",
   "app/forgot-password",
   "app/(admin)/roles",
 ];

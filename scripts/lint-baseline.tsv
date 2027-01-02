@@ -34,7 +34,6 @@ SwimChapterAdmin/app/(admin)/students/page.tsx	swimsync/no-void-save	1
 SwimChapterAdmin/app/accept-invite/domain/useAcceptInvite.ts	@typescript-eslint/no-floating-promises	3
 SwimChapterAdmin/app/api/ownerTargetGate.test.ts	swimsync/no-swallowed-save	1
 SwimChapterAdmin/app/reset-password/domain/useResetPassword.ts	@typescript-eslint/no-floating-promises	1
-SwimChapterAdmin/components/AuthGuard.tsx	@typescript-eslint/no-floating-promises	1
 SwimChapterAdmin/components/PermissionsProvider.tsx	@typescript-eslint/no-floating-promises	1
 SwimChapterAdmin/components/RequiresTenant.tsx	@typescript-eslint/no-floating-promises	1
 SwimChapterAdmin/lib/tierBoundaries.drift.test.ts	@typescript-eslint/no-unused-vars	1

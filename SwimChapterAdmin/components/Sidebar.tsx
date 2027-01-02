@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleHelp, LogOut, Menu, ShieldCheck, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { CircleHelp, KeyRound, LogOut, Menu, ShieldCheck, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { NavBadge } from "@/components/NavBadge";
 import { useNav } from "@/components/NavContext";
@@ -148,6 +148,10 @@ export function Sidebar() {
           <CircleHelp aria-hidden className="h-4 w-4" />
           Help
         </a>
+        <Link href="/two-step/manage" className={cn("flex w-full items-center gap-2 rounded-control px-3 py-2 text-body", QUIET)}>
+          <KeyRound aria-hidden className="h-4 w-4" />
+          Two-step sign-in
+        </Link>
         <a
           href={PRIVACY_URL}
           target="_blank"
@@ -193,6 +197,14 @@ export function Sidebar() {
           >
             <CircleHelp aria-hidden size={16} />
           </a>
+          <Link
+            href="/two-step/manage"
+            aria-label="Two-step sign-in"
+            title="Two-step sign-in"
+            className={cn("flex justify-center py-4", QUIET)}
+          >
+            <KeyRound aria-hidden size={16} />
+          </Link>
           <a
             href={PRIVACY_URL}
             target="_blank"
