@@ -60,6 +60,26 @@ describe("usePublicPackage", () => {
 
   it.each([
     ["a dropped connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["a busy server", () => Promise.resolve({ ok: false, status: 429 })],
+    ["a server error", () => Promise.resolve({ ok: false, status: 500 })],
+  ])("%s never says the link is dead, and trying again opens it", async (_name, answer) => {
+    mockFetchPackage.mockImplementationOnce(answer);
+    const { result } = renderHook(() => usePublicPackage());
+    await waitFor(() => expect(result.current.state).toBe("failed"));
+    act(() => result.current.retry());
+    expect(result.current.state).toBe("loading");
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(mockFetchPackage).toHaveBeenCalledTimes(2);
+  });
+
+  it("a link the server doesn't know is dead", async () => {
+    mockFetchPackage.mockResolvedValue({ ok: false, status: 404 });
+    const { result } = renderHook(() => usePublicPackage());
+    await waitFor(() => expect(result.current.state).toBe("not_found"));
+  });
+
+  it.each([
+    ["a dropped connection", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["a refusal", () => Promise.resolve({ ok: false, status: 500 })],
     ["a refusal while the link still opens", () => Promise.resolve({ ok: false, status: 404 })],
   ])("%s: the claim is said to be not saved, and can be pressed again", async (_name, answer) => {

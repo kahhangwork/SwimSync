@@ -2,6 +2,7 @@
 import { ScrollView } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { usePublicInvoice } from "@/features/public-invoice/domain/usePublicInvoice";
+import { LinkNotOpened } from "@/components/LinkNotOpened";
 import { LoadingView } from "@/features/public-invoice/ui/LoadingView";
 import { NotFoundView } from "@/features/public-invoice/ui/NotFoundView";
 import { PageHeader } from "@/features/public-invoice/ui/PageHeader";
@@ -14,10 +15,14 @@ export default function PublicInvoicePage() {
 }
 
 function PublicInvoice() {
-  const { state, invoice, qrDataUrl, saveQr, claiming, claimPaid } = usePublicInvoice();
+  const { state, retry, invoice, qrDataUrl, saveQr, claiming, claimPaid } = usePublicInvoice();
 
   if (state === "loading") {
     return <LoadingView />;
+  }
+
+  if (state === "failed") {
+    return <LinkNotOpened retry={retry} />;
   }
 
   if (state === "not_found" || !invoice) {

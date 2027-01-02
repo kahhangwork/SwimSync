@@ -3,6 +3,7 @@ import { ScrollView } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { usePublicPackage } from "@/features/public-package/domain/usePublicPackage";
 import { formatDate } from "@/features/public-package/domain/formatDate";
+import { LinkNotOpened } from "@/components/LinkNotOpened";
 import { LoadingView } from "@/features/public-package/ui/LoadingView";
 import { NotFoundView } from "@/features/public-package/ui/NotFoundView";
 import { PageHeader } from "@/features/public-package/ui/PageHeader";
@@ -15,10 +16,14 @@ export default function PublicPackagePage() {
 }
 
 function PublicPackage() {
-  const { state, pkg, qrDataUrl, saveQr, claiming, claimPaid } = usePublicPackage();
+  const { state, retry, pkg, qrDataUrl, saveQr, claiming, claimPaid } = usePublicPackage();
 
   if (state === "loading") {
     return <LoadingView />;
+  }
+
+  if (state === "failed") {
+    return <LinkNotOpened retry={retry} />;
   }
 
   if (state === "not_found" || !pkg) {

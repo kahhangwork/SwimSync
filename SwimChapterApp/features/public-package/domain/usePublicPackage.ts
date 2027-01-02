@@ -10,8 +10,9 @@ import type { PublicPackage } from "../types";
 
 export function usePublicPackage() {
   const { token } = useLocalSearchParams<{ token: string }>();
-  const [state, setState] = useState<"loading" | "not_found" | "ready">("loading");
+  const [state, setState] = useState<"loading" | "not_found" | "failed" | "ready">("loading");
   const [pkg, setPkg] = useState<PublicPackage | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function usePublicPackage() {
       try {
         const res = await fetchPublicPackage(token);
         if (!res.ok) {
-          if (!cancelled) setState("not_found");
+          if (!cancelled) setState(res.status === 404 ? "not_found" : "failed");
           return;
         }
         const p: PublicPackage = await res.json();
@@ -56,14 +57,19 @@ export function usePublicPackage() {
 
         await drawQr(p).catch(() => undefined);
       } catch {
-        if (!cancelled) setState("not_found");
+        if (!cancelled) setState("failed");
       }
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  function retry() {
+    setState("loading");
+    setAttempt((n) => n + 1);
+  }
 
   function saveQr() {
     if (Platform.OS !== "web" || !qrDataUrl || !pkg) return;
@@ -110,5 +116,5 @@ export function usePublicPackage() {
     );
   }
 
-  return { state, pkg, qrDataUrl, saveQr, claiming, claimPaid };
+  return { state, retry, pkg, qrDataUrl, saveQr, claiming, claimPaid };
 }
