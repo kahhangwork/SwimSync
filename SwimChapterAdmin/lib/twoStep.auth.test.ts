@@ -2,16 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   mfa: {
-    getAuthenticatorAssuranceLevel: vi.fn(),
     listFactors: vi.fn(),
     challengeAndVerify: vi.fn(),
     enroll: vi.fn(),
     unenroll: vi.fn(),
   },
+  rpc: vi.fn(),
   rows: {} as Record<string, unknown>,
 }));
 vi.mock("./supabase", () => ({
   supabase: {
+    rpc: h.rpc,
     auth: { mfa: h.mfa, getSession: async () => ({ data: { session: { user: { id: "me" } } } }) },
     from: (table: string) => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.rows[table] ?? null, error: null }) }) }),
@@ -19,12 +20,10 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { enterCode, readTwoStep, startPairing } from "./twoStep.auth";
+import { enterCode, needsBackup, readTwoStep, startPairing } from "./twoStep.auth";
 import { NOT_CHECKED, TRY_LATER, WRONG_CODE } from "./twoStep";
 
 const factor = (id: string, status = "verified") => ({ id, friendly_name: id, status, created_at: "2027-01-01T00:00:00Z" });
-const level = (currentLevel: string, nextLevel: string) =>
-  h.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel, nextLevel }, error: null });
 const have = (...all: ReturnType<typeof factor>[]) =>
   h.mfa.listFactors.mockResolvedValue({ data: { all, totp: all.filter((f) => f.status === "verified") }, error: null });
 
@@ -34,33 +33,35 @@ beforeEach(() => {
 });
 
 describe("readTwoStep", () => {
-  it("asks for a code when this sign-in has not used one", async () => {
-    level("aal1", "aal2");
-    expect((await readTwoStep()).value).toBe("needs_code");
+  it.each(["ok", "needs_code", "needs_setup", "needs_backup", "signed_out"])("passes on the database's answer: %s", async (answer) => {
+    h.rpc.mockResolvedValue({ data: answer, error: null });
+    expect(await readTwoStep()).toEqual({ value: answer, error: null });
+    expect(h.rpc).toHaveBeenCalledWith("two_step_status");
   });
 
-  it("an owner with one authenticator needs a backup, and with two does not", async () => {
-    level("aal2", "aal2");
-    h.rows.tenants = { owner_profile_id: "me" };
-    have(factor("Main"));
-    expect((await readTwoStep()).value).toBe("needs_backup");
-    have(factor("Main"), factor("Backup"));
-    expect((await readTwoStep()).value).toBe("ok");
-  });
-
-  it("a platform admin needs a backup, another admin does not", async () => {
-    level("aal2", "aal2");
-    have(factor("Main"));
-    expect((await readTwoStep()).value).toBe("ok");
-    h.rows.profiles = { role: "platform_admin", tenant_id: null };
-    expect((await readTwoStep()).value).toBe("needs_backup");
-  });
-
-  it("an unreadable school is a failed check, never ok", async () => {
-    level("aal2", "aal2");
-    have(factor("Main"));
-    h.rows.tenants = null;
+  it.each([
+    ["an error", { data: "ok", error: { message: "x" } }],
+    ["nothing", { data: null, error: null }],
+    ["a word it doesn't know", { data: "fine", error: null }],
+  ])("%s is a failed check, never ok", async (_label, answer) => {
+    h.rpc.mockResolvedValue(answer);
     expect(await readTwoStep()).toEqual({ value: null, error: NOT_CHECKED });
+  });
+});
+
+describe("needsBackup", () => {
+  it.each([
+    ["the owner", { role: "tenant_admin", tenant_id: "t1" }, "me", true],
+    ["another admin", { role: "tenant_admin", tenant_id: "t1" }, "someone", false],
+    ["a platform admin", { role: "platform_admin", tenant_id: null }, null, true],
+  ])("%s", async (_label, profile, owner, want) => {
+    h.rows = { profiles: profile, tenants: { owner_profile_id: owner } };
+    expect((await needsBackup()).value).toBe(want);
+  });
+
+  it("an unreadable school is a failed check", async () => {
+    h.rows.tenants = null;
+    expect(await needsBackup()).toEqual({ value: null, error: NOT_CHECKED });
   });
 });
 

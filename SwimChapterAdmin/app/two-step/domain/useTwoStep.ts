@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { pageAfter, type TwoStepAnswer } from "@/lib/twoStep";
-import { readTwoStep } from "@/lib/twoStep.auth";
+import { forgetSignIn, readTwoStep } from "@/lib/twoStep.auth";
 import { hasSession, signOut } from "../dao/twoStep.repo";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
 
 export function useTwoStep(go: (href: string) => void) {
-  const [step, setStep] = useState<Exclude<TwoStepAnswer, "ok"> | null>(null);
+  const [step, setStep] = useState<Exclude<TwoStepAnswer, "ok" | "signed_out"> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const check = useGuardedLoad(async (isStale) => {
@@ -21,7 +21,11 @@ export function useTwoStep(go: (href: string) => void) {
     if (isStale()) return;
     if (error !== null) setProblem(error);
     else if (value === "ok") go(pageAfter(window.location.search));
-    else setStep(value);
+    else if (value !== "signed_out") setStep(value);
+    else {
+      await forgetSignIn();
+      go("/login");
+    }
   });
 
   useEffect(() => void check(), [check]);

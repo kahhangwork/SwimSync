@@ -31,6 +31,10 @@ export function reassignOwner(tenantId: string, newOwnerProfileId: string) {
   });
 }
 
+export function resetTwoStep(profileId: string, approvedBy: string) {
+  return supabase.rpc("platform_reset_two_step", { p_profile_id: profileId, p_approved_by: approvedBy });
+}
+
 export function studentPackageCoverage(studentIds: string[]) {
   return scopedRows(studentIds, batch =>
     readTableRows((from, to) => supabase.rpc("student_package_coverage", {}, { count: "exact" })

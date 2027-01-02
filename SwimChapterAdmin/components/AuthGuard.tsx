@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
 import { supabase } from "@/lib/supabase";
 import { twoStepHref } from "@/lib/twoStep";
-import { readTwoStep } from "@/lib/twoStep.auth";
+import { forgetSignIn, readTwoStep } from "@/lib/twoStep.auth";
 
 const SIGN_IN_CHANGED = ["TOKEN_REFRESHED", "SIGNED_IN", "PASSWORD_RECOVERY"];
 
@@ -30,6 +30,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     setProblem(error);
     if (error !== null) return;
     setOpen(value === "ok");
+    if (value === "signed_out") {
+      await forgetSignIn();
+      router.replace("/login");
+      return;
+    }
     if (value !== "ok") router.replace(twoStepHref(pathname + window.location.search));
   }, [router, pathname]);
 

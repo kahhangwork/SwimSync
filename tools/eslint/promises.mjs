@@ -16,7 +16,7 @@ const READ_RPCS = new Set([
   "unassigned_table", "unbilled_sealed_lessons",
   "coach_progress_due_count", "coach_progress_list", "my_new_progress", "progress_overdue", "progress_review_count", "repeated_misses", "missed_lesson_costs",
   "progress_review_queue", "progress_settings", "progress_update_history", "student_timeline",
-  "my_privacy_step",
+  "my_privacy_step", "two_step_status",
   "family_lesson_estimates", "my_lesson_funding", "lesson_review_history", "holiday_review_year", "school_coverage_gaps",
   "lesson_billing_enabled", "lesson_family_reviews", "lesson_waiver_status", "holiday_recovery_cases",
 ]);

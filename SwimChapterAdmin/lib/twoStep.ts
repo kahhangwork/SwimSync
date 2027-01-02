@@ -1,4 +1,5 @@
-export type TwoStepAnswer = "ok" | "needs_code" | "needs_setup" | "needs_backup";
+export const TWO_STEP_ANSWERS = ["ok", "needs_code", "needs_setup", "needs_backup", "signed_out"] as const;
+export type TwoStepAnswer = (typeof TWO_STEP_ANSWERS)[number];
 
 export type Authenticator = { id: string; name: string; added: string };
 

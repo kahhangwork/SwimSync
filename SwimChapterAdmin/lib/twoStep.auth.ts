@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import {
   freeName,
   NOT_CHECKED,
+  TWO_STEP_ANSWERS,
   twoStepMessage,
   WRONG_CODE,
   type Authenticator,
@@ -45,17 +46,13 @@ export async function listAuthenticators(): Promise<Read<Authenticator[]>> {
 }
 
 export async function readTwoStep(): Promise<Read<TwoStepAnswer>> {
-  const { data: level, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error) return failed(NOT_CHECKED);
-  if (level.currentLevel !== "aal2") {
-    return { value: level.nextLevel === "aal2" ? "needs_code" : "ok", error: null };
-  }
-  const mine = await listAuthenticators();
-  if (mine.error !== null) return mine;
-  if (mine.value.length !== 1) return { value: "ok", error: null };
-  const backup = await needsBackup();
-  if (backup.error !== null) return backup;
-  return { value: backup.value ? "needs_backup" : "ok", error: null };
+  const { data, error } = await supabase.rpc("two_step_status");
+  const value = TWO_STEP_ANSWERS.find((answer) => answer === data);
+  return error || !value ? failed(NOT_CHECKED) : { value, error: null };
+}
+
+export async function forgetSignIn(): Promise<void> {
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export async function enterCode(code: string): Promise<string | null> {

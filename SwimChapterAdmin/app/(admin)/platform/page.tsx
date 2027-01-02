@@ -10,6 +10,7 @@ import { useFamilyStatus } from "./domain/useFamilyStatus";
 import { useStudentMove } from "./domain/useStudentMove";
 import { useStaffLogins } from "./domain/useStaffLogins";
 import { useSuspend } from "./domain/useSuspend";
+import { useTwoStepReset } from "./domain/useTwoStepReset";
 import { useTenants } from "./domain/useTenants";
 import { FamilyStatusSection } from "./ui/FamilyStatusSection";
 import { MoveStudentModal } from "./ui/MoveStudentModal";
@@ -21,6 +22,7 @@ import { StaffLoginsModal } from "./ui/StaffLoginsModal";
 import { SuspendModal } from "./ui/SuspendModal";
 import { ProvisionedBanner } from "./ui/ProvisionedBanner";
 import { StrandedPanel } from "./ui/StrandedPanel";
+import { TwoStepResetModal } from "./ui/TwoStepResetModal";
 import { TenantsTable } from "./ui/TenantsTable";
 
 
@@ -55,6 +57,7 @@ export default function PlatformPage() {
     reassignOwner,
   } = useOwnerTransfer(setMessage, loadTenants);
   const logins = useStaffLogins(setMessage);
+  const twoStepReset = useTwoStepReset(setMessage);
   const {
     suspendModal,
     setSuspendModal,
@@ -139,6 +142,7 @@ export default function PlatformPage() {
           onChangeOwner={openOwnerModal}
           onSuspend={setSuspendModal}
           onCheckLogins={logins.open}
+          onResetTwoStep={twoStepReset.open}
         />
 
         <OwnerModal
@@ -160,6 +164,8 @@ export default function PlatformPage() {
           onConfirm={toggleSuspend}
           onClose={() => setSuspendModal(null)}
         />
+
+        <TwoStepResetModal reset={twoStepReset} />
 
         <StaffLoginsModal
           target={logins.target}

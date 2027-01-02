@@ -24,6 +24,7 @@ type Props = {
   onChangeOwner: (t: TenantRow) => void;
   onSuspend: (m: { tenantId: string; tenantName: string; suspended: boolean }) => void;
   onCheckLogins: (m: { tenantId: string; tenantName: string }) => void;
+  onResetTwoStep: (m: { tenantId: string; tenantName: string }) => void;
 };
 
 export function TenantsTable({
@@ -34,6 +35,7 @@ export function TenantsTable({
   onChangeOwner,
   onSuspend,
   onCheckLogins,
+  onResetTwoStep,
 }: Props) {
   const columns = useMemo<LocalColumn<TenantRow, Column>[]>(() => {
     const counts = new Map<string, number>();
@@ -193,6 +195,11 @@ export function TenantsTable({
                   >
                     Check staff logins
                   </RowMenuItem>
+                  {t.admin_status !== "none" && (
+                    <RowMenuItem onClick={() => onResetTwoStep({ tenantId: t.tenant_id, tenantName: t.display_name })}>
+                      Reset two-step sign-in
+                    </RowMenuItem>
+                  )}
                   <RowMenuItem
                     destructive={!t.suspended_at}
                     onClick={() =>

@@ -5,6 +5,7 @@ import { readDraft, writeDraft } from "@/lib/settingsDrafts";
 const h = vi.hoisted(() => ({
   replace: vi.fn(),
   readTwoStep: vi.fn(),
+  forgetSignIn: vi.fn(),
   path: "/students",
   tell: (_event: string) => {},
 }));
@@ -12,7 +13,7 @@ vi.mock("next/navigation", () => {
   const router = { replace: h.replace };
   return { useRouter: () => router, usePathname: () => h.path };
 });
-vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep }));
+vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep, forgetSignIn: h.forgetSignIn }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
@@ -58,6 +59,16 @@ it.each(["needs_code", "needs_setup", "needs_backup"])("%s: no admin page starts
   await act(async () => {});
   expect(onLoad).not.toHaveBeenCalled();
   expect(h.replace).toHaveBeenCalledWith("/two-step?next=%2Fstudents");
+});
+
+it("a sign-in that was ended elsewhere is forgotten, and the login page opens", async () => {
+  say("signed_out");
+  const onLoad = vi.fn();
+  render(<AuthGuard><Page onLoad={onLoad} /></AuthGuard>);
+  await act(async () => {});
+  expect(onLoad).not.toHaveBeenCalled();
+  expect(h.forgetSignIn).toHaveBeenCalledTimes(1);
+  expect(h.replace.mock.calls).toEqual([["/login"]]);
 });
 
 it("starts no admin page while the answer is still loading", async () => {

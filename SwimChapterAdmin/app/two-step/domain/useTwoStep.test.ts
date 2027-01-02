@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ readTwoStep: vi.fn(), hasSession: vi.fn(), signOut: vi.fn() }));
-vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep }));
+const h = vi.hoisted(() => ({ readTwoStep: vi.fn(), hasSession: vi.fn(), signOut: vi.fn(), forgetSignIn: vi.fn() }));
+vi.mock("@/lib/twoStep.auth", () => ({ readTwoStep: h.readTwoStep, forgetSignIn: h.forgetSignIn }));
 vi.mock("../dao/twoStep.repo", () => ({ hasSession: h.hasSession, signOut: h.signOut }));
 
 import { useTwoStep } from "./useTwoStep";
@@ -38,4 +38,12 @@ it("a sign-out that worked opens the login page", async () => {
 it("nobody signed in goes to the login page", async () => {
   h.hasSession.mockResolvedValue(false);
   expect((await open()).go).toHaveBeenCalledWith("/login");
+});
+
+it("a sign-in that was ended elsewhere goes to the login page, never to setup", async () => {
+  h.readTwoStep.mockResolvedValue({ value: "signed_out", error: null });
+  const { go, result } = await open();
+  expect(h.forgetSignIn).toHaveBeenCalledTimes(1);
+  expect(go).toHaveBeenCalledWith("/login");
+  expect(result.current.step).toBeNull();
 });

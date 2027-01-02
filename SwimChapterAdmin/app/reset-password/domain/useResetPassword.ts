@@ -21,7 +21,7 @@ export function useResetPassword() {
 
   async function askForCode() {
     const { value } = await readTwoStep();
-    setStatus(value === "needs_code" ? "code" : "valid");
+    setStatus(value === "needs_code" ? "code" : value === "signed_out" ? "invalid" : "valid");
   }
 
   useEffect(() => {
