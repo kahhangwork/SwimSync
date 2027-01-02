@@ -704,14 +704,12 @@ this comes along free. Until then: **edit both.** Recorded so the decision isn't
 re-litigated from scratch every time someone notices the duplication.
 
 ### Stop the app going blank just after a release — **S** `[2027-01-01, v1.5.12 release]`
-Find out why the app's main script fails for a few minutes after Cloudflare switches to a new build, and stop it.
+Confirm over the next releases that the app's main script loads from the first second after the switch.
 
-**Why:** the app can't start without that script, so a parent or coach who opens it then gets a blank page. It happened on both releases that evening.
+**Why:** the app can't start without that script, so a parent or coach who opens it then gets a blank page. All 7 server errors on 1 January were that script, across three releases.
 
-**Notes:** on v1.5.12 the script was tried from 23:42 to 23:45. Three tries in a row waited about 45 seconds and returned an empty 500. Every later try worked, 24 of 24. v1.5.11 returned a 500 too.
-- **Not proven:** that Cloudflare switches the page before the new file is ready. The home page, `/build.txt` and the admin files were fine.
-- **The watcher missed it.** `scripts/watch-deploy.sh` reads `/build.txt`, so it reported the app as served while the script was failing. It should download the page's scripts before it prints `DEPLOY`, and name a site that fails.
-- Watch the next release from the moment it switches, and keep the failed responses' `cf-ray` for Cloudflare.
+**Notes:** Cloudflare now uploads the app, waits 60 seconds, then switches ([deploy map](features/deploy.md#the-two-web-hosts)). The watcher downloads the scripts and prints `WAIT` or `SLOW`.
+- **Not proven:** that the wait is the cure. The first download took 0.8 seconds on v1.5.13 and 11.5 seconds on v1.5.14, then under 1 second each time. If it is slow again, ask Cloudflare and include the `cf-ray`.
 
 ## Deliberately not doing
 

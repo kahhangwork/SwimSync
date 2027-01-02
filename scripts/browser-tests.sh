@@ -101,7 +101,7 @@ for ((i = 0; i < FIND_TRIES; i++)); do
   sleep "$FIND_POLL"
 done
 [[ -n "$run" ]] || no_answer "the run was started but cannot be found for ${sha:0:8}. Look for [$tag] on the Actions page"
-echo "Run: https://github.com/kahhangwork/SwimSync/actions/runs/$run"
+echo "Run: https://github.com/kahhangwork/SwimChapter/actions/runs/$run"
 
 WATCH_POLL="${WATCH_POLL:-20}" scripts/watch-run.sh "$run" --deadline 60 || no_answer "the run did not finish while this was watching"
 verdict="$(gh run view "$run" --json conclusion -q .conclusion)" || no_answer "the run finished, but its result could not be read"

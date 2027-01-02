@@ -26,7 +26,7 @@ while ((${#ids[@]})); do
       f=0
       IFS='|' read -r status conclusion name sha <<<"$out"
       if [[ $status == completed ]]; then
-        echo "RUN  $id $name on $sha: ${conclusion:-?} — https://github.com/kahhangwork/SwimSync/actions/runs/$id"
+        echo "RUN  $id $name on $sha: ${conclusion:-?} — https://github.com/kahhangwork/SwimChapter/actions/runs/$id"
       else
         left+=("$id"); lfail+=("$f")
       fi

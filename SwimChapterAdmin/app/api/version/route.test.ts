@@ -43,6 +43,7 @@ it.each([
   await GET(request);
   expect(fetch).toHaveBeenCalledTimes(2);
   for (const [, init] of fetch.mock.calls) expect(init.headers["User-Agent"]).toBe("SwimSync");
+  for (const [url] of fetch.mock.calls) expect(url).toMatch(/^https:\/\/api\.github\.com\/repositories\/1297523678\/git\//);
 });
 
 it("fails closed with no configuration or an upstream outage", async () => {

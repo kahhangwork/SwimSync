@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-const base = "https://api.github.com/repos/kahhangwork/SwimSync/git/";
+const base = "https://api.github.com/repositories/1297523678/git/";
 const pointer = "swimsync-live";
 const appOrigins = new Set(["https://app.swimchapter.com", "https://swimsync.sg", "https://www.swimsync.sg"]);
 const sha = /^[a-f0-9]{40}$/;

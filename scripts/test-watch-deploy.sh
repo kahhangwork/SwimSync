@@ -19,8 +19,23 @@ new="${*: -1}"; site="${new%%/build.txt*}"; new="${new##*\?}"
 old=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 later=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 echo "$site" >> "$CLOCK.sites"
+if [[ "${*: -1}" == *.js ]]; then
+  case "$CASE:$*" in
+    script-dies-later:*https://swimsync.sg/*) ((now >= 1100 && now < 1200)) && exit 22 ;;
+    script-late:*https://swimsync.sg/*) ((now < 1100)) && exit 22 ;;
+    script-never:*https://swimsync.sg/*) exit 22 ;;
+    script-is-a-page:*https://swimsync.sg/*) echo "0.1|900|ray1|text/html; charset=utf-8"; exit 0 ;;
+    script-empty:*https://swimsync.sg/*) echo "0.1|0|ray1|application/javascript"; exit 0 ;;
+    script-cut-off:*https://swimsync.sg/*) echo "30.0|900|ray1|application/javascript"; exit 28 ;;
+    script-slow:*https://swimsync.sg/*) echo "11.4|900|ray1|application/javascript; charset=utf-8"; exit 0 ;;
+  esac
+  echo "0.2|900|ray1|text/javascript"; exit 0
+fi
+[[ "$CASE" == no-scripts && "${*: -1}" == https://swimsync.sg/ ]] && { echo '<html><body></body></html>'; exit 0; }
+if [[ "${*: -1}" == */ ]]; then echo '<script src="/app.js"></script>'; exit 0; fi
 [[ "$CASE" == redirects && "$1" != -*L* && "$site" == *admin* ]] && exit 0
 case "$CASE:$site" in
+  script-dies-later:*docs*) if ((now < 1100)); then echo "$old"; else echo "$new"; fi ;;
   slow:*|broken-cloudflare-spare:*) if ((now < 1200)); then echo "$old"; else echo "$new"; fi ;;
   guides-stale:*docs*|broken-cloudflare:*docs*|broken-vercel:*docs*|broken-then-newer:*docs*|wrong-sha:*|down:*) echo "$old" ;;
   superseded*:*) echo "$later" ;;
@@ -75,13 +90,22 @@ t() {
   local name="$1" want="$2" say="$3" out rc
   shift 3
   echo 1000 > "$CLOCK"; : > "$CLOCK.sites"
-  out="$(CASE="$name" PATH="$S:$PATH" "$ROOT/scripts/watch-deploy.sh" HEAD "$@" 2>&1)"; rc=$?
+  out="$(CASE="$name" PATH="$S:$PATH" "$ROOT/scripts/watch-deploy.sh" HEAD "$@" 2>"$S/err")"; rc=$?
   if [[ $rc == "$want" && "$out" == *"$say"* ]]; then pass=$((pass + 1))
   else fail=$((fail + 1)); printf 'FAIL %s: want exit %s saying "%s", got exit %s after %ss:\n%s\n' "$name" "$want" "$say" "$rc" "$(($(cat "$CLOCK") - 1000))" "$out"; fi
 }
 t ok 0 'CI  success'
 t ok 0 'DEPLOY  https://docs.swimsync.sg: serves'
 t slow 0 '(200s)'
+t script-late 0 'WAIT  https://swimsync.sg: serves'
+t script-late 0 'DEPLOY  https://swimsync.sg: serves'
+t script-dies-later 0 'WAIT  https://swimsync.sg: stopped working since the check above'
+t script-never 2 'https://swimsync.sg/app.js not loading after 900s'
+t script-is-a-page 2 'https://swimsync.sg/app.js (cf-ray ray1) not loading after 900s'
+t script-empty 2 'https://swimsync.sg/app.js (cf-ray ray1) not loading after 900s'
+t script-cut-off 2 'https://swimsync.sg/app.js (cf-ray ray1) not loading after 900s'
+t no-scripts 2 'any script on its page not loading after 900s'
+t script-slow 0 'SLOW  https://swimsync.sg/app.js took 11s (cf-ray ray1)'
 t guides-stale 2 'FAIL  https://docs.swimsync.sg serves aaaaaaa after 900s'
 t unreachable-site 2 'FAIL  https://admin.swimsync.sg serves no build id'
 t old-page 2 'FAIL  https://swimsync.sg serves no build id'
