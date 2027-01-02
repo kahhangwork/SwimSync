@@ -2005,7 +2005,7 @@ individual coach's QR would send a parent's payment to the wrong person. A priva
 is their own business, so nothing changes for them.
 
 *(implemented 2027-01-01 — there is no QR picture any more)* A school used to upload a picture of its QR, which parents saw when no QR could be
-made. An old picture could send money to the wrong account, so the upload, the picture and its column are gone, and the stored pictures are private.
+made. An old picture could send money to the wrong account, so the upload, the picture and its column are gone. The stored pictures were deleted on 2 January 2027.
 The PayNow popup under the coach's *Me* says whether an ID is set and points to Settings → Invoices and PayNow. An admin without the right to edit
 billing is told to ask one who has it. The same screen has an **Open admin panel** link to `admin.swimsync.sg`, shown only to a coach who is also a
 tenant admin, because the panel refuses a plain coach.
@@ -4093,7 +4093,7 @@ The following technology stack is recommended for SwimSync based on the requirem
 | **Backend-as-a-Service** | Supabase | PostgreSQL, Auth, Storage, Edge Functions, RLS — all-in-one |
 | **Database** | PostgreSQL (Supabase) | Relational model ideal for SwimSync's strongly linked entities |
 | **Authentication** | Supabase Auth | Email/password, role-based; integrates with RLS |
-| **File Storage** | Supabase Storage | School logos. The old PayNow QR pictures are private and unused *(2027-01-01)* |
+| **File Storage** | Supabase Storage | School logos. The old PayNow QR pictures are deleted and their store is empty *(2027-01-02)* |
 | **Serverless Functions** | Supabase Edge Functions | Invoice generation, credit note processing, scheduled jobs |
 | **Row Level Security** | Supabase RLS Policies | Enforce parent/coach/admin data isolation at DB level |
 

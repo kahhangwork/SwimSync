@@ -330,7 +330,8 @@ Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIO
 ## 8.286 (2027-01-01) — The PayNow QR picture is gone
 
 **Live as v1.5.11 and v1.5.12, [deployment 217](docs/DEPLOYMENT.md).** The apps went first and the two database changes straight after, because the old app code asked for the picture
-column on every Pay screen. An independent check found that the written delete steps would have run even after a failed backup, so they now stop between blocks. Nothing was deleted.
+column on every Pay screen. An independent check found that the written delete steps would have run even after a failed backup, so they now stop between blocks.
+Nothing was deleted that day. On 2 January 2027 the owner deleted the 2 old pictures, and the old links stopped working.
 Pay was not opened signed in on production. **Merge `main` into `feat/admin-two-step-sign-in` before using it:** its older code still reads the dropped column.
 
 ## 8.285 (2027-01-01) — PayNow number check and test QR
@@ -355,7 +356,7 @@ Ask for missing notes if unavailable. No purchases.
    [approved artwork](docs/plans/assets/swimchapter-b2/README.md). Start after the
    infrastructure checks and owner approval. See [build order](BACKLOG.md#build-order).
 3. **Before the next release:** [the app went blank for about 2½ minutes](BACKLOG.md#stop-the-app-going-blank-just-after-a-release--s-2027-01-01-v1512-release) after v1.5.12 switched. Then ask the owner
-   about [deleting the 2 old PayNow pictures](BACKLOG.md#delete-the-two-stored-paynow-pictures--s-2026-12-31) and correcting the privacy policy.
+   about [correcting the privacy policy](BACKLOG.md#correct-the-privacy-policy-about-paynow-pictures--s-2026-12-31), which still mentions PayNow pictures.
 
 **GitHub `main` is protected since 1 January 2027** (ruleset 31010236). Nobody, the owner included, can force push or delete it. Releases are unchanged.
 

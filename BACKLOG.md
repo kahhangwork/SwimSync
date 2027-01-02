@@ -297,14 +297,12 @@ index would refuse the second one loudly rather than silently confusing them.
 
 ---
 
-### Delete the two stored PayNow pictures — **S** `[2026-12-31]`
-Delete the 2 old QR pictures, and say in the privacy policy that they are no longer open to anyone.
+### Correct the privacy policy about PayNow pictures — **S** `[2026-12-31]`
+Say in the privacy policy that schools no longer upload a PayNow picture and none are stored.
 
-**Why:** they are private and unused since v1.5.12, so keeping them has no purpose. The privacy policy still says anyone with the web address can open a school's PayNow picture.
+**Why:** the policy still says anyone with the web address can open a school's PayNow picture. The pictures were deleted on 2 January 2027.
 
-**Notes:** ask the owner separately before deleting, and offer a private copy. The commands are step C in the [plan](docs/plans/PAYNOW_CHECK_PLAN.md#steps-for-the-old-links-and-pictures).
-- **Policy:** two sentences in `SwimSyncApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
-- **After the delete:** take "A school's uploaded QR picture" out of the personal data list in the [store plan](docs/plans/STORE_BUILD_PLAN.md).
+**Notes:** two sentences in `SwimSyncApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
 
 ## Notifications and reminders
 

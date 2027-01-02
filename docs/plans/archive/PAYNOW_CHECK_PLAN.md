@@ -10,7 +10,7 @@ Lines marked ⚠ come from the risk review. They are for whoever builds the step
 
 ## Release 1: number check and test QR · live as v1.5.9, 1 January 2027
 
-Done, with one exception in step 5: an admin without billing access still sees "QR image added" as done while a number waits. Release 2 removes that line. See [deployment 216](../DEPLOYMENT.md) and [ARCHITECTURE §6am](../ARCHITECTURE.md).
+Done, with one exception in step 5: an admin without billing access still sees "QR image added" as done while a number waits. Release 2 removes that line. See [deployment 216](../../DEPLOYMENT.md) and [ARCHITECTURE §6am](../../ARCHITECTURE.md).
 
 1. Wait for the Cloudflare release first, because both change the admin `package.json` and lock file.
    - ⚠ RISK 13, pass/fail: `main` has the Cloudflare merge before `qrcode` is added, and the admin's `npm ci` passes after.
@@ -73,9 +73,9 @@ Done, with one exception in step 5: an admin without billing access still sees "
 
 ## Release 3: retire the stored pictures · live as v1.5.12, 1 January 2027
 
-**Left:** the one-hour link check (B2), then your answer on deleting the 2 pictures (step C). See [deployment 217](../DEPLOYMENT.md).
+Finished on 2 January 2027: the owner deleted the 2 pictures (step C), the live store is empty, and all 3 old links return 400. See [deployment 217](../../DEPLOYMENT.md).
 
-Live has 2 stored pictures, both in older folders. Only 1 school links to a picture.
+Before that, live had 2 stored pictures, both in older folders. Only 1 school links to a picture.
 
 Both database changes go out together, straight after Release 2 is confirmed live. You dropped the one-day wait on 1 January 2027.
 
@@ -85,7 +85,7 @@ Both database changes go out together, straight after Release 2 is confirmed liv
 1. Check that Release 2 is live and no tester has an older phone build.
    - ⚠ RISK 2, never: drop the column while live code reads it. The Pay screen would fail for every parent.
    - ⚠ RISK 2, accepted: a tab opened before Release 2 can't load Pay until it reloads.
-   - ⚠ The frozen Vercel version reads the column too. After the drop, going back to Vercel needs a current release there first ([steps](../../features/deploy.md#after-the-switch-going-back-to-vercel)).
+   - ⚠ The frozen Vercel version reads the column too. After the drop, going back to Vercel needs a current release there first ([steps](../../../features/deploy.md#after-the-switch-going-back-to-vercel)).
    - ⚠ The same goes for Cloudflare: never roll back past Release 2 without running the `20270102000100` undo first.
 2. Save the old links (step A below), before the release.
 3. With your word, release both migrations.
@@ -114,14 +114,14 @@ L="$HOME/Backups/SwimSync/paynow-old-links.txt"
 while read -r u; do case "$u" in *\?*) c="&";; *) c="?";; esac; curl -s -o /dev/null -w '%{http_code}\n' "$u${c}check=$RANDOM$RANDOM"; done < "$L"
 ```
 
-**B2. An hour later:** the links exactly as saved. Expect `400` three times. A `200` is a cached copy: try again later.
+**B2. An hour later:** the links exactly as saved. Expect `400` three times. A `200` is a saved copy, and waiting doesn't clear it: the old links still opened 13 hours after the store became private. Delete the files (step C) or [purge the cache](https://supabase.com/docs/guides/storage/cdn/purge-cdn-cache).
 
 ```bash
 L="$HOME/Backups/SwimSync/paynow-old-links.txt"
 while read -r u; do curl -s -o /dev/null -w '%{http_code}\n' "$u"; done < "$L"
 ```
 
-**C. Only after you say yes to deleting.** Three blocks. Stop if one doesn't show what it should.
+**C. Done on 2 January 2027. Only after you say yes to deleting.** Three blocks. Stop if one doesn't show what it should.
 
 C1. Keep a private copy, if you want one. Expect 2 files, neither empty.
 
