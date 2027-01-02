@@ -297,12 +297,12 @@ index would refuse the second one loudly rather than silently confusing them.
 
 ---
 
-### Correct the privacy policy about PayNow pictures — **S** `[2026-12-31]`
-Say in the privacy policy that schools no longer upload a PayNow picture and none are stored.
+### Replace the payment links left over from SwimSync — **S** `[2027-01-02, SwimChapter launch]`
+Give every bill and package a new payment link once, so links sent before the launch stop working.
 
-**Why:** the policy still says anyone with the web address can open a school's PayNow picture. The pictures were deleted on 2 January 2027.
+**Why:** the launch left them alone because families had just been sent their bills again. Old links still open on `swimsync.sg`. Anyone who has one can see the child's first name, the amount and the school's PayNow number.
 
-**Notes:** two sentences in `SwimChapterApp/features/privacy/policy.ts`. Changing them needs the owner's approval and a new policy date.
+**Notes:** the change is written and practised, and the owner keeps it outside the repository. Run it when no bill is unpaid or waiting for a payment to be confirmed, and before the next bills are created, so no family needs a new link. Do it sooner if a link may have reached the wrong person. Count everything again first. It can't be undone. Keep renewing `swimsync.sg` either way: a stranger who bought it could put up a fake payment page.
 
 ## Notifications and reminders
 
