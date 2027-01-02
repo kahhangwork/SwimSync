@@ -2866,6 +2866,9 @@ isOneToOne: false
 "platform_reassign_owner":
 { Args: { "p_new_owner_profile_id": string,"p_tenant_id": string }; Returns: undefined
                            },
+"platform_reset_two_step":
+{ Args: { "p_approved_by": string,"p_profile_id": string }; Returns: undefined
+                           },
 "platform_stranded_parents":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"full_name": string,"joined_at": string,"parent_id": string
@@ -3159,6 +3162,12 @@ isOneToOne: false
                            },
 "trial_rate_on":
 { Args: { "p_category_id": string,"p_on": string }; Returns: number
+                           },
+"two_step_passed":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"two_step_status":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "unassigned_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
