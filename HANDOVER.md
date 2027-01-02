@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2027-01-02 — **The rename to SwimChapter is under way.** The folders and the domain are done, the public name is not live. The sites run on Cloudflare
+_Last updated: 2027-01-02 — **The rename to SwimChapter is under way.** The folders, the GitHub project and the domain are done, the public name is not live. The sites run on Cloudflare
 ([how](features/deploy.md#the-two-web-hosts)). Keep reviewed billing off. See [§9](#next)._
 
 ## Pending execution
@@ -74,7 +74,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 ## 2. Where the code lives (GitHub)
 
-- **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
+- **Repo:** https://github.com/kahhangwork/SwimChapter — **public**, renamed from `SwimSync` on 2 January 2027, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
 - **What is live:** `git log origin/main` and the newest row of `docs/DEPLOYMENT.md`. Check Git before any push.
 - Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
@@ -329,8 +329,8 @@ Keep the latest two entries here. Move older entries to [the ledger](docs/SESSIO
 
 ## 8.287 (2027-01-02) — Faster read rules, new folder names, and the new domain
 
-**Live as v1.5.13 and v1.5.14, [deployments 218 and 219](docs/DEPLOYMENT.md).** The database works out who is asking once per request, so lists stay quick at bigger schools. The three site folders
-are now `SwimChapterApp`, `SwimChapterAdmin` and `SwimChapterDocs`. Worker names, the live tag and the test database keep their old names for now.
+**Live as v1.5.13 to v1.5.15, [deployments 218 to 220](docs/DEPLOYMENT.md).** The database works out who is asking once per request, so lists stay quick at bigger schools. The three site folders
+are now `SwimChapterApp`, `SwimChapterAdmin` and `SwimChapterDocs`, and the GitHub project is `SwimChapter`. Worker names, the live tag and the test database keep their old names for now.
 `swimchapter.com` is on Cloudflare: `app.`, `admin.` and `docs.` open the live sites, and Resend has verified the sender. Nothing links to them yet.
 The public name, the new logo and the words on a replaced payment link wait on `feat/swimchapter-rename` for launch day.
 **An older branch needs the folders moved before `main` is merged in**, `feat/admin-two-step-sign-in` included. The script is with the private rename notes.
@@ -446,7 +446,7 @@ Do not rely on the recovery apps for active holiday changes or family schedules.
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
-**Production** · v1.5.14. All 327 migrations through `20270102000200` verified on 2027-01-02. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · v1.5.15. All 327 migrations through `20270102000200` verified on 2027-01-02. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

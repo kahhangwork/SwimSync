@@ -2029,3 +2029,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 219. **The folders take their SwimChapter names · v1.5.14 (§8.287, 2027-01-02).** [#74](https://github.com/kahhangwork/SwimSync/pull/74) at `a702c490`, sites only. PR and `main` CI passed and bills were identical ([run](https://github.com/kahhangwork/SwimSync/actions/runs/53276390167)).
     The owner changed Root directory on the three Cloudflare Workers just before the push, and on the frozen Vercel projects afterwards: until then Vercel missed its off switch and reported failed builds.
     The app's main script loaded every time after both releases. Its first download took 0.8 seconds on v1.5.13 and 11.5 seconds on v1.5.14.
+220. **Visitors switch only after the new app's files are ready · v1.5.15 (§8.287, 2027-01-02).** [#75](https://github.com/kahhangwork/SwimChapter/pull/75) at `74e9cdff`, sites only. PR and `main` CI passed. No billing path changed. The owner changed the app Worker's deploy
+    command just before the push ([why](../features/deploy.md#the-two-web-hosts)). The build took a minute longer, and the app's main script loaded 477 times out of 477. Its first download took 0.96 seconds.
+    **The GitHub project was then renamed from `SwimSync` to `SwimChapter`.** Old links and the old Git address redirect, so never create a new project called `SwimSync`. The version label reads the project by its
+    permanent ID and kept working. To undo, rename it back.
